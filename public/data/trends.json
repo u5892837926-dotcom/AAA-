@@ -1,0 +1,56 @@
+[
+  {
+    "id": "trend_milk_tea",
+    "name": "新式茶饮排长龙",
+    "description": "全城年轻人打卡网红饮品，餐饮、小吃与自媒体带货迎来流量大爆发。",
+    "tags": ["food", "media", "consumer"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.65,
+    "riskHeatDelta": 0
+  },
+  {
+    "id": "trend_ai_wave",
+    "name": "AI 创业浪潮",
+    "description": "资本和焦虑一起涌向大模型与培训课，软件外包、自媒体和卖课割韭菜集体起飞。",
+    "tags": ["tech", "media", "course", "tutor"],
+    "durationQuarters": [4, 6],
+    "revenueMultiplier": 1.8,
+    "riskHeatDelta": 2
+  },
+  {
+    "id": "trend_blind_box",
+    "name": "潮玩盲盒疯抢",
+    "description": "限量隐藏款炒到天价，球鞋潮玩倒卖与盲盒门店利润翻番。",
+    "tags": ["collectible", "retail", "gray_hype"],
+    "durationQuarters": [2, 4],
+    "revenueMultiplier": 1.75,
+    "riskHeatDelta": 3
+  },
+  {
+    "id": "trend_camping_esports",
+    "name": "宅经济与近郊狂欢",
+    "description": "周末不远游，电竞开黑与线下社交空间爆满，代练与网吧电竞酒店座无虚席。",
+    "tags": ["gaming", "hospitality"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.6,
+    "riskHeatDelta": 0
+  },
+  {
+    "id": "trend_silver_economy",
+    "name": "银发消费爆发",
+    "description": "广场舞大爷大妈消费力惊人，食堂、培训与保健品会销需求大增，但监管也更严。",
+    "tags": ["elderly", "food", "health_gray"],
+    "durationQuarters": [3, 4],
+    "revenueMultiplier": 1.7,
+    "riskHeatDelta": 5
+  },
+  {
+    "id": "trend_winter_tightening",
+    "name": "消费降级潮",
+    "description": "大家捂紧钱包，高溢价消费遇冷，但二手翻新、地摊小吃与平民借贷逆势走俏。",
+    "tags": ["budget", "used_goods", "loan"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.45,
+    "riskHeatDelta": 2
+  }
+]

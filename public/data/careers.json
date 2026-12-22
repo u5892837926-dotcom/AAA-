@@ -1,0 +1,48 @@
+[
+  {
+    "id": "thief",
+    "name": "神偷门徒",
+    "subtitle": "隐藏职业 · 需城中村拜师「老贼头」",
+    "description": "在城中村巷尾向老贼头拜师习得（纯抽象数值潜行玩法）。可潜入居民区/商业街/夜市偷取赃物进背包，再去当铺或黑市销赃；与保安互斥激活。",
+    "unlockLocations": ["urban_village"],
+    "unlockCost": 1500,
+    "unlockHint": "在城中村找「老贼头」交 ¥1,500 拜师解锁",
+    "exclusiveWith": ["security"],
+    "workLocations": ["low_residence", "upscale_residence", "commercial_street", "night_market"],
+    "basePay": 0
+  },
+  {
+    "id": "security",
+    "name": "物业保安",
+    "subtitle": "稳健正统 · 居民区站岗抓贼",
+    "description": "在低档或高档居民区物业应聘上岗（高档区需体魄 ≥ 12）。消耗精力站岗领稳定薪资，有概率抓贼领奖金或处理业主纠纷；与小偷互斥。",
+    "unlockLocations": ["low_residence", "upscale_residence"],
+    "unlockCost": 0,
+    "unlockHint": "前往低档/高档居民区物业免费应聘",
+    "exclusiveWith": ["thief"],
+    "workLocations": ["low_residence", "upscale_residence"],
+    "basePay": 3600
+  },
+  {
+    "id": "delivery",
+    "name": "城市外卖员",
+    "subtitle": "站点接单 · 低档走量 / 高档冲单价",
+    "description": "在生活区「外卖站点」注册激活。接单派送低档或高档居民区，搭配背包「电动车钥匙」大幅拉高单季接单容量！",
+    "unlockLocations": ["delivery_hub"],
+    "unlockCost": 300,
+    "unlockHint": "前往生活区「外卖站点」交 ¥300 装备押金激活",
+    "workLocations": ["delivery_hub", "low_residence", "upscale_residence"],
+    "basePay": 3200
+  },
+  {
+    "id": "cleaner",
+    "name": "街区保洁员",
+    "subtitle": "激活后街道显影垃圾点 · 捡废品淘金",
+    "description": "在垃圾场或低档居民区应聘激活。激活期间，两张地图街道上会刷出可收集的垃圾堆！捡进背包拉到垃圾场变现，还有概率淘出旧手机和首饰。",
+    "unlockLocations": ["waste_yard", "low_residence"],
+    "unlockCost": 200,
+    "unlockHint": "前往「垃圾场」或「低档居民区」交 ¥200 领工具激活",
+    "workLocations": ["waste_yard"],
+    "basePay": 220
+  }
+]

@@ -1,0 +1,4948 @@
+[
+ {
+  "id": "evt_landlord_rent_haggle",
+  "title": "月底敲门声与黄铜钥匙",
+  "description": "陈姐拎着半袋刚买的排骨站在你出租屋铁门外，上下打量你堆在墙角的货箱：“小伙子，这季度水电涨价，房租得加三百。除非你帮我把隔壁空屋收拾顺溜。”",
+  "npcId": "landlord",
+  "category": "origin",
+  "tags": [
+   "early_game",
+   "urban_village",
+   "daily"
+  ],
+  "weight": 14,
+  "repeatable": false,
+  "conditions": {
+   "maxTurn": 24,
+   "requiredOrigins": [
+    "urban_village_youth",
+    "migrant_worker"
+   ]
+  },
+  "choices": [
+   {
+    "id": "pay_cash",
+    "label": "爽快补齐房租（-¥600）",
+    "costCash": 600,
+    "require": {
+     "minCash": 600
+    },
+    "outcome": {
+     "summary": "你二话没说转了账。陈姐脸色缓和下来，顺嘴提醒你后街夜市的执法排班规律。",
+     "cashDelta": -600,
+     "reputationDelta": 3,
+     "heatDelta": -2,
+     "skillsDelta": {
+      "eloquence": 1
+     }
+    }
+   },
+   {
+    "id": "help_clean",
+    "label": "撸袖子帮她扛家具刷墙（体力 -12）",
+    "outcome": {
+     "summary": "忙活了一整天，省下了房租，陈姐还塞给你两盒老冰棍，以后街面有空摊位优先喊你。",
+     "staminaDelta": -12,
+     "cashDelta": 300,
+     "reputationDelta": 4,
+     "setFlags": [
+      "landlord_ally"
+     ]
+    }
+   },
+   {
+    "id": "sweet_talk",
+    "label": "靠嘴皮子画饼拖半个季度",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "你把下半年生意规划吹得天花乱坠，陈姐居然信了，免了这季度涨租。",
+      "skillsDelta": {
+       "eloquence": 1
+      },
+      "reputationDelta": 1
+     },
+     "failure": {
+      "summary": "陈姐白了你一眼：“少画大饼，违约金照扣！”",
+      "cashDelta": -900,
+      "reputationDelta": -2,
+      "stressDelta": 4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_rich_family_kpi",
+  "title": "老爷子的季度查账电话",
+  "description": "家族群里的私人秘书打来电话：“董事长问你这个季度到底有没有做出正经流水？还是又拿着钱出去瞎胡闹？”",
+  "npcId": "angel_investor",
+  "category": "origin",
+  "tags": [
+   "rich_kid",
+   "family_chain"
+  ],
+  "weight": 15,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "requiredOrigins": [
+    "rich_second_gen"
+   ],
+   "requiredFlags": [
+    "family_pressure"
+   ]
+  },
+  "choices": [
+   {
+    "id": "show_legit_progress",
+    "label": "拿合法经营流水硬气回话（需声望≥-10）",
+    "require": {
+     "minReputation": -10
+    },
+    "outcome": {
+     "summary": "秘书看了一眼报表，破天荒在电话里赞了一句，家族拨来一笔试错激励金。",
+     "cashDelta": 30000,
+     "reputationDelta": 6,
+     "stressDelta": -6,
+     "clearFlags": [
+      "family_pressure"
+     ]
+    }
+   },
+   {
+    "id": "fake_report",
+    "label": "找人做份漂亮假账糊弄过去",
+    "hint": "需财务≥1 或 伪装≥1，涨热度",
+    "probability": {
+     "base": 0.55,
+     "skillBonus": {
+      "skill": "finance",
+      "factor": 0.08
+     },
+     "success": {
+      "summary": "账面瞒天过海，又骗到一季度安稳，但你隐约觉得有人在查你流水。",
+      "cashDelta": 12000,
+      "heatDelta": 6,
+      "reputationDelta": -3
+     },
+     "failure": {
+      "summary": "财务漏洞当场被拆穿，老爷子气得停掉了你的信用卡额度。",
+      "cashDelta": -18000,
+      "reputationDelta": -8,
+      "stressDelta": 8
+     }
+    }
+   },
+   {
+    "id": "cut_ties_rebel",
+    "label": "直接挂电话：老子自己赚，不用家里管",
+    "outcome": {
+     "summary": "你彻底和家族扶持切割，甩掉了心理包袱，但也失去了兜底后路。",
+     "reputationDelta": 5,
+     "statsDelta": {
+      "charm": 4
+     },
+     "clearFlags": [
+      "family_pressure"
+     ],
+     "setFlags": [
+      "independent_heir"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_classmate_hot_tip",
+  "title": "老同学组局推“稳赚项目”",
+  "description": "大宇在烧烤摊撸着串神秘兮兮凑过来：“哥们最近跟了条内部通道，投两万块进去，下个季度保底翻一倍，干不干？”",
+  "npcId": "old_classmate",
+  "category": "daily",
+  "tags": [
+   "daily",
+   "risk",
+   "social"
+  ],
+  "weight": 12,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "invest_big",
+    "label": "梭哈跟投 ¥12,000",
+    "costCash": 12000,
+    "require": {
+     "minCash": 12000
+    },
+    "probability": {
+     "base": 0.42,
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.006
+     },
+     "skillBonus": {
+      "skill": "finance",
+      "factor": 0.05
+     },
+     "success": {
+      "summary": "还真踩对了短线行情！大宇拍着胸脯把本金加分红转给了你。",
+      "cashDelta": 26000,
+      "reputationDelta": 2
+     },
+     "failure": {
+      "summary": "项目方半夜卷款跑路，大宇的电话关机三天后才发来一句“我也被坑了”。",
+      "cashDelta": -12000,
+      "staminaDelta": -5,
+      "heatDelta": 2,
+      "stressDelta": 10
+     }
+    }
+   },
+   {
+    "id": "invest_audit",
+    "label": "要求先看底账再决定（财务≥2）",
+    "require": {
+     "minSkills": {
+      "finance": 2
+     }
+    },
+    "outcome": {
+     "summary": "你一眼看出对面是空手套白狼的资金盘，不仅没踩坑，还顺手从里面赚了点信息差咨询费。",
+     "cashDelta": 4500,
+     "statsDelta": {
+      "intelligence": 2
+     },
+     "reputationDelta": 3
+    }
+   },
+   {
+    "id": "decline_politely",
+    "label": "笑笑举杯：最近资金紧，下次一定",
+    "outcome": {
+     "summary": "你稳健地保住了现金流，这顿烧烤你请客花了两百块，留住份人情。",
+     "cashDelta": -200,
+     "reputationDelta": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_partner_split",
+  "title": "天台啤酒与合伙分歧",
+  "description": "阿凯蹲在天台边捏扁易拉罐：“咱们不能总守着这一亩三分地，要不加杠杆冲一波扩张，要不把账算清分家单干。”",
+  "npcId": "partner",
+  "category": "route",
+  "tags": [
+   "business",
+   "expansion"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "conditions": {
+   "minTurn": 4,
+   "minCash": 5000
+  },
+  "choices": [
+   {
+    "id": "back_expansion",
+    "label": "投钱支持扩张试水（-¥8,000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "阿凯打满鸡血去跑渠道，名下所有产业的估值和员工士气明显提升。",
+     "cashDelta": -8000,
+     "businessEffect": {
+      "target": "all",
+      "valuationPctDelta": 0.12,
+      "loyaltyDelta": 8
+     },
+     "skillsDelta": {
+      "management": 1
+     }
+    }
+   },
+   {
+    "id": "steady_handshake",
+    "label": "谈拢分红节奏，稳扎稳打（谈判≥1）",
+    "require": {
+     "minSkills": {
+      "negotiation": 1
+     }
+    },
+    "outcome": {
+     "summary": "你拿出清晰的分红方案稳住了阿凯，两人碰杯达成共识。",
+     "reputationDelta": 3,
+     "businessEffect": {
+      "target": "all",
+      "loyaltyDelta": 6
+     }
+    }
+   },
+   {
+    "id": "buy_out",
+    "label": "给点补偿请他体面退出",
+    "outcome": {
+     "summary": "你独自掌控了全部盘口，决策更快，但团队内部议论多了几句。",
+     "cashDelta": -4000,
+     "reputationDelta": -2,
+     "businessEffect": {
+      "target": "all",
+      "loyaltyDelta": -5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_street_food_viral",
+  "title": "路边摊深夜排起长龙",
+  "description": "几个刚加班出来的年轻人拍了条你颠勺烤淀粉肠的短视频，意外同城破了十万播放，摊位前突然排起二十米长队。",
+  "npcId": "street_customer",
+  "category": "route",
+  "tags": [
+   "legal",
+   "food",
+   "early_game"
+  ],
+  "weight": 14,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "requiredRoutes": [
+    "stall_snack",
+    "snack_shop",
+    "canteen_window"
+   ]
+  },
+  "choices": [
+   {
+    "id": "keep_quality",
+    "label": "加班加点不涨价，保证用料扎实（体力 -10）",
+    "outcome": {
+     "summary": "虽然累得腰酸背痛，但回头客口碑彻底炸开，餐饮估值和现金双双进账。",
+     "staminaDelta": -10,
+     "cashDelta": 6500,
+     "reputationDelta": 6,
+     "skillsDelta": {
+      "cooking": 1
+     },
+     "businessEffect": {
+      "target": "route_category",
+      "category": "legal",
+      "valuationPctDelta": 0.08
+     }
+    }
+   },
+   {
+    "id": "upsell_bundle",
+    "label": "顺势推出双倍溢价网红套餐",
+    "outcome": {
+     "summary": "趁热狠狠赚了一波快钱，不过网上有几个探店博主吐槽性价比一般。",
+     "cashDelta": 11500,
+     "reputationDelta": -3,
+     "heatDelta": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_rival_price_war",
+  "title": "对街赵公子砸钱打价格战",
+  "description": "对门新开了一家装修极炫的同行门店，赵公子放话“开业前三个月全品五折”，显然是冲着抢你客源来的。",
+  "npcId": "rival",
+  "category": "route",
+  "tags": [
+   "business",
+   "competition"
+  ],
+  "weight": 11,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "minTurn": 6,
+   "minNetWorth": 25000
+  },
+  "choices": [
+   {
+    "id": "brand_counter",
+    "label": "做会员体系和口碑差异化（营销≥2）",
+    "require": {
+     "minSkills": {
+      "marketing": 2
+     }
+    },
+    "outcome": {
+     "summary": "你不跟风打折，反而用精准社群锁住了高净值老客，气得赵公子白亏了一笔补贴。",
+     "cashDelta": 9000,
+     "reputationDelta": 5,
+     "skillsDelta": {
+      "marketing": 1
+     }
+    }
+   },
+   {
+    "id": "burn_cash_fight",
+    "label": "硬刚到底，砸 ¥15,000 陪他打消耗战",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "probability": {
+     "base": 0.5,
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "你撑到了对方资金链先绷不住，对方撤店后你的产业估值大涨！",
+      "cashDelta": 24000,
+      "reputationDelta": 4,
+      "businessEffect": {
+       "target": "all",
+       "valuationPctDelta": 0.15
+      }
+     },
+     "failure": {
+      "summary": "两败俱伤，客流虽保住了大半，现金却狠狠出了血。",
+      "cashDelta": -6000,
+      "reputationDelta": 1
+     }
+    }
+   },
+   {
+    "id": "dirty_trick",
+    "label": "花点小钱买通博主去对面刷差评",
+    "outcome": {
+     "summary": "对面果然口碑受挫，客流回流不少，但这种招数容易结死仇并招来监管目光。",
+     "cashDelta": -3000,
+     "reputationDelta": -6,
+     "heatDelta": 6
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_gray_customer_refund",
+  "title": "情绪激动的维权群主",
+  "description": "几个在你这交过钱的顾客堵到门外拉群声讨，举着手机准备同步直播，扬言不退钱就举报到市场监管和网信部门。",
+  "npcId": "street_customer",
+  "category": "route",
+  "tags": [
+   "gray",
+   "risk"
+  ],
+  "weight": 14,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "conditions": {
+   "requiredRouteCategories": [
+    "gray"
+   ]
+  },
+  "choices": [
+   {
+    "id": "refund_hush",
+    "label": "破财消灾，全额退款加封口费（-¥12,000）",
+    "costCash": 12000,
+    "require": {
+     "minCash": 12000
+    },
+    "outcome": {
+     "summary": "钱到位后群立刻解散了，虽然肉疼，但保住了没把事情闹大。",
+     "cashDelta": -12000,
+     "heatDelta": -5,
+     "reputationDelta": 2
+    }
+   },
+   {
+    "id": "gaslight_negotiate",
+    "label": "靠话术和合同漏洞强硬反压（口才≥3 或 谈判≥2）",
+    "require": {
+     "minSkills": {
+      "eloquence": 3
+     }
+    },
+    "probability": {
+     "base": 0.6,
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.08
+     },
+     "success": {
+      "summary": "你搬出协议条款和反诉威胁把领头的人镇住了，风波平息。",
+      "reputationDelta": -3,
+      "heatDelta": 3
+     },
+     "failure": {
+      "summary": "视频被剪辑成“无良商家嘴脸”发上网，全网转发让你热度飙升。",
+      "reputationDelta": -10,
+      "heatDelta": 14,
+      "stressDelta": 9
+     }
+    }
+   },
+   {
+    "id": "ignore_and_hide",
+    "label": "关灯拉闸装不在，改换门面招牌",
+    "outcome": {
+     "summary": "躲过当场冲突，但投诉单已经转进了官方系统。",
+     "reputationDelta": -7,
+     "heatDelta": 10
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_underground_boss_offer",
+  "title": "刀疤强的“高利润过桥局”",
+  "description": "凌晨两点，刀疤强派车把你接到旧仓库茶室，桌上摆着两捆扎好的钞票：“兄弟路子宽，这单走暗线帮我过一趟货，净分五万。做不做？”",
+  "npcId": "underground_boss",
+  "category": "route",
+  "tags": [
+   "gray",
+   "illegal",
+   "temptation"
+  ],
+  "weight": 11,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "minTurn": 4
+  },
+  "choices": [
+   {
+    "id": "take_deal",
+    "label": "富贵险中求，接下这单",
+    "probability": {
+     "base": 0.68,
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.06
+     },
+     "success": {
+      "summary": "夜路走得悄无声息，五万现金稳稳进袋，你在地下圈子也混了个脸熟。",
+      "cashDelta": 50000,
+      "reputationDelta": -8,
+      "heatDelta": 16,
+      "grantScapegoatDelta": 1
+     },
+     "failure": {
+      "summary": "中途风声泄露差点被卡口拦住，货丢了一半还被人记住车牌号。",
+      "cashDelta": -15000,
+      "reputationDelta": -10,
+      "heatDelta": 24,
+      "stressDelta": 12
+     }
+    }
+   },
+   {
+    "id": "refuse_clean",
+    "label": "拱手婉拒：强哥，最近我做正经买卖",
+    "outcome": {
+     "summary": "刀疤强冷笑一声没再强求。你远离了麻烦，保持住干净记录。",
+     "reputationDelta": 3,
+     "heatDelta": -3
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_police_warning_visit",
+  "title": "片警老周上门喝茶",
+  "description": "热度悄悄爬升后，片区民警老周穿着便衣推门进来，敲了敲你桌面上的台账：“最近群众反映和异常资金流水有点多啊，老实交代，是不是沾了什么不该沾的？”",
+  "npcId": "district_cop",
+  "category": "police",
+  "tags": [
+   "police",
+   "heat_chain"
+  ],
+  "weight": 20,
+  "repeatable": true,
+  "cooldownQuarters": 5,
+  "conditions": {
+   "minHeat": 45
+  },
+  "choices": [
+   {
+    "id": "cooperate_fine",
+    "label": "主动整改并缴清行政合规罚款（-¥18,000）",
+    "costCash": 18000,
+    "require": {
+     "minCash": 18000
+    },
+    "outcome": {
+     "summary": "你态度诚恳地关停或整顿了擦边环节，老周合上本子提醒你下不为例。",
+     "cashDelta": -18000,
+     "heatDelta": -18,
+     "reputationDelta": 2
+    }
+   },
+   {
+    "id": "use_disguise_books",
+    "label": "亮出提前准备好的合规账本周旋（伪装≥2 或 财务≥3）",
+    "require": {
+     "minSkills": {
+      "disguise": 2
+     }
+    },
+    "probability": {
+     "base": 0.55,
+     "skillBonus": {
+      "skill": "finance",
+      "factor": 0.08
+     },
+     "success": {
+      "summary": "账目表面滴水不漏，老周暂时没抓住把柄，只记下了一条复查备注。",
+      "heatDelta": -8
+     },
+     "failure": {
+      "summary": "几张票据时间线明显对不上，老周脸色沉下来，案件线索已向上移交！",
+      "heatDelta": 18,
+      "stressDelta": 12,
+      "triggerChainEvent": {
+       "eventId": "evt_chain_special_taskforce",
+       "delayQuarters": 2
+      }
+     }
+    }
+   },
+   {
+    "id": "use_umbrella",
+    "label": "搬出后台关系打招呼（需保护伞≥1）",
+    "require": {
+     "requiredFlags": [
+      "has_umbrella"
+     ]
+    },
+    "outcome": {
+     "summary": "一通微妙的电话之后，这次例行巡查变成了“合规指导”，警报暂时解除。",
+     "heatDelta": -22,
+     "reputationDelta": -2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_chain_special_taskforce",
+  "title": "【连锁】专案组突击立案调查",
+  "description": "两季度前的线索发酵成了正式专案！门口响起急促的脚步与对讲机声，资产冻结令与传唤通知几乎同时压过来。",
+  "npcId": "district_cop",
+  "category": "chain",
+  "tags": [
+   "police",
+   "heat_chain",
+   "crisis"
+  ],
+  "weight": 1,
+  "isChainOnly": true,
+  "choices": [
+   {
+    "id": "sacrifice_scapegoat",
+    "label": "让预先安排好的顶罪小弟顶掉主责（消耗 1 名顶罪小弟 + ¥50,000 安家费）",
+    "costCash": 50000,
+    "require": {
+     "minCash": 50000,
+     "requiredFlags": [
+      "has_scapegoat"
+     ]
+    },
+    "outcome": {
+     "summary": "小弟主动扛下全部违规签字，你的核心主体脱身而出，热度暴跌但背上一身冷汗。",
+     "cashDelta": -50000,
+     "heatDelta": -42,
+     "reputationDelta": -10,
+     "grantScapegoatDelta": -1
+    }
+   },
+   {
+    "id": "hire_top_lawyers",
+    "label": "砸重金请顶配刑辩团队退赔减损（-¥120,000）",
+    "costCash": 120000,
+    "require": {
+     "minCash": 120000
+    },
+    "outcome": {
+     "summary": "巨额退赔与程序抗辩保住了你的人身自由，但产业元气大伤。",
+     "cashDelta": -120000,
+     "heatDelta": -30,
+     "reputationDelta": -12,
+     "businessEffect": {
+      "target": "route_category",
+      "category": "illegal",
+      "valuationPctDelta": -0.35
+     }
+    }
+   },
+   {
+    "id": "flee_last_minute",
+    "label": "丢下所有固定资产，连夜经秘密航线跑路海外（需现金≥¥300,000）",
+    "require": {
+     "minCash": 300000
+    },
+    "outcome": {
+     "summary": "你拎着装满硬通货的登机箱赶在边控生效前登上夜航，开启异国流亡结局。",
+     "setFlags": [
+      "ended_fled_overseas"
+     ],
+     "triggerEndingId": "ending_fled_overseas"
+    }
+   },
+   {
+    "id": "surrender_fate",
+    "label": "无力回天，戴上手铐接受审讯",
+    "outcome": {
+     "summary": "一切到此为止。铁门闭合的声音宣告你的都市搞钱生涯提前谢幕。",
+     "heatDelta": 40,
+     "triggerEndingId": "ending_arrested"
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_angel_investor_pitch",
+  "title": "写字楼里的天使投资邀约",
+  "description": "林总在陆家嘴咖啡厅约见了你，名片推到桌面中央：“我看过你最近几个季度的合法流水和市场口碑，要不要融一轮钱把盘子做大？”",
+  "npcId": "angel_investor",
+  "category": "reputation",
+  "tags": [
+   "legal",
+   "reputation_high",
+   "capital"
+  ],
+  "weight": 15,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "conditions": {
+   "minReputation": 25,
+   "maxHeat": 35,
+   "minNetWorth": 60000
+  },
+  "choices": [
+   {
+    "id": "accept_investment",
+    "label": "接受注资扩充合法产业（魅力≥30 或 财务≥2）",
+    "require": {
+     "minStats": {
+      "charm": 30
+     }
+    },
+    "outcome": {
+     "summary": "一笔漂亮的股权融资到账！你的商业版图估值直接起飞，媒体纷纷报道你的草根逆袭。",
+     "cashDelta": 150000,
+     "reputationDelta": 10,
+     "businessEffect": {
+      "target": "route_category",
+      "category": "legal",
+      "valuationPctDelta": 0.2
+     }
+    }
+   },
+   {
+    "id": "stay_bootstrapped",
+    "label": "婉拒稀释股权，换取商业渠道背书",
+    "outcome": {
+     "summary": "林总欣赏你的独立意识，顺手牵线了几家正规上游供应商。",
+     "reputationDelta": 8,
+     "skillsDelta": {
+      "negotiation": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_media_interview",
+  "title": "都市频道专访与热搜双刃剑",
+  "description": "自媒体记者小敏扛着相机找上门，想把你从草根起步搞钱的故事做成十万加深度特辑，但也会顺带扒一扒你的发家账目。",
+  "npcId": "tabloid_reporter",
+  "category": "reputation",
+  "tags": [
+   "media",
+   "reputation_high"
+  ],
+  "weight": 12,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "minReputation": 20
+  },
+  "choices": [
+   {
+    "id": "do_interview",
+    "label": "大方受访，展示正能量创业历程",
+    "outcome": {
+     "summary": "专访爆火，你的品牌曝光度大涨；不过热搜体质也让你微小的历史瑕疵被网友放大了一点。",
+     "cashDelta": 18000,
+     "reputationDelta": 12,
+     "heatDelta": 4
+    }
+   },
+   {
+    "id": "keep_low_profile",
+    "label": "礼貌谢绝，闷声发大财才是王道",
+    "outcome": {
+     "summary": "你把热度按回水面之下，换来更安稳的经营环境。",
+     "heatDelta": -6,
+     "reputationDelta": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_mystery_patron_tea",
+  "title": "神秘贵人的私人茶室邀约",
+  "description": "陆先生在茶室亲自给你斟了杯单枞，淡淡说道：“在这座城里赚钱，光会冲还不够，有时候需要一张关键的入场券和一把伞。”",
+  "npcId": "mystery_patron",
+  "category": "npc",
+  "tags": [
+   "umbrella",
+   "late_game",
+   "wash"
+  ],
+  "weight": 12,
+  "repeatable": true,
+  "cooldownQuarters": 12,
+  "conditions": {
+   "minNetWorth": 250000
+  },
+  "choices": [
+   {
+    "id": "buy_umbrella",
+    "label": "呈上一份重礼与慈善捐款，结交关键靠山（-¥80,000）",
+    "costCash": 80000,
+    "require": {
+     "minCash": 80000
+    },
+    "outcome": {
+     "summary": "陆先生点了点头收下茶礼。你在圈内多了一层无形保护伞，部分调查压力大幅缓解。",
+     "cashDelta": -80000,
+     "reputationDelta": 8,
+     "heatDelta": -12,
+     "grantUmbrellaDelta": 1,
+     "setFlags": [
+      "has_umbrella"
+     ]
+    }
+   },
+   {
+    "id": "ask_policy_hint",
+    "label": "请教下一轮产业风口与合规转型方向",
+    "outcome": {
+     "summary": "听君一席话胜读十年报，你对宏观格局的把控又深了一层。",
+     "statsDelta": {
+      "intelligence": 4
+     },
+     "skillsDelta": {
+      "management": 1,
+      "finance": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_illegal_mole_betrayal",
+  "title": "内部账本失窃与内鬼嫌疑",
+  "description": "清晨盘账时发现几页核心客户名单和现金台账不翼而飞，仓库角落的监控也被人提前拔掉了电源。",
+  "npcId": "partner",
+  "category": "route",
+  "tags": [
+   "illegal",
+   "gray",
+   "mole"
+  ],
+  "weight": 13,
+  "repeatable": true,
+  "cooldownQuarters": 7,
+  "conditions": {
+   "requiredRouteCategories": [
+    "illegal",
+    "gray"
+   ],
+   "minTurn": 5
+  },
+  "choices": [
+   {
+    "id": "purge_with_management",
+    "label": "凭管理与财务审计当场揪出内鬼（管理≥2）",
+    "require": {
+     "minSkills": {
+      "management": 2
+     }
+    },
+    "outcome": {
+     "summary": "你迅速锁定并清理了吃里扒外的员工，剩余团队忠诚度大幅上升。",
+     "cashDelta": -5000,
+     "heatDelta": 4,
+     "stressDelta": 4,
+     "businessEffect": {
+      "target": "all",
+      "loyaltyDelta": 14,
+      "loseStaff": 1
+     }
+    }
+   },
+   {
+    "id": "pay_blackmail",
+    "label": "破财封口，悄悄把漏出去的坑填平（-¥25,000）",
+    "costCash": 25000,
+    "require": {
+     "minCash": 25000
+    },
+    "outcome": {
+     "summary": "虽然狠狠出了血，但名单没有流进竞争对手或警方手里。",
+     "cashDelta": -25000,
+     "heatDelta": 2
+    }
+   },
+   {
+    "id": "muscle_intimidate",
+    "label": "带人连夜找回账本（格斗≥3）",
+    "require": {
+     "minSkills": {
+      "combat": 3
+     }
+    },
+    "outcome": {
+     "summary": "一番震慑之下对方乖乖交出原件，但动静稍微大了点。",
+     "staminaDelta": -8,
+     "heatDelta": 10,
+     "reputationDelta": -4
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_charity_gala",
+  "title": "城中村助学与老街修路募捐",
+  "description": "社区牵头修整城中村老巷灯和小学篮球场，街道办问各家商户老板愿不愿意带头捐一笔，名字会刻在公告栏上。",
+  "npcId": "landlord",
+  "category": "daily",
+  "tags": [
+   "reputation",
+   "charity",
+   "legal"
+  ],
+  "weight": 11,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "conditions": {
+   "minCash": 15000
+  },
+  "choices": [
+   {
+    "id": "donate_generous",
+    "label": "豪捐 ¥20,000，把口碑招牌擦亮",
+    "costCash": 20000,
+    "require": {
+     "minCash": 20000
+    },
+    "outcome": {
+     "summary": "大爷大妈逢人就夸你发了财不忘本，你的社会声望显着上涨，热度也降了不少。",
+     "cashDelta": -20000,
+     "reputationDelta": 14,
+     "heatDelta": -8,
+     "stressDelta": -6
+    }
+   },
+   {
+    "id": "donate_small",
+    "label": "出 ¥3,000 心意到了就行",
+    "costCash": 3000,
+    "require": {
+     "minCash": 3000
+    },
+    "outcome": {
+     "summary": "体面地露了脸，街坊对你的好感稳中有升。",
+     "cashDelta": -3000,
+     "reputationDelta": 4
+    }
+   },
+   {
+    "id": "skip_donate",
+    "label": "一毛不拔：钱是自己辛苦赚的",
+    "outcome": {
+     "summary": "钱袋丝毫未损，邻里背后嘀咕了你两句铁公鸡。",
+     "reputationDelta": -2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_all_night_burnout",
+  "title": "连轴转后的凌晨急诊警告",
+  "description": "凌晨四点走出办公室或摊位，你突然一阵天旋地转扶住电线杆。体力持续透支的信号已经非常危险。",
+  "npcId": "street_customer",
+  "category": "daily",
+  "tags": [
+   "health",
+   "stamina_low"
+  ],
+  "weight": 18,
+  "repeatable": true,
+  "cooldownQuarters": 4,
+  "conditions": {
+   "maxCash": 999999999
+  },
+  "choices": [
+   {
+    "id": "checkup_rest",
+    "label": "乖乖做个体检并调理一两周（-¥3,000，体力 +25）",
+    "costCash": 3000,
+    "require": {
+     "minCash": 3000
+    },
+    "outcome": {
+     "summary": "挂水调理后整个人缓了过来，没再拖成进重症监护的大毛病。",
+     "cashDelta": -3000,
+     "staminaDelta": 25,
+     "stressDelta": -8
+    }
+   },
+   {
+    "id": "energy_drink_push",
+    "label": "喝两瓶功能饮料继续硬撑（体力 -8，+¥4,000 加班产出）",
+    "outcome": {
+     "summary": "你咬着牙多赶完几单生意，但身体明显亮起了黄灯。",
+     "staminaDelta": -8,
+     "cashDelta": 4000,
+     "stressDelta": 8
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_trend_bonus_order",
+  "title": "踩中风口的爆单外快",
+  "description": "眼下全城流量正往风口产业涌，几家外区大客户主动找上门要包场或批量下大单，就看你吃不吃得下。",
+  "npcId": "angel_investor",
+  "category": "trend",
+  "tags": [
+   "trend",
+   "windfall"
+  ],
+  "weight": 13,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "conditions": {
+   "minTurn": 3
+  },
+  "choices": [
+   {
+    "id": "overtime_deliver",
+    "label": "动员团队加班吃下大单（体力 -10，现金大涨）",
+    "outcome": {
+     "summary": "全员爆肝把单子准时交付，账上直接多了丰厚一笔横财！",
+     "staminaDelta": -10,
+     "cashDelta": 28000,
+     "reputationDelta": 3
+    }
+   },
+   {
+    "id": "subcontract_safe",
+    "label": "分包一部分出去稳健赚中介差价",
+    "outcome": {
+     "summary": "不费吹灰之力落袋一笔干净中介费，人脉也拓宽了一圈。",
+     "cashDelta": 11000,
+     "reputationDelta": 2,
+     "skillsDelta": {
+      "negotiation": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_loan_collector_knock",
+  "title": "负债逾期后的催收电话",
+  "description": "现金流吃紧导致部分账款逾期，催收专员把电话打到了你的紧急联系人那里，语气相当不客气。",
+  "npcId": "rival",
+  "category": "daily",
+  "tags": [
+   "debt",
+   "crisis"
+  ],
+  "weight": 20,
+  "repeatable": true,
+  "cooldownQuarters": 4,
+  "conditions": {
+   "maxCash": 0
+  },
+  "choices": [
+   {
+    "id": "renegotiate_debt",
+    "label": "主动坐下来谈展期（谈判≥1 或 魅力≥30）",
+    "require": {
+     "minSkills": {
+      "negotiation": 1
+     }
+    },
+    "outcome": {
+     "summary": "你亮出产业现金流规划表，争取到延后清偿，免了违约罚息。",
+     "debtDelta": -5000,
+     "reputationDelta": 1
+    }
+   },
+   {
+    "id": "borrow_emergency",
+    "label": "向地下渠道紧急拆借周转（现金 +¥30,000，负债 +¥42,000）",
+    "outcome": {
+     "summary": "解了燃眉之急，但背上高息债务与灰色盯防风险。",
+     "cashDelta": 30000,
+     "debtDelta": 42000,
+     "heatDelta": 8,
+     "reputationDelta": -4,
+     "stressDelta": 10
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_chain_breakdown_warning",
+  "title": "【崩溃干预】老友敲门：你状态不对劲",
+  "description": "长期高压下你彻夜失眠、手抖心悸。老同学大宇和合伙人阿凯连夜敲开你的门，死死盯着你：“钱以后再赚行不行？再这么硬扛你会出大事！”",
+  "npcId": "old_classmate",
+  "category": "health",
+  "tags": [
+   "stress_crisis",
+   "chain",
+   "health"
+  ],
+  "weight": 50,
+  "isChainOnly": true,
+  "choices": [
+   {
+    "id": "go_hospital_therapy",
+    "label": "立刻去中心医院心理科接受正规治疗（-¥3,000，大幅降压并解除崩溃链）",
+    "costCash": 3000,
+    "require": {
+     "minCash": 3000
+    },
+    "outcome": {
+     "summary": "在医生专业疏导和药物调理下，紧绷到极致的神经终于松下来，崩溃危机暂时解除。",
+     "cashDelta": -3000,
+     "stressDelta": -32,
+     "staminaDelta": 8,
+     "setFlags": [
+      "breakdown_treated_this_turn"
+     ],
+     "clearFlags": [
+      "breakdown_crisis"
+     ]
+    }
+   },
+   {
+    "id": "talk_with_friends",
+    "label": "跟老友喝杯热茶彻夜倾诉，暂放手头烦心事",
+    "outcome": {
+     "summary": "把憋在心里的烂账和焦虑倒出来之后，你长长呼出一口气，眼神重新聚焦。",
+     "stressDelta": -20,
+     "reputationDelta": 2,
+     "setFlags": [
+      "breakdown_treated_this_turn"
+     ],
+     "clearFlags": [
+      "breakdown_crisis"
+     ]
+    }
+   },
+   {
+    "id": "refuse_stubborn",
+    "label": "挥手赶人：少管我，下周还有账要平（不降压，极度危险）",
+    "outcome": {
+     "summary": "你把门重新关上，房间只剩屏幕蓝光。若连续两季仍处于崩溃边缘，后果将不堪设想。",
+     "stressDelta": 0,
+     "setFlags": [
+      "breakdown_crisis"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_std_latent_hint",
+  "title": "凌晨醒来发觉身体有点异样",
+  "description": "最近总觉得精神萎靡、局部有些说不出的不适。你想起前阵子去会所消遣那几晚，心里隐隐犯嘀咕：是不是该去中心医院做个保密体检？",
+  "npcId": "street_customer",
+  "category": "health",
+  "tags": [
+   "health",
+   "disease"
+  ],
+  "weight": 35,
+  "repeatable": true,
+  "cooldownQuarters": 2,
+  "conditions": {
+   "requiredFlags": [
+    "std_latent_unchecked"
+   ]
+  },
+  "choices": [
+   {
+    "id": "early_check_and_cure",
+    "label": "立刻去医院挂号查清并早治（-¥5,000）",
+    "costCash": 5000,
+    "require": {
+     "minCash": 5000
+    },
+    "outcome": {
+     "summary": "还好查得早！遵医嘱完成疗程后顺利治愈，免于后续大发作。",
+     "cashDelta": -5000,
+     "stressDelta": -5,
+     "setFlags": [
+      "std_cured_by_event"
+     ],
+     "clearFlags": [
+      "std_latent_unchecked"
+     ]
+    }
+   },
+   {
+    "id": "ignore_symptoms",
+    "label": "多喝热水，忙完这阵再说",
+    "outcome": {
+     "summary": "你侥幸拖着没去检查，隐患仍在暗处发酵。",
+     "stressDelta": 5
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_low_res_neighbor_dispute",
+  "title": "低档小区楼道电瓶车与邻里拌嘴",
+  "description": "傍晚刚进低档居民区楼道，楼上租客和一楼大爷为电动车飞线充电吵得不可开交，大妈硬拉着你评理顺便还塞来两串现烤鸡柳。",
+  "npcId": "landlord",
+  "category": "residence",
+  "tags": [
+   "residence",
+   "low_res",
+   "daily"
+  ],
+  "weight": 15,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "conditions": {
+   "requiredLocations": [
+    "low_residence",
+    "urban_village"
+   ]
+  },
+  "choices": [
+   {
+    "id": "mediate_warm",
+    "label": "两边递根话劝和，帮大爷推车归位（口才≥1 或 魅力≥45）",
+    "require": {
+     "minStats": {
+      "charm": 45
+     }
+    },
+    "outcome": {
+     "summary": "大爷大妈夸你会做人，塞了些家常零食和街面消息，心情莫名舒坦。",
+     "reputationDelta": 4,
+     "stressDelta": -6,
+     "staminaDelta": 4
+    }
+   },
+   {
+    "id": "mind_own_business",
+    "label": "戴上耳机绕道走，省得惹一身骚",
+    "outcome": {
+     "summary": "避开了无休止的鸡毛蒜皮，就是夜市吵闹声让人略微心烦。",
+     "stressDelta": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_upscale_car_scratch",
+  "title": "高档小区地库豪车剐蹭风波",
+  "description": "刚走到高档居民区地下车库拐角，一辆保时捷停得压线，车旁业主正黑着脸指责路过配送车刮花漆面，要求照价赔偿。",
+  "npcId": "rival",
+  "category": "residence",
+  "tags": [
+   "residence",
+   "upscale_res",
+   "risk"
+  ],
+  "weight": 16,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "conditions": {
+   "requiredLocations": [
+    "upscale_residence"
+   ]
+  },
+  "choices": [
+   {
+    "id": "check_dashcam",
+    "label": "冷静调监控讲理：对方压线全责（智力≥55 或 谈判≥1）",
+    "require": {
+     "minStats": {
+      "intelligence": 55
+     }
+    },
+    "outcome": {
+     "summary": "监控还了清白，业主悻悻撤回索赔，物业还给你记了次好人好事奖励。",
+     "cashDelta": 1500,
+     "reputationDelta": 5,
+     "stressDelta": -4
+    }
+   },
+   {
+    "id": "pay_settle",
+    "label": "懒得纠缠，花钱消灾补漆费（-¥3,000）",
+    "costCash": 3000,
+    "require": {
+     "minCash": 3000
+    },
+    "outcome": {
+     "summary": "赔钱息事宁人，心里憋了口闷气。",
+     "cashDelta": -3000,
+     "stressDelta": 7
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_upscale_rich_lady",
+  "title": "高档小区电梯里的富婆搭讪",
+  "description": "电梯门合上时，一位提着限量爱马仕包的女业主打量了你几眼笑道：“小伙子看着挺机灵精干，我家里闲置铺面和几单私人采购正缺可靠人手，有没有兴趣聊聊？”",
+  "npcId": "angel_investor",
+  "category": "residence",
+  "tags": [
+   "residence",
+   "upscale_res",
+   "reputation"
+  ],
+  "weight": 13,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "conditions": {
+   "requiredLocations": [
+    "upscale_residence"
+   ]
+  },
+  "choices": [
+   {
+    "id": "charm_connect",
+    "label": "大方递上名片承接私人打理单（魅力≥55 或 口才≥2）",
+    "require": {
+     "minStats": {
+      "charm": 55
+     }
+    },
+    "outcome": {
+     "summary": "谈吐颇得对方赏识，当场预付了一笔丰厚劳务定金并约下回喝茶！",
+     "cashDelta": 12000,
+     "reputationDelta": 4,
+     "stressDelta": -4
+    }
+   },
+   {
+    "id": "polite_skip",
+    "label": "礼貌微笑婉拒，专注自己的盘口",
+    "outcome": {
+     "summary": "你保持了距离，稳步推进手头计划。",
+     "reputationDelta": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_park_chess_oldman",
+  "title": "公园棋摊的老对手",
+  "description": "你在公园散步透气，棋摊大爷一把拽住你：“小伙子，上次那盘残局还没下完，今天不许跑。”周围已经围了一圈人。",
+  "category": "daily",
+  "tags": [
+   "stress_relief",
+   "park",
+   "daily"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "play",
+    "label": "坐下认真下完这一盘",
+    "outcome": {
+     "summary": "一盘棋下到路灯亮起，你输了半目，心里却难得松快。大爷塞给你一瓶凉茶，约你下周再战。",
+     "stressDelta": -10,
+     "statsDelta": {
+      "intelligence": 1
+     },
+     "reputationDelta": 1
+    }
+   },
+   {
+    "id": "bet",
+    "label": "提议下点彩头，赢了请全场喝凉茶",
+    "hint": "智力判定",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "你一招弃车保帅反杀成功，凉茶摊老板笑得直拍桌，还说以后你来公园他请客。",
+      "cashDelta": 800,
+      "stressDelta": -12,
+      "reputationDelta": 2
+     },
+     "failure": {
+      "summary": "大爷早有埋伏，你输了彩头还请了全场凉茶。不过笑声里那点紧绷，确实散了。",
+      "cashDelta": -600,
+      "stressDelta": -6
+     },
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.006
+     }
+    }
+   },
+   {
+    "id": "leave",
+    "label": "借口有事，匆匆离开",
+    "outcome": {
+     "summary": "你走出公园时回头看了一眼，棋摊的笑声还在。手机里未读消息一条接一条，肩膀又沉了下去。",
+     "stressDelta": 4
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_stadium_pickup_game",
+  "title": "体育场缺个后卫",
+  "description": "你在体育场跑圈，一支业余球队冲你招手：“兄弟，我们后卫崴脚了，来顶半场？赢了请吃夜宵。”",
+  "category": "daily",
+  "tags": [
+   "stress_relief",
+   "stadium",
+   "parttime"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "play_hard",
+    "label": "上场拼满全场",
+    "hint": "体力判定",
+    "probability": {
+     "base": 0.55,
+     "success": {
+      "summary": "你几次关键解围成了全场焦点，夜宵桌上好几个人加了你微信，说以后有局都喊你。",
+      "stressDelta": -14,
+      "staminaDelta": -8,
+      "statsDelta": {
+       "charm": 1
+      },
+      "reputationDelta": 2
+     },
+     "failure": {
+      "summary": "你拼到抽筋被换下，球队还是输了。队友扶你去吃夜宵，笑你“拼命三郎”。",
+      "stressDelta": -8,
+      "staminaDelta": -14
+     },
+     "statBonus": {
+      "stat": "stamina",
+      "factor": 0.004
+     }
+    }
+   },
+   {
+    "id": "play_casual",
+    "label": "养生踢法，出汗为主",
+    "outcome": {
+     "summary": "不拼抢、不冲刺，出一身汗，洗个澡，整个人像被重启了一遍。",
+     "stressDelta": -12,
+     "staminaDelta": 4
+    }
+   },
+   {
+    "id": "watch",
+    "label": "坐看台上看完比赛",
+    "outcome": {
+     "summary": "晚风、哨声、场边小孩的欢呼。你什么都没干，却觉得这一晚没白过。",
+     "stressDelta": -7
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_bartender_regular_tip",
+  "title": "酒吧熟客的神秘小费",
+  "description": "你兼职调酒的吧台前坐下一位熟客，点了杯最烈的，压低声音：“小哥，帮我留意一下，今晚有没有人打听我。事成之后，这个数。”",
+  "category": "daily",
+  "tags": [
+   "parttime",
+   "bar",
+   "gray_edge"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "refuse",
+    "label": "笑着摇头，只管调酒",
+    "outcome": {
+     "summary": "熟客愣了一下，随即举杯：“有分寸。”临走多留了小费，说就冲你这句话。",
+     "cashDelta": 1000,
+     "stressDelta": -3,
+     "reputationDelta": 2,
+     "skillsDelta": {
+      "craft": 1
+     }
+    }
+   },
+   {
+    "id": "accept",
+    "label": "收下钱，答应留意",
+    "hint": "伪装判定，涨热度",
+    "probability": {
+     "base": 0.6,
+     "success": {
+      "summary": "一整晚风平浪静，你白赚一笔。只是从此每次有人推门，你都会下意识抬头。",
+      "cashDelta": 5000,
+      "heatDelta": 4,
+      "stressDelta": 5
+     },
+     "failure": {
+      "summary": "打听他的人真来了，还顺带记住了你的脸。你把钱退回去一半才脱身，后背全是汗。",
+      "cashDelta": 1500,
+      "heatDelta": 9,
+      "stressDelta": 10
+     },
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.08
+     }
+    }
+   },
+   {
+    "id": "report",
+    "label": "悄悄提醒店长留意此人",
+    "outcome": {
+     "summary": "店长拍拍你肩膀，说店里就缺你这种稳当人，下个月排班优先给你，时薪也涨了。",
+     "cashDelta": 1500,
+     "reputationDelta": 3,
+     "stressDelta": -2
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2,
+   "requiredSkills": {
+    "craft": 1
+   }
+  }
+ },
+ {
+  "id": "evt_bouncer_conflict_night",
+  "title": "会所门口的推搡",
+  "description": "你当保镖的会所门口，两拨客人因为代驾排队吵了起来，其中一个抄起酒瓶指着对方，经理在耳机里喊你过去。",
+  "category": "daily",
+  "tags": [
+   "parttime",
+   "club",
+   "conflict"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "mediate",
+    "label": "站到中间，用话把火压下去",
+    "hint": "口才/魅力判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "你三言两语给了双方台阶，抄瓶子的那位最后还跟你碰了杯。经理说今晚奖金翻倍。",
+      "cashDelta": 6000,
+      "stressDelta": 2,
+      "reputationDelta": 4,
+      "skillsDelta": {
+       "eloquence": 1
+      }
+     },
+     "failure": {
+      "summary": "话没压住，场面一度失控，你挨了一肘子才把人分开。奖金有了，肋骨疼了半个月。",
+      "cashDelta": 3000,
+      "staminaDelta": -15,
+      "stressDelta": 8
+     },
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "intimidate",
+    "label": "往前一步，气场压人",
+    "hint": "格斗/体魄判定",
+    "probability": {
+     "base": 0.55,
+     "success": {
+      "summary": "你没动手，只是站定看着对方。酒瓶慢慢放下了。围观的人小声说：这保镖有点东西。",
+      "cashDelta": 5000,
+      "reputationDelta": 3,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "对方不吃这一套，推搡中你挂了彩。事后经理赔了医药费，但也提醒你别太冲。",
+      "cashDelta": 2000,
+      "staminaDelta": -18,
+      "stressDelta": 9
+     },
+     "skillBonus": {
+      "skill": "combat",
+      "factor": 0.09
+     },
+     "statBonus": {
+      "stat": "physique",
+      "factor": 0.006
+     }
+    }
+   },
+   {
+    "id": "call_police",
+    "label": "直接报警，让警察处理",
+    "outcome": {
+     "summary": "警察到场后场面立刻安静。经理脸色不太好看，嫌你“把事情闹大”，但客人反而觉得这家店正规。",
+     "cashDelta": 1000,
+     "reputationDelta": 1,
+     "heatDelta": -3,
+     "stressDelta": 2
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_insomnia_3am",
+  "title": "凌晨三点的天花板",
+  "description": "你又一次在凌晨三点睁开眼。账本、房租、没回的消息在脑子里排队转圈，越想越清醒。",
+  "category": "daily",
+  "tags": [
+   "stress_high",
+   "health",
+   "daily"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "get_up_work",
+    "label": "爬起来把账算完",
+    "outcome": {
+     "summary": "账是算清了，天也亮了。镜子里的人眼圈发黑，像被生活按在地上摩擦过。",
+     "stressDelta": 8,
+     "staminaDelta": -10,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   },
+   {
+    "id": "phone_friend",
+    "label": "给老同学发消息，没想到他秒回",
+    "outcome": {
+     "summary": "两个人聊到天亮，从生意聊到小时候的糗事。你笑着笑着睡着了，手机还攥在手里。",
+     "stressDelta": -12,
+     "reputationDelta": 1
+    }
+   },
+   {
+    "id": "see_doctor",
+    "label": "预约医院心理科（-¥3,000）",
+    "require": {
+     "minCash": 3000
+    },
+    "costCash": 3000,
+    "outcome": {
+     "summary": "医生没讲大道理，只帮你把焦虑拆成一件件能处理的小事。走出医院时，阳光有点刺眼，但人轻了。",
+     "cashDelta": -3000,
+     "stressDelta": -22,
+     "staminaDelta": 5
+    }
+   }
+  ],
+  "npcId": "old_classmate",
+  "conditions": {
+   "minStress": 61
+  }
+ },
+ {
+  "id": "evt_old_classmate_wedding",
+  "title": "老同学的红色炸弹",
+  "description": "大宇在群里甩出婚礼请柬，还单独私聊你：“兄弟，你必须来，伴郎服都给你留好了。”你看了眼余额，又看了眼日程。",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "daily",
+   "social"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "best_man",
+    "label": "当伴郎，红包给足（-¥2,000）",
+    "require": {
+     "minCash": 2000
+    },
+    "costCash": 2000,
+    "outcome": {
+     "summary": "婚礼上你挡酒挡到腿软，却也认识了一桌各行各业的人。大宇抱着你说：这辈子就认你这个兄弟。",
+     "cashDelta": -2000,
+     "stressDelta": -10,
+     "reputationDelta": 4,
+     "statsDelta": {
+      "charm": 1
+     }
+    }
+   },
+   {
+    "id": "gift_only",
+    "label": "人不到，红包到（-¥888）",
+    "require": {
+     "minCash": 888
+    },
+    "costCash": 888,
+    "outcome": {
+     "summary": "大宇回了句“忙你的，正事要紧”，语气听不出情绪。你盯着屏幕看了很久。",
+     "cashDelta": -888,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "skip",
+    "label": "装没看见，继续干活",
+    "outcome": {
+     "summary": "群里的婚礼照片刷了三天屏，你一张没点开。有些关系，就是这样慢慢淡掉的。",
+     "stressDelta": 6,
+     "reputationDelta": -2
+    }
+   }
+  ],
+  "npcId": "old_classmate"
+ },
+ {
+  "id": "evt_parents_call",
+  "title": "老家的电话",
+  "description": "母亲打来电话，先问吃没吃饭，又小心翼翼地提：“你表哥说你现在做生意……钱够不够花？不够妈给你转点。”",
+  "category": "daily",
+  "tags": [
+   "family",
+   "daily",
+   "stress"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "reassure",
+    "label": "报喜不报忧，还转了生活费回去（-¥2,000）",
+    "require": {
+     "minCash": 2000
+    },
+    "costCash": 2000,
+    "outcome": {
+     "summary": "母亲在电话那头笑出声，又念叨你别乱花钱。挂了电话，你忽然觉得再累也值。",
+     "cashDelta": -2000,
+     "stressDelta": -9,
+     "reputationDelta": 2
+    }
+   },
+   {
+    "id": "honest",
+    "label": "难得说了实话：最近确实有点难",
+    "outcome": {
+     "summary": "母亲沉默了几秒，说：“难就回家歇几天，妈给你炖汤。”你鼻子一酸，压力却卸下大半。",
+     "stressDelta": -14
+    }
+   },
+   {
+    "id": "busy",
+    "label": "说在忙，匆匆挂断",
+    "outcome": {
+     "summary": "电话挂了，工作继续。可那句没听完的念叨，在脑子里绕了一整天。",
+     "stressDelta": 7
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_phone_dies",
+  "title": "手机在关键时刻黑屏",
+  "description": "正要给客户发报价，手机黑屏了，怎么按都没反应。里面有聊天记录、收款码，还有没备份的客户名单。",
+  "category": "daily",
+  "tags": [
+   "daily",
+   "accident"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "repair",
+    "label": "去维修店抢修（-¥800）",
+    "require": {
+     "minCash": 800
+    },
+    "costCash": 800,
+    "outcome": {
+     "summary": "师傅换了排线，数据保住了，还顺手教你怎么备份。你发誓以后每周备份一次。",
+     "cashDelta": -800,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "new_phone",
+    "label": "咬牙换台新手机（-¥4,500）",
+    "require": {
+     "minCash": 4500
+    },
+    "costCash": 4500,
+    "outcome": {
+     "summary": "新手机快得飞起，客户报价按时发出。只是看着账单，你默默把这个月的聚餐全推了。",
+     "cashDelta": -4500,
+     "stressDelta": -2,
+     "statsDelta": {
+      "charm": 1
+     }
+    }
+   },
+   {
+    "id": "borrow",
+    "label": "借合伙人手机先顶着",
+    "hint": "可能丢客户",
+    "probability": {
+     "base": 0.55,
+     "success": {
+      "summary": "客户那边没出岔子，你还顺势把重要资料全同步到了云端。",
+      "stressDelta": 5,
+      "skillsDelta": {
+       "coding": 1
+      }
+     },
+     "failure": {
+      "summary": "客户等不及找了别家，这一单黄了。你站在维修店门口，决定以后资料必须双备份。",
+      "cashDelta": -6000,
+      "stressDelta": 11
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_stall_hygiene_inspection",
+  "title": "夜市卫生突击检查",
+  "description": "市场监管的人径直走到你的摊位前，翻开记录本：“健康证、进货票据，都拿出来看看。”隔壁摊主已经在偷偷收东西了。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "food"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "comply",
+    "label": "证件票据一应俱全，坦然配合",
+    "outcome": {
+     "summary": "检查员翻完点点头，还夸你台面干净。第二天市场管理处把你的摊位评成了示范摊，客流涨了一截。",
+     "reputationDelta": 5,
+     "cashDelta": 3000,
+     "stressDelta": -3
+    }
+   },
+   {
+    "id": "bribe_hint",
+    "label": "塞条烟，想含糊过去",
+    "hint": "涨热度",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "对方没接烟，只当没看见你手里的东西，检查照常进行，还多查了十分钟。",
+      "reputationDelta": -2,
+      "stressDelta": 8
+     },
+     "failure": {
+      "summary": "烟被当场退回，记录本上多了一行字。你赔着笑送走检查组，后背全是汗。",
+      "cashDelta": -2000,
+      "reputationDelta": -5,
+      "heatDelta": 6,
+      "stressDelta": 10
+     },
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.05
+     }
+    }
+   },
+   {
+    "id": "close_early",
+    "label": "借口收摊，躲过这轮",
+    "outcome": {
+     "summary": "你提前收摊躲过检查，也错过了晚高峰的客流。隔壁摊主笑你胆小，你没接话。",
+     "cashDelta": -1500,
+     "stressDelta": 5
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "stall_snack",
+    "snack_shop",
+    "canteen_window"
+   ]
+  }
+ },
+ {
+  "id": "evt_supplier_price_hike",
+  "title": "供应商连夜涨价",
+  "description": "供货商发来消息：原材料涨价，下季度供货价上调 20%，不接受就断供。你的菜单价格已经半年没动过了。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "business"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "raise_price",
+    "label": "菜单涨价 10%，明码标价说明原因",
+    "outcome": {
+     "summary": "老客抱怨了两天，但分量没缩水，慢慢也就接受了。利润率守住了。",
+     "cashDelta": 4000,
+     "reputationDelta": -1,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "find_supplier",
+    "label": "连夜跑三家批发市场找替代",
+    "hint": "谈判判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "你找到一家新供应商，价格只涨 5%，还包送货。旧供货商听说后主动打来电话降价。",
+      "cashDelta": 6000,
+      "skillsDelta": {
+       "negotiation": 1
+      },
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "跑断腿也没找到更便宜的，还耽误了两天备货。最后只能接受涨价，利润被吃掉一块。",
+      "cashDelta": -5000,
+      "staminaDelta": -8,
+      "stressDelta": 9
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "shrink_portion",
+    "label": "价格不变，分量悄悄缩水",
+    "outcome": {
+     "summary": "头一个月没人发现，第二个月差评开始刷屏：“老板飘了。”口碑这东西，碎起来比涨起来快。",
+     "cashDelta": 3000,
+     "reputationDelta": -8,
+     "stressDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRouteCategories": [
+    "legal"
+   ],
+   "minTurn": 3
+  }
+ },
+ {
+  "id": "evt_corporate_layoff_list",
+  "title": "裁员名单上有你的名字",
+  "description": "公司宣布业务线调整，部门要裁 30%。直属领导把你叫进会议室，桌上放着两份文件：一份是转岗意向，一份是离职补偿方案。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "career"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "transfer",
+    "label": "接受转岗，去新业务线拼一把",
+    "hint": "智力判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "新业务线居然成了公司增长点，你成了元老，季度奖金拿到手软。",
+      "cashDelta": 20000,
+      "reputationDelta": 4,
+      "stressDelta": 4
+     },
+     "failure": {
+      "summary": "新业务线半年后被砍，你还是走了，只是补偿少了一截。好在履历上多了一段经历。",
+      "cashDelta": 8000,
+      "stressDelta": 12
+     },
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.006
+     }
+    }
+   },
+   {
+    "id": "severance",
+    "label": "拿补偿金走人，另谋出路",
+    "outcome": {
+     "summary": "补偿金到账那天你请自己吃了顿好的。自由是真的，焦虑也是真的，接下来全靠自己了。",
+     "cashDelta": 35000,
+     "stressDelta": 8
+    }
+   },
+   {
+    "id": "negotiate",
+    "label": "谈判：留下，但要核心项目",
+    "hint": "谈判判定",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "领导被你的方案说动，你不但留下，还接手了核心项目，话语权明显变大。",
+      "cashDelta": 15000,
+      "reputationDelta": 6,
+      "skillsDelta": {
+       "negotiation": 1
+      },
+      "stressDelta": 5
+     },
+     "failure": {
+      "summary": "谈判谈崩了，你被划进第一批名单，补偿还打了折。走出大楼时你发誓：下次筹码要攥在自己手里。",
+      "cashDelta": 12000,
+      "reputationDelta": -3,
+      "stressDelta": 13
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.09
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "part_time_job",
+    "corporate_manager"
+   ]
+  }
+ },
+ {
+  "id": "evt_startup_server_bill",
+  "title": "服务器账单爆了",
+  "description": "凌晨被云服务商的扣费短信惊醒：产品被爬虫刷爆了流量，一个季度的服务器费用一夜翻了五倍，财务群里已经炸锅。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "tech"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "fix_and_appeal",
+    "label": "连夜封爬虫，再找客服申诉减免",
+    "hint": "编程判定",
+    "probability": {
+     "base": 0.55,
+     "success": {
+      "summary": "你堵住漏洞，客服看在新用户份上减免了大半费用。这次事故反而让团队把监控补齐了。",
+      "cashDelta": -8000,
+      "skillsDelta": {
+       "coding": 1
+      },
+      "stressDelta": 6
+     },
+     "failure": {
+      "summary": "漏洞堵住了，申诉被拒。账单照付，团队这个季度的奖金全泡汤了。",
+      "cashDelta": -40000,
+      "stressDelta": 14,
+      "reputationDelta": -3
+     },
+     "skillBonus": {
+      "skill": "coding",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "pay_quietly",
+    "label": "先付钱保业务，秋后算账",
+    "outcome": {
+     "summary": "业务没中断，用户毫无感知。只是看着账单，你决定以后所有接口都加限流。",
+     "cashDelta": -35000,
+     "stressDelta": 9
+    }
+   },
+   {
+    "id": "downtime",
+    "label": "临时关停非核心功能止血",
+    "outcome": {
+     "summary": "费用止住了，但用户投诉刷屏，几个大客户打来电话质问。省下的钱，够不够赔口碑还两说。",
+     "cashDelta": -10000,
+     "reputationDelta": -7,
+     "stressDelta": 10
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "tech_startup",
+    "gaming_studio",
+    "mcn_agency"
+   ]
+  }
+ },
+ {
+  "id": "evt_stock_tip_group",
+  "title": "股票群里的“内幕消息”",
+  "description": "老同学大宇拉你进了一个股票群，群主天天晒收益截图，今晚放话：“明天有大动作，懂的都懂。”群里已经有人开始晒下单截图了。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "finance",
+   "trap"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "ignore",
+    "label": "退群，自己的钱自己做主",
+    "outcome": {
+     "summary": "一周后你听说那个群被封了，好几个跟单的人亏得底朝天。大宇私聊你：“还是你稳。”",
+     "stressDelta": -4,
+     "reputationDelta": 2
+    }
+   },
+   {
+    "id": "small_bet",
+    "label": "小仓位跟一手，亏了认栽",
+    "hint": "运气判定",
+    "probability": {
+     "base": 0.35,
+     "success": {
+      "summary": "居然真涨了，你及时止盈落袋。群主开始私聊你推销付费课程，你默默拉黑。",
+      "cashDelta": 12000,
+      "stressDelta": 6,
+      "heatDelta": 2
+     },
+     "failure": {
+      "summary": "开盘就跌停，想跑都跑不掉。群主连夜解散群聊，你的钱成了学费。",
+      "cashDelta": -18000,
+      "stressDelta": 13
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     }
+    }
+   },
+   {
+    "id": "report_group",
+    "label": "举报这个群，提醒大宇",
+    "outcome": {
+     "summary": "群被封了，大宇起初怪你多事，半个月后发来消息：“谢了兄弟，我差点把首付投进去。”",
+     "reputationDelta": 5,
+     "stressDelta": -3
+    }
+   }
+  ],
+  "npcId": "old_classmate",
+  "conditions": {
+   "minCash": 10000
+  }
+ },
+ {
+  "id": "evt_self_media_comment_storm",
+  "title": "视频评论区吵翻了",
+  "description": "你的一条视频突然爆了，评论区却吵成一团：有人质疑你摆拍，有人扒你的旧视频，还有同行在带节奏。播放量还在涨。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "media"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "respond_openly",
+    "label": "置顶回应，把过程全公开",
+    "outcome": {
+     "summary": "坦荡的回应反而圈粉，质疑声慢慢变成“这博主能处”。品牌方闻着味就来了。",
+     "cashDelta": 15000,
+     "reputationDelta": 7,
+     "stressDelta": 5,
+     "skillsDelta": {
+      "marketing": 1
+     }
+    }
+   },
+   {
+    "id": "ride_traffic",
+    "label": "趁热再发一条，流量吃满",
+    "outcome": {
+     "summary": "第二条数据更爆，广告报价翻倍。只是评论区的火药味，你假装没看见。",
+     "cashDelta": 25000,
+     "reputationDelta": -3,
+     "stressDelta": 8
+    }
+   },
+   {
+    "id": "delete_video",
+    "label": "删视频避风头",
+    "outcome": {
+     "summary": "风波平息了，账号也凉了半截。粉丝问你为什么删，你回了个句号。",
+     "cashDelta": -5000,
+     "reputationDelta": -2,
+     "stressDelta": 9
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "self_media",
+    "live_commerce",
+    "emotional_streamer"
+   ]
+  }
+ },
+ {
+  "id": "evt_live_commerce_returns",
+  "title": "退货潮淹没直播间",
+  "description": "上次大促卖爆的那款产品，退货率突然飙到 40%。供应商说质量没问题，粉丝在直播间刷屏要说法，平台客服催你处理。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "media"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "full_refund",
+    "label": "自掏腰包全额退款，先保口碑",
+    "outcome": {
+     "summary": "这一单亏了，但“敢负责”的名声传开了，下场直播在线人数翻倍，品牌方主动找上门。",
+     "cashDelta": -30000,
+     "reputationDelta": 10,
+     "stressDelta": 7
+    }
+   },
+   {
+    "id": "blame_supplier",
+    "label": "公开甩锅供应商，撇清自己",
+    "outcome": {
+     "summary": "供应商反手放出聊天记录，舆论反转。你关播三天，回来时粉丝掉了一截。",
+     "cashDelta": -12000,
+     "reputationDelta": -10,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "negotiate_split",
+    "label": "和供应商谈判，各承担一半",
+    "hint": "谈判判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "谈判成功，损失减半，粉丝那边也交代过去了。供应商说以后优先给你供货。",
+      "cashDelta": -15000,
+      "reputationDelta": 4,
+      "skillsDelta": {
+       "negotiation": 1
+      },
+      "stressDelta": 6
+     },
+     "failure": {
+      "summary": "供应商翻脸不认，谈判破裂，你只能自己扛下全部退款，还耽误了最佳公关时机。",
+      "cashDelta": -35000,
+      "reputationDelta": -5,
+      "stressDelta": 13
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.09
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "live_commerce",
+    "mcn_agency"
+   ]
+  }
+ },
+ {
+  "id": "evt_sneaker_fake_pair",
+  "title": "倒卖的鞋里混进了假货",
+  "description": "你收的一批限量鞋里，被买家验出两双是高仿。买家在群里公开喊话要退一赔三，围观的人越来越多。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "resell"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "compensate",
+    "label": "退一赔三，认栽止损",
+    "outcome": {
+     "summary": "钱赔了，但群里的人说你“讲规矩”。下次收货时，好几个卖家主动给你留货。",
+     "cashDelta": -20000,
+     "reputationDelta": 5,
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "deny",
+    "label": "咬死是买家调包",
+    "outcome": {
+     "summary": "买家甩出开箱视频和鉴定报告，你被群主踢出群，圈内名声臭了，货也砸在手里。",
+     "cashDelta": -15000,
+     "reputationDelta": -12,
+     "stressDelta": 11
+    }
+   },
+   {
+    "id": "trace_source",
+    "label": "顺藤摸瓜找上家算账",
+    "hint": "伪装/人脉判定",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "你摸清上家的套路，逼他把损失全赔了，还顺带清掉了一条假货渠道。",
+      "cashDelta": 5000,
+      "reputationDelta": 6,
+      "heatDelta": 3,
+      "stressDelta": 8
+     },
+     "failure": {
+      "summary": "上家早跑路了，电话空号。你站在仓库里看着那批鞋，决定以后收货必验。",
+      "cashDelta": -18000,
+      "stressDelta": 12
+     },
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.08
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "sneaker_resell",
+    "blind_box_shop"
+   ]
+  }
+ },
+ {
+  "id": "evt_canteen_student_complaint",
+  "title": "食堂窗口被学生挂上表白墙",
+  "description": "你承包的食堂窗口被学生发帖吐槽：分量少、阿姨手抖。帖子点赞过千，学校后勤处打来电话让你“重视一下”。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "food"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "improve",
+    "label": "加量不加价，再推学生套餐",
+    "outcome": {
+     "summary": "一周后表白墙又出现你的窗口，这次是夸的。饭点排队排到楼梯口，后勤处都来取经。",
+     "cashDelta": 8000,
+     "reputationDelta": 8,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "argue_online",
+    "label": "下场跟学生对线",
+    "outcome": {
+     "summary": "你越解释帖子越火，最后被做成了表情包。后勤处约谈你，窗口差点被收回。",
+     "cashDelta": -6000,
+     "reputationDelta": -9,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "ignore",
+    "label": "装没看见，照常营业",
+    "outcome": {
+     "summary": "热度慢慢退了，但客流也悄悄少了两成。学生用脚投票，从不吵闹。",
+     "cashDelta": -4000,
+     "reputationDelta": -4,
+     "stressDelta": 5
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "canteen_window",
+    "snack_shop"
+   ]
+  }
+ },
+ {
+  "id": "evt_phone_battery_swelling",
+  "title": "翻新机电池鼓包了",
+  "description": "你翻新卖出的一台手机电池鼓包，买家找上门，情绪激动：“这要是炸了怎么办？”店里还有其他客人在看。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "repair"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "replace_free",
+    "label": "免费换机加道歉，旧机回收检测",
+    "outcome": {
+     "summary": "买家气消了，还在评价里夸你负责。你顺势把全店库存电池排查了一遍，避开一场更大的祸。",
+     "cashDelta": -6000,
+     "reputationDelta": 6,
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "partial_refund",
+    "label": "只退维修费，强调过保",
+    "outcome": {
+     "summary": "买家把过程拍成视频发上网，播放量不高，但足够让附近的人绕开你的店。",
+     "cashDelta": -2000,
+     "reputationDelta": -8,
+     "stressDelta": 9
+    }
+   },
+   {
+    "id": "blame_user",
+    "label": "说是买家充电不当",
+    "outcome": {
+     "summary": "买家当场报警加投诉，市监局上门检查，你被要求停业整顿一周。",
+     "cashDelta": -15000,
+     "reputationDelta": -10,
+     "heatDelta": 5,
+     "stressDelta": 13
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "phone_refurbish"
+   ]
+  }
+ },
+ {
+  "id": "evt_esports_hotel_minor_check",
+  "title": "电竞酒店深夜查房",
+  "description": "凌晨一点，派出所例行检查你家的电竞酒店，查到一间房里有个没登记的未成年人，是客人私自带进来的。老周站在前台看着你。",
+  "category": "police",
+  "tags": [
+   "route",
+   "legal",
+   "police"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "cooperate",
+    "label": "配合检查，主动整改登记流程",
+    "outcome": {
+     "summary": "老周看你态度端正，只开了整改通知。你连夜上了人脸核验系统，以后再没出过这事。",
+     "cashDelta": -8000,
+     "reputationDelta": 3,
+     "heatDelta": -4,
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "plead",
+    "label": "跟老周套近乎求放过",
+    "hint": "口才判定",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "老周叹口气：“下不为例。”罚款免了，但你知道这份人情迟早要还。",
+      "cashDelta": -2000,
+      "heatDelta": 3,
+      "stressDelta": 8
+     },
+     "failure": {
+      "summary": "老周脸一沉：“少来这套。”罚款照开，还在系统里留了记录，以后检查只会更勤。",
+      "cashDelta": -20000,
+      "reputationDelta": -5,
+      "heatDelta": 6,
+      "stressDelta": 11
+     },
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.08
+     }
+    }
+   },
+   {
+    "id": "blame_guest",
+    "label": "把责任全推给客人",
+    "outcome": {
+     "summary": "客人当场翻脸，说是你默许的。两边各执一词，最后你被罚得最重。",
+     "cashDelta": -25000,
+     "reputationDelta": -6,
+     "stressDelta": 12
+    }
+   }
+  ],
+  "npcId": "district_cop",
+  "conditions": {
+   "requiredRoutes": [
+    "esports_hotel"
+   ]
+  }
+ },
+ {
+  "id": "evt_tutor_parent_refund",
+  "title": "家长要求退课时费",
+  "description": "一位家长冲进你的培训机构，拍着桌子说孩子成绩没进步，要求退还全部课时费，门口已经围了几个看热闹的家长。",
+  "category": "route",
+  "tags": [
+   "route",
+   "legal",
+   "education"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "diagnose",
+    "label": "拿出孩子的学习档案，逐项复盘",
+    "outcome": {
+     "summary": "档案里进步曲线一目了然，家长气势弱了下去，最后续了课，还介绍了两个邻居孩子。",
+     "cashDelta": 12000,
+     "reputationDelta": 7,
+     "stressDelta": 4,
+     "skillsDelta": {
+      "management": 1
+     }
+    }
+   },
+   {
+    "id": "refund",
+    "label": "全额退款，息事宁人",
+    "outcome": {
+     "summary": "钱退了，围观家长散了。只是“闹一闹就能退钱”的消息，在家长群里悄悄传开。",
+     "cashDelta": -15000,
+     "reputationDelta": -2,
+     "stressDelta": 7
+    }
+   },
+   {
+    "id": "hardline",
+    "label": "合同写明不退，强硬到底",
+    "outcome": {
+     "summary": "家长打了投诉电话，教育局上门核查。机构没被关，但招生季的口碑打了折。",
+     "cashDelta": -8000,
+     "reputationDelta": -8,
+     "stressDelta": 11
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "tutor_agency"
+   ]
+  }
+ },
+ {
+  "id": "evt_scalper_refund_wave",
+  "title": "演唱会取消，黄牛的噩梦",
+  "description": "你囤了几百张票的演唱会突然宣布取消。买家群里炸了锅，平台冻结了你的账户，要求你先行赔付。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "refund_all",
+    "label": "咬牙全额退款，保住渠道",
+    "outcome": {
+     "summary": "这一波亏得肉疼，但圈内人都知道你“出事不跑”，下次热门场次，票源先紧着你。",
+     "cashDelta": -40000,
+     "reputationDelta": 4,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "run",
+    "label": "注销账号，换个马甲重来",
+    "outcome": {
+     "summary": "钱保住了，名声没了。几个买家报了警，你的新账号刚建好就被关联封禁。",
+     "cashDelta": 10000,
+     "reputationDelta": -12,
+     "heatDelta": 14,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "partial",
+    "label": "只退票面价，服务费不退",
+    "hint": "口才判定",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "大半买家接受了方案，你少亏一截。剩下几个闹的，被你逐个安抚下去。",
+      "cashDelta": -20000,
+      "reputationDelta": -3,
+      "stressDelta": 9
+     },
+     "failure": {
+      "summary": "买家联合投诉，平台介入全额赔付加罚款，你亏得比全退还多。",
+      "cashDelta": -55000,
+      "reputationDelta": -8,
+      "heatDelta": 8,
+      "stressDelta": 13
+     },
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.08
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "ticket_scalper"
+   ]
+  }
+ },
+ {
+  "id": "evt_borrower_disappears",
+  "title": "借钱的人失联了",
+  "description": "你放出去的一笔过桥款到期了，借款人电话关机，公司人去楼空。担保人支支吾吾，说自己也联系不上。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "legal_path",
+    "label": "走法律程序，起诉保全",
+    "outcome": {
+     "summary": "官司打了大半年，追回六成。律师说你这已经算幸运，多少人一分拿不回来。",
+     "cashDelta": -30000,
+     "stressDelta": 10,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   },
+   {
+    "id": "street_path",
+    "label": "托道上的人去“谈谈”",
+    "hint": "涨热度",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "钱追回来了大半，借款人鼻青脸肿地签了还款计划。你清楚，这事已经越线了。",
+      "cashDelta": 20000,
+      "heatDelta": 16,
+      "stressDelta": 9
+     },
+     "failure": {
+      "summary": "对方反手报警说被威胁，你被叫去问话，钱没追回，还惹了一身骚。",
+      "cashDelta": -50000,
+      "heatDelta": 20,
+      "reputationDelta": -6,
+      "stressDelta": 14
+     },
+     "skillBonus": {
+      "skill": "combat",
+      "factor": 0.07
+     }
+    }
+   },
+   {
+    "id": "write_off",
+    "label": "认栽核销，以后只做熟人单",
+    "outcome": {
+     "summary": "这笔学费交得贵，但你从此把风控做到了骨子里，后面的单子再没出过这种事。",
+     "cashDelta": -60000,
+     "stressDelta": 12,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "private_lending"
+   ]
+  }
+ },
+ {
+  "id": "evt_blind_box_hidden_dispute",
+  "title": "隐藏款到底在不在店里",
+  "description": "一位顾客在你盲盒店连抽 50 个没出隐藏款，认定你根本没把隐藏款放进池子，举着手机直播要你当场开箱自证。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "media"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "open_box",
+    "label": "当场拆一整箱自证",
+    "outcome": {
+     "summary": "第三个就拆出了隐藏款，直播间风向瞬间反转，弹幕全是“老板大气”。当晚销量翻倍。",
+     "cashDelta": 15000,
+     "reputationDelta": 6,
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "refuse",
+    "label": "拒绝，称概率公示已贴墙上",
+    "outcome": {
+     "summary": "顾客的直播切片被转发上万次，“盲盒店套路”上了同城热搜，你的店被市监局约谈。",
+     "cashDelta": -10000,
+     "reputationDelta": -10,
+     "heatDelta": 7,
+     "stressDelta": 11
+    }
+   },
+   {
+    "id": "gift_hidden",
+    "label": "私下送他一个隐藏款封口",
+    "outcome": {
+     "summary": "顾客满意走了，但旁边的人看在眼里。消息传开后，来“闹一闹”的人明显变多了。",
+     "cashDelta": -8000,
+     "reputationDelta": -3,
+     "stressDelta": 8
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "blind_box_shop"
+   ]
+  }
+ },
+ {
+  "id": "evt_course_refund_group",
+  "title": "学员组团维权",
+  "description": "你卖的暴富课程被学员扒出内容全是网上拼凑的，维权群已经拉了两百人，有人联系了记者小敏。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "media",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "refund_quiet",
+    "label": "连夜退款，解散群聊",
+    "outcome": {
+     "summary": "钱退了大半，记者那边没了素材，稿子没发出来。你发誓下次卖课至少做点真东西。",
+     "cashDelta": -45000,
+     "reputationDelta": -4,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "fight",
+    "label": "发声明称学员“认知不够”",
+    "outcome": {
+     "summary": "声明成了全网笑柄，小敏的报道标题是《暴富课割韭菜实录》，你的账号被平台限流。",
+     "cashDelta": -20000,
+     "reputationDelta": -14,
+     "heatDelta": 9,
+     "stressDelta": 13
+    }
+   },
+   {
+    "id": "upgrade_course",
+    "label": "把课程重做成真干货，免费升级",
+    "hint": "营销判定",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "新版课程居然口碑反转，维权群变成了打卡群。你阴差阳错走上了正经卖课的路。",
+      "cashDelta": 10000,
+      "reputationDelta": 8,
+      "stressDelta": 8,
+      "skillsDelta": {
+       "marketing": 1
+      }
+     },
+     "failure": {
+      "summary": "重做版还是被扒出拼凑痕迹，这次连记者都懒得写了，学员直接报了警。",
+      "cashDelta": -60000,
+      "reputationDelta": -12,
+      "heatDelta": 12,
+      "stressDelta": 14
+     },
+     "skillBonus": {
+      "skill": "marketing",
+      "factor": 0.09
+     }
+    }
+   }
+  ],
+  "npcId": "tabloid_reporter",
+  "conditions": {
+   "requiredRoutes": [
+    "leek_courses"
+   ]
+  }
+ },
+ {
+  "id": "evt_click_farm_risk_control",
+  "title": "平台风控找上门",
+  "description": "你刷单工作室的几百个账号一夜之间被平台批量封禁，客户在群里催单，平台法务的邮件已经躺在邮箱里。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "shut_down",
+    "label": "关停工作室，遣散人手",
+    "outcome": {
+     "summary": "损失惨重，但你赶在法务函升级前抽身。客户的定金退了大半，算是全身而退。",
+     "cashDelta": -35000,
+     "heatDelta": -6,
+     "stressDelta": 11
+    }
+   },
+   {
+    "id": "rebuild",
+    "label": "换设备换 IP，重新起号",
+    "hint": "编程判定，涨热度",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "新号矩阵跑起来了，生意照旧。只是你清楚，平台的眼睛只会越来越毒。",
+      "cashDelta": 25000,
+      "heatDelta": 12,
+      "stressDelta": 9
+     },
+     "failure": {
+      "summary": "新号刚起量就被关联封禁，客户定金赔光，法务函变成了报案回执。",
+      "cashDelta": -50000,
+      "heatDelta": 22,
+      "reputationDelta": -8,
+      "stressDelta": 15
+     },
+     "skillBonus": {
+      "skill": "coding",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "go_legit",
+    "label": "转型做正规电商代运营",
+    "outcome": {
+     "summary": "收入腰斩，但睡得着觉了。老客户里有两家愿意跟你转正规，算是留了条活路。",
+     "cashDelta": -10000,
+     "reputationDelta": 5,
+     "heatDelta": -8,
+     "stressDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "click_farm"
+   ]
+  }
+ },
+ {
+  "id": "evt_health_sales_family",
+  "title": "老人家属找上门",
+  "description": "一位中年人冲进你的保健品会销现场，举着父亲的购买记录：“我爸退休金全买了你们的‘神药’，今天必须给说法！”台下几十位老人看着你。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "refund",
+    "label": "当场退款加道歉，承诺整改话术",
+    "outcome": {
+     "summary": "家属气消了大半，台下老人反而觉得你“有良心”。你把夸大宣传的讲稿全撕了，生意慢了，心里踏实了。",
+     "cashDelta": -25000,
+     "reputationDelta": 3,
+     "stressDelta": 8
+    }
+   },
+   {
+    "id": "deflect",
+    "label": "强调产品正规、效果因人而异",
+    "outcome": {
+     "summary": "家属报了警，市场监管上门，夸大宣传的证据被固定，罚款加停业整顿。",
+     "cashDelta": -60000,
+     "reputationDelta": -12,
+     "heatDelta": 15,
+     "stressDelta": 14
+    }
+   },
+   {
+    "id": "close_shop",
+    "label": "关店跑路，换个城市重来",
+    "outcome": {
+     "summary": "你连夜搬空了仓库。老人家属在本地论坛发帖找你，帖子挂了很久，你再没敢回那个区。",
+     "cashDelta": 15000,
+     "reputationDelta": -15,
+     "heatDelta": 18,
+     "stressDelta": 13
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "health_sales"
+   ]
+  }
+ },
+ {
+  "id": "evt_dock_shipment_delay",
+  "title": "码头的货迟迟不到",
+  "description": "说好的货在海上多漂了半个月，下家天天催，上家只回一句“风浪大”。你的资金全压在这一单上，利息每天都在跳。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "wait",
+    "label": "硬扛着等，稳住下家",
+    "outcome": {
+     "summary": "货终于到了，下家验完货骂骂咧咧地付了尾款。这一单利润被利息吃掉三成，你发誓不再全仓压一单。",
+     "cashDelta": 30000,
+     "heatDelta": 8,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "cut_loss",
+    "label": "低价转让份额，及时抽身",
+    "outcome": {
+     "summary": "你亏了两成抽身。半个月后听说那批货被查扣，接手的人血本无归。你后背发凉，又庆幸。",
+     "cashDelta": -40000,
+     "heatDelta": -5,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "borrow_bridge",
+    "label": "借高息过桥撑到货到",
+    "outcome": {
+     "summary": "货到、回款、还息，一气呵成，利润只剩薄薄一层。债主拍着你肩膀说下次还找他，你笑着没接话。",
+     "cashDelta": 10000,
+     "debtDelta": 20000,
+     "heatDelta": 10,
+     "stressDelta": 13
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "smuggling"
+   ]
+  }
+ },
+ {
+  "id": "evt_casino_regular_debt",
+  "title": "赌场熟客欠下巨债",
+  "description": "地下赌场的一位熟客连输一周，欠下的数目已经超出他的偿还能力。他跪在你面前求宽限，说家里老婆孩子还等着他。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "moral"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "forgive_part",
+    "label": "免掉一半，让他分期慢慢还",
+    "outcome": {
+     "summary": "道上有人笑你心软，但那位熟客后来成了你最忠心的眼线，几次提前报信让你避开风声。",
+     "cashDelta": -30000,
+     "reputationDelta": 2,
+     "heatDelta": -4,
+     "stressDelta": 7
+    }
+   },
+   {
+    "id": "collect_hard",
+    "label": "按规矩办事，一分不能少",
+    "outcome": {
+     "summary": "钱是追回来了，人却在半个月后闹出了大事，警察顺着线索摸到了你的场子边上。",
+     "cashDelta": 40000,
+     "heatDelta": 20,
+     "reputationDelta": -6,
+     "stressDelta": 13
+    }
+   },
+   {
+    "id": "close_table",
+    "label": "关停场子避风头一个季度",
+    "outcome": {
+     "summary": "停业损失不小，但风声过去了。重新开张那天，老客们说还是你这里“稳”。",
+     "cashDelta": -50000,
+     "heatDelta": -12,
+     "stressDelta": 9
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "underground_casino"
+   ]
+  }
+ },
+ {
+  "id": "evt_counterfeit_inspection",
+  "title": "山寨作坊被举报",
+  "description": "工业园里来了联合检查组，直奔你作坊那栋楼。门卫小声报信：“有人举报，查的就是仿牌。”流水线上还堆着半成品。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "shut_and_clean",
+    "label": "立刻停工清场，装作普通仓库",
+    "outcome": {
+     "summary": "检查组转了一圈没抓到现行，但封条贴在了隔壁。你连夜把产线拆了，损失不小，命保住了。",
+     "cashDelta": -45000,
+     "heatDelta": 6,
+     "stressDelta": 13
+    }
+   },
+   {
+    "id": "bribe",
+    "label": "托关系花钱摆平",
+    "hint": "涨热度",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "检查组在楼下转了转就走了。你付出去的钱够买半条产线，还欠下一个人情债。",
+      "cashDelta": -70000,
+      "heatDelta": 10,
+      "stressDelta": 11
+     },
+     "failure": {
+      "summary": "关系没打通，钱被退回，检查照常。作坊被查封，你被带走问话到深夜。",
+      "cashDelta": -90000,
+      "heatDelta": 25,
+      "reputationDelta": -10,
+      "stressDelta": 16
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.07
+     }
+    }
+   },
+   {
+    "id": "go_legit_brand",
+    "label": "转型做自有品牌，洗白上岸",
+    "outcome": {
+     "summary": "自有品牌起步艰难，但第一批订单居然来自以前的客户。你第一次觉得，这条路能走长。",
+     "cashDelta": -20000,
+     "reputationDelta": 6,
+     "heatDelta": -10,
+     "stressDelta": 8
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "counterfeit_factory"
+   ]
+  }
+ },
+ {
+  "id": "evt_black_tech_client_betrayal",
+  "title": "黑产客户反手举报",
+  "description": "你接的一个灰色技术单，客户验收后拒绝付款，还威胁说要把聊天记录交给警方——除非你免费再帮他做一单。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "cut_ties",
+    "label": "认栽断联，销毁痕迹",
+    "outcome": {
+     "summary": "钱没拿到，但你把所有痕迹清理干净，换了联系方式。这一课的学费，叫“别跟无赖做生意”。",
+     "cashDelta": -25000,
+     "heatDelta": 5,
+     "stressDelta": 11
+    }
+   },
+   {
+    "id": "counter_threat",
+    "label": "反手拿他的把柄谈判",
+    "hint": "伪装判定",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "谈判桌上双方都亮了底牌，最后各退一步：他付一半，你删记录。从此江湖不见。",
+      "cashDelta": 15000,
+      "heatDelta": 12,
+      "stressDelta": 12
+     },
+     "failure": {
+      "summary": "对方真报了警，你被约谈了两次，虽然没实锤，但已经被挂上了号。",
+      "cashDelta": -10000,
+      "heatDelta": 24,
+      "stressDelta": 15
+     },
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.08
+     }
+    }
+   },
+   {
+    "id": "go_legit",
+    "label": "借此机会彻底转行做正规外包",
+    "outcome": {
+     "summary": "正规外包钱少活累，但客户签合同、走对公账户。你睡了个整觉，醒来决定就这么干。",
+     "cashDelta": -5000,
+     "reputationDelta": 5,
+     "heatDelta": -9,
+     "stressDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "black_tech_ops",
+    "scam_syndicate"
+   ]
+  }
+ },
+ {
+  "id": "evt_landlord_son_returns",
+  "title": "房东的儿子回来了",
+  "description": "陈姐的儿子从外地回来，说要把城中村这栋楼改成公寓统一运营，你租的这间也在改造名单里。他开出的条件：要么涨租三成，要么搬走。",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "origin",
+   "housing"
+  ],
+  "weight": 8,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "negotiate",
+    "label": "拿出多年租约和缴费记录谈判",
+    "hint": "谈判判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "陈姐亲自出面压了儿子一头：“这小伙子租了这么多年，没拖过一天。”租金只涨了一成。",
+      "cashDelta": -3000,
+      "reputationDelta": 3,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "谈判失败，你只能搬家。打包那天陈姐塞给你一袋橘子，说对不住。",
+      "cashDelta": -12000,
+      "stressDelta": 11
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "move_better",
+    "label": "趁机搬去更好的地段",
+    "outcome": {
+     "summary": "新住处贵了些，但离生意近了一半，每天省下的通勤时间够你多跑两个客户。",
+     "cashDelta": -15000,
+     "stressDelta": -4,
+     "statsDelta": {
+      "charm": 1
+     }
+    }
+   },
+   {
+    "id": "buy_in",
+    "label": "提议入股改造，变租客为股东",
+    "require": {
+     "minCash": 80000
+    },
+    "outcome": {
+     "summary": "陈姐儿子眼睛一亮，你们谈了整整一下午。半年后公寓开业，你成了小股东，房租变成了分红。",
+     "cashDelta": -80000,
+     "reputationDelta": 6,
+     "stressDelta": 5
+    }
+   }
+  ],
+  "npcId": "landlord",
+  "conditions": {
+   "requiredOrigins": [
+    "urban_village_youth",
+    "migrant_worker"
+   ]
+  }
+ },
+ {
+  "id": "evt_partner_wants_out",
+  "title": "合伙人阿凯想退股",
+  "description": "阿凯把账本推到你面前：“兄弟，我想退了。家里催我考编，这生意再干下去，我怕连朋友都没得做。”",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "partner",
+   "business"
+  ],
+  "weight": 8,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "buy_out",
+    "label": "按估值回购他的股份，好聚好散",
+    "outcome": {
+     "summary": "你们喝了最后一顿酒，账算得清清楚楚。阿凯说以后你有事，一个电话他就来。",
+     "cashDelta": -50000,
+     "reputationDelta": 4,
+     "stressDelta": 7
+    }
+   },
+   {
+    "id": "persuade",
+    "label": "画饼挽留，再拼一年",
+    "hint": "口才判定",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "阿凯被你说动了，决定再拼一年。这一年你们真把业务做上了一个台阶。",
+      "cashDelta": 30000,
+      "reputationDelta": 3,
+      "stressDelta": 6
+     },
+     "failure": {
+      "summary": "阿凯表面留下，心却散了，半年后带着客户资源另起炉灶，你措手不及。",
+      "cashDelta": -40000,
+      "reputationDelta": -5,
+      "stressDelta": 13
+     },
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "split_business",
+    "label": "拆分业务，各干各的",
+    "outcome": {
+     "summary": "拆分谈了半个月，总算没撕破脸。少了个合伙人，你反而决策更快了，只是夜里没人陪你喝酒了。",
+     "cashDelta": -20000,
+     "stressDelta": 8,
+     "skillsDelta": {
+      "management": 1
+     }
+    }
+   }
+  ],
+  "npcId": "partner",
+  "conditions": {
+   "minTurn": 8,
+   "minNetWorth": 80000
+  }
+ },
+ {
+  "id": "evt_cop_zhou_retirement",
+  "title": "老周要退休了",
+  "description": "片警老周在你店门口站了很久，最后说：“下个月我就退休了。你小子……以后做事，留点余地。”",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "police",
+   "moral"
+  ],
+  "weight": 7,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "thank_him",
+    "label": "请他吃碗面，认真道谢",
+    "outcome": {
+     "summary": "一碗面吃了一个小时，老周讲了半辈子片区故事。临走他说，你是他看着长大的，别走歪。",
+     "cashDelta": -200,
+     "stressDelta": -8,
+     "reputationDelta": 3,
+     "heatDelta": -3
+    }
+   },
+   {
+    "id": "gift",
+    "label": "塞个大红包聊表心意",
+    "hint": "可能适得其反",
+    "probability": {
+     "base": 0.3,
+     "success": {
+      "summary": "老周推了三次，最后收下的是你店里的土特产。红包原封不动退回，附言：心意领了。",
+      "cashDelta": -1000,
+      "stressDelta": 4
+     },
+     "failure": {
+      "summary": "老周当场变脸，红包摔回你怀里：“我干了一辈子，别让我晚节不保。”你臊得满脸通红。",
+      "reputationDelta": -6,
+      "heatDelta": 5,
+      "stressDelta": 10
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     }
+    }
+   },
+   {
+    "id": "ask_advice",
+    "label": "请教他：怎么才能真正上岸",
+    "outcome": {
+     "summary": "老周给你列了三条：账目干净、远离旧圈子、找个正经行当扎根。你记在手机备忘录里，反复看了很多遍。",
+     "stressDelta": -5,
+     "heatDelta": -5,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   }
+  ],
+  "npcId": "district_cop",
+  "conditions": {
+   "minTurn": 20
+  }
+ },
+ {
+  "id": "evt_rival_poaches_staff",
+  "title": "赵公子挖你的骨干",
+  "description": "竞争对手赵公子开出双倍工资，挖你店里最能干的店长。店长私下找你：“老板，我家里确实需要钱，但我也不想走。”",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "rival",
+   "business"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "raise_pay",
+    "label": "涨薪加分红，把人留住",
+    "outcome": {
+     "summary": "店长留下了，还主动帮你优化了排班，省下的人力成本比涨薪还多。赵公子那边白忙一场。",
+     "cashDelta": -20000,
+     "reputationDelta": 5,
+     "stressDelta": 4,
+     "skillsDelta": {
+      "management": 1
+     }
+    }
+   },
+   {
+    "id": "let_go",
+    "label": "祝福他去，体面送别",
+    "outcome": {
+     "summary": "店长走后业务抖了两个月，但你提拔的新人意外地能干。赵公子挖去的人，没多久又跳槽了。",
+     "cashDelta": -15000,
+     "stressDelta": 9
+    }
+   },
+   {
+    "id": "counter_poach",
+    "label": "反手去挖赵公子的运营总监",
+    "hint": "谈判判定",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "你不但留住了店长，还把对方的运营总监挖了过来。赵公子在饭局上酸你：“算你狠。”",
+      "cashDelta": -10000,
+      "reputationDelta": 8,
+      "stressDelta": 6
+     },
+     "failure": {
+      "summary": "挖人失败还走漏风声，赵公子加大了挖角力度，你的团队人心惶惶了整整一个季度。",
+      "cashDelta": -25000,
+      "reputationDelta": -4,
+      "stressDelta": 12
+     },
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.09
+     }
+    }
+   }
+  ],
+  "npcId": "rival",
+  "conditions": {
+   "minNetWorth": 100000,
+   "minTurn": 10
+  }
+ },
+ {
+  "id": "evt_investor_due_diligence",
+  "title": "林总的尽调团队进场",
+  "description": "天使投资人林总派了尽调团队来查你的账：流水、合同、税务，一样不落。财务小妹悄悄问你：有些账……要不要处理一下？",
+  "category": "reputation",
+  "tags": [
+   "npc",
+   "investor",
+   "business"
+  ],
+  "weight": 7,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "open_books",
+    "label": "账目全公开，有问题当面认",
+    "outcome": {
+     "summary": "尽调报告写道：账目有瑕疵但经营真实。林总反而更信任你，投资额加了三成。",
+     "cashDelta": 200000,
+     "reputationDelta": 10,
+     "stressDelta": 8
+    }
+   },
+   {
+    "id": "polish_books",
+    "label": "连夜把账做漂亮",
+    "hint": "财务判定，涨热度",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "尽调顺利通过，投资到账。你却从此多了一块心病，怕哪天被翻旧账。",
+      "cashDelta": 250000,
+      "heatDelta": 10,
+      "stressDelta": 12
+     },
+     "failure": {
+      "summary": "尽调团队一眼看穿，报告直接写了“数据造假嫌疑”。林总撤资，圈内都传开了。",
+      "cashDelta": -30000,
+      "reputationDelta": -15,
+      "heatDelta": 8,
+      "stressDelta": 15
+     },
+     "skillBonus": {
+      "skill": "finance",
+      "factor": 0.09
+     }
+    }
+   },
+   {
+    "id": "decline",
+    "label": "婉拒投资，不想被管着",
+    "outcome": {
+     "summary": "林总笑笑说尊重你的选择，临走留了张名片：“想通了随时找我。”你保住了自由，也保住了天花板。",
+     "reputationDelta": 2,
+     "stressDelta": -3
+    }
+   }
+  ],
+  "npcId": "angel_investor",
+  "conditions": {
+   "minNetWorth": 200000,
+   "minReputation": 15
+  }
+ },
+ {
+  "id": "evt_reporter_followup",
+  "title": "记者小敏的回访",
+  "description": "小敏又来了，这次不是曝光，是想做一期《城中村创业者》专题。她问：“你觉得自己现在算成功了吗？”",
+  "category": "reputation",
+  "tags": [
+   "npc",
+   "media",
+   "reputation"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "honest_story",
+    "label": "实话实说，讲失败也讲坚持",
+    "outcome": {
+     "summary": "报道出来后反响很好，很多同行转发说“这才是真实创业”。你的店门口多了不少慕名而来的客人。",
+     "cashDelta": 20000,
+     "reputationDelta": 9,
+     "stressDelta": -4
+    }
+   },
+   {
+    "id": "hype",
+    "label": "把自己包装成商业传奇",
+    "outcome": {
+     "summary": "报道写得天花乱坠，评论区却有人扒出你夸大的部分。小敏私聊你：“下次采访，别这样了。”",
+     "cashDelta": 10000,
+     "reputationDelta": -6,
+     "stressDelta": 7
+    }
+   },
+   {
+    "id": "decline",
+    "label": "婉拒采访，低调做事",
+    "outcome": {
+     "summary": "小敏没勉强，只说素材先留着。你继续埋头干活，名声这事，你决定让时间去说。",
+     "stressDelta": -5,
+     "heatDelta": -3
+    }
+   }
+  ],
+  "npcId": "tabloid_reporter",
+  "conditions": {
+   "minReputation": 20,
+   "minTurn": 12
+  }
+ },
+ {
+  "id": "evt_demolition_relatives_borrow",
+  "title": "拆迁款还没捂热，亲戚上门了",
+  "description": "拆迁补偿刚到账，八竿子打不着的亲戚排着队上门：表哥要开店、堂弟要买车、远房叔叔说有个“稳赚”的项目。母亲在旁边欲言又止。",
+  "category": "origin",
+  "tags": [
+   "origin",
+   "family",
+   "money"
+  ],
+  "weight": 8,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "set_rules",
+    "label": "立规矩：只借救急，不借投资",
+    "outcome": {
+     "summary": "亲戚们嘟嘟囔囔地走了，母亲却松了口气。钱守住了，亲情也没全撕破。",
+     "cashDelta": -10000,
+     "reputationDelta": 3,
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "lend_all",
+    "label": "抹不开面子，挨个借出去",
+    "outcome": {
+     "summary": "钱借出去大半，借条一张没打。半年后你想追回，亲戚群里已经没人回你消息了。",
+     "cashDelta": -120000,
+     "stressDelta": 14,
+     "reputationDelta": -2
+    }
+   },
+   {
+    "id": "invest_self",
+    "label": "宣布钱已投入自己的生意",
+    "outcome": {
+     "summary": "你把钱真投进了自己的项目，亲戚们没了话说。母亲私下夸你：这回学聪明了。",
+     "cashDelta": -30000,
+     "reputationDelta": 4,
+     "stressDelta": 3,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredOrigins": [
+    "demolition_heir"
+   ]
+  }
+ },
+ {
+  "id": "evt_migrant_coworker_injury",
+  "title": "工友在工地受伤了",
+  "description": "一起打工的工友从脚手架上摔下来，包工头想私了压价，工友家属在医院走廊哭。你兜里也不宽裕，但工友曾在你最难时借过你钱。",
+  "category": "origin",
+  "tags": [
+   "origin",
+   "moral",
+   "daily"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "help_legal",
+    "label": "陪家属走工伤认定，垫付医药费",
+    "outcome": {
+     "summary": "工伤认定下来，赔偿到位。工友出院那天拉着你的手说，这辈子认你这个兄弟。工地上的工人都高看你一眼。",
+     "cashDelta": -8000,
+     "reputationDelta": 8,
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "lend_only",
+    "label": "借一笔钱，剩下的爱莫能助",
+    "outcome": {
+     "summary": "钱借出去了，家属千恩万谢。只是包工头压价成功，工友的赔偿少了一大截，你心里一直过意不去。",
+     "cashDelta": -5000,
+     "stressDelta": 9
+    }
+   },
+   {
+    "id": "stay_out",
+    "label": "怕得罪包工头，装不知道",
+    "outcome": {
+     "summary": "包工头对你更“照顾”了，活儿都紧着你。可每次路过医院，你都会加快脚步。",
+     "cashDelta": 3000,
+     "reputationDelta": -5,
+     "stressDelta": 12
+    }
+   }
+  ],
+  "conditions": {
+   "requiredOrigins": [
+    "migrant_worker",
+    "urban_village_youth"
+   ]
+  }
+ },
+ {
+  "id": "evt_trend_milk_tea_queue",
+  "title": "风口上的奶茶队",
+  "description": "新式茶饮风口正盛，你店门口排起长队。隔壁铺面空出来了，房东问你要不要扩店，租金是平时的两倍。",
+  "category": "trend",
+  "tags": [
+   "trend",
+   "business",
+   "expansion"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "expand",
+    "label": "抓住风口，扩店抢市场",
+    "hint": "风口退潮有风险",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "扩店后日流水翻倍，风口持续了整整一年，你赚得盆满钵满，还顺势开了第二家。",
+      "cashDelta": 80000,
+      "reputationDelta": 6,
+      "stressDelta": 8
+     },
+     "failure": {
+      "summary": "风口三个月就退了，新店租金压得你喘不过气，最后含泪转让，亏掉大半利润。",
+      "cashDelta": -60000,
+      "stressDelta": 14
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     }
+    }
+   },
+   {
+    "id": "stay_small",
+    "label": "守住小店，涨价限流",
+    "outcome": {
+     "summary": "你把价格涨了两成，队伍还是排到街角。利润率上去了，风险一点没加，同行都说你稳。",
+     "cashDelta": 30000,
+     "reputationDelta": 3,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "sell_recipe",
+    "label": "把爆款配方授权给连锁品牌",
+    "outcome": {
+     "summary": "授权费加分成，躺着收钱。虽然品牌越做越大跟你没关系了，但这笔钱落袋为安。",
+     "cashDelta": 50000,
+     "reputationDelta": 2,
+     "stressDelta": -2
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "stall_snack",
+    "snack_shop",
+    "chain_restaurant"
+   ],
+   "activeTrends": [
+    "trend_milk_tea"
+   ]
+  }
+ },
+ {
+  "id": "evt_mystery_patron_second_tea",
+  "title": "陆先生的第二杯茶",
+  "description": "神秘的陆先生再次约你喝茶，开门见山：“我有个盘子，缺个明面上的人。事成之后，你的身家翻三倍。”茶香袅袅，他等着你的回答。",
+  "category": "npc",
+  "tags": [
+   "npc",
+   "moral",
+   "late_game"
+  ],
+  "weight": 6,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "refuse",
+    "label": "放下茶杯，起身告辞",
+    "outcome": {
+     "summary": "陆先生不恼，反而点头：“有定力。以后有正经生意，我还找你。”你走出茶楼，夜风清凉。",
+     "reputationDelta": 8,
+     "heatDelta": -6,
+     "stressDelta": -5
+    }
+   },
+   {
+    "id": "accept",
+    "label": "接下这个盘子",
+    "hint": "收益巨大，热度暴涨",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "盘子运转顺利，你的身家真的翻了几倍。只是从此你的名字，出现在一些你看不见的名单上。",
+      "cashDelta": 800000,
+      "heatDelta": 35,
+      "stressDelta": 15
+     },
+     "failure": {
+      "summary": "盘子中途暴雷，陆先生人间蒸发，债主和警察同时找上门。你站在空荡荡的办公室里，手脚冰凉。",
+      "cashDelta": -400000,
+      "heatDelta": 40,
+      "reputationDelta": -15,
+      "stressDelta": 18
+     },
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.06
+     }
+    }
+   },
+   {
+    "id": "probe",
+    "label": "先摸清盘子底细再决定",
+    "hint": "财务判定",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "你查出盘子底下全是窟窿，果断抽身，还顺手把证据留了一份。陆先生再没联系过你。",
+      "reputationDelta": 5,
+      "stressDelta": 6,
+      "skillsDelta": {
+       "finance": 1
+      }
+     },
+     "failure": {
+      "summary": "你查得太深，被对方察觉。警告电话打到家里，你连夜换了住处。",
+      "cashDelta": -50000,
+      "heatDelta": 15,
+      "stressDelta": 16
+     },
+     "skillBonus": {
+      "skill": "finance",
+      "factor": 0.09
+     }
+    }
+   }
+  ],
+  "npcId": "mystery_patron",
+  "conditions": {
+   "minNetWorth": 500000,
+   "minTurn": 24
+  }
+ },
+ {
+  "id": "evt_charity_school_donation",
+  "title": "给老家学校捐一间教室",
+  "description": "老家村小学的校长托人带话：教室漏雨，想修缮但没经费。母亲打电话时提了一句，没敢多说。",
+  "category": "reputation",
+  "tags": [
+   "reputation",
+   "family",
+   "late_game"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "donate_big",
+    "label": "捐一间教室，挂母亲的名字",
+    "require": {
+     "minCash": 100000
+    },
+    "outcome": {
+     "summary": "教室落成那天，母亲站在牌匾前哭了。村里人说老陈家出了个有出息的，你觉得这钱花得最值。",
+     "cashDelta": -100000,
+     "reputationDelta": 15,
+     "stressDelta": -10
+    }
+   },
+   {
+    "id": "donate_small",
+    "label": "捐一笔修缮费，匿名",
+    "outcome": {
+     "summary": "屋顶修好了，孩子们不用再拿盆接雨。校长写了感谢信，母亲裱起来挂在堂屋。",
+     "cashDelta": -20000,
+     "reputationDelta": 7,
+     "stressDelta": -7
+    }
+   },
+   {
+    "id": "decline",
+    "label": "生意正紧，下次再说",
+    "outcome": {
+     "summary": "母亲在电话那头说没事，语气却淡了下去。你挂了电话，把这件事记在了备忘录最上面。",
+     "stressDelta": 8
+    }
+   }
+  ],
+  "conditions": {
+   "minCash": 50000,
+   "minTurn": 16
+  }
+ },
+ {
+  "id": "evt_thief_old_master_test",
+  "title": "老贼头的入门考",
+  "description": "城中村巷口的老贼头眯着眼打量你，把一枚硬币在指间翻来覆去：“想学这行？先说说，你图的是钱，还是刺激？”",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "thief",
+   "mentor"
+  ],
+  "weight": 9,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "money",
+    "label": "老实说：图钱，想翻身",
+    "outcome": {
+     "summary": "老贼头哼了一声：“图钱的人我见多了，栽的也最多。记住，贪是这行最大的警报器。”他收下了你。",
+     "stressDelta": 4,
+     "skillsDelta": {
+      "disguise": 1
+     },
+     "setFlags": [
+      "thief_mentor_met"
+     ]
+    }
+   },
+   {
+    "id": "thrill",
+    "label": "图刺激，钱是顺带",
+    "outcome": {
+     "summary": "“刺激？”他把硬币弹进你口袋，你竟没察觉。“等你被按在地上时，就知道刺激是什么味了。”但他还是留下了你。",
+     "stressDelta": 6,
+     "heatDelta": 2,
+     "setFlags": [
+      "thief_mentor_met"
+     ]
+    }
+   },
+   {
+    "id": "leave",
+    "label": "算了，这条路我不走",
+    "outcome": {
+     "summary": "你转身走出巷子，阳光照在脸上。老贼头在身后笑：“想通了再来，我这儿不缺人，缺命硬的。”",
+     "stressDelta": -4,
+     "reputationDelta": 2
+    }
+   }
+  ],
+  "conditions": {
+   "maxCash": 80000
+  }
+ },
+ {
+  "id": "evt_thief_highrise_watch",
+  "title": "高档小区的巡逻灯",
+  "description": "你盯上的高档居民区今晚格外安静，巡逻保安的手电光一圈圈扫过绿化带。机会和风险，只隔一盏灯的距离。",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "thief",
+   "residential_high"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "go",
+    "label": "趁换班空档动手",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.09
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "你全身而退，销赃的钱厚得烫手。可回到出租屋，你半夜惊醒了三次，总觉得有手电光扫过窗户。",
+      "cashDelta": 18000,
+      "heatDelta": 10,
+      "stressDelta": 12
+     },
+     "failure": {
+      "summary": "手电光正打在你脸上。你跑掉了，东西没拿到，片区警戒却一下子拉满——这阵子别想再靠近。",
+      "heatDelta": 14,
+      "stressDelta": 14,
+      "staminaDelta": -12
+     }
+    }
+   },
+   {
+    "id": "scout",
+    "label": "只踩点，今晚不动手",
+    "outcome": {
+     "summary": "你记下了巡逻的节奏和死角，悄悄退走。老贼头说过：忍得住的人，才活得久。",
+     "stressDelta": 3,
+     "skillsDelta": {
+      "disguise": 1
+     }
+    }
+   },
+   {
+    "id": "abort",
+    "label": "撤，这单不做",
+    "outcome": {
+     "summary": "你买了瓶冰水坐在路边，看巡逻灯一圈圈转。钱没赚到，觉倒是睡踏实了。",
+     "stressDelta": -5
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 4
+  }
+ },
+ {
+  "id": "evt_security_night_catch",
+  "title": "夜班岗亭的动静",
+  "description": "你当保安的低档居民区后半夜传来窸窣声，围墙边一个黑影正往外翻。岗亭的对讲机在手边，警棍也在。",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "security",
+   "residential_low"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "chase",
+    "label": "冲过去拦人",
+    "probability": {
+     "base": 0.5,
+     "skillBonus": {
+      "skill": "combat",
+      "factor": 0.08
+     },
+     "statBonus": {
+      "stat": "physique",
+      "factor": 0.007
+     },
+     "success": {
+      "summary": "你把人按在绿化带里，业主们披着外套下来看热闹，物业经理当场发了奖金，还说要给你报先进。",
+      "cashDelta": 3000,
+      "reputationDelta": 6,
+      "stressDelta": 3,
+      "heatDelta": -3
+     },
+     "failure": {
+      "summary": "黑影翻墙跑了，你摔了一跤扭了脚。经理没怪你，只说下次先喊人，别逞能。",
+      "staminaDelta": -14,
+      "stressDelta": 7
+     }
+    }
+   },
+   {
+    "id": "shout",
+    "label": "大喊一声，拉响警报",
+    "outcome": {
+     "summary": "黑影吓得东西都不要了，翻墙就跑。地上掉下个包，你原封不动交给了派出所，业主群里夸了你一整天。",
+     "reputationDelta": 4,
+     "stressDelta": 2,
+     "heatDelta": -2
+    }
+   },
+   {
+    "id": "pretend",
+    "label": "装没看见，多一事不如少一事",
+    "outcome": {
+     "summary": "黑影消失在夜色里。第二天业主丢了东西，监控里你低头玩手机的画面被反复播放。经理把你调去了最偏的岗。",
+     "reputationDelta": -5,
+     "stressDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_security_highrise_dispute",
+  "title": "高档小区的车位之争",
+  "description": "高档居民区门口，两位业主为一个车位吵得脸红脖子粗，其中一位指着你：“保安，你来评评理！”",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "security",
+   "residential_high"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "mediate",
+    "label": "两边各给台阶，调监控定分晓",
+    "probability": {
+     "base": 0.55,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.09
+     },
+     "success": {
+      "summary": "监控一调，理亏的一方讪讪走了，另一位塞给你一个红包：“小伙子，处事漂亮。”",
+      "cashDelta": 1500,
+      "reputationDelta": 4,
+      "stressDelta": -2
+     },
+     "failure": {
+      "summary": "两边都不买账，吵到物业经理亲自下来。你站在中间，像个出气筒。",
+      "stressDelta": 8,
+      "reputationDelta": -2
+     }
+    }
+   },
+   {
+    "id": "rules",
+    "label": "只认规定，堵门车辆一律登记上报",
+    "outcome": {
+     "summary": "你公事公办，车很快挪走了。业主背后说你死板，经理却在晨会上表扬你“守规矩”。",
+     "reputationDelta": 2,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "hide",
+    "label": "躲回岗亭，等他们吵完",
+    "outcome": {
+     "summary": "吵了二十分钟，业主投诉到了物业：“保安全程看戏。”这个月的绩效奖没了。",
+     "cashDelta": -800,
+     "stressDelta": 6,
+     "reputationDelta": -3
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_delivery_rain_peak",
+  "title": "暴雨夜的爆单",
+  "description": "外卖站点的大屏红成一片，暴雨把订单推到了平时的三倍。站长拍着桌子喊：“今晚跑完的，补贴翻倍！”",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "delivery",
+   "delivery_station"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "all_in",
+    "label": "接满高档区大单，拼一把",
+    "probability": {
+     "base": 0.55,
+     "statBonus": {
+      "stat": "stamina",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "高档小区的单价是真香，雨停时你浑身湿透，账户里多了一大笔。站长说你小子是块料。",
+      "cashDelta": 4500,
+      "staminaDelta": -18,
+      "stressDelta": 4
+     },
+     "failure": {
+      "summary": "一单超时、一单洒汤，差评和罚款一起到账。你坐在站点门口，看雨把鞋里的水往外挤。",
+      "cashDelta": 600,
+      "staminaDelta": -20,
+      "stressDelta": 11
+     }
+    }
+   },
+   {
+    "id": "steady",
+    "label": "只接低档区熟路单，稳扎稳打",
+    "outcome": {
+     "summary": "低档区单价低，但路你闭眼都能走。没爆单的钱，也没出岔子，回家还能吃口热的。",
+     "cashDelta": 2200,
+     "staminaDelta": -10,
+     "stressDelta": -2
+    }
+   },
+   {
+    "id": "quit",
+    "label": "雨太大，今天收工",
+    "outcome": {
+     "summary": "你关了接单，看同事们冲进雨里。少赚一晚，膝盖和电动车都感谢你。",
+     "stressDelta": -6,
+     "staminaDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_delivery_stairs_tip",
+  "title": "没有电梯的六楼",
+  "description": "低档居民区的老楼没有电梯，六楼的订单备注写着：“家里有老人，麻烦送上楼，谢谢。”爬到四楼时，你的腿已经在抖。",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "delivery",
+   "residential_low"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "climb",
+    "label": "咬牙送上楼",
+    "outcome": {
+     "summary": "开门的是位老奶奶，硬塞给你两个橘子和一瓶水。这一单没多赚，橘子却比小费甜。",
+     "cashDelta": 300,
+     "staminaDelta": -8,
+     "stressDelta": -6,
+     "reputationDelta": 3
+    }
+   },
+   {
+    "id": "call_down",
+    "label": "打电话让对方下楼取",
+    "outcome": {
+     "summary": "电话那头沉默了几秒，说老人下不了楼。最后你还是爬了上去，心里有点不是滋味。",
+     "staminaDelta": -8,
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "leave_gate",
+    "label": "放楼下拍照走人",
+    "outcome": {
+     "summary": "差评来得很快：“说好送上楼的。”平台扣了钱，你盯着那条评价看了很久。",
+     "cashDelta": -500,
+     "stressDelta": 7,
+     "reputationDelta": -2
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_cleaner_found_phone",
+  "title": "垃圾堆里的新手机",
+  "description": "你当保洁员扫街时，在长椅下发现一部还亮着屏的新手机，壁纸是一家三口。失主大概急疯了。",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "cleaner",
+   "street"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "return",
+    "label": "交到派出所，等失主来领",
+    "outcome": {
+     "summary": "失主是个跑业务的年轻人，握着你的手不放，硬塞了感谢费。片区民警老周说：“这觉悟，难得。”",
+     "cashDelta": 1000,
+     "reputationDelta": 6,
+     "stressDelta": -4,
+     "heatDelta": -2
+    }
+   },
+   {
+    "id": "sell",
+    "label": "拿去回收店卖掉",
+    "outcome": {
+     "summary": "回收店老板压价压得狠，你还是卖了。钱到手那晚，你总想起那张全家福壁纸，觉没睡好。",
+     "cashDelta": 2500,
+     "heatDelta": 4,
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "wait",
+    "label": "原地等半小时，看有没有人回来找",
+    "outcome": {
+     "summary": "二十分钟后，一个姑娘哭着跑回来，看到手机哇地一声哭出来。她请你喝了奶茶，还留了联系方式说以后有事帮忙。",
+     "reputationDelta": 5,
+     "stressDelta": -7,
+     "skillsDelta": {
+      "eloquence": 1
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_cleaner_landfill_bonus",
+  "title": "垃圾场的分拣惊喜",
+  "description": "把收集的垃圾送到垃圾场结算时，分拣大姐扒拉出几样能卖钱的旧电器和一捆铜线：“小伙子，眼力不错啊。”",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "cleaner",
+   "landfill"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "sell_all",
+    "label": "全卖给回收站，落袋为安",
+    "outcome": {
+     "summary": "一车垃圾换回一笔小钱。你发现这行跟做生意一样，靠的就是眼力和勤快。",
+     "cashDelta": 2800,
+     "stressDelta": -3,
+     "skillsDelta": {
+      "craft": 1
+     }
+    }
+   },
+   {
+    "id": "keep_phone",
+    "label": "留下一部旧手机，自己翻新试试",
+    "probability": {
+     "base": 0.5,
+     "skillBonus": {
+      "skill": "craft",
+      "factor": 0.1
+     },
+     "success": {
+      "summary": "换了块电池，旧手机居然活了。转手卖给回收路线，又是一笔——保洁和翻新，原来能串起来。",
+      "cashDelta": 3500,
+      "stressDelta": -2,
+      "skillsDelta": {
+       "craft": 1
+      }
+     },
+     "failure": {
+      "summary": "拆开才发现主板烧了，白忙活一晚上。分拣大姐笑你：“不是什么便宜都能捡。”",
+      "stressDelta": 5,
+      "staminaDelta": -6
+     }
+    }
+   },
+   {
+    "id": "share",
+    "label": "分大姐一半，以后互相照应",
+    "outcome": {
+     "summary": "大姐乐了，从此你送来的货她都优先过秤，好货还偷偷给你留着。人情这东西，比铜线值钱。",
+     "cashDelta": 1400,
+     "reputationDelta": 4,
+     "stressDelta": -4
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 3
+  }
+ },
+ {
+  "id": "evt_smoking_craving",
+  "title": "烟瘾上来的下午",
+  "description": "压力大的时候，你的手不自觉摸向口袋。背包里那包烟还剩大半——抽一根，确实能松一口气。",
+  "category": "daily",
+  "tags": [
+   "v4_backpack",
+   "smoking",
+   "stress_relief"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "smoke",
+    "label": "抽一根，缓一缓",
+    "outcome": {
+     "summary": "烟雾散开，肩膀松了下来。只是咳了两声，提醒你这口气松得不便宜。",
+     "stressDelta": -6,
+     "staminaDelta": -3
+    }
+   },
+   {
+    "id": "resist",
+    "label": "忍住，去公园走一圈",
+    "outcome": {
+     "summary": "你把烟盒塞回背包深处，在公园走了两圈。回来时瘾头过去了，人也清爽些。",
+     "stressDelta": -5,
+     "statsDelta": {
+      "physique": 1
+     }
+    }
+   },
+   {
+    "id": "quit_plan",
+    "label": "去医院问问戒烟门诊（-¥800）",
+    "require": {
+     "minCash": 800
+    },
+    "costCash": 800,
+    "outcome": {
+     "summary": "医生给了你一个循序渐进的计划，还说压力大时先找别的出口。走出医院，你把烟盒留在了垃圾桶上。",
+     "cashDelta": -800,
+     "stressDelta": -3,
+     "setFlags": [
+      "quit_smoking_plan"
+     ]
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_backpack_lost_wallet",
+  "title": "背包拉链开了",
+  "description": "挤完夜市的人流，你低头一看，背包拉链不知什么时候开了。手机还在，钱包却不见了——银行卡、现金、身份证，全在里面。",
+  "category": "daily",
+  "tags": [
+   "v4_backpack",
+   "daily",
+   "loss"
+  ],
+  "weight": 6,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "freeze",
+    "label": "立刻挂失银行卡，补办证件",
+    "outcome": {
+     "summary": "你手忙脚乱打了一圈电话，卡冻住了，钱保住了大半。补证件跑了两天，人累，心更累。",
+     "cashDelta": -1200,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "search",
+    "label": "原路返回夜市找",
+    "outcome": {
+     "summary": "在淀粉肠摊位下，你找到了被踩扁的钱包，现金没了，证件还在。摊主说：“小伙子，下次背包背前面。”",
+     "cashDelta": -2000,
+     "stressDelta": 8,
+     "reputationDelta": 1
+    }
+   },
+   {
+    "id": "shrug",
+    "label": "算了，破财消灾",
+    "outcome": {
+     "summary": "你安慰自己钱不多。可接下来一周，每次付款摸到空口袋，心里都咯噔一下。",
+     "cashDelta": -3500,
+     "stressDelta": 10
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 2
+  }
+ },
+ {
+  "id": "evt_residential_rent_choice",
+  "title": "搬不搬去高档区",
+  "description": "房东陈姐说高档居民区有套小户型空出来，租金翻倍，但安静、安全、离商圈近。你现在的低档区出租屋，半夜总有醉汉敲错门。",
+  "category": "daily",
+  "tags": [
+   "v4_map",
+   "residential_high",
+   "residential_low"
+  ],
+  "weight": 6,
+  "repeatable": false,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "move",
+    "label": "搬！住得好才干得好（-¥6,000）",
+    "require": {
+     "minCash": 6000
+    },
+    "costCash": 6000,
+    "outcome": {
+     "summary": "新家阳台能看见城市灯火，睡眠质量直线上升。就是每个月交租时，心跳会快那么几下。",
+     "cashDelta": -6000,
+     "stressDelta": -10,
+     "reputationDelta": 3
+    }
+   },
+   {
+    "id": "stay",
+    "label": "不搬，省下的钱是本金",
+    "outcome": {
+     "summary": "你把租金差价存进创业基金。半夜醉汉又敲门时，你默默念叨：这是通往财务自由的敲门声。",
+     "stressDelta": 4,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   },
+   {
+    "id": "negotiate",
+    "label": "跟陈姐砍价，签长约换折扣",
+    "probability": {
+     "base": 0.5,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.09
+     },
+     "success": {
+      "summary": "陈姐被你说动了，长约九折，还免了押金。她说就喜欢你这种会过日子的。",
+      "cashDelta": -4500,
+      "stressDelta": -8,
+      "reputationDelta": 2
+     },
+     "failure": {
+      "summary": "陈姐一分不让：“高档区就这价。”你灰溜溜回了出租屋，醉汉今晚倒是没来。",
+      "stressDelta": 5
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "minCash": 6000
+  }
+ },
+ {
+  "id": "evt_delivery_station_rumor",
+  "title": "站点里的内部消息",
+  "description": "外卖站点的老骑手凑过来：“听说下个月平台要调单价，高档区涨、低档区跌。想多赚，提前把高档区的路摸熟。”",
+  "category": "daily",
+  "tags": [
+   "v4_occupation",
+   "delivery",
+   "delivery_station"
+  ],
+  "weight": 6,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "scout",
+    "label": "这几天专跑高档区摸路",
+    "outcome": {
+     "summary": "高档区门禁严、路绕，但单价确实香。摸熟之后，你的时薪肉眼可见地涨了。",
+     "cashDelta": 1800,
+     "staminaDelta": -8,
+     "stressDelta": 2,
+     "skillsDelta": {
+      "driving": 1
+     }
+    }
+   },
+   {
+    "id": "ignore",
+    "label": "无所谓，哪单近跑哪单",
+    "outcome": {
+     "summary": "你照常跑单。调价真来了，你才发现自己对高档区的路一无所知，只能看着别人抢大单。",
+     "stressDelta": 6
+    }
+   },
+   {
+    "id": "ask_more",
+    "label": "请老骑手吃饭，套更多内幕（-¥600）",
+    "require": {
+     "minCash": 600
+    },
+    "costCash": 600,
+    "outcome": {
+     "summary": "一顿烧烤换来满肚子经验：哪个小区保安好说话、哪栋楼有货梯。老骑手拍你肩膀：“上道。”",
+     "cashDelta": -600,
+     "stressDelta": -3,
+     "skillsDelta": {
+      "driving": 1,
+      "eloquence": 1
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "minTurn": 3
+  }
+ },
+ {
+  "id": "evt_parents_ill_call",
+  "title": "家里来电话",
+  "description": "凌晨两点，手机震动。是老家邻居的语音：你爸在菜市场晕倒了，县医院说要转市里，医生让先交8万押金。你妈不让告诉你，说怕耽误你赚钱。你看着出租屋天花板上剥落的墙皮，打开手机银行，盯着余额看了很久。",
+  "category": "chain",
+  "tags": [
+   "family",
+   "crisis",
+   "parents"
+  ],
+  "weight": 3,
+  "repeatable": false,
+  "conditions": {
+   "minTurn": 28
+  },
+  "choices": [
+   {
+    "id": "pay_full",
+    "label": "砸锅卖铁，立刻转院（-¥80,000）",
+    "costCash": 80000,
+    "require": {
+     "minCash": 80000
+    },
+    "outcome": {
+     "summary": "钱打过去的那一刻，你手有点抖。手术很顺利，医生说送来得及时。母亲在电话里哭了，又赶紧擦掉，说家里一切都好。",
+     "cashDelta": -80000,
+     "stressDelta": 15,
+     "reputationDelta": 8,
+     "setFlags": [
+      "parents_treated_full"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_recovery_check",
+      "delayQuarters": 2
+     }
+    }
+   },
+   {
+    "id": "pay_installment",
+    "label": "先交3万稳住，分期治疗（-¥30,000，债务+¥20,000）",
+    "costCash": 30000,
+    "require": {
+     "minCash": 30000
+    },
+    "outcome": {
+     "summary": "先在县医院稳住病情，欠条签了一张又一张。父亲醒来第一句话是问你吃饭没有。",
+     "cashDelta": -30000,
+     "debtDelta": 20000,
+     "stressDelta": 20,
+     "reputationDelta": 4,
+     "setFlags": [
+      "parents_treated_installment"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_bill_followup",
+      "delayQuarters": 2
+     }
+    }
+   },
+   {
+    "id": "crowdfund",
+    "label": "发起众筹求助（口碑判定）",
+    "hint": "依赖声望判定",
+    "probability": {
+     "base": 0.4,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.01
+     },
+     "success": {
+      "summary": "老同学、街坊、以前帮过的人凑齐了大半。评论区有人留言：这孩子当年帮我搬过家。",
+      "cashDelta": -10000,
+      "stressDelta": 10,
+      "reputationDelta": 6,
+      "setFlags": [
+       "parents_treated_crowdfund"
+      ],
+      "triggerChainEvent": {
+       "eventId": "evt_parents_recovery_check",
+       "delayQuarters": 2
+      }
+     },
+     "failure": {
+      "summary": "链接转了三天，只凑到零头，还有人质疑你卖惨。缺口只能自己扛。",
+      "cashDelta": -30000,
+      "debtDelta": 30000,
+      "stressDelta": 22,
+      "reputationDelta": -4,
+      "triggerChainEvent": {
+       "eventId": "evt_parents_bill_followup",
+       "delayQuarters": 2
+      }
+     }
+    }
+   },
+   {
+    "id": "gray_money",
+    "label": "接一单来钱快的灰活凑钱（热度+15）",
+    "outcome": {
+     "summary": "钱当天就凑齐了，来路你没跟家里说。母亲只当你生意做大了，逢人就夸。",
+     "cashDelta": -20000,
+     "debtDelta": 20000,
+     "stressDelta": 25,
+     "heatDelta": 15,
+     "reputationDelta": -3,
+     "setFlags": [
+      "parents_treated_gray"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_recovery_check",
+      "delayQuarters": 2
+     }
+    }
+   },
+   {
+    "id": "conservative",
+    "label": "县医院保守治疗，先拖一拖（-¥10,000）",
+    "costCash": 10000,
+    "require": {
+     "minCash": 10000
+    },
+    "outcome": {
+     "summary": "你说等手头宽裕点就转院。父亲在电话里说：没事，我这身子骨硬朗着呢。挂了电话，你一夜没睡。",
+     "cashDelta": -10000,
+     "stressDelta": 28,
+     "reputationDelta": -8,
+     "setFlags": [
+      "parents_conservative"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_worsen_check",
+      "delayQuarters": 2
+     }
+    }
+   },
+   {
+    "id": "ignore",
+    "label": "装作没看见，继续赚钱",
+    "outcome": {
+     "summary": "你把手机调成静音。亲戚群里\"各家尽力\"四个字，你看了很久，最终没有回复。",
+     "stressDelta": 32,
+     "reputationDelta": -15,
+     "setFlags": [
+      "parents_ignored"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_worsen_check",
+      "delayQuarters": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_parents_bill_followup",
+  "title": "【连锁】治疗账单又来了",
+  "description": "两个季度过去，医院的缴费通知又发到手机上：后续康复费还要3万。父亲恢复得不错，已经能下地走动，就是总念叨花了你太多钱。",
+  "category": "chain",
+  "tags": [
+   "family",
+   "parents",
+   "bill"
+  ],
+  "weight": 1,
+  "isChainOnly": true,
+  "choices": [
+   {
+    "id": "pay_bill",
+    "label": "咬牙补齐康复费（-¥30,000）",
+    "costCash": 30000,
+    "require": {
+     "minCash": 30000
+    },
+    "outcome": {
+     "summary": "钱交齐了。父亲出院那天，非要自己拎保温桶，说不能再给儿女添麻烦。",
+     "cashDelta": -30000,
+     "stressDelta": 8,
+     "reputationDelta": 5,
+     "setFlags": [
+      "parents_recovered"
+     ],
+     "triggerChainEvent": {
+      "eventId": "evt_parents_recovery_check",
+      "delayQuarters": 2
+     }
+    }
+   },
+   {
+    "id": "delay_bill",
+    "label": "先欠着，缓一缓",
+    "outcome": {
+     "summary": "康复治疗断断续续，父亲的腿脚恢复得慢了些，但他从没抱怨过。",
+     "debtDelta": 30000,
+     "stressDelta": 16,
+     "reputationDelta": -3,
+     "triggerChainEvent": {
+      "eventId": "evt_parents_recovery_check",
+      "delayQuarters": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_parents_recovery_check",
+  "title": "【连锁】复查结果出来了",
+  "description": "复查那天你请了假陪父亲去医院。走廊里消毒水味很重，保温桶在你手里晃。医生看着片子，停顿了几秒。",
+  "category": "chain",
+  "tags": [
+   "family",
+   "parents",
+   "recovery"
+  ],
+  "weight": 1,
+  "isChainOnly": true,
+  "choices": [
+   {
+    "id": "good_news",
+    "label": "屏住呼吸等医生开口",
+    "probability": {
+     "base": 0.7,
+     "success": {
+      "summary": "\"恢复得很好，以后定期复查就行。\"父亲咧嘴笑了，露出缺了颗牙的牙床。回家的路上他睡着了，你开得很慢。家里稳住了。",
+      "stressDelta": -18,
+      "reputationDelta": 6,
+      "setFlags": [
+       "parents_recovered"
+      ]
+     },
+     "failure": {
+      "summary": "\"有点复发迹象，还得再治一个疗程，3万。\"父亲摆摆手说不治了，你没接话，只是去缴费窗口排了队。",
+      "cashDelta": -30000,
+      "stressDelta": 18,
+      "setFlags": [
+       "parents_relapse"
+      ]
+     }
+    }
+   },
+   {
+    "id": "bring_gift",
+    "label": "提前买好补品和新衣服（-¥2,000）",
+    "costCash": 2000,
+    "require": {
+     "minCash": 2000
+    },
+    "outcome": {
+     "summary": "医生说恢复不错。父亲穿上新衣服在镜子前照了半天，母亲在旁边笑。这一关，算是过去了。",
+     "cashDelta": -2000,
+     "stressDelta": -14,
+     "reputationDelta": 5,
+     "setFlags": [
+      "parents_recovered"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_parents_worsen_check",
+  "title": "【连锁】老家的第二通电话",
+  "description": "电话又是凌晨打来的。这次是母亲，声音很轻：你爸情况不太好，医生说……你回来一趟吧。",
+  "category": "chain",
+  "tags": [
+   "family",
+   "parents",
+   "crisis"
+  ],
+  "weight": 1,
+  "isChainOnly": true,
+  "choices": [
+   {
+    "id": "rush_home_pay",
+    "label": "连夜赶回去，砸钱抢救（-¥60,000）",
+    "costCash": 60000,
+    "require": {
+     "minCash": 60000
+    },
+    "outcome": {
+     "summary": "抢救过来了，但人瘦了一大圈。父亲握着你的手说：别再为我花钱了。你说：钱没了再赚。",
+     "cashDelta": -60000,
+     "stressDelta": 22,
+     "reputationDelta": 6,
+     "setFlags": [
+      "parents_saved_late"
+     ]
+    }
+   },
+   {
+    "id": "rush_home_no_money",
+    "label": "赶回去，但拿不出那么多钱",
+    "outcome": {
+     "summary": "你在病房走廊坐了一夜。缴费单和沉默，是那一夜的全部。后来你把老家的房子收拾出来，钥匙一直带在身上。",
+     "stressDelta": 38,
+     "reputationDelta": -6,
+     "cashDelta": 50000,
+     "setFlags": [
+      "parents_passed"
+     ]
+    }
+   },
+   {
+    "id": "not_go",
+    "label": "生意走不开，汇了点钱过去",
+    "outcome": {
+     "summary": "钱汇过去了，人没回去。后来亲戚群里再没人@你。有些账，钱是还不清的。",
+     "cashDelta": -15000,
+     "stressDelta": 30,
+     "reputationDelta": -14,
+     "setFlags": [
+      "parents_passed",
+      "family_estranged"
+     ]
+    }
+   }
+  ]
+ }
+]

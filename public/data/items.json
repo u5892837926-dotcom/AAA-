@@ -1,0 +1,805 @@
+[
+  {
+    "id": "cash_wallet",
+    "name": "现金钱包",
+    "icon": "👛",
+    "category": "core",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 0,
+    "sellPrice": 0,
+    "description": "随身携带的皮夹子，实时查看可用流动现金与净资产概况。",
+    "effects": {
+      "openApp": "wallet"
+    }
+  },
+  {
+    "id": "smartphone",
+    "name": "智能手机",
+    "icon": "📱",
+    "category": "core",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 0,
+    "sellPrice": 0,
+    "description": "装有城市快讯、接单软件与股票行情的必备手机，可随时查看当季风口与职业提示。",
+    "effects": {
+      "openApp": "phone"
+    }
+  },
+  {
+    "id": "bank_card",
+    "name": "银行卡",
+    "icon": "💳",
+    "category": "core",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 0,
+    "sellPrice": 0,
+    "description": "可存入闲钱吃季度 2.5% 利息或申请正规周转贷款；但警方热度 ≥80 时有被风控冻结的风险！",
+    "effects": {
+      "openApp": "bank"
+    }
+  },
+  {
+    "id": "cigarette",
+    "name": "老牌香烟",
+    "icon": "🚬",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 20,
+    "price": 80,
+    "sellPrice": 20,
+    "shopLocations": [
+      "commercial_street",
+      "urban_village",
+      "night_market",
+      "low_residence"
+    ],
+    "description": "便利店平价消耗品：抽一根立刻降压 -5。但连续使用 3 次会染上烟瘾，成瘾后每季不抽压力 +3（医院可戒除）。",
+    "effects": {
+      "stressDelta": -5,
+      "addictive": true
+    }
+  },
+  {
+    "id": "energy_drink",
+    "name": "魔爪功能饮料",
+    "icon": "⚡",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 350,
+    "sellPrice": 100,
+    "shopLocations": [
+      "commercial_street",
+      "urban_village",
+      "delivery_hub",
+      "low_residence"
+    ],
+    "description": "便利店提神饮料：喝下立刻恢复 +1 精力 AP（每季限饮用 2 瓶），适合赶单或连轴转。",
+    "effects": {
+      "energyDelta": 1,
+      "stressDelta": 2
+    }
+  },
+  {
+    "id": "medicine_kit",
+    "name": "外伤急救药包",
+    "icon": "🩹",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 400,
+    "sellPrice": 120,
+    "shopLocations": [
+      "commercial_street",
+      "hospital",
+      "low_residence"
+    ],
+    "description": "创可贴、止痛片与云南白药组合，使用后立刻恢复 +18 体力。",
+    "effects": {
+      "staminaDelta": 18
+    }
+  },
+  {
+    "id": "lockpick_set",
+    "name": "精钢开锁工具",
+    "icon": "🗝️",
+    "category": "career_gear",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 1800,
+    "sellPrice": 600,
+    "shopLocations": [
+      "urban_village",
+      "old_town"
+    ],
+    "description": "小偷职业专用器械，携带在背包内时潜行得手成功率 +12%。"
+  },
+  {
+    "id": "ebike_key",
+    "name": "改装电动车钥匙",
+    "icon": "🛵",
+    "category": "career_gear",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 2500,
+    "sellPrice": 900,
+    "shopLocations": [
+      "delivery_hub"
+    ],
+    "description": "外卖员神车钥匙，大幅扩容电池与配送速度，外卖接单收益与单量上限提升 35%（可再次升级至 2 级）。"
+  },
+  {
+    "id": "broom_bag",
+    "name": "大号保洁工具袋",
+    "icon": "🧹",
+    "category": "career_gear",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 1200,
+    "sellPrice": 400,
+    "shopLocations": [
+      "waste_yard"
+    ],
+    "description": "环卫老手标配，放在背包即可额外扩充 +4 格容量，更方便囤积街道垃圾一次结算。",
+    "effects": {
+      "capacityBonus": 4
+    }
+  },
+  {
+    "id": "security_uniform",
+    "name": "笔挺保安制服",
+    "icon": "🛡️",
+    "category": "career_gear",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 1000,
+    "sellPrice": 300,
+    "shopLocations": [
+      "low_residence",
+      "upscale_residence"
+    ],
+    "description": "穿戴整齐立刻多出三分威严，保安站岗工资 +15% 且降低业主投诉概率。"
+  },
+  {
+    "id": "backpack_expand",
+    "name": "大容量扩容双肩包",
+    "icon": "🎒",
+    "category": "career_gear",
+    "slots": 0,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 2200,
+    "sellPrice": 700,
+    "shopLocations": [
+      "commercial_street",
+      "night_market"
+    ],
+    "description": "加厚多层尼龙背包（不占格），购买后永久扩大 4 格背包容量。",
+    "effects": {
+      "capacityBonus": 4
+    }
+  },
+  {
+    "id": "stolen_watch",
+    "name": "高档名表（赃物）",
+    "icon": "⌚",
+    "category": "loot",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 3,
+    "price": 0,
+    "sellPrice": 4200,
+    "description": "在高档区顺手摸来的机械腕表，需去城中村黑市或老城区当铺折价销赃；随身携带遇盘查极危险。"
+  },
+  {
+    "id": "stolen_electronics",
+    "name": "便携数码赃物",
+    "icon": "💻",
+    "category": "loot",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 4,
+    "price": 0,
+    "sellPrice": 2400,
+    "description": "未拆封或二手的贵重数码物件，可在黑市/当铺销赃换成现金。"
+  },
+  {
+    "id": "stolen_cash_pouch",
+    "name": "零散财物袋（赃物）",
+    "icon": "💰",
+    "category": "loot",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 0,
+    "sellPrice": 1100,
+    "description": "混杂的零钱与小物件，黑市/当铺随时回收，遇警方临检会暴涨热度。"
+  },
+  {
+    "id": "trash_plastic",
+    "name": "废塑料瓶与易拉罐",
+    "icon": "🧴",
+    "category": "trash",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 6,
+    "price": 0,
+    "sellPrice": 220,
+    "description": "在街边收集的可回收瓶罐，带到生活区「垃圾场」按批结算。"
+  },
+  {
+    "id": "trash_scrap",
+    "name": "废铁与旧纸箱",
+    "icon": "📦",
+    "category": "trash",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 6,
+    "price": 0,
+    "sellPrice": 340,
+    "description": "按斤论价的废纸箱和废金属，拉到垃圾场能卖个实在价钱。"
+  },
+  {
+    "id": "found_old_phone",
+    "name": "捡到的旧手机",
+    "icon": "📲",
+    "category": "valuable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 0,
+    "sellPrice": 950,
+    "description": "清扫街角时翻出的旧智能手机！拿去垃圾场/废品站变现，手艺高或拥有「旧手机翻新」产业时卖出价更高！"
+  },
+  {
+    "id": "found_jewelry",
+    "name": "遗落的碎金首饰",
+    "icon": "💍",
+    "category": "valuable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 0,
+    "sellPrice": 2600,
+    "description": "从垃圾堆里扒出的亮闪闪金饰，可以卖给当铺或垃圾场回收渠道。"
+  },
+  {
+    "id": "betel_nut",
+    "name": "槟榔",
+    "icon": "🌰",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 20,
+    "price": 60,
+    "sellPrice": 0,
+    "description": "嚼一口提神醒脑，精力 +1、压力 -3。嚼多了口腔要抗议。",
+    "shopLocations": [
+      "night_market",
+      "low_residence",
+      "commercial_street"
+    ],
+    "effects": {
+      "energyDelta": 1,
+      "stressDelta": -3,
+      "addictive": true
+    }
+  },
+  {
+    "id": "coffee",
+    "name": "冰美式咖啡",
+    "icon": "☕",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 180,
+    "sellPrice": 0,
+    "description": "打工人的续命水，精力 +1、压力 -4。",
+    "shopLocations": [
+      "commercial_street",
+      "cbd_office",
+      "university_town"
+    ],
+    "effects": {
+      "energyDelta": 1,
+      "stressDelta": -4
+    }
+  },
+  {
+    "id": "melatonin",
+    "name": "褪黑素软糖",
+    "icon": "🍬",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 260,
+    "sellPrice": 60,
+    "description": "睡个整觉，压力 -12，但次日体力 -5。失眠星人最后的倔强。",
+    "shopLocations": [
+      "hospital",
+      "commercial_street"
+    ],
+    "effects": {
+      "stressDelta": -12,
+      "staminaDelta": -5
+    }
+  },
+  {
+    "id": "protein_powder",
+    "name": "蛋白粉",
+    "icon": "🥤",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 600,
+    "sellPrice": 150,
+    "description": "健身房硬通货，体力 +10，配合体育场运动体魄成长更快。",
+    "shopLocations": [
+      "stadium",
+      "commercial_street"
+    ],
+    "effects": {
+      "staminaDelta": 10
+    }
+  },
+  {
+    "id": "hangover_cure",
+    "name": "醒酒药",
+    "icon": "💊",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 300,
+    "sellPrice": 80,
+    "description": "酒吧喝多后的救命稻草，压力 -6、体力 +8，消除宿醉。",
+    "shopLocations": [
+      "bar",
+      "hospital",
+      "club"
+    ],
+    "effects": {
+      "stressDelta": -6,
+      "staminaDelta": 8
+    }
+  },
+  {
+    "id": "cold_medicine",
+    "name": "感冒药",
+    "icon": "🤧",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 150,
+    "sellPrice": 30,
+    "description": "体力 +12。生病硬扛只会更贵，早吃早好。",
+    "shopLocations": [
+      "hospital",
+      "low_residence",
+      "old_town"
+    ],
+    "effects": {
+      "staminaDelta": 12
+    }
+  },
+  {
+    "id": "tailored_suit",
+    "name": "名牌西装",
+    "icon": "🤵",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 8000,
+    "sellPrice": 3000,
+    "description": "人靠衣装，魅力 +10，谈判与高端场合判定加成。",
+    "shopLocations": [
+      "commercial_street",
+      "cbd_office"
+    ],
+    "effects": {
+      "statsDelta": {
+        "charm": 10
+      },
+      "skillBonus": {
+        "negotiation": 1
+      }
+    }
+  },
+  {
+    "id": "gold_chain",
+    "name": "大金链子",
+    "icon": "⛓️",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 12000,
+    "sellPrice": 8000,
+    "description": "社会人的勋章，魅力 +6、声望 +3，但走夜路容易被盯上。",
+    "shopLocations": [
+      "commercial_street",
+      "night_market"
+    ],
+    "effects": {
+      "statsDelta": {
+        "charm": 6
+      },
+      "reputationDelta": 3
+    }
+  },
+  {
+    "id": "luxury_watch_own",
+    "name": "自用名表",
+    "icon": "⌚",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 25000,
+    "sellPrice": 18000,
+    "description": "腕上的实力证明，魅力 +8，谈判判定加成。跑路时也能当硬通货。",
+    "shopLocations": [
+      "commercial_street",
+      "cbd_office"
+    ],
+    "effects": {
+      "statsDelta": {
+        "charm": 8
+      },
+      "skillBonus": {
+        "negotiation": 1
+      }
+    }
+  },
+  {
+    "id": "running_shoes",
+    "name": "专业跑鞋",
+    "icon": "👟",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 1500,
+    "sellPrice": 500,
+    "description": "体力 +10，外卖/保洁/跑腿类工作效率提升。",
+    "shopLocations": [
+      "commercial_street",
+      "stadium"
+    ],
+    "effects": {
+      "statsDelta": {
+        "stamina": 10
+      },
+      "incomeMultiplier": 1.05
+    }
+  },
+  {
+    "id": "stab_vest",
+    "name": "防刺背心",
+    "icon": "🦺",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 3500,
+    "sellPrice": 1200,
+    "description": "保安与保镖的保命装，冲突事件受伤概率大降，体魄 +2。",
+    "shopLocations": [
+      "industrial_park",
+      "old_town"
+    ],
+    "effects": {
+      "statsDelta": {
+        "physique": 2
+      }
+    }
+  },
+  {
+    "id": "cap_mask",
+    "name": "鸭舌帽+口罩",
+    "icon": "🧢",
+    "category": "equipment",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 200,
+    "sellPrice": 50,
+    "description": "低调出行套装，伪装 +1，被盘查概率下降。",
+    "shopLocations": [
+      "night_market",
+      "low_residence",
+      "commercial_street"
+    ],
+    "effects": {
+      "skillBonus": {
+        "disguise": 1
+      },
+      "heatDelta": -2
+    }
+  },
+  {
+    "id": "laptop",
+    "name": "高性能笔记本",
+    "icon": "💻",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 9000,
+    "sellPrice": 4500,
+    "description": "编程、自媒体、网店运营的生产力工具，相关收入 +8%。",
+    "shopLocations": [
+      "commercial_street",
+      "university_town",
+      "cbd_office"
+    ],
+    "effects": {
+      "incomeMultiplier": 1.08,
+      "skillBonus": {
+        "coding": 1
+      }
+    }
+  },
+  {
+    "id": "camera",
+    "name": "微单相机",
+    "icon": "📷",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 7000,
+    "sellPrice": 3500,
+    "description": "自媒体与直播的吃饭家伙，营销判定加成。",
+    "shopLocations": [
+      "commercial_street"
+    ],
+    "effects": {
+      "skillBonus": {
+        "marketing": 1
+      },
+      "incomeMultiplier": 1.05
+    }
+  },
+  {
+    "id": "pos_machine",
+    "name": "移动POS机",
+    "icon": "💳",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 2000,
+    "sellPrice": 600,
+    "description": "灰色收款、套现周转的常用工具，财务判定加成，但用多了惹银行注意。",
+    "shopLocations": [
+      "old_town",
+      "commercial_street"
+    ],
+    "effects": {
+      "skillBonus": {
+        "finance": 1
+      }
+    }
+  },
+  {
+    "id": "walkie_talkie",
+    "name": "对讲机",
+    "icon": "📻",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 800,
+    "sellPrice": 300,
+    "description": "保安巡逻、小偷望风都用得上，格斗与伪装判定微加成。",
+    "shopLocations": [
+      "industrial_park",
+      "low_residence"
+    ],
+    "effects": {
+      "skillBonus": {
+        "combat": 1,
+        "disguise": 1
+      }
+    }
+  },
+  {
+    "id": "signal_jammer",
+    "name": "信号屏蔽器",
+    "icon": "📡",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 6000,
+    "sellPrice": 2000,
+    "description": "黑产接单的护身符，热度涨幅下降，但被查到就是实锤。",
+    "shopLocations": [
+      "industrial_park",
+      "dock_suburb"
+    ],
+    "effects": {
+      "heatDelta": -3,
+      "skillBonus": {
+        "disguise": 1
+      }
+    }
+  },
+  {
+    "id": "money_detector",
+    "name": "验钞机",
+    "icon": "🔦",
+    "category": "tool",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 1200,
+    "sellPrice": 400,
+    "description": "放贷、倒卖、收现金的必备，假钞损失归零。",
+    "shopLocations": [
+      "old_town",
+      "commercial_street"
+    ],
+    "effects": {
+      "skillBonus": {
+        "finance": 1
+      }
+    }
+  },
+  {
+    "id": "business_license",
+    "name": "营业执照",
+    "icon": "📜",
+    "category": "document",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 3000,
+    "sellPrice": 0,
+    "description": "合法经营的敲门砖，开店创业声望 +5，检查时少很多麻烦。",
+    "shopLocations": [
+      "cbd_office",
+      "old_town"
+    ],
+    "effects": {
+      "reputationDelta": 5
+    }
+  },
+  {
+    "id": "fake_id",
+    "name": "假身份证",
+    "icon": "🪪",
+    "category": "document",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 5000,
+    "sellPrice": 0,
+    "description": "换个身份重新做人？灰色用途广泛，被查到热度暴涨。",
+    "shopLocations": [
+      "urban_village",
+      "dock_suburb"
+    ],
+    "effects": {
+      "skillBonus": {
+        "disguise": 2
+      },
+      "heatDelta": 5
+    }
+  },
+  {
+    "id": "club_membership",
+    "name": "会所金卡会员",
+    "icon": "🎫",
+    "category": "document",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 20000,
+    "sellPrice": 0,
+    "description": "会所消费八折，唱歌与特殊项目减压效果提升，魅力 +5。",
+    "shopLocations": [
+      "club"
+    ],
+    "effects": {
+      "statsDelta": {
+        "charm": 5
+      }
+    }
+  },
+  {
+    "id": "gym_card",
+    "name": "健身房年卡",
+    "icon": "🏋️",
+    "category": "document",
+    "slots": 1,
+    "stackable": false,
+    "maxStack": 1,
+    "price": 2400,
+    "sellPrice": 0,
+    "description": "体魄成长加速，体育场/健身房运动收益翻倍。",
+    "shopLocations": [
+      "stadium",
+      "commercial_street"
+    ],
+    "effects": {
+      "statsDelta": {
+        "physique": 2
+      }
+    }
+  },
+  {
+    "id": "maotai",
+    "name": "飞天茅台",
+    "icon": "🍶",
+    "category": "gift",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 3000,
+    "sellPrice": 2600,
+    "description": "送礼界的硬通货，人脉事件成功率大涨。自己喝也行，压力 -15。",
+    "shopLocations": [
+      "commercial_street",
+      "cbd_office"
+    ],
+    "effects": {
+      "giftValue": 10,
+      "stressDelta": -15
+    }
+  },
+  {
+    "id": "tea_gift_box",
+    "name": "茶叶礼盒",
+    "icon": "🍵",
+    "category": "gift",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 800,
+    "sellPrice": 500,
+    "description": "体面又不扎眼的伴手礼，人脉事件小幅加成。",
+    "shopLocations": [
+      "old_town",
+      "commercial_street"
+    ],
+    "effects": {
+      "giftValue": 4
+    }
+  },
+  {
+    "id": "gold_bar",
+    "name": "投资金条",
+    "icon": "🟨",
+    "category": "valuable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 50000,
+    "sellPrice": 48000,
+    "description": "乱世黄金。保值、便携、跑路时能带走，银行冻结也拿它没办法。",
+    "shopLocations": [
+      "cbd_office",
+      "commercial_street"
+    ]
+  }
+]

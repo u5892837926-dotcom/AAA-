@@ -1,0 +1,292 @@
+[
+  {
+    "id": "photographic_memory",
+    "name": "过目不忘",
+    "polarity": "positive",
+    "description": "智力 +10，学习各项技能的进度提升 35%。",
+    "effects": {
+      "statsDelta": {
+        "intelligence": 10
+      },
+      "skillGainMultiplier": 1.35
+    }
+  },
+  {
+    "id": "social_butterfly",
+    "name": "社交牛逼症",
+    "polarity": "positive",
+    "description": "魅力 +15，见人说人话，声望获取速度提升 20%。",
+    "effects": {
+      "statsDelta": {
+        "charm": 15
+      },
+      "reputationGainMultiplier": 1.2
+    }
+  },
+  {
+    "id": "born_gambler",
+    "name": "天生赌运",
+    "polarity": "positive",
+    "description": "运气 +15，抽卡与高风险投资更容易摸到大奖。",
+    "effects": {
+      "statsDelta": {
+        "luck": 15
+      },
+      "luckVolatility": 0.15
+    }
+  },
+  {
+    "id": "night_owl",
+    "name": "夜猫子",
+    "polarity": "positive",
+    "description": "每季度行动力上限 +1，但每季度自然恢复体力略降。",
+    "effects": {
+      "energyMaxDelta": 1,
+      "staminaRecoveryDelta": -3
+    }
+  },
+  {
+    "id": "thick_skin",
+    "name": "脸皮厚如城墙",
+    "polarity": "positive",
+    "description": "只要你不尴尬，尴尬的就是别人。部分负面声望冲击减缓，季度成本 -5%。",
+    "effects": {
+      "statsDelta": {
+        "charm": 5
+      },
+      "costMultiplier": 0.95
+    }
+  },
+  {
+    "id": "number_sense",
+    "name": "数字敏感",
+    "polarity": "positive",
+    "description": "智力 +8，对账本和ROI极度敏锐：产业营收 +8%，运营成本 -8%。",
+    "effects": {
+      "statsDelta": {
+        "intelligence": 8
+      },
+      "incomeMultiplier": 1.08,
+      "costMultiplier": 0.92
+    }
+  },
+  {
+    "id": "ancestral_craft",
+    "name": "祖传手艺",
+    "polarity": "positive",
+    "description": "自带传家秘方或手艺，产业基础营收 +12%，且声望更容易积累。",
+    "effects": {
+      "incomeMultiplier": 1.12,
+      "reputationGainMultiplier": 1.1
+    }
+  },
+  {
+    "id": "impulse_spending",
+    "name": "冲动消费",
+    "polarity": "negative",
+    "description": "直播间一喊“上链接”就手痒，每季度额外多花 ¥1,500 生活杂费。",
+    "effects": {
+      "quarterlyLivingCostDelta": 1500
+    }
+  },
+  {
+    "id": "bad_sense_of_direction",
+    "name": "路痴",
+    "polarity": "negative",
+    "description": "导航导进死胡同是家常便饭，运营与跑路杂项成本 +8%。",
+    "effects": {
+      "costMultiplier": 1.08
+    }
+  },
+  {
+    "id": "social_anxiety",
+    "name": "社恐",
+    "polarity": "negative",
+    "description": "魅力 -15，不太擅长酒局寒暄，声望积累速度 -15%。",
+    "effects": {
+      "statsDelta": {
+        "charm": -15
+      },
+      "reputationGainMultiplier": 0.85
+    }
+  },
+  {
+    "id": "easy_weight_gain",
+    "name": "易胖体质",
+    "polarity": "negative",
+    "description": "体魄 -2，喝水都长肉，每季度自然恢复体力减少 4 点。",
+    "effects": {
+      "statsDelta": {
+        "physique": -2
+      },
+      "staminaRecoveryDelta": -4
+    }
+  },
+  {
+    "id": "trouble_magnet",
+    "name": "招黑体质",
+    "polarity": "negative",
+    "description": "哪怕正经做生意也容易被匿名举报，热度增长 +25%，声望增长 -15%。",
+    "effects": {
+      "heatGainMultiplier": 1.25,
+      "reputationGainMultiplier": 0.85
+    }
+  },
+  {
+    "id": "pie_master",
+    "name": "画饼大师",
+    "polarity": "positive",
+    "description": "魅力 +8，经营成本 -4%。招人拉投资时，饼画得又大又圆。",
+    "effects": {
+      "statsDelta": {
+        "charm": 8
+      },
+      "costMultiplier": 0.96
+    }
+  },
+  {
+    "id": "bargain_king",
+    "name": "菜场砍价王",
+    "polarity": "positive",
+    "description": "经营成本 -10%。没有你砍不下来的价，只有还没开口的摊主。",
+    "effects": {
+      "costMultiplier": 0.9
+    }
+  },
+  {
+    "id": "play_dumb",
+    "name": "装傻充愣",
+    "polarity": "positive",
+    "description": "热度涨幅 -15%。被盘问时一脸无辜，谁都拿你没办法。",
+    "effects": {
+      "heatGainMultiplier": 0.85
+    }
+  },
+  {
+    "id": "traffic_magnet",
+    "name": "流量体质",
+    "polarity": "positive",
+    "description": "魅力 +5，声望获取 +25%。随手发个视频都能上热门。",
+    "effects": {
+      "statsDelta": {
+        "charm": 5
+      },
+      "reputationGainMultiplier": 1.25
+    }
+  },
+  {
+    "id": "grassroots_affinity",
+    "name": "底层亲和力",
+    "polarity": "positive",
+    "description": "体力 +10，收入 +5%。跟保安、外卖员、保洁阿姨都能聊成自己人。",
+    "effects": {
+      "statsDelta": {
+        "stamina": 10
+      },
+      "incomeMultiplier": 1.05
+    }
+  },
+  {
+    "id": "steady_hands",
+    "name": "手稳不抖",
+    "polarity": "positive",
+    "description": "运气 +5，收入 +5%。调酒、维修、开锁，手稳得像焊上去的。",
+    "effects": {
+      "statsDelta": {
+        "luck": 5
+      },
+      "incomeMultiplier": 1.05
+    }
+  },
+  {
+    "id": "golden_cicada",
+    "name": "金蝉脱壳",
+    "polarity": "positive",
+    "description": "运气 +10，热度涨幅 -10%。风声最紧的时候，你总能提前一步溜走。",
+    "effects": {
+      "statsDelta": {
+        "luck": 10
+      },
+      "heatGainMultiplier": 0.9
+    }
+  },
+  {
+    "id": "hardcore_night",
+    "name": "硬核熬夜人",
+    "polarity": "positive",
+    "description": "精力上限 +1，体力 +5，体力恢复 -4。肝帝本帝，就是头发有点危险。",
+    "effects": {
+      "statsDelta": {
+        "stamina": 5
+      },
+      "energyMaxDelta": 1,
+      "staminaRecoveryDelta": -4
+    }
+  },
+  {
+    "id": "fragile_student",
+    "name": "脆皮大学生",
+    "polarity": "negative",
+    "description": "体力 -15，体魄 -3。跑两步就喘，熬一夜躺三天。",
+    "effects": {
+      "statsDelta": {
+        "stamina": -15,
+        "physique": -3
+      }
+    }
+  },
+  {
+    "id": "leaky_mouth",
+    "name": "漏风大嘴巴",
+    "polarity": "negative",
+    "description": "热度涨幅 +30%。心里藏不住事，干点啥全城都知道。",
+    "effects": {
+      "heatGainMultiplier": 1.3
+    }
+  },
+  {
+    "id": "above_it_all",
+    "name": "眼高手低",
+    "polarity": "negative",
+    "description": "魅力 +5，每季生活开销 +¥1,000。底层活看不上，高端局够不着。",
+    "effects": {
+      "statsDelta": {
+        "charm": 5
+      },
+      "quarterlyLivingCostDelta": 1000
+    }
+  },
+  {
+    "id": "argumentative",
+    "name": "杠精附体",
+    "polarity": "negative",
+    "description": "魅力 -10，声望获取 -10%。不抬杠浑身难受，客户都被杠跑了。",
+    "effects": {
+      "statsDelta": {
+        "charm": -10
+      },
+      "reputationGainMultiplier": 0.9
+    }
+  },
+  {
+    "id": "installment_addict",
+    "name": "分期上瘾",
+    "polarity": "negative",
+    "description": "每季生活开销 +¥2,000。万物皆可分期，账单永无止境。",
+    "effects": {
+      "quarterlyLivingCostDelta": 2000
+    }
+  },
+  {
+    "id": "glass_heart",
+    "name": "玻璃心",
+    "polarity": "negative",
+    "description": "运气 -8，体力恢复 -3。一句重话能emo一整季。",
+    "effects": {
+      "statsDelta": {
+        "luck": -8
+      },
+      "staminaRecoveryDelta": -3
+    }
+  }
+]

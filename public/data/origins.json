@@ -1,0 +1,536 @@
+[
+  {
+    "id": "urban_village_youth",
+    "name": "城中村少年",
+    "subtitle": "铁皮棚下长大的街头嗅觉",
+    "description": "兜里没几个钢镚，但巷口哪家防盗窗松、哪条街城管几点下班你门儿清。骨子里一股不服输的野劲。",
+    "portraitKey": "portraits/protagonist/urban_village_youth",
+    "startMapId": "business",
+    "startLocationId": "urban_village",
+    "startingCash": 2500,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 5,
+      "intelligence": 0,
+      "charm": 0,
+      "luck": 5,
+      "physique": 3
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 2,
+    "startingSkills": {
+      "combat": 1,
+      "disguise": 1,
+      "eloquence": 1
+    },
+    "startingFlags": [
+      "origin_urban_village"
+    ],
+    "tags": [
+      "street",
+      "low_capital",
+      "grit"
+    ]
+  },
+  {
+    "id": "small_town_grind",
+    "name": "小镇做题家",
+    "subtitle": "刷完五三刷代码，算盘打得噼啪响",
+    "description": "一路考进大城市，对数字和逻辑极其敏感，但一到酒桌吹牛就容易词穷。",
+    "portraitKey": "portraits/protagonist/small_town_grind",
+    "startMapId": "business",
+    "startLocationId": "university_town",
+    "startingCash": 5500,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": -5,
+      "intelligence": 20,
+      "charm": -10,
+      "luck": 0,
+      "physique": -2
+    },
+    "reputationStart": 5,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "coding": 1,
+      "finance": 1
+    },
+    "startingFlags": [
+      "origin_small_town"
+    ],
+    "tags": [
+      "academic",
+      "tech",
+      "logic"
+    ]
+  },
+  {
+    "id": "demolition_heir",
+    "name": "拆迁户之子",
+    "subtitle": "手握巨额补偿款，命运全看手气",
+    "description": "老宅墙壁上那个大大的红“拆”字让你提前完成原始积累，但也引来了无数盯着你口袋的人。",
+    "portraitKey": "portraits/protagonist/demolition_heir",
+    "startMapId": "living",
+    "startLocationId": "upscale_residence",
+    "startingCash": 80000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": -5,
+      "charm": 5,
+      "luck": 10,
+      "physique": 0
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "driving": 1
+    },
+    "startingFlags": [
+      "origin_demolition",
+      "high_luck_variance"
+    ],
+    "tags": [
+      "high_capital",
+      "volatile"
+    ]
+  },
+  {
+    "id": "rich_second_gen",
+    "name": "富二代败家子",
+    "subtitle": "家底厚实但名声在外，老爷子正盯着KPI",
+    "description": "开局就坐拥不少同龄人十年攒不下的现金，可圈子里都知道你爱折腾、不靠谱，家族压力也随时找上门。",
+    "portraitKey": "portraits/protagonist/rich_second_gen",
+    "startMapId": "business",
+    "startLocationId": "cbd_office",
+    "startingCash": 200000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 0,
+      "charm": 10,
+      "luck": 0,
+      "physique": -4
+    },
+    "reputationStart": -20,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "marketing": 1,
+      "negotiation": 1
+    },
+    "startingFlags": [
+      "origin_rich_kid",
+      "family_pressure"
+    ],
+    "tags": [
+      "wealthy",
+      "low_rep",
+      "family_chain"
+    ]
+  },
+  {
+    "id": "migrant_worker",
+    "name": "打工仔",
+    "subtitle": "流水线与外卖箱磨出来的铁打身板",
+    "description": "什么苦活累活没干过？体力底子极厚，别人跑一单累趴下，你喘口气还能接着干两份工。",
+    "portraitKey": "portraits/protagonist/migrant_worker",
+    "startMapId": "living",
+    "startLocationId": "low_residence",
+    "startingCash": 6000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 15,
+      "intelligence": 0,
+      "charm": 0,
+      "luck": 0,
+      "physique": 6
+    },
+    "reputationStart": 5,
+    "energyMaxBonus": 1,
+    "staminaRecoveryBonus": 5,
+    "startingSkills": {
+      "driving": 1,
+      "cooking": 1
+    },
+    "startingFlags": [
+      "origin_worker"
+    ],
+    "tags": [
+      "stamina",
+      "endurance",
+      "extra_ap"
+    ]
+  },
+  {
+    "id": "night_market_heir",
+    "name": "夜市摊二代",
+    "subtitle": "油烟里写作业长大的孩子",
+    "description": "从小在炸串摊边写作业，收摊算账比做题快，一条街的客流几点来门儿清。就是城管对你家摊位格外眼熟。",
+    "portraitKey": "portraits/protagonist/night_market_heir",
+    "startMapId": "business",
+    "startLocationId": "night_market",
+    "startingCash": 8000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 8,
+      "intelligence": 0,
+      "charm": 5,
+      "luck": 0,
+      "physique": 2
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "cooking": 2,
+      "eloquence": 1,
+      "marketing": 1
+    },
+    "startingFlags": [
+      "origin_night_market"
+    ],
+    "tags": [
+      "food",
+      "street",
+      "grit"
+    ]
+  },
+  {
+    "id": "scrapyard_heir",
+    "name": "废品站少东家",
+    "subtitle": "万物皆可回收变现",
+    "description": "在几千平米的废品堆里摸爬滚打长大，别人眼里的垃圾，你眼里全是钱。就是身上总有股洗不掉的机油味。",
+    "portraitKey": "portraits/protagonist/scrapyard_heir",
+    "startMapId": "living",
+    "startLocationId": "waste_yard",
+    "startingCash": 15000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 5,
+      "intelligence": 0,
+      "charm": -10,
+      "luck": 10,
+      "physique": 4
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "craft": 1,
+      "management": 1
+    },
+    "startingFlags": [
+      "origin_scrapyard"
+    ],
+    "tags": [
+      "recycle",
+      "low_capital",
+      "luck"
+    ]
+  },
+  {
+    "id": "short_drama_extra",
+    "name": "微短剧跑龙套",
+    "subtitle": "演过三百场战神落泪",
+    "description": "在竖屏短剧里演过保安、赘婿和歪嘴战神，情绪切换比翻书快。没红，但脸皮和演技都练出来了。",
+    "portraitKey": "portraits/protagonist/short_drama_extra",
+    "startMapId": "business",
+    "startLocationId": "commercial_street",
+    "startingCash": 4000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 0,
+      "charm": 12,
+      "luck": -5,
+      "physique": 0
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "disguise": 2,
+      "eloquence": 1
+    },
+    "startingFlags": [
+      "origin_extra"
+    ],
+    "tags": [
+      "acting",
+      "charm",
+      "gray_friendly"
+    ]
+  },
+  {
+    "id": "compound_insider",
+    "name": "机关大院编外子弟",
+    "subtitle": "听得多，说得少",
+    "description": "在机关家属院长大，父母是编外人员，你却把大院里的人情世故看得透透的：按流程办和找对人，是两回事。",
+    "portraitKey": "portraits/protagonist/compound_insider",
+    "startMapId": "business",
+    "startLocationId": "old_town",
+    "startingCash": 30000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 10,
+      "charm": 5,
+      "luck": 0,
+      "physique": 0
+    },
+    "reputationStart": 10,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "negotiation": 2,
+      "finance": 1
+    },
+    "startingFlags": [
+      "origin_compound"
+    ],
+    "tags": [
+      "connections",
+      "legal_friendly",
+      "reputation"
+    ]
+  },
+  {
+    "id": "mcn_reject",
+    "name": "MCN签约弃子",
+    "subtitle": "没红，还欠着违约金",
+    "description": "十六岁被网红公司签下，流量没吃到，违约金先欠了一屁股。懂平台规则，也懂被规则玩是什么滋味。",
+    "portraitKey": "portraits/protagonist/mcn_reject",
+    "startMapId": "business",
+    "startLocationId": "commercial_street",
+    "startingCash": 1000,
+    "startingDebt": 30000,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 5,
+      "charm": 10,
+      "luck": -8,
+      "physique": 0
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "marketing": 2,
+      "eloquence": 1
+    },
+    "startingFlags": [
+      "origin_mcn",
+      "debt_pressure"
+    ],
+    "tags": [
+      "traffic",
+      "debt",
+      "high_risk"
+    ]
+  },
+  {
+    "id": "housekeeper_son",
+    "name": "家政阿姨之子",
+    "subtitle": "知道哪个小区门禁松",
+    "description": "从小跟着妈妈进别人家打扫，哪个小区保安好说话、哪户人家嘴最严，你都门儿清。社区里的人情网是你的隐形资产。",
+    "portraitKey": "portraits/protagonist/housekeeper_son",
+    "startMapId": "living",
+    "startLocationId": "low_residence",
+    "startingCash": 3000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 5,
+      "intelligence": 0,
+      "charm": 5,
+      "luck": 5,
+      "physique": 2
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 2,
+    "startingSkills": {
+      "craft": 1,
+      "disguise": 1,
+      "management": 1
+    },
+    "startingFlags": [
+      "origin_housekeeper"
+    ],
+    "tags": [
+      "community",
+      "low_capital",
+      "service"
+    ]
+  },
+  {
+    "id": "thief_apprentice",
+    "name": "老贼传人",
+    "subtitle": "师父说，贼不走空",
+    "description": "跟着城中村的老贼头学了三年手艺，锁具在你手里跟玩具一样。师父金盆洗手了，你的路才刚开始——也可以就此收手，做个正经人。",
+    "portraitKey": "portraits/protagonist/thief_apprentice",
+    "startMapId": "business",
+    "startLocationId": "urban_village",
+    "startingCash": 2000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 5,
+      "charm": -5,
+      "luck": 5,
+      "physique": 2
+    },
+    "reputationStart": -5,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "disguise": 2,
+      "craft": 1
+    },
+    "startingFlags": [
+      "origin_thief",
+      "thief_mentor_known"
+    ],
+    "tags": [
+      "illegal_friendly",
+      "stealth",
+      "low_capital"
+    ]
+  },
+  {
+    "id": "gambling_runner",
+    "name": "盘口小弟",
+    "subtitle": "在会所后门看场子长大",
+    "description": "从小在地下盘口端茶倒水，见惯了人一夜暴富、一夜倾家荡产。你的嘴皮子和眼力见，都是在牌桌边练出来的。",
+    "portraitKey": "portraits/protagonist/gambling_runner",
+    "startMapId": "living",
+    "startLocationId": "club",
+    "startingCash": 6000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 5,
+      "charm": 8,
+      "luck": -5,
+      "physique": 0
+    },
+    "reputationStart": -5,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "eloquence": 1,
+      "disguise": 1,
+      "finance": 1
+    },
+    "startingFlags": [
+      "origin_gambling"
+    ],
+    "tags": [
+      "gray_friendly",
+      "illegal_friendly",
+      "charm"
+    ]
+  },
+  {
+    "id": "counterfeit_apprentice",
+    "name": "假货作坊学徒",
+    "subtitle": "高仿做到以假乱真",
+    "description": "在城郊山寨作坊里学的手艺，logo 印得比正品还正。老板跑路了，作坊的设备和渠道，还攥在你手里。",
+    "portraitKey": "portraits/protagonist/counterfeit_apprentice",
+    "startMapId": "business",
+    "startLocationId": "industrial_park",
+    "startingCash": 5000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 0,
+      "intelligence": 5,
+      "charm": -8,
+      "luck": 0,
+      "physique": 2
+    },
+    "reputationStart": -5,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "craft": 2,
+      "marketing": 1
+    },
+    "startingFlags": [
+      "origin_counterfeit"
+    ],
+    "tags": [
+      "illegal_friendly",
+      "craft",
+      "production"
+    ]
+  },
+  {
+    "id": "dock_smuggler_son",
+    "name": "码头暗线之子",
+    "subtitle": "夜里卸的货，白天不问",
+    "description": "你爸在码头干了一辈子搬运，有些货只在夜里卸、只用现金结。你从小就知道哪条航线几点靠岸，嘴比保险柜还严。",
+    "portraitKey": "portraits/protagonist/dock_smuggler_son",
+    "startMapId": "business",
+    "startLocationId": "dock_suburb",
+    "startingCash": 4000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": 10,
+      "intelligence": 0,
+      "charm": -5,
+      "luck": 5,
+      "physique": 6
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 2,
+    "startingSkills": {
+      "driving": 1,
+      "combat": 1
+    },
+    "startingFlags": [
+      "origin_dock"
+    ],
+    "tags": [
+      "illegal_friendly",
+      "physique",
+      "logistics"
+    ]
+  },
+  {
+    "id": "blackhat_script_kid",
+    "name": "黑产脚本小子",
+    "subtitle": "键盘敲得比算盘响",
+    "description": "自学成才的脚本小子，接过刷单、爬数据、做外挂的活儿，号被封了十几个。技术是真的，路子是灰的，转正还是继续黑，看你。",
+    "portraitKey": "portraits/protagonist/blackhat_script_kid",
+    "startMapId": "business",
+    "startLocationId": "university_town",
+    "startingCash": 3000,
+    "startingDebt": 0,
+    "statsDelta": {
+      "stamina": -5,
+      "intelligence": 12,
+      "charm": -5,
+      "luck": 0,
+      "physique": -4
+    },
+    "reputationStart": 0,
+    "energyMaxBonus": 0,
+    "staminaRecoveryBonus": 0,
+    "startingSkills": {
+      "coding": 2,
+      "disguise": 1
+    },
+    "startingFlags": [
+      "origin_blackhat"
+    ],
+    "tags": [
+      "gray_friendly",
+      "illegal_friendly",
+      "coding"
+    ]
+  }
+]

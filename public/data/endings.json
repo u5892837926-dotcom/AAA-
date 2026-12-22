@@ -1,0 +1,139 @@
+[
+  {
+    "id": "ending_arrested",
+    "title": "锒铛入狱",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "红蓝警灯闪彻城中村，铁门落锁的声音格外清脆",
+    "epilogue": "长期游走在灰黑地带、热度突破警界线后，专案组终于收网。你苦心积攒的产业被查封冻结，往日称兄道弟的人作鸟兽散。铁窗之内，你看着远处的写字楼霓虹，只剩漫长刑期。",
+    "condition": {
+      "minHeat": 100,
+      "priority": 100
+    }
+  },
+  {
+    "id": "ending_fled_overseas",
+    "title": "跑路海外",
+    "tier": "special",
+    "triggerType": "midgame",
+    "subtitle": "夜航机舱舷窗外，霓虹都市缩成一片暗淡光斑",
+    "epilogue": "在收网前的最后一刻，你带着转移出的现金与匿名护照登上红眼航班。你在南洋或小岛买下海景别墅，从此衣食无忧，却再也回不去那条吃过第一根淀粉肠的巷口。",
+    "condition": {
+      "requiredFlags": ["ended_fled_overseas"],
+      "priority": 99
+    }
+  },
+  {
+    "id": "ending_bankrupt",
+    "title": "负债破产",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "手机全是催收未接来电，征信彻底黑透",
+    "epilogue": "激进扩张与市场寒冬同时袭来，现金流断裂后负债滚雪球般压垮了所有产业。你把最后一块招牌摘下来卖了废铁，背着沉重债务消失在人海。",
+    "condition": {
+      "maxNetWorth": -100000,
+      "priority": 90
+    }
+  },
+  {
+    "id": "ending_suicide",
+    "title": "弦断灯熄",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "城市夜色依旧热闹，只是那盏窗灯再也没有亮起",
+    "epilogue": "长期紧绷与无人分担的孤立终于压垮了最后的心理防线。在朋友和医生赶到之前，你停在了人生的中途。都市霓虹依然川流不息，提醒着后来人别把赚钱当成唯一。",
+    "condition": {
+      "requiredFlags": ["ended_suicide"],
+      "priority": 98
+    }
+  },
+  {
+    "id": "ending_illness",
+    "title": "病逝落幕",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "再厚的存折，也换不回透支掉的免疫防线",
+    "epilogue": "在长期放纵与疏忽防护之后，确诊书彻底改变了时间表。你辞去全部事务住进静养病房，看着窗外车水马龙，人生在这年春天提前画上句点。",
+    "condition": {
+      "requiredFlags": ["ended_illness"],
+      "priority": 97
+    }
+  },
+  {
+    "id": "ending_tycoon",
+    "title": "商业大亨",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "从城中村地摊到敲响上市铜锣，都市传说的正统范本",
+    "epilogue": "60 岁这年，你的名字印在财经杂志封面与数座写字楼大堂。你用合法产业积累起庞大商业版图和极高社会声望，昔日对手也要递名片叫一声前辈。",
+    "condition": {
+      "minNetWorth": 15000000,
+      "minReputation": 45,
+      "maxHeat": 40,
+      "priority": 80
+    }
+  },
+  {
+    "id": "ending_urban_legend",
+    "title": "成为都市传说",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "黑白两道都流传着你的名字，却没人说得清你的全部底细",
+    "epilogue": "你手握惊人财富，在风波、保护伞与洗白运作之间走了四十二年钢丝却始终全身而退。茶余饭后，街头小贩和投行大佬都在传你当年怎么从五千块滚成帝国。",
+    "condition": {
+      "minNetWorth": 10000000,
+      "requiredFlags": ["has_washed_money"],
+      "maxHeat": 75,
+      "priority": 75
+    }
+  },
+  {
+    "id": "ending_financial_freedom",
+    "title": "财务自由",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "不上市也不内卷，现金流稳稳托住体面的下半生",
+    "epilogue": "到了耳顺之年，你账上躺着几百万体面存款和几家稳步生钱的门店。你把日常交给信得过的老员工，自己每天逛公园喝早茶，活成了城中村邻里最羡慕的样板。",
+    "condition": {
+      "minNetWorth": 3000000,
+      "minReputation": 10,
+      "maxHeat": 50,
+      "priority": 60
+    }
+  },
+  {
+    "id": "ending_disgraced",
+    "title": "身败名裂",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "没进局子，但整座城市都知道你的黑历史",
+    "epilogue": "虽然靠擦边和公关躲过了牢狱之灾，但多年来割韭菜、售假或赖账的丑闻早已传遍全网。60 岁退场时，没人愿意和你再签一份合同，只剩一地骂名。",
+    "condition": {
+      "maxReputation": -35,
+      "priority": 50
+    }
+  },
+  {
+    "id": "ending_retire_shadow",
+    "title": "隐退江湖",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "趁风声还没彻底炸锅，悄悄把牌桌让给了年轻人",
+    "epilogue": "摸爬滚打半辈子，你攒下一笔不小也不算顶峰的身家，也在灰色地带沾过不少尘土。临近退休，你干脆转让所有产业注销号码，搬去安静的二线江边钓鱼晒太阳。",
+    "condition": {
+      "minNetWorth": 600000,
+      "priority": 30
+    }
+  },
+  {
+    "id": "ending_ordinary_life",
+    "title": "平凡一生",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "没暴富也没崩盘，在都市霓虹里平平安安熬到退休",
+    "epilogue": "168 个季度走下来，你见识过风口起落，也算过几笔紧张的小账。虽然没做成首富，但平平安安活到 60 岁，本身就是在这座巨兽城市里了不起的胜利。",
+    "condition": {
+      "priority": 1
+    }
+  }
+]

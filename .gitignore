@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build outputs & Electron packaging artifacts
+dist/
+release/
+
+# Local game saves & TypeScript incremental cache
+saves/
+*.tsbuildinfo
+
+# Environment & logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db

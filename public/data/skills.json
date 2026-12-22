@@ -1,0 +1,90 @@
+[
+  {
+    "id": "eloquence",
+    "name": "口才",
+    "category": "social",
+    "description": "把死鱼说活、把滞销货讲成限量款的本事。",
+    "maxLevel": 10,
+    "linkedRouteHint": "摆摊 / 直播带货 / 情感主播 / 保健品会销"
+  },
+  {
+    "id": "coding",
+    "name": "编程",
+    "category": "tech",
+    "description": "写脚本、建后台、搞爬虫与接软件外包的硬核手艺。",
+    "maxLevel": 10,
+    "linkedRouteHint": "打工跳槽 / 自媒体工具 / 代练脚本 / 黑产接单"
+  },
+  {
+    "id": "driving",
+    "name": "驾驶",
+    "category": "street",
+    "description": "城市穿行、货车配送与深夜紧急撤离的底气。",
+    "maxLevel": 10,
+    "linkedRouteHint": "摆摊进货 / 旧手机回收 / 走私配送 / 跑路避险"
+  },
+  {
+    "id": "combat",
+    "name": "格斗",
+    "category": "street",
+    "description": "护场子、防赖账、在混乱街区全身而退。",
+    "maxLevel": 10,
+    "linkedRouteHint": "民间放贷 / 地下赌场 / 夜市防闹事"
+  },
+  {
+    "id": "disguise",
+    "name": "伪装",
+    "category": "street",
+    "description": "换马甲、造人设、在检查和风波来临时隐身。",
+    "maxLevel": 10,
+    "linkedRouteHint": "黄牛 / 刷单 / 假货工厂 / 降热度避风头"
+  },
+  {
+    "id": "finance",
+    "name": "财务",
+    "category": "ops",
+    "description": "看透现金流、杠杆、税筹与资金洗白的门道。",
+    "maxLevel": 10,
+    "linkedRouteHint": "炒股基金 / 放贷 / 连锁账务 / 洗白上岸"
+  },
+  {
+    "id": "cooking",
+    "name": "厨艺",
+    "category": "ops",
+    "description": "把街头烟火气做成回头客口碑的核心竞争力。",
+    "maxLevel": 10,
+    "linkedRouteHint": "摆摊 / 小吃店 / 连锁餐饮 / 承包食堂"
+  },
+  {
+    "id": "marketing",
+    "name": "营销",
+    "category": "social",
+    "description": "抓风口、造焦虑、玩流量裂变与品牌包装。",
+    "maxLevel": 10,
+    "linkedRouteHint": "自媒体 / MCN / 盲盒店 / 卖课 / 微商"
+  },
+  {
+    "id": "negotiation",
+    "name": "谈判",
+    "category": "social",
+    "description": "压低进货价、敲定收购协议或和各方势力周旋。",
+    "maxLevel": 10,
+    "linkedRouteHint": "倒卖球鞋 / 创业 / 收购竞品 / 找保护伞"
+  },
+  {
+    "id": "management",
+    "name": "管理",
+    "category": "ops",
+    "description": "带团队、压内鬼、把作坊扩张成跨区企业。",
+    "maxLevel": 10,
+    "linkedRouteHint": "分店扩张 / 电竞酒店 / 家教机构 / 员工忠诚"
+  },
+  {
+    "id": "craft",
+    "name": "手艺",
+    "category": "ops",
+    "description": "调酒、手工、维修与精细制作的手上硬功夫（管做，与厨艺互补）。",
+    "maxLevel": 10,
+    "linkedRouteHint": "酒吧调酒 / 摆摊小吃品质 / 旧手机翻新 / 山寨作坊"
+  }
+]

@@ -1,0 +1,841 @@
+import * as THREE from 'three';
+import {
+  TEX_BASE,
+  canvasTex,
+  dropIn,
+  dropInEmissive,
+  makeAsphalt,
+  makeFacade,
+  makeGlow,
+  makePlaster,
+  makeRoof,
+  makeSidewalk,
+  makeSign,
+  makeWoodFloor,
+} from './textures';
+
+/**
+ * 《搞钱人生》3D 试玩竖切片（v1）。
+ * 只验证镜头、尺度、遮挡、走路手感与「出租屋 → 夜市」的空间关系；
+ * 不接经济系统，旧渲染器保留。
+ */
+
+const app = document.getElementById('app');
+if (!app) throw new Error('#app not found');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.32;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1019);
+scene.fog = new THREE.Fog(0x0a1019, 46, 120);
+
+// 相机：长焦 + 远机位，俯角 ≈ 52°，接近参考视频的斜俯视
+const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
+const CAM_OFFSET = new THREE.Vector3(0, 36, 28);
+camera.position.copy(CAM_OFFSET);
+
+// ---------- 灯光 ----------
+scene.add(new THREE.HemisphereLight(0x44597a, 0x2c1e14, 0.95));
+
+const key = new THREE.DirectionalLight(0xffe2bd, 2.2);
+key.position.set(-16, 26, 18);
+key.target.position.set(0, 0, -3);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -34;
+key.shadow.camera.right = 34;
+key.shadow.camera.top = 34;
+key.shadow.camera.bottom = -34;
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 90;
+key.shadow.bias = -0.0006;
+scene.add(key, key.target);
+
+// ---------- 工具 ----------
+function tiled(tex: THREE.CanvasTexture, rx: number, ry: number): THREE.CanvasTexture {
+  const t = tex.clone();
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.needsUpdate = true;
+  return t;
+}
+
+const asphalt = makeAsphalt();
+const sidewalk = makeSidewalk();
+const plaster = makePlaster();
+const roofTex = makeRoof();
+const wood = makeWoodFloor();
+const glowTex = makeGlow();
+
+function groundPlane(
+  w: number,
+  d: number,
+  x: number,
+  z: number,
+  material: THREE.Material,
+  y = 0,
+): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  return m;
+}
+
+// ---------- 地面：柏油路 + 两侧人行道 ----------
+// 马路收窄到 6m，人行道加宽到 3m，摊位靠人行道外沿站
+const ROAD_D = 6;
+const WALK_D = 3;
+const ROAD_EDGE = ROAD_D / 2;
+const WALK_MID = ROAD_EDGE + WALK_D / 2;
+
+const asphaltMat = new THREE.MeshStandardMaterial({
+  map: tiled(asphalt, 25, ROAD_D / 2),
+  roughness: 0.78,
+  metalness: 0.05,
+});
+dropIn(`${TEX_BASE}/ground/asphalt.png`, { repeat: [25, ROAD_D / 2] }, (t) => {
+  asphaltMat.map = t;
+  asphaltMat.needsUpdate = true;
+});
+scene.add(groundPlane(50, ROAD_D, 0, 0, asphaltMat));
+
+const walkMat = new THREE.MeshStandardMaterial({ map: tiled(sidewalk, 25, WALK_D / 2), roughness: 0.9 });
+dropIn(`${TEX_BASE}/ground/sidewalk.png`, { repeat: [25, WALK_D / 2] }, (t) => {
+  walkMat.map = t;
+  walkMat.needsUpdate = true;
+});
+scene.add(groundPlane(50, WALK_D, 0, -WALK_MID, walkMat, 0.04));
+scene.add(groundPlane(50, WALK_D, 0, WALK_MID, walkMat, 0.04));
+// 地面兜底（暗色泥地）
+scene.add(
+  groundPlane(70, 50, 0, 0, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 1 }), -0.02),
+);
+
+// ---------- 建筑 ----------
+const FRONT_Z = -6;
+const DEPTH = 8;
+
+const sideMat = new THREE.MeshStandardMaterial({
+  map: tiled(plaster, 2, 2),
+  color: 0x8b8f99,
+  roughness: 0.95,
+});
+dropIn(`${TEX_BASE}/walls/plaster.png`, { repeat: [2, 2] }, (t) => {
+  sideMat.map = t;
+  sideMat.needsUpdate = true;
+});
+const roofMat = new THREE.MeshStandardMaterial({
+  map: tiled(roofTex, 3, 3),
+  color: 0x9aa0a8,
+  roughness: 0.95,
+});
+dropIn(`${TEX_BASE}/walls/roof.png`, { repeat: [3, 3] }, (t) => {
+  roofMat.map = t;
+  roofMat.needsUpdate = true;
+});
+const bottomMat = new THREE.MeshStandardMaterial({ color: 0x15171b });
+
+interface ShopDef {
+  name: string;
+  bg: string;
+  fg: string;
+  glow: number;
+}
+
+interface BuildingDef {
+  x0: number;
+  x1: number;
+  h: number;
+  base: string;
+  seed: number;
+  /** 贴图槽位后缀：facade_<key>.png / facade_<key>_emissive.png / sign_<key>.png */
+  key: string;
+  shop?: ShopDef;
+}
+
+const buildings: BuildingDef[] = [
+  { x0: -24, x1: -17, h: 10, base: '#5d6068', seed: 11, key: 'b1' },
+  { x0: -17, x1: -13, h: 7, base: '#6b5f55', seed: 12, key: 'pifa', shop: { name: '批发部', bg: '#2f4a7a', fg: '#ffe9b0', glow: 0x6aa0ff } },
+  // -13 .. -8 是出租屋（挖开的单层房），不放楼体
+  {
+    x0: -8,
+    x1: -2,
+    h: 11,
+    base: '#585c63',
+    seed: 14,
+    key: 'bianli',
+    shop: { name: '深夜便利店', bg: '#1f5c4a', fg: '#d9ffe9', glow: 0x4dffb0 },
+  },
+  {
+    x0: -2,
+    x1: 5,
+    h: 8,
+    base: '#6a5c50',
+    seed: 15,
+    key: 'chaofen',
+    shop: { name: '阿强炒粉', bg: '#7a2418', fg: '#ffe0a8', glow: 0xff7a4a },
+  },
+  {
+    x0: 5,
+    x1: 12,
+    h: 12,
+    base: '#555a64',
+    seed: 16,
+    key: 'yanjiu',
+    shop: { name: '烟酒百货', bg: '#5a3b7a', fg: '#ffe4ff', glow: 0xc07aff },
+  },
+  {
+    x0: 12,
+    x1: 22,
+    h: 9,
+    base: '#61584e',
+    seed: 17,
+    key: 'wujin',
+    shop: { name: '老张五金', bg: '#6b5a1f', fg: '#fff0b8', glow: 0xffd15a },
+  },
+];
+
+for (const b of buildings) {
+  const w = b.x1 - b.x0;
+  const cx = (b.x0 + b.x1) / 2;
+  const facade = makeFacade({
+    widthM: w,
+    heightM: b.h,
+    base: b.base,
+    seed: b.seed,
+    shop: Boolean(b.shop),
+    litRatio: 0.42,
+  });
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: facade.texture,
+    roughness: 0.9,
+    metalness: 0.0,
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, b.h, DEPTH),
+    [sideMat, sideMat, roofMat, bottomMat, frontMat, sideMat],
+  );
+  mesh.position.set(cx, b.h / 2, FRONT_Z - DEPTH / 2);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  // 亮窗叠加一点自发光，代替 bloom；正式立面一到位就把它撤掉，改吃 _emissive.png
+  const overlays: THREE.Mesh[] = [];
+  for (const win of facade.litWindows) {
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(win.w, win.h),
+      new THREE.MeshBasicMaterial({
+        color: 0xffc07a,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    p.position.set(b.x0 + win.x, win.y, FRONT_Z + 0.012);
+    scene.add(p);
+    overlays.push(p);
+  }
+  dropIn(`${TEX_BASE}/walls/facade_${b.key}.png`, { wrap: 'clamp' }, (t) => {
+    frontMat.map = t;
+    frontMat.needsUpdate = true;
+    for (const p of overlays) scene.remove(p);
+  });
+  dropInEmissive(`${TEX_BASE}/walls/facade_${b.key}_emissive.png`, frontMat);
+
+  if (b.shop) {
+    const shop = b.shop;
+    const signW = Math.min(w - 1.2, 4.4);
+    const signH = 0.62;
+    const signMat = new THREE.MeshBasicMaterial({
+      map: makeSign(shop.name, shop.bg, shop.fg, signW, signH),
+      fog: false,
+    });
+    dropIn(`${TEX_BASE}/signs/sign_${b.key}.png`, { wrap: 'clamp' }, (t) => {
+      signMat.map = t;
+      signMat.needsUpdate = true;
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+    sign.position.set(cx, 2.72, FRONT_Z + 0.02);
+    scene.add(sign);
+
+    // 招牌光晕
+    const s = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: shop.glow,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    s.scale.set(signW * 1.9, signH * 4.2, 1);
+    s.position.set(cx, 2.7, FRONT_Z + 0.05);
+    scene.add(s);
+
+    const pl = new THREE.PointLight(shop.glow, 24, 12, 2);
+    pl.position.set(cx, 2.5, FRONT_Z + 1.2);
+    scene.add(pl);
+  }
+}
+
+// ---------- 出租屋（剖开的单层房：屋顶与近侧墙消失） ----------
+const ROOM = { x0: -13, x1: -8, z0: -10, z1: -6, h: 2.8 };
+const roomCx = (ROOM.x0 + ROOM.x1) / 2;
+const roomCz = (ROOM.z0 + ROOM.z1) / 2;
+const roomWallMat = new THREE.MeshStandardMaterial({
+  map: tiled(plaster, 2.2, 1.4),
+  color: 0x8a7660,
+  roughness: 0.95,
+});
+dropIn(`${TEX_BASE}/walls/plaster.png`, { repeat: [2.2, 1.4] }, (t) => {
+  roomWallMat.map = t;
+  roomWallMat.needsUpdate = true;
+});
+
+/**
+ * 墙顶切面：一张 64×64，横向 2m 一铺、纵向整张压满 0.2m 墙厚。
+ * 没有正式图时用深色灰泥顶着，避免切面像纸片。
+ */
+function cutMaterial(repeatX: number): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    map: tiled(plaster, repeatX, 1),
+    color: 0x4a4238,
+    roughness: 1,
+  });
+  dropIn(`${TEX_BASE}/walls/wall_cut.png`, { repeat: [repeatX, 1] }, (t) => {
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    m.map = t;
+    m.needsUpdate = true;
+  });
+  return m;
+}
+
+const roomFloorMat = new THREE.MeshStandardMaterial({ map: tiled(wood, 2.5, 2), roughness: 0.85 });
+dropIn(`${TEX_BASE}/ground/wood_floor.png`, { repeat: [2.5, 2] }, (t) => {
+  roomFloorMat.map = t;
+  roomFloorMat.needsUpdate = true;
+});
+const roomFloor = groundPlane(
+  ROOM.x1 - ROOM.x0,
+  ROOM.z1 - ROOM.z0,
+  roomCx,
+  roomCz,
+  roomFloorMat,
+  0.06,
+);
+scene.add(roomFloor);
+
+function box(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  mat: THREE.Material,
+  cast = true,
+): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+/** 剖开的墙：六面里只有顶面用切面贴图，其它五面用墙面贴图 */
+function wallBox(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  cut: THREE.Material,
+): void {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    [roomWallMat, roomWallMat, cut, roomWallMat, roomWallMat, roomWallMat],
+  );
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+// 三面墙（近侧/南侧和屋顶不建），墙厚 0.2m，顶面露出切断面
+wallBox(5, ROOM.h, 0.2, roomCx, ROOM.h / 2, ROOM.z0 + 0.1, cutMaterial(2.5));
+wallBox(0.2, ROOM.h, 4, ROOM.x0 + 0.1, ROOM.h / 2, roomCz, cutMaterial(2));
+wallBox(0.2, ROOM.h, 4, ROOM.x1 - 0.1, ROOM.h / 2, roomCz, cutMaterial(2));
+
+// 后墙小窗（暖光）
+const roomWindow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.2, 1.1),
+  new THREE.MeshBasicMaterial({ color: 0xffb968, fog: false }),
+);
+roomWindow.position.set(roomCx + 0.4, 1.65, ROOM.z0 + 0.22);
+scene.add(roomWindow);
+box(1.24, 0.06, 0.04, roomCx + 0.4, 1.65, ROOM.z0 + 0.25, bottomMat, false);
+box(0.06, 1.1, 0.04, roomCx + 0.4, 1.65, ROOM.z0 + 0.25, bottomMat, false);
+box(1.36, 1.24, 0.05, roomCx + 0.4, 1.65, ROOM.z0 + 0.2, new THREE.MeshStandardMaterial({ color: 0x2a1d12 }), false);
+
+// 床
+box(1.5, 0.34, 2.1, -12.0, 0.23, -8.9, new THREE.MeshStandardMaterial({ color: 0x3a2a1c }));
+box(1.4, 0.18, 2.0, -12.0, 0.49, -8.9, new THREE.MeshStandardMaterial({ color: 0x4d5c7d }));
+box(0.8, 0.14, 0.42, -12.0, 0.62, -9.72, new THREE.MeshStandardMaterial({ color: 0xb9b4a5 }));
+
+// 桌子
+box(1.25, 0.06, 0.72, -9.45, 0.76, -8.55, new THREE.MeshStandardMaterial({ color: 0x4b341e }));
+for (const dx of [-0.55, 0.55]) {
+  for (const dz of [-0.29, 0.29]) {
+    box(0.06, 0.76, 0.06, -9.45 + dx, 0.38, -8.55 + dz, new THREE.MeshStandardMaterial({ color: 0x33230f }));
+  }
+}
+// 桌上的台灯
+box(0.16, 0.02, 0.16, -9.75, 0.8, -8.7, new THREE.MeshStandardMaterial({ color: 0x22252a }));
+const lampShade = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.07, 0.12, 0.18, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffc27a, side: THREE.DoubleSide, fog: false }),
+);
+lampShade.position.set(-9.75, 0.94, -8.7);
+scene.add(lampShade);
+const deskLight = new THREE.PointLight(0xffb066, 6, 5, 2);
+deskLight.position.set(-9.7, 1.0, -8.6);
+scene.add(deskLight);
+
+// 地毯
+const rug = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.3, 1.35),
+  new THREE.MeshStandardMaterial({ color: 0x5c2520, roughness: 0.95 }),
+);
+rug.rotation.x = -Math.PI / 2;
+rug.position.set(-10.4, 0.085, -7.25);
+rug.receiveShadow = true;
+scene.add(rug);
+
+// 屋内主灯
+const roomLight = new THREE.PointLight(0xffb066, 16, 9, 2);
+roomLight.position.set(-10.4, 2.25, -8.1);
+scene.add(roomLight);
+const roomBulb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.06, 8, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffd699, fog: false }),
+);
+roomBulb.position.set(-10.4, 2.3, -8.1);
+scene.add(roomBulb);
+
+// ---------- 路灯 ----------
+function streetLamp(x: number, z: number): void {
+  const metal = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.7 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 8), metal);
+  pole.position.set(x, 2.3, z);
+  pole.castShadow = true;
+  scene.add(pole);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.07, 0.07), metal);
+  arm.position.set(x + 0.4, 4.55, z);
+  scene.add(arm);
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }),
+  );
+  head.position.set(x + 0.82, 4.48, z);
+  scene.add(head);
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0xffb066,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  s.scale.set(3.2, 3.2, 1);
+  s.position.set(x + 0.82, 4.45, z);
+  scene.add(s);
+  const l = new THREE.PointLight(0xffb066, 58, 17, 2);
+  l.position.set(x + 0.82, 4.3, z);
+  scene.add(l);
+}
+for (const x of [-15.5, -4.5, 6.5, 16.5]) streetLamp(x, FRONT_Z + 1.3);
+
+// ---------- 摊位 ----------
+interface StallDef {
+  x: number;
+  z: number;
+  name: string;
+  color: string;
+  accent: string;
+  /** 槽位后缀：props/stall_awning_<key>.png、signs/stall_<key>.png */
+  key: 'alley' | 'market';
+  /** 摊车灯：巷口冷暗低亮，夜市口暖亮 */
+  light: number;
+  lightPower: number;
+  glowPower: number;
+}
+
+const stalls: StallDef[] = [
+  {
+    x: -3.2,
+    z: -WALK_MID,
+    name: '巷口炒粉',
+    color: '#3c4a5e',
+    accent: '#9fb0c4',
+    key: 'alley',
+    light: 0x9fb6d6,
+    lightPower: 8,
+    glowPower: 0.32,
+  },
+  {
+    x: 9,
+    z: -WALK_MID,
+    name: '夜市烧烤',
+    color: '#b5532a',
+    accent: '#ffe6b0',
+    key: 'market',
+    light: 0xffa85a,
+    lightPower: 20,
+    glowPower: 0.7,
+  },
+];
+
+function awningTexture(a: string, b: string): THREE.CanvasTexture {
+  return canvasTex(
+    32,
+    32,
+    (ctx) => {
+      ctx.fillStyle = a;
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillStyle = b;
+      ctx.fillRect(0, 0, 16, 32);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0, 28, 32, 4);
+    },
+    true,
+  );
+}
+
+function createStall(s: StallDef): void {
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5b432a, roughness: 0.9 });
+  dropIn(`${TEX_BASE}/props/stall_wood.png`, { repeat: [1, 1] }, (t) => {
+    woodMat.map = t;
+    woodMat.needsUpdate = true;
+  });
+  box(1.9, 0.82, 0.95, s.x, 0.42, s.z, woodMat);
+  box(2.05, 0.08, 1.08, s.x, 0.88, s.z, new THREE.MeshStandardMaterial({ color: 0xb08d5e }));
+  // 支杆
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2c2f33 });
+  for (const dx of [-0.9, 0.9]) {
+    for (const dz of [-0.45, 0.45]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), poleMat);
+      p.position.set(s.x + dx, 1.1 + 0.05, s.z + dz);
+      scene.add(p);
+    }
+  }
+  // 雨棚
+  const awningMat = new THREE.MeshStandardMaterial({
+    map: awningTexture(s.color, s.accent),
+    roughness: 0.9,
+  });
+  dropIn(`${TEX_BASE}/props/stall_awning_${s.key}.png`, { repeat: [1, 1] }, (t) => {
+    awningMat.map = t;
+    awningMat.needsUpdate = true;
+  });
+  const canopy = box(2.25, 0.07, 1.5, s.x, 2.28, s.z + 0.15, awningMat);
+  canopy.rotation.x = -0.08;
+  // 摊车灯
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 8, 8),
+    new THREE.MeshBasicMaterial({ color: s.light, fog: false }),
+  );
+  bulb.position.set(s.x, 2.0, s.z + 0.35);
+  scene.add(bulb);
+  const sglow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTex,
+      color: s.light,
+      transparent: true,
+      opacity: s.glowPower,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  sglow.scale.set(2.4, 2.4, 1);
+  sglow.position.copy(bulb.position);
+  scene.add(sglow);
+  const light = new THREE.PointLight(s.light, s.lightPower, 7, 2);
+  light.position.set(s.x, 1.95, s.z + 0.4);
+  scene.add(light);
+
+  // 摊位招牌
+  const signMat = new THREE.MeshBasicMaterial({
+    map: makeSign(s.name, s.color, s.accent, 1.5, 0.42),
+    fog: false,
+  });
+  dropIn(`${TEX_BASE}/signs/stall_${s.key}.png`, { wrap: 'clamp' }, (t) => {
+    signMat.map = t;
+    signMat.needsUpdate = true;
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), signMat);
+  // 招牌挂在棚前朝街，正面朝镜头（+z）
+  sign.position.set(s.x, 2.02, s.z + 0.62);
+  scene.add(sign);
+
+  // 台上的货
+  const goods = [0xd14b3a, 0xe0b04a, 0x7eb36a, 0xc98a54];
+  for (let i = 0; i < 4; i++) {
+    box(
+      0.28,
+      0.16,
+      0.3,
+      s.x - 0.6 + i * 0.4,
+      1.0,
+      s.z + 0.05,
+      new THREE.MeshStandardMaterial({ color: goods[i], roughness: 0.8 }),
+    );
+  }
+}
+stalls.forEach(createStall);
+
+// ---------- 前景树冠（压住画面下缘，制造纵深） ----------
+function tree(x: number, z: number, r: number): void {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(r * 0.07, r * 0.11, r * 1.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x2a2016 }),
+  );
+  trunk.position.set(x, r * 0.7, z);
+  scene.add(trunk);
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: 0x24331e,
+    roughness: 1,
+    flatShading: true,
+  });
+  const a = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafMat);
+  a.position.set(x, r * 1.9, z);
+  a.scale.y = 0.82;
+  a.castShadow = true;
+  scene.add(a);
+  const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.72, 0), leafMat);
+  b.position.set(x + r * 0.55, r * 2.2, z - r * 0.25);
+  scene.add(b);
+  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.66, 0), leafMat);
+  c.position.set(x - r * 0.65, r * 1.75, z - r * 0.2);
+  scene.add(c);
+}
+tree(-21, 10.2, 2.3);
+tree(-16, 11.2, 2.0);
+tree(-10.5, 10.6, 2.2);
+tree(-4.5, 11.4, 1.9);
+tree(1.5, 10.4, 2.1);
+tree(7.5, 11, 2.0);
+tree(13, 10.4, 2.2);
+tree(19, 11.2, 2.0);
+
+// ---------- 人物立牌 ----------
+function billboard(
+  url: string,
+  x: number,
+  z: number,
+  heightM: number,
+  fallback: number,
+): THREE.Mesh {
+  const mat = new THREE.MeshStandardMaterial({
+    color: fallback,
+    roughness: 0.9,
+    transparent: true,
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(heightM * 0.48, heightM), mat);
+  mesh.position.set(x, heightM / 2, z);
+  mesh.userData.baseY = heightM / 2;
+  scene.add(mesh);
+
+  // 脚底接触阴影
+  const contact = new THREE.Mesh(
+    new THREE.CircleGeometry(heightM * 0.28, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
+  );
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.set(x, 0.02, z);
+  scene.add(contact);
+
+  const img = new Image();
+  img.onload = () => {
+    // 已经有走路 strip 顶上来了就别再用单张立绘盖回去
+    if (mat.userData.stripReady) return;
+    // 源图 140×293 → 压到 64px 高，和 32px/m 的场景密度对齐
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 32, 64);
+    ctx.drawImage(img, 0, 0, 32, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    mat.map = tex;
+    mat.emissiveMap = tex;
+    mat.emissive = new THREE.Color(0xffffff);
+    mat.emissiveIntensity = 0.26;
+    mat.color.set(0xffffff);
+    mat.needsUpdate = true;
+  };
+  img.src = url;
+  return mesh;
+}
+
+const player = billboard('/assets/sprites/hero/urban_village_youth.png', -4.5, 0.6, 1.8, 0xc9d4e6);
+const npcs = [
+  billboard('/assets/sprites/walkers/commuter.png', 1.5, 2.9, 1.76, 0xb9c2cc),
+  billboard('/assets/sprites/walkers/student_amber.png', 6.2, -2.4, 1.68, 0xd7c39a),
+  billboard('/assets/sprites/walkers/auntie.png', 12.4, 2.9, 1.7, 0xc2a6a6),
+  billboard('/assets/sprites/walkers/office_lady.png', -14.4, 1.2, 1.74, 0xb0b8c6),
+];
+
+player.position.set(-4.5, 0.9, 0.6);
+
+/**
+ * 主角走路 strip：/assets/tex3d/sprites/hero_walk.png
+ * 128×64 横排 4 帧（每帧 32×64，朝右），朝左时水平镜像；没放文件就继续用单张立绘。
+ */
+interface WalkStrip {
+  tex: THREE.Texture;
+  frames: number;
+}
+let heroStrip: WalkStrip | null = null;
+let heroFacing = 1;
+{
+  const mat = player.material as THREE.MeshStandardMaterial;
+  new THREE.TextureLoader().load(
+    `${TEX_BASE}/sprites/hero_walk.png`,
+    (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.magFilter = THREE.NearestFilter;
+      t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.repeat.set(1 / 4, 1);
+      t.needsUpdate = true;
+      mat.userData.stripReady = true;
+      heroStrip = { tex: t, frames: 4 };
+      mat.map = t;
+      mat.emissiveMap = t;
+      mat.emissive = new THREE.Color(0xffffff);
+      mat.emissiveIntensity = 0.26;
+      mat.color.set(0xffffff);
+      mat.needsUpdate = true;
+    },
+    undefined,
+    () => {
+      /* 没交 strip 就先看立绘 */
+    },
+  );
+}
+
+// ---------- 输入 ----------
+const keys = new Set<string>();
+window.addEventListener('keydown', (e) => {
+  keys.add(e.code);
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+const isWalkable = (x: number, z: number): boolean => {
+  if (x < -22 || x > 22 || z < -9.8 || z > 7.6) return false;
+  if (z < -5.3) return x > -12.6 && x < -8.4; // 只有出租屋里可以越过建筑线
+  return true;
+};
+
+// ---------- HUD ----------
+const hintEl = document.getElementById('hint');
+if (hintEl) hintEl.textContent = 'WASD / 方向键 走动';
+
+// ---------- 相机与循环 ----------
+const clock = new THREE.Clock();
+const camTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
+const headPos = new THREE.Vector3();
+let moving = false;
+
+function frame(): void {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  let dx = 0;
+  let dz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) dz -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) dz += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
+  moving = dx !== 0 || dz !== 0;
+  if (moving) {
+    const len = Math.hypot(dx, dz);
+    const speed = 3.4 * dt;
+    const nx = player.position.x + (dx / len) * speed;
+    const nz = player.position.z + (dz / len) * speed;
+    // 分轴碰撞：先 X 后 Z
+    if (isWalkable(nx, player.position.z)) player.position.x = nx;
+    if (isWalkable(player.position.x, nz)) player.position.z = nz;
+  }
+
+  // 走路时轻微上下起伏（像素立牌的呼吸感）
+  player.position.y = 0.9 + (moving ? Math.abs(Math.sin(t * 9)) * 0.035 : 0);
+  if (dx !== 0) heroFacing = dx > 0 ? 1 : -1;
+  if (heroStrip) {
+    const f = moving ? Math.floor(t * 8) % heroStrip.frames : 0;
+    heroStrip.tex.offset.x = f / heroStrip.frames;
+    player.scale.x = heroFacing;
+  }
+  if (hintEl) {
+    const near = stalls.findIndex((s) => Math.hypot(s.x - player.position.x, s.z - player.position.z) < 2.1);
+    hintEl.textContent = near >= 0 ? `E  查看「${stalls[near].name}」摊位` : 'WASD / 方向键 走动';
+  }
+
+  // 立牌只绕 Y 轴对准相机
+  for (const b of [player, ...npcs]) {
+    b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
+  }
+
+  // 相机跟随
+  headPos.set(player.position.x, 1.0, player.position.z);
+  camTarget.lerp(headPos, 1 - Math.exp(-6 * dt));
+  camera.position.set(camTarget.x + CAM_OFFSET.x, CAM_OFFSET.y, camTarget.z + CAM_OFFSET.z);
+  camera.lookAt(camTarget.x, 0.4, camTarget.z);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// 开场就把相机放到位，避免第一帧从原点飞过去
+const initial = new THREE.Vector3(player.position.x, 1.0, player.position.z);
+camTarget.copy(initial);
+camera.position.set(initial.x + CAM_OFFSET.x, CAM_OFFSET.y, initial.z + CAM_OFFSET.z);
+camera.lookAt(initial.x, 0.4, initial.z);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+frame();

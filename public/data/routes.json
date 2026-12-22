@@ -1,0 +1,1120 @@
+[
+ {
+  "id": "stall_snack",
+  "name": "夜市摆摊（淀粉肠/煎饼）",
+  "category": "legal",
+  "tier": 1,
+  "upgradeToIds": [
+   "snack_shop"
+  ],
+  "sceneKey": "scenes/night_stall",
+  "description": "一辆三轮铁皮车加两盏白炽灯，成本极低、现金回笼快，最适合第一桶金。",
+  "tags": [
+   "food",
+   "budget",
+   "early_game"
+  ],
+  "entryCost": 1500,
+  "skillRequirements": {},
+  "quarterlyRevenueRange": [
+   5200,
+   10500
+  ],
+  "quarterlyCostBase": 2200,
+  "staffSlotsBase": 1,
+  "staffWagePerHead": 3500,
+  "valuationBase": 3000,
+  "reputationPerQuarter": 2,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "food",
+   "budget"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "snack_shop",
+  "name": "城中村小吃店",
+  "category": "legal",
+  "tier": 2,
+  "parentRouteId": "stall_snack",
+  "upgradeToIds": [
+   "chain_restaurant"
+  ],
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "租下沿街三十平铺面，有了稳定堂食和外卖单，口碑起来后流水很扎实。",
+  "tags": [
+   "food",
+   "retail"
+  ],
+  "entryCost": 28000,
+  "skillRequirements": {
+   "cooking": 2
+  },
+  "quarterlyRevenueRange": [
+   22000,
+   42000
+  ],
+  "quarterlyCostBase": 11500,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 7500,
+  "valuationBase": 55000,
+  "reputationPerQuarter": 3,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "food",
+   "consumer"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "chain_restaurant",
+  "name": "连锁餐饮品牌",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "snack_shop",
+  "sceneKey": "scenes/office",
+  "description": "中央厨房加标准化加盟体系，全城多店铺开，迈向商业帝国的主干道。",
+  "tags": [
+   "food",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 220000,
+  "skillRequirements": {
+   "cooking": 4,
+   "management": 3,
+   "finance": 2
+  },
+  "quarterlyRevenueRange": [
+   125000,
+   240000
+  ],
+  "quarterlyCostBase": 68000,
+  "staffSlotsBase": 8,
+  "staffWagePerHead": 11000,
+  "valuationBase": 450000,
+  "reputationPerQuarter": 6,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "food",
+   "consumer"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "part_time_job",
+  "name": "全职打工 / 跑单",
+  "category": "legal",
+  "tier": 1,
+  "upgradeToIds": [
+   "corporate_manager"
+  ],
+  "sceneKey": "scenes/night_stall",
+  "description": "零门槛旱涝保收，靠工时换现金流，顺便攒经验和初始本钱。",
+  "tags": [
+   "salary",
+   "early_game"
+  ],
+  "entryCost": 0,
+  "skillRequirements": {},
+  "quarterlyRevenueRange": [
+   9500,
+   14500
+  ],
+  "quarterlyCostBase": 1200,
+  "staffSlotsBase": 0,
+  "staffWagePerHead": 0,
+  "valuationBase": 0,
+  "reputationPerQuarter": 1,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "budget"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "corporate_manager",
+  "name": "跳槽晋升管理层",
+  "category": "legal",
+  "tier": 2,
+  "parentRouteId": "part_time_job",
+  "upgradeToIds": [
+   "tech_startup"
+  ],
+  "sceneKey": "scenes/office",
+  "description": "进写字楼带项目做主管，季度薪资和年终分红水涨船高，也能积累高端人脉。",
+  "tags": [
+   "salary",
+   "office"
+  ],
+  "entryCost": 5000,
+  "skillRequirements": {
+   "management": 2,
+   "eloquence": 2
+  },
+  "quarterlyRevenueRange": [
+   28000,
+   48000
+  ],
+  "quarterlyCostBase": 4500,
+  "staffSlotsBase": 0,
+  "staffWagePerHead": 0,
+  "valuationBase": 15000,
+  "reputationPerQuarter": 3,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "tech"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "tech_startup",
+  "name": "创业开公司",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "corporate_manager",
+  "sceneKey": "scenes/office",
+  "description": "拉团队研发产品或承接大企业方案，烧钱与估值齐飞，冲击上市敲钟的正统线。",
+  "tags": [
+   "tech",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 180000,
+  "skillRequirements": {
+   "coding": 3,
+   "management": 3,
+   "negotiation": 3
+  },
+  "quarterlyRevenueRange": [
+   110000,
+   260000
+  ],
+  "quarterlyCostBase": 72000,
+  "staffSlotsBase": 7,
+  "staffWagePerHead": 14000,
+  "valuationBase": 400000,
+  "reputationPerQuarter": 7,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "tech"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "stock_fund",
+  "name": "炒股与基金配置",
+  "category": "legal",
+  "tier": 1,
+  "sceneKey": "scenes/office",
+  "description": "把现金流投入二级市场波段博弈，牛市翻倍、熊市腰斩，极度吃财务与运气。",
+  "tags": [
+   "finance",
+   "volatile"
+  ],
+  "entryCost": 15000,
+  "skillRequirements": {
+   "finance": 2
+  },
+  "quarterlyRevenueRange": [
+   -6000,
+   32000
+  ],
+  "quarterlyCostBase": 1500,
+  "staffSlotsBase": 0,
+  "staffWagePerHead": 0,
+  "valuationBase": 25000,
+  "reputationPerQuarter": 0,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "tech",
+   "consumer"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "self_media",
+  "name": "自媒体短视频起号",
+  "category": "legal",
+  "tier": 1,
+  "upgradeToIds": [
+   "live_commerce"
+  ],
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "一部手机拍都市百态或搞钱攻略，起量慢但边际成本极低。",
+  "tags": [
+   "media",
+   "early_game"
+  ],
+  "entryCost": 3500,
+  "skillRequirements": {
+   "eloquence": 1,
+   "marketing": 1
+  },
+  "quarterlyRevenueRange": [
+   6000,
+   18000
+  ],
+  "quarterlyCostBase": 1800,
+  "staffSlotsBase": 1,
+  "staffWagePerHead": 5000,
+  "valuationBase": 10000,
+  "reputationPerQuarter": 2,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "media",
+   "tech"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "live_commerce",
+  "name": "直播带货工作室",
+  "category": "legal",
+  "tier": 2,
+  "parentRouteId": "self_media",
+  "upgradeToIds": [
+   "mcn_agency"
+  ],
+  "sceneKey": "scenes/office",
+  "description": "架起补光灯和选品台，三二一上链接，单季 GMV 爆发力惊人。",
+  "tags": [
+   "media",
+   "consumer"
+  ],
+  "entryCost": 45000,
+  "skillRequirements": {
+   "eloquence": 3,
+   "marketing": 3
+  },
+  "quarterlyRevenueRange": [
+   38000,
+   88000
+  ],
+  "quarterlyCostBase": 21000,
+  "staffSlotsBase": 4,
+  "staffWagePerHead": 8500,
+  "valuationBase": 90000,
+  "reputationPerQuarter": 2,
+  "heatPerQuarter": 2,
+  "trendTags": [
+   "media",
+   "consumer"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "mcn_agency",
+  "name": "MCN 网红矩阵机构",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "live_commerce",
+  "sceneKey": "scenes/office",
+  "description": "批量签约孵化主播、整合供应链与品牌广告，坐收全网流量分成。",
+  "tags": [
+   "media",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 260000,
+  "skillRequirements": {
+   "marketing": 5,
+   "management": 4,
+   "negotiation": 3
+  },
+  "quarterlyRevenueRange": [
+   150000,
+   310000
+  ],
+  "quarterlyCostBase": 85000,
+  "staffSlotsBase": 8,
+  "staffWagePerHead": 12000,
+  "valuationBase": 520000,
+  "reputationPerQuarter": 4,
+  "heatPerQuarter": 3,
+  "trendTags": [
+   "media",
+   "consumer"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "sneaker_resell",
+  "name": "倒卖球鞋潮玩",
+  "category": "legal",
+  "tier": 1,
+  "sceneKey": "scenes/night_stall",
+  "description": "紧盯抽签和发售日历低买高卖，吃准年轻人的溢价收藏心。",
+  "tags": [
+   "collectible",
+   "retail"
+  ],
+  "entryCost": 12000,
+  "skillRequirements": {
+   "marketing": 1,
+   "negotiation": 1
+  },
+  "quarterlyRevenueRange": [
+   11000,
+   29000
+  ],
+  "quarterlyCostBase": 4200,
+  "staffSlotsBase": 1,
+  "staffWagePerHead": 5500,
+  "valuationBase": 20000,
+  "reputationPerQuarter": 1,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "collectible"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "gaming_studio",
+  "name": "游戏代练与搬砖工作室",
+  "category": "legal",
+  "tier": 1,
+  "sceneKey": "scenes/esports_hotel",
+  "description": "几台高配主机三班倒冲分刷材料，成本可控，编程水平越高效率越离谱。",
+  "tags": [
+   "gaming",
+   "tech"
+  ],
+  "entryCost": 18000,
+  "skillRequirements": {
+   "coding": 1
+  },
+  "quarterlyRevenueRange": [
+   15000,
+   30000
+  ],
+  "quarterlyCostBase": 6200,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 6000,
+  "valuationBase": 32000,
+  "reputationPerQuarter": 0,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "gaming"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "canteen_window",
+  "name": "承包园区/学校食堂窗口",
+  "category": "legal",
+  "tier": 2,
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "客流极其稳定的半垄断生意，只要卫生不出事就是现金奶牛。",
+  "tags": [
+   "food",
+   "stable"
+  ],
+  "entryCost": 38000,
+  "skillRequirements": {
+   "cooking": 2,
+   "negotiation": 2
+  },
+  "quarterlyRevenueRange": [
+   32000,
+   52000
+  ],
+  "quarterlyCostBase": 16000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 7000,
+  "valuationBase": 75000,
+  "reputationPerQuarter": 3,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "food",
+   "elderly"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "phone_refurbish",
+  "name": "旧手机回收与翻新",
+  "category": "legal",
+  "tier": 2,
+  "sceneKey": "scenes/night_stall",
+  "description": "从城中村回收散机拆件翻新转销下沉市场，信息差利润极厚。",
+  "tags": [
+   "used_goods",
+   "tech"
+  ],
+  "entryCost": 22000,
+  "skillRequirements": {
+   "negotiation": 2,
+   "driving": 1
+  },
+  "quarterlyRevenueRange": [
+   24000,
+   44000
+  ],
+  "quarterlyCostBase": 10000,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 7500,
+  "valuationBase": 42000,
+  "reputationPerQuarter": 1,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "budget",
+   "used_goods"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "esports_hotel",
+  "name": "网吧 / 电竞酒店",
+  "category": "legal",
+  "tier": 2,
+  "sceneKey": "scenes/esports_hotel",
+  "description": "高配置包间配床位和饮料吧，重资产投入但单店估值与洗白容量极大。",
+  "tags": [
+   "gaming",
+   "hospitality",
+   "wash_friendly"
+  ],
+  "entryCost": 160000,
+  "skillRequirements": {
+   "management": 3,
+   "finance": 2
+  },
+  "quarterlyRevenueRange": [
+   85000,
+   145000
+  ],
+  "quarterlyCostBase": 46000,
+  "staffSlotsBase": 5,
+  "staffWagePerHead": 8500,
+  "valuationBase": 340000,
+  "reputationPerQuarter": 2,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "gaming",
+   "hospitality"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "tutor_agency",
+  "name": "家教与职业技能培训机构",
+  "category": "legal",
+  "tier": 2,
+  "sceneKey": "scenes/office",
+  "description": "抓紧家长与打工人焦虑，预收学费形成充沛现金池，声望涨得极稳。",
+  "tags": [
+   "education",
+   "wash_friendly"
+  ],
+  "entryCost": 55000,
+  "skillRequirements": {
+   "eloquence": 3,
+   "management": 2
+  },
+  "quarterlyRevenueRange": [
+   42000,
+   78000
+  ],
+  "quarterlyCostBase": 22000,
+  "staffSlotsBase": 4,
+  "staffWagePerHead": 9500,
+  "valuationBase": 120000,
+  "reputationPerQuarter": 5,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "tech",
+   "elderly"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "ticket_scalper",
+  "name": "演出/景区黄牛倒票",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/night_stall",
+  "description": "靠外挂抢票与人脉囤票翻倍出货，来钱极快，但容易被群众举报和治安约谈。",
+  "tags": [
+   "gray",
+   "hype"
+  ],
+  "entryCost": 8000,
+  "skillRequirements": {
+   "disguise": 1,
+   "negotiation": 1
+  },
+  "quarterlyRevenueRange": [
+   18000,
+   42000
+  ],
+  "quarterlyCostBase": 5500,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6500,
+  "valuationBase": 12000,
+  "reputationPerQuarter": -3,
+  "heatPerQuarter": 4,
+  "trendTags": [
+   "collectible",
+   "consumer"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "private_lending",
+  "name": "民间高息过桥放贷",
+  "category": "gray",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "替急用钱的小老板垫资周转，利息惊人，催收少不了硬气场和格斗底子。",
+  "tags": [
+   "gray",
+   "finance",
+   "loan"
+  ],
+  "entryCost": 60000,
+  "skillRequirements": {
+   "finance": 2,
+   "combat": 2
+  },
+  "quarterlyRevenueRange": [
+   48000,
+   95000
+  ],
+  "quarterlyCostBase": 12000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 9000,
+  "valuationBase": 95000,
+  "reputationPerQuarter": -5,
+  "heatPerQuarter": 6,
+  "trendTags": [
+   "budget",
+   "loan"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "blind_box_shop",
+  "name": "概率猫腻盲盒店",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "把库存清仓货塞进炫酷盲盒机里控概率出货，专赚上头年轻人的钱。",
+  "tags": [
+   "gray",
+   "collectible"
+  ],
+  "entryCost": 24000,
+  "skillRequirements": {
+   "marketing": 2
+  },
+  "quarterlyRevenueRange": [
+   26000,
+   56000
+  ],
+  "quarterlyCostBase": 9000,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6500,
+  "valuationBase": 45000,
+  "reputationPerQuarter": -3,
+  "heatPerQuarter": 3,
+  "trendTags": [
+   "collectible",
+   "gray_hype"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "leek_courses",
+  "name": "暴富卖课割韭菜",
+  "category": "gray",
+  "tier": 2,
+  "sceneKey": "scenes/office",
+  "description": "租豪车拍短视频讲“副业月入十万”，靠焦虑收割千人训练营学费。",
+  "tags": [
+   "gray",
+   "course",
+   "media"
+  ],
+  "entryCost": 30000,
+  "skillRequirements": {
+   "eloquence": 3,
+   "marketing": 3
+  },
+  "quarterlyRevenueRange": [
+   42000,
+   96000
+  ],
+  "quarterlyCostBase": 14000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 8000,
+  "valuationBase": 50000,
+  "reputationPerQuarter": -6,
+  "heatPerQuarter": 5,
+  "trendTags": [
+   "media",
+   "course"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "emotional_streamer",
+  "name": "剧本情感连麦主播",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "雇群演连麦演狗血反转，顺手在直播间高价卖神油茶包和改运手串。",
+  "tags": [
+   "gray",
+   "media"
+  ],
+  "entryCost": 10000,
+  "skillRequirements": {
+   "eloquence": 2,
+   "disguise": 2
+  },
+  "quarterlyRevenueRange": [
+   22000,
+   54000
+  ],
+  "quarterlyCostBase": 6500,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6500,
+  "valuationBase": 20000,
+  "reputationPerQuarter": -4,
+  "heatPerQuarter": 4,
+  "trendTags": [
+   "media"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "click_farm",
+  "name": "电商刷单与水军工作室",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/esports_hotel",
+  "description": "百台群控手机接平台刷单和控评订单，稳赚灰色服务费但怕平台封号查水表。",
+  "tags": [
+   "gray",
+   "tech"
+  ],
+  "entryCost": 20000,
+  "skillRequirements": {
+   "coding": 2,
+   "disguise": 1
+  },
+  "quarterlyRevenueRange": [
+   25000,
+   49000
+  ],
+  "quarterlyCostBase": 8500,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6500,
+  "valuationBase": 30000,
+  "reputationPerQuarter": -3,
+  "heatPerQuarter": 4,
+  "trendTags": [
+   "tech",
+   "consumer"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "wechat_agent",
+  "name": "暴利微商囤货代理",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/office",
+  "description": "靠拉下线压货和朋友圈喜提截图裂变赚钱，前期爆发快、后期容易反目。",
+  "tags": [
+   "gray",
+   "marketing"
+  ],
+  "entryCost": 15000,
+  "skillRequirements": {
+   "marketing": 2,
+   "eloquence": 2
+  },
+  "quarterlyRevenueRange": [
+   20000,
+   50000
+  ],
+  "quarterlyCostBase": 7500,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6000,
+  "valuationBase": 22000,
+  "reputationPerQuarter": -5,
+  "heatPerQuarter": 4,
+  "trendTags": [
+   "consumer",
+   "media"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "health_sales",
+  "name": "保健品会销讲堂",
+  "category": "gray",
+  "tier": 2,
+  "sceneKey": "scenes/milk_tea_shop",
+  "description": "鸡蛋免费领，健康讲座后卖高价蛋白粉和磁疗床垫，银发潮里极暴利。",
+  "tags": [
+   "gray",
+   "elderly"
+  ],
+  "entryCost": 36000,
+  "skillRequirements": {
+   "eloquence": 4,
+   "disguise": 2
+  },
+  "quarterlyRevenueRange": [
+   45000,
+   92000
+  ],
+  "quarterlyCostBase": 16000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 7500,
+  "valuationBase": 50000,
+  "reputationPerQuarter": -7,
+  "heatPerQuarter": 6,
+  "trendTags": [
+   "elderly",
+   "health_gray"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "smuggling",
+  "name": "暗线走私倒货",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "高风险跨区暗线倒卖免税与紧俏货源（纯抽象数值机制），利润惊人、热度狂飙。",
+  "tags": [
+   "illegal",
+   "high_risk"
+  ],
+  "entryCost": 50000,
+  "skillRequirements": {
+   "driving": 3,
+   "disguise": 3
+  },
+  "quarterlyRevenueRange": [
+   95000,
+   190000
+  ],
+  "quarterlyCostBase": 25000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 12000,
+  "valuationBase": 70000,
+  "reputationPerQuarter": -8,
+  "heatPerQuarter": 12,
+  "trendTags": [
+   "collectible"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "underground_casino",
+  "name": "城中村地下赌场",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "藏在老厂房后面的抽水局，现金流像开闸一样涌进来，也最容易招来突击检查。",
+  "tags": [
+   "illegal",
+   "high_risk"
+  ],
+  "entryCost": 90000,
+  "skillRequirements": {
+   "combat": 3,
+   "management": 2
+  },
+  "quarterlyRevenueRange": [
+   130000,
+   260000
+  ],
+  "quarterlyCostBase": 38000,
+  "staffSlotsBase": 4,
+  "staffWagePerHead": 13000,
+  "valuationBase": 110000,
+  "reputationPerQuarter": -10,
+  "heatPerQuarter": 15,
+  "trendTags": [
+   "loan"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "scam_syndicate",
+  "name": "灰色盘口运营团伙",
+  "category": "illegal",
+  "tier": 3,
+  "sceneKey": "scenes/underground",
+  "description": "搭建虚假投资与话术盘口（仅游戏抽象风险收益模型），暴利无上限但热度直冲红线。",
+  "tags": [
+   "illegal",
+   "extreme_risk"
+  ],
+  "entryCost": 140000,
+  "skillRequirements": {
+   "eloquence": 4,
+   "disguise": 4,
+   "coding": 2
+  },
+  "quarterlyRevenueRange": [
+   200000,
+   420000
+  ],
+  "quarterlyCostBase": 55000,
+  "staffSlotsBase": 5,
+  "staffWagePerHead": 16000,
+  "valuationBase": 120000,
+  "reputationPerQuarter": -15,
+  "heatPerQuarter": 20,
+  "trendTags": [
+   "tech"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "black_tech_ops",
+  "name": "暗网技术黑产接单",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "承接灰黑渠道的数据清洗与自动化脚本外包，技术门槛高，专案盯防风险极大。",
+  "tags": [
+   "illegal",
+   "tech"
+  ],
+  "entryCost": 35000,
+  "skillRequirements": {
+   "coding": 4,
+   "disguise": 2
+  },
+  "quarterlyRevenueRange": [
+   85000,
+   175000
+  ],
+  "quarterlyCostBase": 18000,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 15000,
+  "valuationBase": 60000,
+  "reputationPerQuarter": -8,
+  "heatPerQuarter": 13,
+  "trendTags": [
+   "tech"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "counterfeit_factory",
+  "name": "城郊山寨高仿作坊",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "贴牌生产大牌高仿包鞋和电子配件，出货量大、质检和打假风险同样刺激。",
+  "tags": [
+   "illegal",
+   "manufacturing"
+  ],
+  "entryCost": 70000,
+  "skillRequirements": {
+   "management": 2,
+   "negotiation": 3
+  },
+  "quarterlyRevenueRange": [
+   105000,
+   210000
+  ],
+  "quarterlyCostBase": 36000,
+  "staffSlotsBase": 5,
+  "staffWagePerHead": 10000,
+  "valuationBase": 95000,
+  "reputationPerQuarter": -9,
+  "heatPerQuarter": 13,
+  "trendTags": [
+   "collectible",
+   "budget"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "phone_scam_lead",
+  "name": "手机口引流工作室",
+  "category": "illegal",
+  "tier": 1,
+  "sceneKey": "scenes/underground",
+  "description": "替境外盘口做前端引流拉人头（纯抽象数值），按人头结算，来钱快、热度涨得也快。",
+  "tags": [
+   "illegal",
+   "high_risk"
+  ],
+  "entryCost": 8000,
+  "skillRequirements": {
+   "eloquence": 2,
+   "marketing": 2
+  },
+  "quarterlyRevenueRange": [
+   30000,
+   70000
+  ],
+  "quarterlyCostBase": 6000,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 6000,
+  "valuationBase": 15000,
+  "reputationPerQuarter": -6,
+  "heatPerQuarter": 10,
+  "trendTags": [],
+  "isWashFriendly": false
+ },
+ {
+  "id": "score_running",
+  "name": "跑分通道",
+  "category": "illegal",
+  "tier": 1,
+  "sceneKey": "scenes/underground",
+  "description": "出借收款码帮人过账抽佣（纯抽象数值），门槛低、流水大，冻结和封卡是家常便饭。",
+  "tags": [
+   "illegal",
+   "high_risk"
+  ],
+  "entryCost": 5000,
+  "skillRequirements": {
+   "finance": 2
+  },
+  "quarterlyRevenueRange": [
+   25000,
+   60000
+  ],
+  "quarterlyCostBase": 4000,
+  "staffSlotsBase": 1,
+  "staffWagePerHead": 5000,
+  "valuationBase": 10000,
+  "reputationPerQuarter": -5,
+  "heatPerQuarter": 9,
+  "trendTags": [],
+  "isWashFriendly": false
+ },
+ {
+  "id": "water_house",
+  "name": "水房资金通道",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "给灰黑盘口做资金拆分与回流（纯抽象数值），抽成丰厚，是整条链上最容易被盯上的环节。",
+  "tags": [
+   "illegal",
+   "high_risk"
+  ],
+  "entryCost": 60000,
+  "skillRequirements": {
+   "finance": 4,
+   "disguise": 3
+  },
+  "quarterlyRevenueRange": [
+   90000,
+   180000
+  ],
+  "quarterlyCostBase": 20000,
+  "staffSlotsBase": 3,
+  "staffWagePerHead": 10000,
+  "valuationBase": 80000,
+  "reputationPerQuarter": -8,
+  "heatPerQuarter": 13,
+  "trendTags": [],
+  "isWashFriendly": false
+ },
+ {
+  "id": "account_dealer",
+  "name": "号商卡商",
+  "category": "gray",
+  "tier": 1,
+  "sceneKey": "scenes/underground",
+  "description": "批量收售实名账号与电话卡（纯抽象数值），给各路盘口供弹药，薄利多销。",
+  "tags": [
+   "gray"
+  ],
+  "entryCost": 10000,
+  "skillRequirements": {
+   "marketing": 2
+  },
+  "quarterlyRevenueRange": [
+   20000,
+   45000
+  ],
+  "quarterlyCostBase": 5000,
+  "staffSlotsBase": 1,
+  "staffWagePerHead": 5000,
+  "valuationBase": 12000,
+  "reputationPerQuarter": -3,
+  "heatPerQuarter": 5,
+  "trendTags": [],
+  "isWashFriendly": false
+ },
+ {
+  "id": "gambling_rigging",
+  "name": "赌博平台操控胜率",
+  "category": "illegal",
+  "tier": 2,
+  "sceneKey": "scenes/underground",
+  "description": "黑产脚本小子专属进阶：靠编程手艺进盘口后台调胜率吃抽成（纯抽象数值）。需编程技能≥5（智力成长后解锁）。",
+  "tags": [
+   "illegal",
+   "high_risk",
+   "script_kid"
+  ],
+  "entryCost": 30000,
+  "skillRequirements": {
+   "coding": 5
+  },
+  "quarterlyRevenueRange": [
+   80000,
+   170000
+  ],
+  "quarterlyCostBase": 15000,
+  "staffSlotsBase": 2,
+  "staffWagePerHead": 9000,
+  "valuationBase": 60000,
+  "reputationPerQuarter": -7,
+  "heatPerQuarter": 11,
+  "trendTags": [],
+  "isWashFriendly": false,
+  "upgradeToIds": [
+   "online_gambling_platform"
+  ]
+ },
+ {
+  "id": "online_gambling_platform",
+  "name": "自建网赌平台",
+  "category": "illegal",
+  "tier": 3,
+  "sceneKey": "scenes/underground",
+  "description": "自己搭服务器做盘口当庄家（纯抽象数值），日进斗金，专案组也迟早找上门。需编程技能≥8。",
+  "tags": [
+   "illegal",
+   "high_risk",
+   "script_kid"
+  ],
+  "entryCost": 300000,
+  "skillRequirements": {
+   "coding": 8,
+   "management": 4
+  },
+  "quarterlyRevenueRange": [
+   250000,
+   600000
+  ],
+  "quarterlyCostBase": 60000,
+  "staffSlotsBase": 6,
+  "staffWagePerHead": 15000,
+  "valuationBase": 400000,
+  "reputationPerQuarter": -12,
+  "heatPerQuarter": 16,
+  "trendTags": [],
+  "isWashFriendly": false
+ }
+]

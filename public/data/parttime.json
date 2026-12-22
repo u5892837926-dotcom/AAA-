@@ -1,0 +1,194 @@
+[
+  {
+    "id": "bartender",
+    "name": "酒吧调酒兼职",
+    "locationIds": ["bar"],
+    "description": "在夜市街边小酒馆站台摇杯调酒，既赚外快又能跟着爵士鼓点放松神经。",
+    "requirements": {
+      "minSkills": { "craft": 1 }
+    },
+    "basePay": 3000,
+    "scaling": {
+      "type": "skill",
+      "key": "craft",
+      "perPointMultiplier": 0.4
+    },
+    "energyCost": 1,
+    "staminaCost": 8,
+    "stressDelta": -3,
+    "events": [
+      {
+        "id": "bartender_double_tip",
+        "probability": 0.25,
+        "summary": "调出的特调惊艳了卡座客人，对方豪爽塞了双倍小费！",
+        "cashDelta": 3000,
+        "skillsDelta": { "craft": 1 }
+      },
+      {
+        "id": "bartender_network",
+        "probability": 0.22,
+        "summary": "吧台边聊得投机，结识了几位圈内做生意的朋友。",
+        "reputationDelta": 3,
+        "statsDelta": { "charm": 1 }
+      }
+    ]
+  },
+  {
+    "id": "club_bouncer",
+    "name": "会所安保兼职",
+    "locationIds": ["club"],
+    "description": "站在霓虹大门外镇场子，体魄越壮实出场费越高，但精神始终得绷紧。",
+    "requirements": {
+      "minStats": { "physique": 12, "stamina": 50 }
+    },
+    "basePay": 6000,
+    "scaling": {
+      "type": "stat",
+      "key": "physique",
+      "perPointMultiplier": 0.08
+    },
+    "energyCost": 1,
+    "staminaCost": 12,
+    "stressDelta": 4,
+    "events": [
+      {
+        "id": "bouncer_scuffle",
+        "probability": 0.22,
+        "summary": "遇上醉酒客人闹事，你出手拉架受了点皮外伤。",
+        "staminaDelta": -14,
+        "statsDelta": { "physique": 1 }
+      },
+      {
+        "id": "bouncer_handled",
+        "probability": 0.24,
+        "summary": "干净利落摆平一场纠纷，场内管事和地下大哥对你刮目相看。",
+        "reputationDelta": 4,
+        "skillsDelta": { "combat": 1 },
+        "setFlags": ["club_underground_contact"]
+      }
+    ]
+  },
+  {
+    "id": "delivery_rider",
+    "name": "夜市外卖骑手",
+    "locationIds": ["night_market"],
+    "description": "跨上小电驴在夜宵高峰期跑单，旱涝保收，就是盯着倒计时难免心焦。",
+    "requirements": {
+      "minStats": { "stamina": 40 }
+    },
+    "basePay": 4200,
+    "scaling": {
+      "type": "skill",
+      "key": "driving",
+      "perPointMultiplier": 0.15
+    },
+    "energyCost": 1,
+    "staminaCost": 12,
+    "stressDelta": 5,
+    "events": [
+      {
+        "id": "delivery_rain_bonus",
+        "probability": 0.26,
+        "summary": "暴雨夜连跑三十单没超时，平台冲单奖加上客人打赏丰厚。",
+        "cashDelta": 1600,
+        "statsDelta": { "physique": 1 }
+      },
+      {
+        "id": "delivery_late",
+        "probability": 0.16,
+        "summary": "小区电梯故障延误了配送，被扣了点服务分，心情有些憋闷。",
+        "cashDelta": -400,
+        "stressDelta": 3
+      }
+    ]
+  },
+  {
+    "id": "home_tutor",
+    "name": "大学城家教兼职",
+    "locationIds": ["university_town"],
+    "description": "替周边家长辅导中小学生数理化与升学规划，体面稳当、口碑不错。",
+    "requirements": {
+      "minStats": { "intelligence": 55 }
+    },
+    "basePay": 4500,
+    "scaling": {
+      "type": "skill",
+      "key": "eloquence",
+      "perPointMultiplier": 0.15
+    },
+    "energyCost": 1,
+    "staminaCost": 8,
+    "stressDelta": 3,
+    "events": [
+      {
+        "id": "tutor_referral",
+        "probability": 0.28,
+        "summary": "家长对提分效果非常满意，主动拉群介绍了好几位新学生！",
+        "cashDelta": 1400,
+        "reputationDelta": 4,
+        "setFlags": ["tutor_referral"]
+      }
+    ]
+  },
+  {
+    "id": "night_driver",
+    "name": "深夜代驾师傅",
+    "locationIds": ["bar", "club"],
+    "description": "守在酒吧和会所门口接醉酒老板的归途单，夜间单价高，什么奇葩故事都能碰上。",
+    "requirements": {
+      "minSkills": { "driving": 1 }
+    },
+    "basePay": 5000,
+    "scaling": {
+      "type": "skill",
+      "key": "driving",
+      "perPointMultiplier": 0.25
+    },
+    "energyCost": 1,
+    "staminaCost": 10,
+    "stressDelta": 4,
+    "events": [
+      {
+        "id": "driver_generous_boss",
+        "probability": 0.22,
+        "summary": "后座老板一路跟你聊行业内幕，下车直接多转了一笔豪爽小费！",
+        "cashDelta": 3500,
+        "reputationDelta": 2
+      },
+      {
+        "id": "driver_vomit",
+        "probability": 0.16,
+        "summary": "遇到个喝断片的奇葩乘客弄脏了车座，倒贴了洗车费还折腾半宿。",
+        "cashDelta": -800,
+        "stressDelta": 4,
+        "staminaDelta": -5
+      }
+    ]
+  },
+  {
+    "id": "night_helper",
+    "name": "夜市打杂帮工",
+    "locationIds": ["night_market"],
+    "description": "零门槛！帮摊主洗串、打包、修补小推车，钱不多但能偷偷磨练手艺。",
+    "requirements": {},
+    "basePay": 2400,
+    "energyCost": 1,
+    "staminaCost": 8,
+    "stressDelta": 2,
+    "events": [
+      {
+        "id": "helper_learn_craft",
+        "probability": 0.45,
+        "summary": "跟着老师傅修煤气灶和打包手工活，你的「手艺」悄悄精进了一级！",
+        "skillsDelta": { "craft": 1 }
+      },
+      {
+        "id": "helper_meal_bonus",
+        "probability": 0.25,
+        "summary": "老板娘看你勤快，收摊塞了个大红包外加管饱夜宵。",
+        "cashDelta": 600,
+        "staminaDelta": 6
+      }
+    ]
+  }
+]

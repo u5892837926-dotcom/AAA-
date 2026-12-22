@@ -1,0 +1,569 @@
+[
+  {
+    "id": "bar",
+    "name": "夜市霓虹酒吧 · 室内",
+    "theme": "bar",
+    "floorColor": "#281915",
+    "floorTileColor": "#36221b",
+    "wallColor": "#1c1218",
+    "trimColor": "#ffb703",
+    "ambientGlow": "#ff3e8a",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "bar_rack", "x1": 14, "y1": 18, "x2": 46, "y2": 26, "heightPct": 16, "kind": "shelves", "label": "酒柜墙", "color": "#431407", "accent": "#fbbf24" },
+      { "id": "bar_counter", "x1": 12, "y1": 33, "x2": 48, "y2": 44, "heightPct": 10, "kind": "counter", "label": "调酒吧台", "color": "#7c2d12", "accent": "#2ae8dc" },
+      { "id": "bar_jukebox", "x1": 74, "y1": 22, "x2": 86, "y2": 32, "heightPct": 15, "kind": "jukebox", "label": "霓虹点唱机", "color": "#4c1d95", "accent": "#ff3e8a" },
+      { "id": "bar_booth_1", "x1": 66, "y1": 52, "x2": 86, "y2": 64, "heightPct": 8, "kind": "booth", "label": "VIP 卡座", "color": "#881337", "accent": "#fbbf24" },
+      { "id": "bar_booth_2", "x1": 14, "y1": 58, "x2": 32, "y2": 70, "heightPct": 8, "kind": "table", "color": "#78350f", "accent": "#f59e0b" }
+    ],
+    "hotspots": [
+      { "id": "bar_bartend", "kind": "work", "label": "上台调酒兼职", "hint": "摇杯调制特调赚小费", "x": 30, "y": 49, "icon": "🍸", "partTimeId": "bartender", "minigameId": "bartender" },
+      { "id": "bar_driver", "kind": "work", "label": "门口夜班代驾接单", "hint": "护送微醺老板平稳归途", "x": 74, "y": 73, "icon": "🚘", "partTimeId": "night_driver", "minigameId": "night_driver" },
+      { "id": "bar_drink_srv", "kind": "service", "label": "吧台喝酒解乏", "hint": "花 ¥500 微醺减压 -15", "x": 18, "y": 49, "icon": "🥃", "actionId": "bar_drink" },
+      { "id": "bar_juke", "kind": "leisure", "label": "投币点唱黑胶金曲", "hint": "花 ¥100 听歌减压 -10", "x": 80, "y": 37, "icon": "🎵", "leisureId": "jukebox" },
+      { "id": "bar_term", "kind": "terminal", "label": "酒馆经营与行动面板", "hint": "查看全套酒馆业务", "x": 58, "y": 29, "icon": "💼" },
+      { "id": "bar_exit", "kind": "exit", "label": "推门离开酒吧", "hint": "回到生活区街道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 30, "y": 30, "facing": "down", "spotLabel": "酒吧主理位" },
+      { "x": 72, "y": 48, "facing": "left", "spotLabel": "卡座熟客区" }
+    ]
+  },
+  {
+    "id": "club",
+    "name": "霓虹会所 · VIP 走廊",
+    "theme": "club",
+    "floorColor": "#1b0d26",
+    "floorTileColor": "#281338",
+    "wallColor": "#13071d",
+    "trimColor": "#ff3e8a",
+    "ambientGlow": "#c084fc",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "club_desk", "x1": 34, "y1": 22, "x2": 66, "y2": 32, "heightPct": 11, "kind": "counter", "label": "金碧前台", "color": "#581c87", "accent": "#ff3e8a" },
+      { "id": "club_booth_l", "x1": 12, "y1": 44, "x2": 30, "y2": 62, "heightPct": 11, "kind": "sofa", "label": "翡翠包厢", "color": "#4c0519", "accent": "#fbbf24" },
+      { "id": "club_booth_r", "x1": 70, "y1": 44, "x2": 88, "y2": 62, "heightPct": 11, "kind": "sofa", "label": "黑金包厢", "color": "#312e81", "accent": "#2ae8dc" },
+      { "id": "club_stage", "x1": 14, "y1": 18, "x2": 26, "y2": 28, "heightPct": 12, "kind": "shelves", "label": "名酒陈列柜", "color": "#1e1b4b", "accent": "#f43f5e" }
+    ],
+    "hotspots": [
+      { "id": "club_bouncer_job", "kind": "work", "label": "会所安保镇场兼职", "hint": "盯紧闹事醉汉格挡推搡", "x": 78, "y": 68, "icon": "🛡️", "partTimeId": "club_bouncer", "minigameId": "club_bouncer" },
+      { "id": "club_sing", "kind": "service", "label": "K 歌商务社交", "hint": "花 ¥2,000 大幅减压 + 魅力", "x": 22, "y": 68, "icon": "🎤", "actionId": "club_sing" },
+      { "id": "club_special", "kind": "service", "label": "包厢隐秘特殊项目", "hint": "极速减压伴随高风险", "x": 80, "y": 38, "icon": "🚨", "actionId": "club_special" },
+      { "id": "club_term", "kind": "terminal", "label": "会所业务终端", "hint": "查看代驾/特殊项目与安保面板", "x": 50, "y": 37, "icon": "💼" },
+      { "id": "club_exit", "kind": "exit", "label": "走出霓虹大门", "hint": "回到生活区街道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 64, "y": 37, "facing": "left", "spotLabel": "大堂保镖岗" },
+      { "x": 36, "y": 68, "facing": "right", "spotLabel": "包厢走廊口" }
+    ]
+  },
+  {
+    "id": "hospital",
+    "name": "中心医院 · 门诊大厅",
+    "theme": "hospital",
+    "floorColor": "#1c2a35",
+    "floorTileColor": "#243544",
+    "wallColor": "#16212b",
+    "trimColor": "#4ade80",
+    "ambientGlow": "#38bdf8",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "hosp_reg", "x1": 12, "y1": 24, "x2": 38, "y2": 34, "heightPct": 11, "kind": "counter", "label": "分诊挂号台", "color": "#e2e8f0", "accent": "#ef4444" },
+      { "id": "hosp_pharm", "x1": 62, "y1": 24, "x2": 88, "y2": 34, "heightPct": 12, "kind": "shelves", "label": "药房窗口", "color": "#cbd5e1", "accent": "#4ade80" },
+      { "id": "hosp_bench_1", "x1": 16, "y1": 54, "x2": 38, "y2": 62, "heightPct": 6, "kind": "bench", "label": "候诊排椅", "color": "#0284c7", "accent": "#bae6fd" },
+      { "id": "hosp_room", "x1": 62, "y1": 50, "x2": 88, "y2": 65, "heightPct": 12, "kind": "desk", "label": "心理咨询诊室", "color": "#334155", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "hosp_treat", "kind": "service", "label": "挂号急诊深度理疗", "hint": "¥1,800 大幅恢复 +48 体力", "x": 25, "y": 40, "icon": "🏥", "actionId": "hospital_treat" },
+      { "id": "hosp_therapy", "kind": "service", "label": "心理科疏导门诊", "hint": "¥3,000 减压 -25 清负面惩罚", "x": 74, "y": 71, "icon": "🧠", "actionId": "hospital_therapy" },
+      { "id": "hosp_shop", "kind": "shop", "label": "医院药房与保健柜", "hint": "购买维C与专业补给道具", "x": 75, "y": 40, "icon": "💊" },
+      { "id": "hosp_term", "kind": "terminal", "label": "全部诊疗（体检/戒烟/治疗）", "hint": "开启完整医院面板", "x": 49, "y": 48, "icon": "🩺" },
+      { "id": "hosp_exit", "kind": "exit", "label": "离开医院大厅", "hint": "回到产业区街道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 58, "y": 60, "facing": "right", "spotLabel": "心理科门诊桌前" },
+      { "x": 27, "y": 68, "facing": "down", "spotLabel": "候诊区长椅旁" }
+    ]
+  },
+  {
+    "id": "cbd_office",
+    "name": "CBD 银行与金融大厅",
+    "theme": "cbd",
+    "floorColor": "#151c2e",
+    "floorTileColor": "#1d263e",
+    "wallColor": "#0e1526",
+    "trimColor": "#fbbf24",
+    "ambientGlow": "#38bdf8",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "cbd_atm_1", "x1": 12, "y1": 22, "x2": 22, "y2": 32, "heightPct": 15, "kind": "atm", "label": "ATM 终端", "color": "#0284c7", "accent": "#2ae8dc" },
+      { "id": "cbd_counter", "x1": 34, "y1": 22, "x2": 72, "y2": 34, "heightPct": 11, "kind": "counter", "label": "VIP 理财与信贷柜台", "color": "#1e293b", "accent": "#fbbf24" },
+      { "id": "cbd_coffee", "x1": 74, "y1": 52, "x2": 88, "y2": 64, "heightPct": 10, "kind": "table", "label": "大堂咖啡角", "color": "#451a03", "accent": "#f59e0b" },
+      { "id": "cbd_queue", "x1": 16, "y1": 54, "x2": 30, "y2": 64, "heightPct": 12, "kind": "machine", "label": "叫号机与休息座", "color": "#334155", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "cbd_atm_bank", "kind": "service", "label": "使用自助 ATM / 网银存贷", "hint": "实时存钱、取现与借还银行贷款", "x": 18, "y": 38, "icon": "🏧", "openBank": true },
+      { "id": "cbd_coffee_sip", "kind": "leisure", "label": "手冲黑咖啡提神", "hint": "花 ¥120 恢复 +10 体力、减压 -3", "x": 68, "y": 60, "icon": "☕", "leisureId": "coffee_sip" },
+      { "id": "cbd_term", "kind": "terminal", "label": "CBD 资本牌桌（创业/融资/社交/保护伞）", "hint": "开展高阶商战路线", "x": 52, "y": 40, "icon": "📈" },
+      { "id": "cbd_exit", "kind": "exit", "label": "乘旋转门走出写字楼", "hint": "回到产业区大道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 45, "y": 40, "facing": "down", "spotLabel": "银行 VIP 柜台" },
+      { "x": 64, "y": 40, "facing": "down", "spotLabel": "投行洽谈座" }
+    ]
+  },
+  {
+    "id": "police_station",
+    "name": "片区派出所 · 接警大厅",
+    "theme": "police",
+    "floorColor": "#162032",
+    "floorTileColor": "#1d293f",
+    "wallColor": "#10192b",
+    "trimColor": "#3b82f6",
+    "ambientGlow": "#60a5fa",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "pol_desk", "x1": 28, "y1": 24, "x2": 64, "y2": 34, "heightPct": 11, "kind": "counter", "label": "值班接警台", "color": "#1e3a8a", "accent": "#93c5fd" },
+      { "id": "pol_board", "x1": 10, "y1": 20, "x2": 22, "y2": 28, "heightPct": 16, "kind": "shelves", "label": "警务与通缉栏", "color": "#1e293b", "accent": "#fbbf24" },
+      { "id": "pol_cell", "x1": 72, "y1": 22, "x2": 90, "y2": 42, "heightPct": 16, "kind": "prison_bars", "label": "留置询问区", "color": "#475569", "accent": "#94a3b8" },
+      { "id": "pol_bench", "x1": 18, "y1": 56, "x2": 40, "y2": 64, "heightPct": 6, "kind": "bench", "label": "调解登记椅", "color": "#334155", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "pol_surrender", "kind": "service", "label": "主动自查整改降热度", "hint": "花 ¥12,000 大幅消除警方关注", "x": 46, "y": 41, "icon": "🚓", "actionId": "police_surrender" },
+      { "id": "pol_lay_low", "kind": "service", "label": "做笔录配合避风头", "hint": "花 ¥3,500 小幅降热度", "x": 16, "y": 35, "icon": "📋", "actionId": "lay_low" },
+      { "id": "pol_term", "kind": "terminal", "label": "查看警务公告与合规面板", "hint": "打开完整派出所详情", "x": 28, "y": 69, "icon": "🛡️" },
+      { "id": "pol_exit", "kind": "exit", "label": "离开派出所", "hint": "回到产业区街道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 56, "y": 41, "facing": "down", "spotLabel": "值班警官台" }
+    ]
+  },
+  {
+    "id": "delivery_hub",
+    "name": "蓝黄骑士 · 外卖站点",
+    "theme": "delivery",
+    "floorColor": "#14222c",
+    "floorTileColor": "#1b2e3b",
+    "wallColor": "#0f1a24",
+    "trimColor": "#facc15",
+    "ambientGlow": "#2ae8dc",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "del_screen", "x1": 34, "y1": 20, "x2": 66, "y2": 29, "heightPct": 15, "kind": "machine", "label": "全城派单调度屏", "color": "#0e7490", "accent": "#fde047" },
+      { "id": "del_rack", "x1": 10, "y1": 40, "x2": 26, "y2": 62, "heightPct": 12, "kind": "shelves", "label": "恒温取餐架", "color": "#1e293b", "accent": "#f59e0b" },
+      { "id": "del_battery", "x1": 74, "y1": 40, "x2": 90, "y2": 62, "heightPct": 14, "kind": "lockers", "label": "自助换电柜", "color": "#0284c7", "accent": "#4ade80" },
+      { "id": "del_bench", "x1": 36, "y1": 62, "x2": 62, "y2": 70, "heightPct": 6, "kind": "bench", "label": "骑手歇脚长椅", "color": "#334155", "accent": "#94a3b8" }
+    ],
+    "hotspots": [
+      { "id": "del_work_low", "kind": "work", "label": "低档小区走量派单", "hint": "车流闪避冲刺赚稳单费", "x": 45, "y": 36, "icon": "🛵", "careerId": "delivery", "deliveryZone": "low_residence", "minigameId": "delivery" },
+      { "id": "del_work_up", "kind": "work", "label": "高档洋房冲单价派单", "hint": "高难高回报外卖冲刺", "x": 58, "y": 36, "icon": "⚡", "careerId": "delivery", "deliveryZone": "upscale_residence", "minigameId": "delivery" },
+      { "id": "del_shop", "kind": "shop", "label": "站点装备与电动车钥匙", "hint": "升级电动车钥匙倍增单季产能", "x": 69, "y": 54, "icon": "🔋" },
+      { "id": "del_market", "kind": "service", "label": "站点门口跑市场拉新", "hint": "跑街兼职揽客", "x": 31, "y": 54, "icon": "📢", "actionId": "market_run" },
+      { "id": "del_term", "kind": "terminal", "label": "骑手注册与调度总台", "hint": "激活「城市外卖员」职业", "x": 49, "y": 56, "icon": "💼" },
+      { "id": "del_exit", "kind": "exit", "label": "骑车出站", "hint": "回到生活区街头", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 36, "y": 35, "facing": "right", "spotLabel": "调度台边" },
+      { "x": 66, "y": 66, "facing": "left", "spotLabel": "骑手歇脚区" }
+    ]
+  },
+  {
+    "id": "night_market",
+    "name": "不夜食街 · 红灯笼夜市大棚",
+    "theme": "night_market",
+    "floorColor": "#2b191d",
+    "floorTileColor": "#3a2227",
+    "wallColor": "#1e0d12",
+    "trimColor": "#ffb703",
+    "ambientGlow": "#ef4444",
+    "isOutdoorPark": true,
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "nm_stall_1", "x1": 12, "y1": 24, "x2": 38, "y2": 36, "heightPct": 13, "kind": "counter", "label": "王婶铁板炒粉车", "color": "#991b1b", "accent": "#fef08a" },
+      { "id": "nm_stall_2", "x1": 60, "y1": 24, "x2": 88, "y2": 36, "heightPct": 13, "kind": "counter", "label": "霓虹烤串小摊", "color": "#7c2d12", "accent": "#fbbf24" },
+      { "id": "nm_tbl_1", "x1": 18, "y1": 54, "x2": 36, "y2": 66, "heightPct": 6, "kind": "table", "label": "塑料大排档桌", "color": "#dc2626", "accent": "#fef08a" },
+      { "id": "nm_bin", "x1": 78, "y1": 56, "x2": 88, "y2": 66, "heightPct": 10, "kind": "crate", "label": "夜市垃圾箱", "color": "#14532d", "accent": "#4ade80" }
+    ],
+    "hotspots": [
+      { "id": "nm_cook_work", "kind": "work", "label": "夜市出摊颠勺兼职", "hint": "卡点控火候连出暴走营业额", "x": 25, "y": 42, "icon": "🍳", "partTimeId": "night_helper", "minigameId": "night_helper" },
+      { "id": "nm_delivery_work", "kind": "work", "label": "夜宵外卖冲单兼职", "hint": "深夜跑单挣高小费", "x": 74, "y": 42, "icon": "🛵", "partTimeId": "delivery_rider", "minigameId": "delivery" },
+      { "id": "nm_dumpster", "kind": "leisure", "label": "翻找角落大垃圾箱", "hint": "说不定能捡到顾客落下的零钱或废品", "x": 72, "y": 62, "icon": "🗑️", "leisureId": "dumpster" },
+      { "id": "nm_shop", "kind": "shop", "label": "夜宵摊顺手买补给", "hint": "补体力功能饮品/提神道具", "x": 49, "y": 30, "icon": "🧋" },
+      { "id": "nm_term", "kind": "terminal", "label": "夜市创业（小吃/直播/黄牛/潜行）", "hint": "打开完整夜市业务与偷窃面板", "x": 45, "y": 60, "icon": "🏮" },
+      { "id": "nm_exit", "kind": "exit", "label": "挤出热闹夜市", "hint": "回到产业区南街", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 16, "y": 43, "facing": "right", "spotLabel": "炒粉车摊边" },
+      { "x": 38, "y": 68, "facing": "left", "spotLabel": "夜宵塑料凳" }
+    ]
+  },
+  {
+    "id": "university_town",
+    "name": "大学城 · 综合教学连廊",
+    "theme": "university",
+    "floorColor": "#222938",
+    "floorTileColor": "#2a3346",
+    "wallColor": "#171d29",
+    "trimColor": "#fde68a",
+    "ambientGlow": "#60a5fa",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "uni_board", "x1": 12, "y1": 22, "x2": 38, "y2": 32, "heightPct": 15, "kind": "shelves", "label": "家教兼职公告墙", "color": "#7c2d12", "accent": "#fde68a" },
+      { "id": "uni_lib", "x1": 60, "y1": 22, "x2": 88, "y2": 36, "heightPct": 15, "kind": "shelves", "label": "经管图书馆阅览架", "color": "#451a03", "accent": "#fbbf24" },
+      { "id": "uni_desk", "x1": 16, "y1": 52, "x2": 42, "y2": 64, "heightPct": 8, "kind": "desk", "label": "自习课桌排", "color": "#1e3a5f", "accent": "#93c5fd" },
+      { "id": "uni_tea", "x1": 66, "y1": 54, "x2": 86, "y2": 64, "heightPct": 10, "kind": "counter", "label": "校门口奶茶窗口", "color": "#be185d", "accent": "#fbcfe8" }
+    ],
+    "hotspots": [
+      { "id": "uni_tutor", "kind": "work", "label": "接一单大学城高薪家教", "hint": "限时题库连线 / 抓错别字", "x": 25, "y": 38, "icon": "📝", "partTimeId": "home_tutor", "minigameId": "home_tutor" },
+      { "id": "uni_study", "kind": "service", "label": "借教室进修核心技能", "hint": "花学费升 1 级自选技能", "x": 74, "y": 42, "icon": "📚", "actionId": "study_skill" },
+      { "id": "uni_tea_drink", "kind": "leisure", "label": "来杯全糖奶绿续命", "hint": "花 ¥120 回体力减压", "x": 62, "y": 60, "icon": "🧋", "leisureId": "coffee_sip" },
+      { "id": "uni_term", "kind": "terminal", "label": "校园生意（食堂/代练/刷单/培训）", "hint": "管理大学城产业路线", "x": 49, "y": 54, "icon": "🎓" },
+      { "id": "uni_exit", "kind": "exit", "label": "走出教学楼", "hint": "回到产业区东北角", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 38, "y": 40, "facing": "left", "spotLabel": "教研走廊口" },
+      { "x": 56, "y": 68, "facing": "up", "spotLabel": "奶茶长椅旁" }
+    ]
+  },
+  {
+    "id": "industrial_park",
+    "name": "工业园 · 装配车间",
+    "theme": "industrial",
+    "floorColor": "#20252c",
+    "floorTileColor": "#282e38",
+    "wallColor": "#15181e",
+    "trimColor": "#fb923c",
+    "ambientGlow": "#f59e0b",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "ind_line", "x1": 16, "y1": 24, "x2": 64, "y2": 36, "heightPct": 11, "kind": "machine", "label": "组装流水线", "color": "#3f3f46", "accent": "#fb923c" },
+      { "id": "ind_crates", "x1": 72, "y1": 22, "x2": 90, "y2": 42, "heightPct": 14, "kind": "crate", "label": "散件仓储区", "color": "#78350f", "accent": "#fbbf24" },
+      { "id": "ind_punch", "x1": 10, "y1": 54, "x2": 24, "y2": 64, "heightPct": 12, "kind": "machine", "label": "考勤打卡与招工板", "color": "#1e3a5f", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "ind_term", "kind": "terminal", "label": "小厂与实业制造中控台", "hint": "开办手机翻新、微商仓、技术黑产、高仿工坊", "x": 40, "y": 43, "icon": "🏭" },
+      { "id": "ind_lay", "kind": "service", "label": "躲进仓库低调避风头", "hint": "花 ¥3,500 压低热度", "x": 20, "y": 69, "icon": "🕶️", "actionId": "lay_low" },
+      { "id": "ind_exit", "kind": "exit", "label": "离开厂房车间", "hint": "回到产业区西侧", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 68, "y": 54, "facing": "left", "spotLabel": "仓库验货口" },
+      { "x": 30, "y": 54, "facing": "right", "spotLabel": "工位巡视口" }
+    ]
+  },
+  {
+    "id": "dock_suburb",
+    "name": "江岸码头 · 集装箱仓库与鱼塘",
+    "theme": "dock",
+    "floorColor": "#152330",
+    "floorTileColor": "#1c2e3e",
+    "wallColor": "#0c1824",
+    "trimColor": "#06b6d4",
+    "ambientGlow": "#38bdf8",
+    "isOutdoorPark": true,
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "dock_crate_1", "x1": 10, "y1": 20, "x2": 36, "y2": 36, "heightPct": 16, "kind": "crate", "label": "暗线集装箱堆场", "color": "#1d4ed8", "accent": "#38bdf8" },
+      { "id": "dock_wh", "x1": 40, "y1": 20, "x2": 64, "y2": 32, "heightPct": 14, "kind": "counter", "label": "夜间调度仓储", "color": "#334155", "accent": "#f59e0b" },
+      { "id": "dock_pond", "x1": 70, "y1": 36, "x2": 92, "y2": 64, "heightPct": 4, "kind": "pond", "label": "郊区夜钓深潭", "color": "#0e4a6b", "accent": "#7dd3fc" }
+    ],
+    "hotspots": [
+      { "id": "dock_fish", "kind": "leisure", "label": "江岸夜钓（降压 / 钓稀奇渔获）", "hint": "免费休闲甩两竿，可能钓出鱼或落水旧表", "x": 64, "y": 54, "icon": "🎣", "leisureId": "fishing" },
+      { "id": "dock_term", "kind": "terminal", "label": "走私暗线、顶包与跑路终端", "hint": "走私/海外退路业务办理", "x": 50, "y": 38, "icon": "🚢" },
+      { "id": "dock_lay", "kind": "service", "label": "集装箱区隐匿避风", "hint": "花 ¥3,500 降低警方热度", "x": 22, "y": 43, "icon": "🕶️", "actionId": "lay_low" },
+      { "id": "dock_exit", "kind": "exit", "label": "离开江岸码头", "hint": "回到产业区西北角", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 38, "y": 52, "facing": "right", "spotLabel": "码头调度口" },
+      { "x": 22, "y": 64, "facing": "up", "spotLabel": "集装箱阴影处" }
+    ]
+  },
+  {
+    "id": "waste_yard",
+    "name": "垃圾场 · 地磅分拣大棚",
+    "theme": "waste",
+    "floorColor": "#25261c",
+    "floorTileColor": "#2f3023",
+    "wallColor": "#171811",
+    "trimColor": "#4ade80",
+    "ambientGlow": "#eab308",
+    "isOutdoorPark": true,
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "wst_scale", "x1": 16, "y1": 24, "x2": 42, "y2": 36, "heightPct": 8, "kind": "scale", "label": "大吨位地磅秤", "color": "#4d7c0f", "accent": "#fde047" },
+      { "id": "wst_pile", "x1": 56, "y1": 22, "x2": 86, "y2": 38, "heightPct": 13, "kind": "crate", "label": "旧家电淘宝堆", "color": "#3f6212", "accent": "#4ade80" },
+      { "id": "wst_shed", "x1": 14, "y1": 54, "x2": 34, "y2": 66, "heightPct": 11, "kind": "shelves", "label": "工具间与平价货柜", "color": "#334155", "accent": "#facc15" }
+    ],
+    "hotspots": [
+      { "id": "wst_clean_work", "kind": "work", "label": "保洁分拣与擦污上工", "hint": "激活保洁员后滑抹清污攒连击奖金", "x": 28, "y": 42, "icon": "🧹", "careerId": "cleaner", "minigameId": "cleaner" },
+      { "id": "wst_dumpster", "kind": "leisure", "label": "翻找旧家电堆碰运气", "hint": "看看能不能翻出老手机零件或零钱", "x": 70, "y": 44, "icon": "📦", "leisureId": "dumpster" },
+      { "id": "wst_shop", "kind": "shop", "label": "二手工具杂货摊", "hint": "低价买手套、手电与补给", "x": 24, "y": 71, "icon": "🛒" },
+      { "id": "wst_term", "kind": "terminal", "label": "地磅回收变现 & 保洁入职台", "hint": "一键回收街上捡的塑料/废铁/值钱旧物", "x": 49, "y": 54, "icon": "⚖️" },
+      { "id": "wst_exit", "kind": "exit", "label": "走出回收站", "hint": "回到生活区西南角", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 48, "y": 38, "facing": "down", "spotLabel": "地磅检斤台" }
+    ]
+  },
+  {
+    "id": "upscale_residence",
+    "name": "御景华府 · 精装大堂",
+    "theme": "upscale_res",
+    "floorColor": "#1e2736",
+    "floorTileColor": "#283347",
+    "wallColor": "#131b29",
+    "trimColor": "#fbbf24",
+    "ambientGlow": "#fde68a",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "up_guard", "x1": 12, "y1": 24, "x2": 34, "y2": 36, "heightPct": 12, "kind": "counter", "label": "智能门禁岗亭", "color": "#1e3a8a", "accent": "#fbbf24" },
+      { "id": "up_fount", "x1": 44, "y1": 44, "x2": 58, "y2": 56, "heightPct": 8, "kind": "fountain", "label": "大堂艺术喷泉", "color": "#0284c7", "accent": "#e0f2fe" },
+      { "id": "up_locker", "x1": 70, "y1": 24, "x2": 88, "y2": 36, "heightPct": 14, "kind": "lockers", "label": "业主高端快递柜", "color": "#334155", "accent": "#2ae8dc" }
+    ],
+    "hotspots": [
+      { "id": "up_sec_work", "kind": "work", "label": "高档社区监控抓贼岗", "hint": "切监控格锁定红点抓贼（体魄需达标）", "x": 24, "y": 42, "icon": "📹", "careerId": "security", "minigameId": "security" },
+      { "id": "up_deliv_work", "kind": "work", "label": "代投豪宅专送快递单", "hint": "跑一趟高档洋房派送", "x": 78, "y": 42, "icon": "📦", "careerId": "delivery", "deliveryZone": "upscale_residence", "minigameId": "delivery" },
+      { "id": "up_rest", "kind": "service", "label": "业主沙发区优雅小憩", "hint": "免费休息恢复体力", "x": 50, "y": 64, "icon": "🛋️", "actionId": "rest_recover" },
+      { "id": "up_shop", "kind": "shop", "label": "24h 精品便利站", "hint": "采购高端礼品茶叶与补给", "x": 76, "y": 66, "icon": "🛒" },
+      { "id": "up_term", "kind": "terminal", "label": "小区门禁与高难潜入终端", "hint": "应聘高档保安/开启神偷潜入", "x": 28, "y": 66, "icon": "🏛️" },
+      { "id": "up_exit", "kind": "exit", "label": "走出刷卡门禁", "hint": "回到生活区北街", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 38, "y": 36, "facing": "right", "spotLabel": "门禁管理台" },
+      { "x": 64, "y": 60, "facing": "left", "spotLabel": "喷泉会客角" }
+    ]
+  },
+  {
+    "id": "low_residence",
+    "name": "幸福里 · 老筒子楼中庭",
+    "theme": "low_res",
+    "floorColor": "#272523",
+    "floorTileColor": "#33302d",
+    "wallColor": "#1c1a18",
+    "trimColor": "#fbbf24",
+    "ambientGlow": "#fb923c",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "lr_mahjong", "x1": 62, "y1": 34, "x2": 84, "y2": 52, "heightPct": 7, "kind": "mahjong", "label": "街坊麻将桌", "color": "#15803d", "accent": "#fef08a" },
+      { "id": "lr_store", "x1": 12, "y1": 22, "x2": 36, "y2": 34, "heightPct": 12, "kind": "counter", "label": "幸福平价小卖部", "color": "#92400e", "accent": "#fbbf24" },
+      { "id": "lr_guard", "x1": 14, "y1": 56, "x2": 32, "y2": 66, "heightPct": 10, "kind": "desk", "label": "小区保安值班室", "color": "#1e3a5f", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "lr_mahjong_play", "kind": "leisure", "label": "上桌搓两圈血战麻将", "hint": "休闲减压，小输赢纯图一乐", "x": 57, "y": 46, "icon": "🀄", "leisureId": "mahjong" },
+      { "id": "lr_sec_work", "kind": "work", "label": "接班小区保安监控室", "hint": "盯紧监控屏幕抓可疑红点", "x": 24, "y": 71, "icon": "👮", "careerId": "security", "minigameId": "security" },
+      { "id": "lr_shop", "kind": "shop", "label": "小区平价小卖部采购", "hint": "实惠泡面、冰红茶、实用工具", "x": 24, "y": 40, "icon": "🛒" },
+      { "id": "lr_rest", "kind": "service", "label": "回家歇脚睡个好觉", "hint": "免费回血减压", "x": 76, "y": 68, "icon": "🛌", "actionId": "rest_recover" },
+      { "id": "lr_term", "kind": "terminal", "label": "小区招工与潜入摸金终端", "hint": "应聘零门槛保安/保洁或潜入行动", "x": 45, "y": 58, "icon": "🏠" },
+      { "id": "lr_exit", "kind": "exit", "label": "离开幸福里院门", "hint": "回到生活区西侧", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 38, "y": 64, "facing": "right", "spotLabel": "值班室门口" },
+      { "x": 42, "y": 32, "facing": "down", "spotLabel": "小卖部屋檐下" }
+    ]
+  },
+  {
+    "id": "commercial_street",
+    "name": "商业街 · 潮牌精品百货馆",
+    "theme": "commercial",
+    "floorColor": "#1d2036",
+    "floorTileColor": "#272b48",
+    "wallColor": "#121526",
+    "trimColor": "#ff3e8a",
+    "ambientGlow": "#2ae8dc",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "cm_show", "x1": 12, "y1": 22, "x2": 38, "y2": 34, "heightPct": 14, "kind": "shelves", "label": "潮牌盲盒橱窗", "color": "#4c1d95", "accent": "#ff3e8a" },
+      { "id": "cm_gym", "x1": 62, "y1": 22, "x2": 88, "y2": 36, "heightPct": 12, "kind": "machine", "label": "型男铁馆健身区", "color": "#1e293b", "accent": "#4ade80" },
+      { "id": "cm_tea", "x1": 68, "y1": 54, "x2": 86, "y2": 64, "heightPct": 10, "kind": "counter", "label": "网红手摇奶茶柜", "color": "#be185d", "accent": "#2ae8dc" }
+    ],
+    "hotspots": [
+      { "id": "cm_shop", "kind": "shop", "label": "潮玩杂货与名品礼盒专柜", "hint": "购买高档茶叶/飞天茅台/属性装备", "x": 25, "y": 40, "icon": "🛍️" },
+      { "id": "cm_gym_act", "kind": "service", "label": "商业街私教增肌训练", "hint": "花 ¥1,500 减压 -8、体魄 +1", "x": 75, "y": 42, "icon": "🏋️", "actionId": "gym_workout" },
+      { "id": "cm_tea_drink", "kind": "leisure", "label": "买杯冰镇生椰拿铁", "hint": "花 ¥120 体力 +10 减压 -3", "x": 62, "y": 60, "icon": "🧋", "leisureId": "coffee_sip" },
+      { "id": "cm_thief_act", "kind": "work", "label": "混入繁华百货街摸包实战", "hint": "仅神偷门徒：人海暗手（失手会引发对峙）", "x": 25, "y": 64, "icon": "🕵️", "careerId": "thief", "minigameId": "thief" },
+      { "id": "cm_term", "kind": "terminal", "label": "商业街旺铺加盟总台", "hint": "开办网红餐饮/潮玩/电竞酒店/直播带货", "x": 49, "y": 50, "icon": "🏪" },
+      { "id": "cm_exit", "kind": "exit", "label": "步出百货玻璃门", "hint": "回到产业区中街", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 48, "y": 38, "facing": "down", "spotLabel": "中庭潮玩台前" },
+      { "x": 36, "y": 62, "facing": "left", "spotLabel": "精品店门口" }
+    ]
+  },
+  {
+    "id": "old_town",
+    "name": "老城区 · 百年骑楼茶馆当铺",
+    "theme": "old_town",
+    "floorColor": "#26201f",
+    "floorTileColor": "#322927",
+    "wallColor": "#1a1414",
+    "trimColor": "#f59e0b",
+    "ambientGlow": "#fbbf24",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "ot_pawn", "x1": 12, "y1": 22, "x2": 42, "y2": 34, "heightPct": 14, "kind": "counter", "label": "金字老当铺高柜", "color": "#44403c", "accent": "#fbbf24" },
+      { "id": "ot_chess", "x1": 60, "y1": 46, "x2": 82, "y2": 62, "heightPct": 7, "kind": "chess", "label": "红木对弈象棋桌", "color": "#78350f", "accent": "#fde68a" },
+      { "id": "ot_watch", "x1": 64, "y1": 22, "x2": 86, "y2": 32, "heightPct": 11, "kind": "desk", "label": "老师傅修表与测字台", "color": "#292524", "accent": "#f59e0b" }
+    ],
+    "hotspots": [
+      { "id": "ot_chess_play", "kind": "leisure", "label": "茶馆杀两盘中国象棋", "hint": "悠哉品茗对弈，减压 -8、智力 +1", "x": 55, "y": 55, "icon": "♟️", "leisureId": "chess" },
+      { "id": "ot_social", "kind": "service", "label": "骑楼熟人喝茶攒口碑", "hint": "花 ¥1,000 结交老街人脉", "x": 28, "y": 62, "icon": "🤝", "actionId": "socialize" },
+      { "id": "ot_term", "kind": "terminal", "label": "老当铺销赃 / 会销与私贷面板", "hint": "高价变现赃物/开办会销与借贷", "x": 28, "y": 40, "icon": "🪙" },
+      { "id": "ot_exit", "kind": "exit", "label": "迈出红砖骑楼", "hint": "回到老城区窄街", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 74, "y": 37, "facing": "down", "spotLabel": "测字卦摊" },
+      { "x": 38, "y": 46, "facing": "right", "spotLabel": "当铺大堂" }
+    ]
+  },
+  {
+    "id": "urban_village",
+    "name": "城中村 · 握手楼深巷大院",
+    "theme": "urban_village",
+    "floorColor": "#222126",
+    "floorTileColor": "#2c2b33",
+    "wallColor": "#14141c",
+    "trimColor": "#ffb703",
+    "ambientGlow": "#ff3e8a",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "uv_rent", "x1": 12, "y1": 22, "x2": 36, "y2": 34, "heightPct": 13, "kind": "counter", "label": "陈姐招租处", "color": "#334155", "accent": "#fbbf24" },
+      { "id": "uv_black", "x1": 62, "y1": 22, "x2": 88, "y2": 36, "heightPct": 14, "kind": "shelves", "label": "暗巷杂货黑市柜", "color": "#1e1b4b", "accent": "#ff3e8a" },
+      { "id": "uv_mahjong", "x1": 16, "y1": 52, "x2": 36, "y2": 66, "heightPct": 7, "kind": "mahjong", "label": "院里露天麻将台", "color": "#15803d", "accent": "#fef08a" },
+      { "id": "uv_cafe", "x1": 66, "y1": 52, "x2": 86, "y2": 66, "heightPct": 10, "kind": "arcade", "label": "城中村黑网吧机位", "color": "#0f172a", "accent": "#2ae8dc" }
+    ],
+    "hotspots": [
+      { "id": "uv_shop", "kind": "shop", "label": "城中村杂货黑市柜台", "hint": "采购泡面/道具与各流派地下行头", "x": 74, "y": 42, "icon": "🏮" },
+      { "id": "uv_mahjong_play", "kind": "leisure", "label": "院里凑一桌街坊麻将", "hint": "放松减压顺带碰运气摸点小钱", "x": 26, "y": 72, "icon": "🀄", "leisureId": "mahjong" },
+      { "id": "uv_rest", "kind": "service", "label": "回出租屋补觉回体力", "hint": "免费休息养精蓄锐", "x": 24, "y": 40, "icon": "🛌", "actionId": "rest_recover" },
+      { "id": "uv_term", "kind": "terminal", "label": "摆摊起步 / 黑市销赃 / 找马仔", "hint": "城中村核心起步与灰色入口", "x": 74, "y": 72, "icon": "💼" },
+      { "id": "uv_exit", "kind": "exit", "label": "穿过握手楼窄巷离开", "hint": "回到产业区西南大本营", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 38, "y": 32, "facing": "down", "spotLabel": "房东门口" },
+      { "x": 50, "y": 46, "facing": "left", "spotLabel": "深巷暗门旁" }
+    ]
+  },
+  {
+    "id": "park",
+    "name": "街心公园 · 湖畔木栈道",
+    "theme": "park",
+    "floorColor": "#163525",
+    "floorTileColor": "#1d4531",
+    "wallColor": "#10281c",
+    "trimColor": "#4ade80",
+    "ambientGlow": "#6ee7b7",
+    "isOutdoorPark": true,
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "pk_pond", "x1": 14, "y1": 22, "x2": 52, "y2": 46, "heightPct": 3, "kind": "pond", "label": "晨雾清澈人工湖", "color": "#0e4a6b", "accent": "#7dd3fc" },
+      { "id": "pk_chess", "x1": 64, "y1": 24, "x2": 84, "y2": 38, "heightPct": 7, "kind": "chess", "label": "大爷石桌棋局", "color": "#475569", "accent": "#e2e8f0" },
+      { "id": "pk_bench", "x1": 16, "y1": 58, "x2": 36, "y2": 66, "heightPct": 6, "kind": "bench", "label": "湖畔观景长椅", "color": "#78350f", "accent": "#fde68a" },
+      { "id": "pk_spkr", "x1": 68, "y1": 54, "x2": 84, "y2": 64, "heightPct": 11, "kind": "jukebox", "label": "广场舞大音箱", "color": "#881337", "accent": "#ff3e8a" }
+    ],
+    "hotspots": [
+      { "id": "pk_walk_srv", "kind": "service", "label": "湖边漫步散心发呆", "hint": "免费减压 -8 舒缓心情", "x": 26, "y": 71, "icon": "🌳", "actionId": "park_walk" },
+      { "id": "pk_fish_play", "kind": "leisure", "label": "静坐湖畔甩竿钓鱼", "hint": "免费降压，有机会收获肥鱼/旧表", "x": 40, "y": 52, "icon": "🎣", "leisureId": "fishing" },
+      { "id": "pk_chess_play", "kind": "leisure", "label": "石桌和大爷杀盘残局", "hint": "免费棋局消遣，涨点脑力减压", "x": 58, "y": 32, "icon": "♟️", "leisureId": "chess" },
+      { "id": "pk_dance_play", "kind": "leisure", "label": "跟着音箱跳两曲广场舞", "hint": "免费舒展筋骨 + 体魄活力", "x": 62, "y": 60, "icon": "💃", "leisureId": "square_dance" },
+      { "id": "pk_exit", "kind": "exit", "label": "走出公园北门", "hint": "回到生活区大道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 54, "y": 46, "facing": "left", "spotLabel": "湖畔凉亭旁" }
+    ]
+  },
+  {
+    "id": "stadium",
+    "name": "体育场 · 塑胶内场",
+    "theme": "stadium",
+    "floorColor": "#173328",
+    "floorTileColor": "#1e4234",
+    "wallColor": "#7f1d1d",
+    "trimColor": "#38bdf8",
+    "ambientGlow": "#4ade80",
+    "isOutdoorPark": true,
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "st_track", "x1": 14, "y1": 22, "x2": 86, "y2": 42, "heightPct": 3, "kind": "track", "label": "红塑胶 400 米跑道", "color": "#991b1b", "accent": "#f8fafc", "solid": false },
+      { "id": "st_rack", "x1": 66, "y1": 52, "x2": 86, "y2": 64, "heightPct": 11, "kind": "machine", "label": "自由杠铃健身角", "color": "#1e293b", "accent": "#4ade80" },
+      { "id": "st_stand", "x1": 14, "y1": 54, "x2": 36, "y2": 64, "heightPct": 12, "kind": "bench", "label": "观众台补水长椅", "color": "#334155", "accent": "#38bdf8" }
+    ],
+    "hotspots": [
+      { "id": "st_run", "kind": "service", "label": "塑胶跑道免费冲刺夜跑", "hint": "免费减压 -12 回体魄", "x": 49, "y": 35, "icon": "🏃", "actionId": "stadium_sport" },
+      { "id": "st_work_free", "kind": "leisure", "label": "杠铃区徒手体能加练", "hint": "消耗微体力稳健拉体魄", "x": 60, "y": 60, "icon": "💪", "leisureId": "workout_free" },
+      { "id": "st_term", "kind": "terminal", "label": "体育场锻炼终端", "hint": "打开体育场信息面板", "x": 26, "y": 70, "icon": "🏟️" },
+      { "id": "st_exit", "kind": "exit", "label": "离开体育场看台", "hint": "回到生活区东北角", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 54, "y": 54, "facing": "right", "spotLabel": "体能训练垫旁" }
+    ]
+  },
+  {
+    "id": "training_center",
+    "name": "技能培训中心 · 阶梯教室",
+    "theme": "training",
+    "floorColor": "#172030",
+    "floorTileColor": "#1f2b40",
+    "wallColor": "#0f172a",
+    "trimColor": "#38bdf8",
+    "ambientGlow": "#60a5fa",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "tr_board", "x1": 20, "y1": 18, "x2": 80, "y2": 28, "heightPct": 15, "kind": "shelves", "label": "全科特训大屏黑板", "color": "#064e3b", "accent": "#38bdf8" },
+      { "id": "tr_desks_l", "x1": 14, "y1": 42, "x2": 42, "y2": 62, "heightPct": 8, "kind": "desk", "label": "编程与财务实操席", "color": "#1e293b", "accent": "#93c5fd" },
+      { "id": "tr_desks_r", "x1": 58, "y1": 42, "x2": 86, "y2": 62, "heightPct": 8, "kind": "desk", "label": "口才与博弈特训桌", "color": "#334155", "accent": "#fbbf24" }
+    ],
+    "hotspots": [
+      { "id": "tr_study", "kind": "service", "label": "报名 11 项核心职业进修", "hint": "用 1 AP + 学费选修任意核心技能", "x": 50, "y": 35, "icon": "📚", "actionId": "study_skill" },
+      { "id": "tr_term", "kind": "terminal", "label": "开启全套技能进修选单", "hint": "自主挑选 11 门技能进阶", "x": 49, "y": 64, "icon": "🎓" },
+      { "id": "tr_exit", "kind": "exit", "label": "下课离开培训中心", "hint": "回到产业区街道", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 50, "y": 50, "facing": "down", "spotLabel": "讲台助教位" }
+    ]
+  },
+  {
+    "id": "city_plaza",
+    "name": "市中心广场 · 城市演播大厅",
+    "theme": "plaza",
+    "floorColor": "#1d2438",
+    "floorTileColor": "#26304a",
+    "wallColor": "#111626",
+    "trimColor": "#2ae8dc",
+    "ambientGlow": "#ff3e8a",
+    "doorPos": [50, 92],
+    "spawnPos": [50, 81],
+    "furniture": [
+      { "id": "cp_stage", "x1": 24, "y1": 20, "x2": 76, "y2": 32, "heightPct": 14, "kind": "stage", "label": "城市大屏与自媒体演播台", "color": "#1e1b4b", "accent": "#2ae8dc" },
+      { "id": "cp_fount", "x1": 44, "y1": 50, "x2": 58, "y2": 62, "heightPct": 6, "kind": "fountain", "label": "广场下沉光影喷泉", "color": "#0284c7", "accent": "#bae6fd" },
+      { "id": "cp_booth", "x1": 12, "y1": 48, "x2": 26, "y2": 62, "heightPct": 10, "kind": "counter", "label": "城市快闪咖啡吧", "color": "#78350f", "accent": "#fbbf24" }
+    ],
+    "hotspots": [
+      { "id": "cp_market", "kind": "service", "label": "广场发传单跑市场", "hint": "赚外快刷街面口碑", "x": 36, "y": 40, "icon": "📸", "actionId": "market_run" },
+      { "id": "cp_coffee", "kind": "leisure", "label": "喷泉旁点杯热美式发呆", "hint": "花 ¥120 恢复体力放松", "x": 32, "y": 58, "icon": "☕", "leisureId": "coffee_sip" },
+      { "id": "cp_term", "kind": "terminal", "label": "自媒体运营与社交攒局台", "hint": "开办 MCN / 自媒体或社交刷声望", "x": 66, "y": 40, "icon": "🎬" },
+      { "id": "cp_exit", "kind": "exit", "label": "离开演播厅回到大广场", "hint": "回到产业区中央", "x": 50, "y": 92, "icon": "🚪" }
+    ],
+    "npcSlots": [
+      { "x": 68, "y": 58, "facing": "left", "spotLabel": "采访机位旁" },
+      { "x": 18, "y": 70, "facing": "right", "spotLabel": "信息发布栏下" }
+    ]
+  }
+]

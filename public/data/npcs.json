@@ -1,0 +1,352 @@
+[
+  {
+    "id": "landlord",
+    "name": "陈姐（包租婆）",
+    "role": "城中村房东",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/landlord",
+    "description": "腰间一串黄铜钥匙，嘴上催租狠，真出事时反而肯借你半年缓一缓。",
+    "tags": [
+      "early_game",
+      "rent",
+      "urban_village"
+    ]
+  },
+  {
+    "id": "partner",
+    "name": "阿凯",
+    "role": "早期合伙人",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/partner",
+    "description": "脑子活、点子多，能陪你天台喝啤酒画大饼，也能在账本不齐时跟你翻脸。",
+    "tags": [
+      "business",
+      "expansion",
+      "loyalty"
+    ]
+  },
+  {
+    "id": "district_cop",
+    "name": "老周",
+    "role": "片区民警",
+    "faction": "official",
+    "portraitKey": "portraits/npcs/district_cop",
+    "description": "整条街谁家来历不明他心里都有本账。热度一高，敲门的就是他。",
+    "tags": [
+      "police",
+      "heat_chain",
+      "legal"
+    ]
+  },
+  {
+    "id": "underground_boss",
+    "name": "刀疤强",
+    "role": "地下大哥",
+    "faction": "underground",
+    "portraitKey": "portraits/npcs/underground_boss",
+    "description": "专做见不得光的过桥生意，讲究“钱到位一切好说”，但翻脸比翻书还快。",
+    "tags": [
+      "illegal",
+      "gray",
+      "scapegoat"
+    ]
+  },
+  {
+    "id": "angel_investor",
+    "name": "林总",
+    "role": "天使投资人",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/angel_investor",
+    "description": "西装口袋永远别着银钢笔，只看赛道想象力和你的体面声望。",
+    "tags": [
+      "startup",
+      "reputation",
+      "capital"
+    ]
+  },
+  {
+    "id": "old_classmate",
+    "name": "大宇",
+    "role": "老同学",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/old_classmate",
+    "description": "朋友圈永远在晒喜提新车和行业内幕，偶尔带来真商机，更多时候来拉你入局。",
+    "tags": [
+      "daily",
+      "gray",
+      "social"
+    ]
+  },
+  {
+    "id": "rival",
+    "name": "赵公子",
+    "role": "商业竞争对手",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/rival",
+    "description": "开在同一条街对面的死对头，擅长打价格战、挖墙脚和发黑稿。",
+    "tags": [
+      "business",
+      "competition",
+      "reputation"
+    ]
+  },
+  {
+    "id": "mystery_patron",
+    "name": "陆先生",
+    "role": "神秘贵人",
+    "faction": "official",
+    "portraitKey": "portraits/npcs/mystery_patron",
+    "description": "很少公开露面，却能一句话摆平风波或递来稀缺牌照，全看你够不够分量。",
+    "tags": [
+      "umbrella",
+      "late_game",
+      "wash"
+    ]
+  },
+  {
+    "id": "street_customer",
+    "name": "夜市食客 / 顾客",
+    "role": "街头路人",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/customer",
+    "description": "城市夜色里来来往往的普通打工人，你的第一桶金就来自他们的口碑与钱包。",
+    "tags": [
+      "generic",
+      "daily"
+    ]
+  },
+  {
+    "id": "tabloid_reporter",
+    "name": "小敏",
+    "role": "都市自媒体记者",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/reporter",
+    "description": "嗅觉极灵的流量猎手，能把你捧成草根传奇，也能一键送上热搜。",
+    "tags": [
+      "reputation",
+      "media",
+      "generic"
+    ]
+  },
+  {
+    "id": "old_thief",
+    "name": "老贼头",
+    "role": "城中村隐世老手",
+    "faction": "underground",
+    "portraitKey": "portraits/npcs/old_thief",
+    "description": "坐在城中村巷口晒太阳的干瘦老头，手指灵巧得能隔空翻牌，专收有门路的新徒弟。",
+    "tags": [
+      "thief",
+      "urban_village",
+      "fence"
+    ]
+  },
+  {
+    "id": "auntie_wang",
+    "name": "王婶",
+    "role": "夜市摊主前辈",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/auntie_wang",
+    "description": "在夜市摆了二十年摊，哪条街几点上人、哪个摊位风水好，她比城管还清楚。新人拜码头，她点头才算入行。",
+    "tags": [
+      "night_market",
+      "food",
+      "mentor"
+    ]
+  },
+  {
+    "id": "dr_li",
+    "name": "李医生",
+    "role": "医院心理科医生",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/dr_li",
+    "description": "说话慢条斯理，听你倒完苦水只问一句：最近睡得好吗？压力崩溃边缘的人，最后都坐到她对面。",
+    "tags": [
+      "hospital",
+      "stress",
+      "healing"
+    ]
+  },
+  {
+    "id": "brother_biao",
+    "name": "彪哥",
+    "role": "会所经理",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/brother_biao",
+    "description": "西装革履，笑里藏刀。会所的酒水、包厢、特殊项目都归他管，规矩只有一条：别在他的场子里闹事。",
+    "tags": [
+      "club",
+      "gray",
+      "nightlife"
+    ]
+  },
+  {
+    "id": "sister_hong",
+    "name": "红姐",
+    "role": "酒吧老板娘",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/sister_hong",
+    "description": "调酒的手艺和听故事的耐心都是一流。吧台边坐久了，全城的八卦和商机都会自己流过来。",
+    "tags": [
+      "bar",
+      "nightlife",
+      "intel"
+    ]
+  },
+  {
+    "id": "station_master_liu",
+    "name": "刘站长",
+    "role": "外卖站点站长",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/station_master_liu",
+    "description": "嗓门大、心肠热，爆单天能把骑手排成流水线。想多接好单，先跟他处好关系。",
+    "tags": [
+      "delivery_hub",
+      "delivery",
+      "work"
+    ]
+  },
+  {
+    "id": "master_sun",
+    "name": "孙师傅",
+    "role": "垃圾场老师傅",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/master_sun",
+    "description": "在垃圾堆里干了半辈子，一眼能看出哪袋是宝贝哪袋是真垃圾。保洁员的无冕之王。",
+    "tags": [
+      "waste_yard",
+      "cleaner",
+      "mentor"
+    ]
+  },
+  {
+    "id": "manager_zhou",
+    "name": "周经理",
+    "role": "高档小区物业经理",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/manager_zhou",
+    "description": "西装笔挺，业主面前点头哈腰，保安面前威严十足。高档区的门禁和规矩，他说了算。",
+    "tags": [
+      "upscale_residence",
+      "security",
+      "property"
+    ]
+  },
+  {
+    "id": "captain_ma",
+    "name": "马队长",
+    "role": "低档小区保安队长",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/captain_ma",
+    "description": "退伍军人，巡逻路线闭着眼都能走。抓小偷他是专业的，护短也是专业的。",
+    "tags": [
+      "low_residence",
+      "security",
+      "mentor"
+    ]
+  },
+  {
+    "id": "teacher_he",
+    "name": "何老师",
+    "role": "大学城辅导员",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/teacher_he",
+    "description": "管着几百个学生，也管着食堂窗口的承包名额。想做校园生意，先过她这一关。",
+    "tags": [
+      "university_town",
+      "campus",
+      "legal"
+    ]
+  },
+  {
+    "id": "old_hai",
+    "name": "老海",
+    "role": "码头调度",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/old_hai",
+    "description": "在码头干了三十年调度，哪条船几点靠岸、哪批货不用查，他心里有本账。嘴严，价高。",
+    "tags": [
+      "dock_suburb",
+      "smuggling",
+      "logistics"
+    ]
+  },
+  {
+    "id": "director_zheng",
+    "name": "郑厂长",
+    "role": "工业园小厂厂长",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/director_zheng",
+    "description": "订单接到手软却总缺工人和周转资金。他的厂子是正规军，但也接过不少说不清的单子。",
+    "tags": [
+      "industrial_park",
+      "factory",
+      "production"
+    ]
+  },
+  {
+    "id": "manager_fang",
+    "name": "方经理",
+    "role": "银行客户经理",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/manager_fang",
+    "description": "笑容标准，话术滴水不漏。贷款额度、信用卡、理财产品，她总能给你找到'最适合'的那款。",
+    "tags": [
+      "cbd_office",
+      "bank",
+      "finance"
+    ]
+  },
+  {
+    "id": "heipi",
+    "name": "黑皮",
+    "role": "催收头目",
+    "faction": "illegal",
+    "portraitKey": "portraits/npcs/heipi",
+    "description": "欠债人的噩梦。电话轰炸、上门堵人、半夜敲门，手段层层加码。还钱，或者跟他谈个条件。",
+    "tags": [
+      "old_town",
+      "debt",
+      "illegal"
+    ]
+  },
+  {
+    "id": "earring_bro",
+    "name": "耳钉哥",
+    "role": "情报贩子",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/earring_bro",
+    "description": "商业街的百事通，风口消息、竞品底价、谁要跑路，他都知道。消息按条收费，概不赊账。",
+    "tags": [
+      "commercial_street",
+      "intel",
+      "gray"
+    ]
+  },
+  {
+    "id": "fortune_chen",
+    "name": "陈半仙",
+    "role": "风水师",
+    "faction": "gray",
+    "portraitKey": "portraits/npcs/fortune_chen",
+    "description": "老城区摆摊算命，开业选址、店铺布局都找他看。灵不灵另说，客户就吃这一套。",
+    "tags": [
+      "old_town",
+      "fengshui",
+      "gray"
+    ]
+  },
+  {
+    "id": "coach_zhuang",
+    "name": "阿壮",
+    "role": "健身教练",
+    "faction": "civil",
+    "portraitKey": "portraits/npcs/coach_zhuang",
+    "description": "体育场常驻教练，口头禅是'再来一组'。体魄想涨得快，跟着他练准没错，就是第二天爬不起来。",
+    "tags": [
+      "stadium",
+      "fitness",
+      "physique"
+    ]
+  }
+]
