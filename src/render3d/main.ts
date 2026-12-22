@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { createTrialLedger, STALLS } from '../trial/ledger';
+import type { Stall } from '../trial/types';
+import { TrialHud } from './hud';
 import {
   TEX_BASE,
   canvasTex,
@@ -417,15 +420,30 @@ const deskLight = new THREE.PointLight(0xffb066, 6, 5, 2);
 deskLight.position.set(-9.7, 1.0, -8.6);
 scene.add(deskLight);
 
-// 地毯
-const rug = new THREE.Mesh(
-  new THREE.PlaneGeometry(2.3, 1.35),
-  new THREE.MeshStandardMaterial({ color: 0x5c2520, roughness: 0.95 }),
-);
+// 地毯（正式贴图：旧地毯；贴图就位后材质底色回到白色，避免相乘变暗）
+const rugMat = new THREE.MeshStandardMaterial({ color: 0x5c2520, roughness: 0.95 });
+dropIn(`${TEX_BASE}/props/room_rug.png`, { wrap: 'clamp' }, (t) => {
+  rugMat.map = t;
+  rugMat.color.set(0xffffff);
+  rugMat.needsUpdate = true;
+});
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.35), rugMat);
 rug.rotation.x = -Math.PI / 2;
 rug.position.set(-10.4, 0.085, -7.25);
 rug.receiveShadow = true;
 scene.add(rug);
+
+// 格纹棉被：盖在床垫顶面（0.585m），整张不缩放
+const bedSheetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+dropIn(`${TEX_BASE}/props/bed_sheet.png`, { wrap: 'clamp' }, (t) => {
+  bedSheetMat.map = t;
+  bedSheetMat.needsUpdate = true;
+});
+const bedSheet = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.0), bedSheetMat);
+bedSheet.rotation.x = -Math.PI / 2;
+bedSheet.position.set(-12.0, 0.585, -8.9);
+bedSheet.receiveShadow = true;
+scene.add(bedSheet);
 
 // 屋内主灯
 const roomLight = new THREE.PointLight(0xffb066, 16, 9, 2);
@@ -472,7 +490,8 @@ function streetLamp(x: number, z: number): void {
   l.position.set(x + 0.82, 4.3, z);
   scene.add(l);
 }
-for (const x of [-15.5, -4.5, 6.5, 16.5]) streetLamp(x, FRONT_Z + 1.3);
+// 灯杆落在门店与门店之间，避免竖向遮挡招牌（上一版便利店招牌被灯杆挡字）
+for (const x of [-19.8, -1.85, 4.95, 12.6, 20.0]) streetLamp(x, FRONT_Z + 1.3);
 
 // ---------- 摊位 ----------
 interface StallDef {
@@ -514,6 +533,13 @@ const stalls: StallDef[] = [
   },
 ];
 
+// 摊车台面：两张摊共用同一张可平铺拼板贴图
+const counterTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+dropIn(`${TEX_BASE}/props/stall_counter_top.png`, { wrap: 'clamp' }, (t) => {
+  counterTopMat.map = t;
+  counterTopMat.needsUpdate = true;
+});
+
 function awningTexture(a: string, b: string): THREE.CanvasTexture {
   return canvasTex(
     32,
@@ -534,10 +560,17 @@ function createStall(s: StallDef): void {
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x5b432a, roughness: 0.9 });
   dropIn(`${TEX_BASE}/props/stall_wood.png`, { repeat: [1, 1] }, (t) => {
     woodMat.map = t;
+    woodMat.color.set(0xffffff);
     woodMat.needsUpdate = true;
   });
   box(1.9, 0.82, 0.95, s.x, 0.42, s.z, woodMat);
   box(2.05, 0.08, 1.08, s.x, 0.88, s.z, new THREE.MeshStandardMaterial({ color: 0xb08d5e }));
+  // 台面拼板贴图盖在最上层（与 2.05m×1.08m 台面同尺寸）
+  const counterTop = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 1.08), counterTopMat);
+  counterTop.rotation.x = -Math.PI / 2;
+  counterTop.position.set(s.x, 0.925, s.z);
+  counterTop.receiveShadow = true;
+  scene.add(counterTop);
   // 支杆
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x2c2f33 });
   for (const dx of [-0.9, 0.9]) {
@@ -648,12 +681,34 @@ tree(13, 10.4, 2.2);
 tree(19, 11.2, 2.0);
 
 // ---------- 人物立牌 ----------
+/** 横排序列帧：128×64 = 4 帧 32×64；64×64 = 2 帧 32×64。 */
+function loadStrip(mat: THREE.MeshStandardMaterial, url: string, frames: number): void {
+  new THREE.TextureLoader().load(url, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.repeat.set(1 / frames, 1);
+    t.needsUpdate = true;
+    mat.userData.stripReady = true;
+    mat.userData.strip = t;
+    mat.userData.frames = frames;
+    mat.map = t;
+    mat.emissiveMap = t;
+    mat.emissive = new THREE.Color(0xffffff);
+    mat.emissiveIntensity = 0.26;
+    mat.color.set(0xffffff);
+    mat.needsUpdate = true;
+  });
+}
 function billboard(
   url: string,
   x: number,
   z: number,
   heightM: number,
   fallback: number,
+  stripFrames = 0,
 ): THREE.Mesh {
   const mat = new THREE.MeshStandardMaterial({
     color: fallback,
@@ -677,41 +732,86 @@ function billboard(
   scene.add(contact);
 
   const img = new Image();
-  img.onload = () => {
-    // 已经有走路 strip 顶上来了就别再用单张立绘盖回去
-    if (mat.userData.stripReady) return;
-    // 源图 140×293 → 压到 64px 高，和 32px/m 的场景密度对齐
-    const c = document.createElement('canvas');
-    c.width = 32;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, 32, 64);
-    ctx.drawImage(img, 0, 0, 32, 64);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
-    mat.map = tex;
-    mat.emissiveMap = tex;
-    mat.emissive = new THREE.Color(0xffffff);
-    mat.emissiveIntensity = 0.26;
-    mat.color.set(0xffffff);
-    mat.needsUpdate = true;
-  };
-  img.src = url;
+  if (stripFrames > 1) {
+    // 横排序列帧（如 NPC 4 帧走路、2 帧待机）：直接按帧裁切，不做单张压缩
+    loadStrip(mat, url, stripFrames);
+  } else {
+    img.onload = () => {
+      // 已经有走路 strip 顶上来了就别再用单张立绘盖回去
+      if (mat.userData.stripReady) return;
+      // 源图 140×293 → 压到 64px 高，和 32px/m 的场景密度对齐
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 32, 64);
+      ctx.drawImage(img, 0, 0, 32, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      mat.map = tex;
+      mat.emissiveMap = tex;
+      mat.emissive = new THREE.Color(0xffffff);
+      mat.emissiveIntensity = 0.26;
+      mat.color.set(0xffffff);
+      mat.needsUpdate = true;
+    };
+    img.src = url;
+  }
   return mesh;
 }
 
 const player = billboard('/assets/sprites/hero/urban_village_youth.png', -4.5, 0.6, 1.8, 0xc9d4e6);
 const npcs = [
-  billboard('/assets/sprites/walkers/commuter.png', 1.5, 2.9, 1.76, 0xb9c2cc),
-  billboard('/assets/sprites/walkers/student_amber.png', 6.2, -2.4, 1.68, 0xd7c39a),
-  billboard('/assets/sprites/walkers/auntie.png', 12.4, 2.9, 1.7, 0xc2a6a6),
-  billboard('/assets/sprites/walkers/office_lady.png', -14.4, 1.2, 1.74, 0xb0b8c6),
+  billboard(`${TEX_BASE}/sprites/npc_commuter_walk.png`, 1.5, 2.9, 1.76, 0xb9c2cc, 4),
+  billboard(`${TEX_BASE}/sprites/npc_student_walk.png`, 6.2, -2.4, 1.68, 0xd7c39a, 4),
+  billboard(`${TEX_BASE}/sprites/npc_auntie_walk.png`, 12.4, 2.9, 1.7, 0xc2a6a6, 4),
+  billboard(`${TEX_BASE}/sprites/npc_office_lady_walk.png`, -14.4, 1.2, 1.74, 0xb0b8c6, 4),
 ];
+
+/** Batch 2 的两位待机 NPC：批发部老板、收租房东 */
+const bystanders = [
+  billboard(`${TEX_BASE}/sprites/npc_pifa_boss.png`, -15.6, -5.4, 1.7, 0x6b5f55, 2),
+  billboard(`${TEX_BASE}/sprites/npc_landlord.png`, -8.45, -5.45, 1.72, 0x8a7660, 2),
+];
+
+/** 城中村街景道具：透明立牌，贴图到了才显示，未到就留空 */
+function propPlane(url: string, x: number, z: number, w: number, h: number): THREE.Mesh {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.9,
+    transparent: true,
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  mesh.position.set(x, h / 2, z);
+  mesh.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z);
+  mesh.castShadow = true;
+  mesh.visible = false;
+  dropIn(url, { wrap: 'clamp' }, (t) => {
+    mat.map = t;
+    mat.emissiveMap = t;
+    mat.emissive = new THREE.Color(0xffffff);
+    mat.emissiveIntensity = 0.12;
+    mat.needsUpdate = true;
+    mesh.visible = true;
+  });
+  scene.add(mesh);
+  return mesh;
+}
+
+propPlane(`${TEX_BASE}/props/ebike_parked.png`, -7.6, 2.3, 2.0, 1.5);
+propPlane(`${TEX_BASE}/props/crate_drink.png`, -16.7, -5.55, 1.0, 1.0);
+propPlane(`${TEX_BASE}/props/crate_snack.png`, -14.35, -5.55, 1.0, 1.0);
+propPlane(`${TEX_BASE}/props/stool_set.png`, 3.4, -5.1, 1.5, 1.0);
+propPlane(`${TEX_BASE}/props/trash_bin.png`, -8.2, -5.05, 1.0, 1.5);
+propPlane(`${TEX_BASE}/props/trash_bin.png`, 12.2, -5.05, 1.0, 1.5);
+propPlane(`${TEX_BASE}/props/crate_snack.png`, 8.1, -5.15, 1.0, 1.0);
 
 player.position.set(-4.5, 0.9, 0.6);
 
@@ -753,11 +853,28 @@ let heroFacing = 1;
   );
 }
 
+// NPC 沿街来回走：4 帧 strip 循环，朝左时水平镜像
+interface Walker {
+  mesh: THREE.Mesh;
+  minX: number;
+  maxX: number;
+  dir: number;
+  speed: number;
+  phase: number;
+}
+const walkers: Walker[] = [
+  { mesh: npcs[0], minX: -2.5, maxX: 5.4, dir: 1, speed: 1.15, phase: 0.3 },
+  { mesh: npcs[1], minX: 2.0, maxX: 10.2, dir: -1, speed: 0.95, phase: 1.7 },
+  { mesh: npcs[2], minX: 8.0, maxX: 16.0, dir: 1, speed: 1.05, phase: 2.4 },
+  { mesh: npcs[3], minX: -19.0, maxX: -10.0, dir: -1, speed: 1.0, phase: 0.9 },
+];
+
 // ---------- 输入 ----------
 const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  if (e.code === 'KeyE' && !e.repeat) tryInteract();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -767,11 +884,54 @@ const isWalkable = (x: number, z: number): boolean => {
   return true;
 };
 
-// ---------- HUD ----------
-const hintEl = document.getElementById('hint');
-if (hintEl) hintEl.textContent = 'WASD / 方向键 走动';
+// ---------- HUD / 独立试玩账本 ----------
+const ledger = createTrialLedger();
+const hudRoot = document.getElementById('hud');
+if (!hudRoot) throw new Error('#hud not found');
+let uiPaused = false;
+const hud = new TrialHud(hudRoot, ledger, (open) => {
+  uiPaused = open;
+});
+
+interface InteractPoint {
+  kind: 'purchase' | Stall;
+  x: number;
+  z: number;
+  radius: number;
+}
+const interactPoints: InteractPoint[] = [
+  { kind: 'purchase', x: -15, z: -4.9, radius: 2.2 },
+  { kind: 'alley', x: stalls[0].x, z: stalls[0].z, radius: 2.3 },
+  { kind: 'market', x: stalls[1].x, z: stalls[1].z, radius: 2.3 },
+];
+
+function nearestInteract(): InteractPoint | null {
+  let best: InteractPoint | null = null;
+  let bestDist = Infinity;
+  for (const point of interactPoints) {
+    const dist = Math.hypot(point.x - player.position.x, point.z - player.position.z);
+    if (dist < point.radius && dist < bestDist) {
+      best = point;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+function tryInteract(): void {
+  if (hud.isPanelOpen()) return;
+  const target = nearestInteract();
+  if (!target) return;
+  if (target.kind === 'purchase') {
+    const phase = ledger.getState().phase;
+    if (phase === 'home' || phase === 'purchase' || phase === 'chooseStall') hud.openPurchase();
+    return;
+  }
+  hud.openStall(target.kind);
+}
 
 // ---------- 相机与循环 ----------
+const GAME_MINUTES_PER_SECOND = 0.5;
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
 const headPos = new THREE.Vector3();
@@ -783,10 +943,12 @@ function frame(): void {
 
   let dx = 0;
   let dz = 0;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) dz -= 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) dz += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
+  if (!uiPaused) {
+    if (keys.has('KeyW') || keys.has('ArrowUp')) dz -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) dz += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
+  }
   moving = dx !== 0 || dz !== 0;
   if (moving) {
     const len = Math.hypot(dx, dz);
@@ -806,13 +968,71 @@ function frame(): void {
     heroStrip.tex.offset.x = f / heroStrip.frames;
     player.scale.x = heroFacing;
   }
-  if (hintEl) {
-    const near = stalls.findIndex((s) => Math.hypot(s.x - player.position.x, s.z - player.position.z) < 2.1);
-    hintEl.textContent = near >= 0 ? `E  查看「${stalls[near].name}」摊位` : 'WASD / 方向键 走动';
+
+  // NPC 沿 x 来回走，4 帧走路 strip 循环
+  for (const walker of walkers) {
+    walker.mesh.position.x += walker.dir * walker.speed * dt;
+    if (walker.mesh.position.x >= walker.maxX) {
+      walker.mesh.position.x = walker.maxX;
+      walker.dir = -1;
+    } else if (walker.mesh.position.x <= walker.minX) {
+      walker.mesh.position.x = walker.minX;
+      walker.dir = 1;
+    }
+    walker.mesh.position.y =
+      (walker.mesh.userData.baseY as number) + Math.abs(Math.sin(t * 8 + walker.phase)) * 0.03;
+    walker.mesh.scale.x = walker.dir >= 0 ? 1 : -1;
+    const mat = walker.mesh.material as THREE.MeshStandardMaterial;
+    const strip = mat.userData.strip as THREE.Texture | undefined;
+    if (strip) {
+      const frames = (mat.userData.frames as number) || 4;
+      strip.offset.x = (Math.floor(t * 7 + walker.phase * 3) % frames) / frames;
+    }
+  }
+  // 批发部老板 / 收租房东：2 帧待机
+  bystanders.forEach((bystander, index) => {
+    const mat = bystander.material as THREE.MeshStandardMaterial;
+    const strip = mat.userData.strip as THREE.Texture | undefined;
+    if (strip) {
+      const frames = (mat.userData.frames as number) || 2;
+      strip.offset.x = (Math.floor(t * 1.1 + index * 0.7) % frames) / frames;
+    }
+  });
+
+  if (!uiPaused) {
+    const report = ledger.advance(dt * GAME_MINUTES_PER_SECOND);
+    if (report.feedback.length > 0) {
+      hud.pushFeedback(report.feedback[report.feedback.length - 1]);
+    }
   }
 
+  // 交互提示 + HUD 快照
+  const near = nearestInteract();
+  const phase = ledger.getState().phase;
+  if (near) {
+    if (near.kind === 'purchase') {
+      hud.setHint(
+        phase === 'home' || phase === 'purchase' || phase === 'chooseStall'
+          ? 'E 批发部 · 进货'
+          : 'WASD / 方向键 走动',
+      );
+    } else {
+      const stallName = STALLS[near.kind].label;
+      hud.setHint(
+        phase === 'selling'
+          ? `E ${stallName} · 调价 / 收摊`
+          : phase === 'settlement'
+            ? `E ${stallName} · 结算交租`
+            : `E ${stallName} · 摆摊`,
+      );
+    }
+  } else {
+    hud.setHint('WASD / 方向键 走动 · E 交互');
+  }
+  hud.update();
+
   // 立牌只绕 Y 轴对准相机
-  for (const b of [player, ...npcs]) {
+  for (const b of [player, ...npcs, ...bystanders]) {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
   }
 

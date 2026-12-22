@@ -72,22 +72,75 @@
         line-height: 1.7;
         letter-spacing: 0.04em;
       }
-      #cash {
+      .ico {
+        width: 20px;
+        height: 20px;
+        image-rendering: pixelated;
+        vertical-align: -5px;
+        flex: none;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .money {
+        color: #ffd35c;
+      }
+      .loss {
+        color: #ff8a6a;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .hud-cash {
         top: 18px;
         left: 18px;
         font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      #cash .money {
-        color: #ffd35c;
+      .hud-inventory {
+        top: 72px;
+        left: 18px;
+        display: flex;
+        gap: 14px;
+        font-size: 14px;
+        padding: 6px 12px;
       }
-      #future {
+      .hud-objective {
         top: 18px;
         right: 18px;
+        max-width: 300px;
         font-size: 14px;
         text-align: right;
-        max-width: 240px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      #hint {
+      .hud-stall {
+        top: 74px;
+        right: 18px;
+        width: 268px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .stall-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #ffd35c;
+      }
+      .stall-line {
+        margin-top: 4px;
+        color: #f4e3c2;
+      }
+      .stall-line.feedback {
+        color: #b9e3a0;
+        min-height: 1.5em;
+      }
+      .hint {
         left: 50%;
         bottom: 34px;
         transform: translateX(-50%);
@@ -97,6 +150,111 @@
         background: rgba(24, 16, 10, 0.9);
         border-color: #d08a3a;
         white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hint .ico {
+        width: 18px;
+        height: 18px;
+      }
+      .modal {
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(470px, 86vw);
+        max-height: 82vh;
+        overflow: auto;
+        pointer-events: auto;
+        z-index: 20;
+        font-size: 14px;
+        padding: 16px 18px;
+        background: rgba(18, 12, 8, 0.97);
+      }
+      .modal-title {
+        color: #ffd35c;
+        font-size: 17px;
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #7a5a2a;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 0;
+        border-bottom: 1px dashed rgba(255, 220, 150, 0.16);
+      }
+      .row .cost {
+        color: rgba(244, 227, 194, 0.65);
+        font-size: 12px;
+      }
+      .stepper {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stepper button {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        line-height: 1;
+      }
+      .stat {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 3px 0;
+      }
+      .stat.strong {
+        font-size: 16px;
+        margin-top: 4px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 220, 150, 0.25);
+      }
+      .modal-line {
+        margin-top: 8px;
+        color: rgba(244, 227, 194, 0.85);
+      }
+      .modal-error {
+        color: #ff8a6a;
+        min-height: 1.4em;
+        margin-top: 6px;
+      }
+      .modal-note {
+        color: #b9e3a0;
+        min-height: 1.4em;
+      }
+      .modal-tip {
+        margin: 10px 0 0;
+        color: rgba(244, 227, 194, 0.55);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .modal-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 12px;
+      }
+      .btn {
+        background: #2a1b10;
+        color: #ffe9c4;
+        border: 2px solid #7a5a2a;
+        padding: 6px 14px;
+        font-family: inherit;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+      }
+      .btn.primary {
+        border-color: #d08a3a;
+        background: #4a2c14;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
       }
       .badge {
         position: absolute;
@@ -114,16 +272,10 @@
     <div id="app"></div>
     <div class="tiltshift"></div>
     <div class="vignette"></div>
-    <div class="hud">
-      <div id="cash" class="panel">
-        <span class="money">现金 ¥100</span> · 22:10 · 周四
-      </div>
-      <div id="future" class="panel">今晚目标：凑够 ¥60 房租</div>
-      <div id="hint" class="panel">WASD / 方向键 走动</div>
-    </div>
+    <div id="hud" class="hud"></div>
     <div class="badge">
-      3D 竖切片 · v1 美术贴图（36 张）<br />
-      v0.2 · 不接经济系统
+      3D 竖切片 · v1 美术贴图 + Batch 2<br />
+      v0.3 · 独立账本 / HUD 已接入
     </div>
     <script type="module" src="/src/render3d/main.ts"></script>
   </body>
