@@ -336,7 +336,7 @@ export class TrialHud {
           <button class="btn primary" data-action="close-stall">收摊结算</button>
           <button class="btn" data-action="close">继续摆摊</button>
         </div>
-        <p class="modal-tip">顾客会在摆摊时自动上门；嫌贵就不买。收摊后单独确认交租 ¥${TRIAL_RULES.rentDue}。</p>
+        <p class="modal-tip">顾客会自动上门：标价越高单笔赚得越多，但愿意买的人越少。收摊后单独确认交租 ¥${TRIAL_RULES.rentDue}。</p>
       `;
       return;
     }

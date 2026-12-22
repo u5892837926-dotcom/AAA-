@@ -18,13 +18,17 @@ export interface GoodsRule {
   label: string;
   cost: number;
   defaultPrice: number;
-  /** 顾客愿意支付的最高价（实际会在 ±1 内浮动） */
-  maxPrice: number;
+  /**
+   * 每位顾客的“最多愿意付多少”在 [willingMin, willingMax] 里均匀取值，
+   * 售价不高于它就成交。因此低价成交概率高、高价单笔利润高。
+   */
+  willingMin: number;
+  willingMax: number;
 }
 
 export const GOODS: Record<Goods, GoodsRule> = {
-  drink: { label: '饮料', cost: 3, defaultPrice: 6, maxPrice: 9 },
-  snack: { label: '小吃', cost: 5, defaultPrice: 10, maxPrice: 15 },
+  drink: { label: '饮料', cost: 4, defaultPrice: 8, willingMin: 6, willingMax: 12 },
+  snack: { label: '小吃', cost: 10, defaultPrice: 17, willingMin: 14, willingMax: 24 },
 };
 
 export const GOODS_ORDER: Goods[] = ['drink', 'snack'];
@@ -306,7 +310,9 @@ export class TrialLedger {
 
     const rule = GOODS[goods];
     const price = this.prices[goods];
-    const willing = rule.maxPrice + Math.round((this.rng() - 0.5) * 2);
+    // 顾客的出价只取决于自己的随机数、与售价无关：同一批顾客里，价格越低成交越多。
+    const willing =
+      rule.willingMin + Math.floor(this.rng() * (rule.willingMax - rule.willingMin + 1));
     if (price > willing) {
       return {
         at: this.time,
