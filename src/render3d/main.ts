@@ -626,8 +626,8 @@ function createStall(s: StallDef): void {
     signMat.needsUpdate = true;
   });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), signMat);
-  // 招牌挂在棚前朝街，正面朝镜头（+z）
-  sign.position.set(s.x, 2.02, s.z + 0.62);
+  // 招牌挂在棚前沿、正面朝镜头（+z）：棚檐前沿在 z+0.90，挂得太靠里会被棚檐吃掉上半截
+  sign.position.set(s.x, 1.94, s.z + 0.9);
   scene.add(sign);
 
   // 台上的货
