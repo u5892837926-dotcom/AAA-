@@ -345,7 +345,7 @@
   "category": "legal",
   "tier": 1,
   "upgradeToIds": [
-   "blind_box_shop"
+   "live_commerce"
   ],
   "sceneKey": "scenes/night_stall",
   "description": "紧盯抽签和发售日历低买高卖，吃准年轻人的溢价收藏心。",
@@ -553,7 +553,7 @@
   "category": "gray",
   "tier": 1,
   "upgradeToIds": [
-   "blind_box_shop"
+   "leek_courses"
   ],
   "sceneKey": "scenes/night_stall",
   "description": "靠外挂抢票与人脉囤票翻倍出货，来钱极快，但容易被群众举报和治安约谈。",
@@ -1094,7 +1094,7 @@
   "category": "gray",
   "tier": 1,
   "upgradeToIds": [
-   "score_running"
+   "water_house"
   ],
   "sceneKey": "scenes/underground",
   "description": "批量收售实名账号与电话卡（纯抽象数值），给各路盘口供弹药，薄利多销。",
