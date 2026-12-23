@@ -1178,6 +1178,12 @@ function updateIndoorMode(): void {
     player.position.x < ROOM.x1 - 0.2;
   if (nowIndoor === isIndoor) return;
   isIndoor = nowIndoor;
+  // 室内构图里隐藏门外待机 NPC（如房东）及其脚底阴影，避免落进室内前景
+  for (const b of bystanders) {
+    b.visible = !isIndoor;
+    const contact = b.userData.contact as THREE.Mesh | undefined;
+    if (contact) contact.visible = !isIndoor;
+  }
   if (isIndoor) {
     outdoorRig = {
       yawTarget: CAM_RIG.yawTarget,
