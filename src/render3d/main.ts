@@ -38,27 +38,30 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
-scene.fog = new THREE.Fog(0x0a1019, 46, 120);
+scene.fog = new THREE.Fog(0x0a1019, 34, 92);
 
-// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 28、俯角 35°、距离 28（团队定的试拍值）；
-// 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放。?fov=26 可临时试不同 FOV（对比用）。
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 34°、距离 40；
+// 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
+// 取舍说明：本片楼高 10–12m，FOV 28 要装下楼顶需把距离拉到 ~52m（角色只剩 ~54px）；
+// 距离 26–30 + FOV 28 则楼顶必定出画，故取中间值 距离 40 / FOV 34（角色 ~56px，仍大于旧机位 48px）。
 const camQuery = new URLSearchParams(window.location.search);
-const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 28));
+const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 34));
 const camera = new THREE.PerspectiveCamera(INITIAL_FOV, window.innerWidth / window.innerHeight, 0.1, 300);
 const DEG = Math.PI / 180;
 const CAM_RIG = {
   yaw: 0,
   yawTarget: 0,
-  pitch: 35 * DEG,
-  pitchTarget: 35 * DEG,
-  distance: 28,
-  distanceTarget: 28,
+  pitch: 34 * DEG,
+  pitchTarget: 34 * DEG,
+  distance: 40,
+  distanceTarget: 40,
   minPitch: 5 * DEG,
   maxPitch: 80 * DEG,
   minDistance: 14,
   maxDistance: 90,
   yawLimit: 60 * DEG,
   followLambda: 5,
+  followLambdaY: 3.5,
   rotateLambda: 7,
   pitchLambda: 6,
   zoomLambda: 6,
@@ -729,6 +732,12 @@ const hedges: THREE.Mesh[] = [];
     near.visible = false;
     scene.add(near);
     hedges.push(near);
+    // 中排：新视距下补住 79–86% 那一段空隙
+    const mid = new THREE.Mesh(hedgeGeo, hedgeMat);
+    mid.position.set(x + 0.5, 1, 8.2 + (i % 2) * 0.45);
+    mid.visible = false;
+    scene.add(mid);
+    hedges.push(mid);
   }
   dropIn(`${TEX_BASE}/props/plant_fg.png`, { wrap: 'clamp' }, (t) => {
     hedgeMat.map = t;
@@ -841,6 +850,7 @@ const bystanders = [
 ];
 
 /** 城中村街景道具：透明立牌，贴图到了才显示，未到就留空 */
+const props: THREE.Mesh[] = [];
 function propPlane(url: string, x: number, z: number, w: number, h: number): THREE.Mesh {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -851,8 +861,8 @@ function propPlane(url: string, x: number, z: number, w: number, h: number): THR
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   mesh.position.set(x, h / 2, z);
-  mesh.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z);
   mesh.castShadow = true;
+  props.push(mesh);
   mesh.visible = false;
   dropIn(url, { wrap: 'clamp' }, (t) => {
     mat.map = t;
@@ -942,6 +952,12 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyE' && !e.repeat) tryInteract();
+  if (e.code === 'KeyR' && !e.repeat) {
+    // 一键复位视角
+    CAM_RIG.yawTarget = 0;
+    CAM_RIG.pitchTarget = 34 * DEG;
+    CAM_RIG.distanceTarget = 40;
+  }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -950,7 +966,7 @@ let camDragging = false;
 let camLastX = 0;
 let camLastY = 0;
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || uiPaused) return;
   camDragging = true;
   camLastX = e.clientX;
   camLastY = e.clientY;
@@ -980,6 +996,7 @@ renderer.domElement.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
+    if (uiPaused) return;
     CAM_RIG.distanceTarget = Math.max(
       CAM_RIG.minDistance,
       Math.min(CAM_RIG.maxDistance, CAM_RIG.distanceTarget + e.deltaY * 0.012),
@@ -1048,7 +1065,7 @@ const headPos = new THREE.Vector3();
 let moving = false;
 
 /** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
-const LOOK_AHEAD = 2.0;
+const LOOK_AHEAD = 3.2;
 
 /** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
 function updateCameraRig(dt: number, snap = false): void {
@@ -1059,7 +1076,11 @@ function updateCameraRig(dt: number, snap = false): void {
     CAM_RIG.distance = CAM_RIG.distanceTarget;
   } else {
     headPos.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
-    camTarget.lerp(headPos, 1 - Math.exp(-CAM_RIG.followLambda * dt));
+    const k = 1 - Math.exp(-CAM_RIG.followLambda * dt);
+    const ky = 1 - Math.exp(-CAM_RIG.followLambdaY * dt);
+    camTarget.x += (headPos.x - camTarget.x) * k;
+    camTarget.y += (headPos.y - camTarget.y) * ky;
+    camTarget.z += (headPos.z - camTarget.z) * k;
     CAM_RIG.yaw += (CAM_RIG.yawTarget - CAM_RIG.yaw) * (1 - Math.exp(-CAM_RIG.rotateLambda * dt));
     CAM_RIG.pitch +=
       (CAM_RIG.pitchTarget - CAM_RIG.pitch) * (1 - Math.exp(-CAM_RIG.pitchLambda * dt));
@@ -1076,7 +1097,8 @@ function updateCameraRig(dt: number, snap = false): void {
     camTarget.y + CAM_RIG.distance * sp,
     camTarget.z + CAM_RIG.distance * cp * Math.cos(CAM_RIG.yaw),
   );
-  camera.lookAt(camTarget.x, 0.6, camTarget.z);
+  // 机位基准与 lookAt 共用同一焦点（略低于焦点 0.4m，让地面占比更稳）
+  camera.lookAt(camTarget.x, camTarget.y - 0.4, camTarget.z);
 }
 
 function frame(): void {
@@ -1092,11 +1114,16 @@ function frame(): void {
     if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
   }
   moving = dx !== 0 || dz !== 0;
+  // 移动方向跟随相机 yaw：拖拽转视角后，W 仍朝画面上方走
+  const camCos = Math.cos(CAM_RIG.yaw);
+  const camSin = Math.sin(CAM_RIG.yaw);
+  const worldDx = dx * camCos + dz * camSin;
+  const worldDz = -dx * camSin + dz * camCos;
   if (moving) {
-    const len = Math.hypot(dx, dz);
+    const len = Math.hypot(worldDx, worldDz);
     const speed = 3.4 * dt;
-    const nx = player.position.x + (dx / len) * speed;
-    const nz = player.position.z + (dz / len) * speed;
+    const nx = player.position.x + (worldDx / len) * speed;
+    const nz = player.position.z + (worldDz / len) * speed;
     // 分轴碰撞：先 X 后 Z
     if (isWalkable(nx, player.position.z)) player.position.x = nx;
     if (isWalkable(player.position.x, nz)) player.position.z = nz;
@@ -1104,7 +1131,7 @@ function frame(): void {
 
   // 走路时轻微上下起伏（像素立牌的呼吸感）
   player.position.y = 0.9 + (moving ? Math.abs(Math.sin(t * 9)) * 0.035 : 0);
-  if (dx !== 0) heroFacing = dx > 0 ? 1 : -1;
+  if (worldDx !== 0) heroFacing = worldDx > 0 ? 1 : -1;
   if (heroStrip) {
     const f = moving ? Math.floor(t * 8) % heroStrip.frames : 0;
     heroStrip.tex.offset.x = f / heroStrip.frames;
@@ -1173,8 +1200,8 @@ function frame(): void {
   }
   hud.update();
 
-  // 立牌只绕 Y 轴对准相机（含前景树篱）
-  for (const b of [player, ...npcs, ...bystanders, ...hedges]) {
+  // 立牌只绕 Y 轴对准相机（含前景树篱与街景道具）
+  for (const b of [player, ...npcs, ...bystanders, ...hedges, ...props]) {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
   }
 
