@@ -19,7 +19,9 @@
     "subtitle": "夜航机舱舷窗外，霓虹都市缩成一片暗淡光斑",
     "epilogue": "在收网前的最后一刻，你带着转移出的现金与匿名护照登上红眼航班。你在南洋或小岛买下海景别墅，从此衣食无忧，却再也回不去那条吃过第一根淀粉肠的巷口。",
     "condition": {
-      "requiredFlags": ["ended_fled_overseas"],
+      "requiredFlags": [
+        "ended_fled_overseas"
+      ],
       "priority": 99
     }
   },
@@ -43,7 +45,9 @@
     "subtitle": "城市夜色依旧热闹，只是那盏窗灯再也没有亮起",
     "epilogue": "长期紧绷与无人分担的孤立终于压垮了最后的心理防线。在朋友和医生赶到之前，你停在了人生的中途。都市霓虹依然川流不息，提醒着后来人别把赚钱当成唯一。",
     "condition": {
-      "requiredFlags": ["ended_suicide"],
+      "requiredFlags": [
+        "ended_suicide"
+      ],
       "priority": 98
     }
   },
@@ -55,7 +59,9 @@
     "subtitle": "再厚的存折，也换不回透支掉的免疫防线",
     "epilogue": "在长期放纵与疏忽防护之后，确诊书彻底改变了时间表。你辞去全部事务住进静养病房，看着窗外车水马龙，人生在这年春天提前画上句点。",
     "condition": {
-      "requiredFlags": ["ended_illness"],
+      "requiredFlags": [
+        "ended_illness"
+      ],
       "priority": 97
     }
   },
@@ -82,7 +88,9 @@
     "epilogue": "你手握惊人财富，在风波、保护伞与洗白运作之间走了四十二年钢丝却始终全身而退。茶余饭后，街头小贩和投行大佬都在传你当年怎么从五千块滚成帝国。",
     "condition": {
       "minNetWorth": 10000000,
-      "requiredFlags": ["has_washed_money"],
+      "requiredFlags": [
+        "has_washed_money"
+      ],
       "maxHeat": 75,
       "priority": 75
     }
@@ -134,6 +142,179 @@
     "epilogue": "168 个季度走下来，你见识过风口起落，也算过几笔紧张的小账。虽然没做成首富，但平平安安活到 60 岁，本身就是在这座巨兽城市里了不起的胜利。",
     "condition": {
       "priority": 1
+    }
+  },
+  {
+    "id": "ending_legal_empire",
+    "title": "白手起家的商业帝国",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "剪彩的红绸从街头拉到街尾，你站在最初那辆三轮车停过的位置",
+    "epilogue": "从罚单和赊账开始，你一间间开出自己的店，最后连成了一条街。账本干干净净，税务局的每一次例行核查都挑不出毛病。有人问你秘诀，你说不出大道理，只是每次该发工资那天，从没晚过一天。",
+    "condition": {
+      "requiredRouteCategories": [
+        "legal"
+      ],
+      "minNetWorth": 8000000,
+      "minReputation": 30,
+      "maxHeat": 25,
+      "priority": 82
+    }
+  },
+  {
+    "id": "ending_underworld_king",
+    "title": "暗面之王",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "没人知道你叫什么，但城东城西的场子都记着你的规矩",
+    "epilogue": "你退到幕后，把每一层都交给了不同的人，彼此不知道对方的存在。钱从看不见的地方流进来，安静得像没发生过。你住在最好的房子里，从不出现在任何一张合影上。夜里醒来时，还是会想起那几个再没联系过的名字。",
+    "condition": {
+      "requiredRouteCategories": [
+        "illegal"
+      ],
+      "minNetWorth": 10000000,
+      "maxHeat": 90,
+      "priority": 84
+    }
+  },
+  {
+    "id": "ending_gray_tycoon",
+    "title": "灰里淘金，洗白上岸",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "最后一次签字，你把那些见不得光的章节全折起来，压进抽屉最底层",
+    "epilogue": "你把摊子重组成了一家正经公司，换了招牌、换了账、换了跟着你说话的语气。老同行笑你装，客户却开始叫你“某总”。只是偶尔有人提起某年某月，你会笑一下，不接话。",
+    "condition": {
+      "requiredRouteCategories": [
+        "gray"
+      ],
+      "minNetWorth": 4000000,
+      "maxHeat": 60,
+      "minReputation": 5,
+      "priority": 70
+    }
+  },
+  {
+    "id": "ending_umbrella_haven",
+    "title": "有人罩着，平安落地",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "那些曾经让你半夜惊醒的电话，后来一个都没打来过",
+    "epilogue": "你把该退的都退了，该送的都送了。风声最紧的那两年，你人在外地，账在别人名下，谁也说不清你到底做过什么。回来时城市变了样，你成了一个看起来再普通不过的中年人。",
+    "condition": {
+      "requiredFlags": [
+        "has_umbrella"
+      ],
+      "minNetWorth": 3000000,
+      "priority": 66
+    }
+  },
+  {
+    "id": "ending_family_legacy",
+    "title": "交到孩子手里",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "你把公章和账本一起推到桌子对面，说“往后你说了算”",
+    "epilogue": "你没让孩子重复你走过的路——那些熬夜、赔笑、和不敢接的电话。店铺换了新招牌，老客还在。你退到后面当顾问，最常说的一句话是“你们定”。第一次听见孩子在会上说“这事我来担”，你在门外站了很久。",
+    "condition": {
+      "requiredFlags": [
+        "independent_heir"
+      ],
+      "requiredRouteCategories": [
+        "legal"
+      ],
+      "minNetWorth": 2000000,
+      "priority": 64
+    }
+  },
+  {
+    "id": "ending_respected_citizen",
+    "title": "街坊嘴里的“好人”",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "门口那家理发店的老板说，这条街十年，就数你最实在",
+    "epilogue": "你没做成多大的生意，但谁家孩子上学缺钱、谁家老人住院，你都伸过手。退休那天，楼下小馆子挤了一屋子人，敬酒的话说得磕磕巴巴。回家路上你想，这大概也算一种赚到了。",
+    "condition": {
+      "minReputation": 70,
+      "minNetWorth": 2000000,
+      "priority": 62
+    }
+  },
+  {
+    "id": "ending_parents_reunited",
+    "title": "赶上了，没留遗憾",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "医院的走廊很长，你妈在病房里喊你小名，声音比想象中亮",
+    "epilogue": "那些钱花得值。你没能在最好的时候陪他们，但把最要紧的那道坎陪过去了。后来逢年过节，桌上的碗筷一双没少，你爸还是会嫌你菜买贵了。你笑，不争。",
+    "condition": {
+      "requiredFlags": [
+        "parents_recovered"
+      ],
+      "minNetWorth": 500000,
+      "priority": 56
+    }
+  },
+  {
+    "id": "ending_rich_and_alone",
+    "title": "有钱，但没人在饭桌对面",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "房子越换越大，来吃饭的人越来越少",
+    "epilogue": "你的账户数字很好看，家里却静得能听见冰箱的声音。亲戚的电话从“最近忙啥”变成“那件事能不能帮个忙”，再从有来电变成空号。你在最贵的餐厅一个人吃饭，服务员问几位，你想了想，说一位。",
+    "condition": {
+      "requiredFlags": [
+        "family_estranged"
+      ],
+      "minNetWorth": 2000000,
+      "priority": 45
+    }
+  },
+  {
+    "id": "ending_illegal_exit",
+    "title": "见好就收",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "你把最后一笔钱过完账，然后把手机卡剪了，扔进了江里",
+    "epilogue": "没被抓，也没成为传说。你在另一个城市买了套普通房子，找了份说得出口的工作。偶尔看到新闻里有人重演你当年的路子，你会把频道换掉。有些事没人追究，不代表它没发生过。",
+    "condition": {
+      "requiredRouteCategories": [
+        "illegal"
+      ],
+      "minNetWorth": 1000000,
+      "maxHeat": 80,
+      "priority": 42
+    }
+  },
+  {
+    "id": "ending_gray_street",
+    "title": "灰色地带的十年",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "你没做大，也没翻车，只是把这些年过成了同一天",
+    "epilogue": "摊子还在，人换了三茬。你算过账，赚的够付房租、够养家、够每年回一趟老家。有人劝你搏一把，你摇头——见过太多搏一把的人最后连摊子都没了。这行你干得久，靠的从来不是胆子大。",
+    "condition": {
+      "requiredRouteCategories": [
+        "gray"
+      ],
+      "minNetWorth": 1000000,
+      "maxHeat": 70,
+      "priority": 40
+    }
+  },
+  {
+    "id": "ending_small_shop",
+    "title": "一间小店，一辈子",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "卷帘门拉下来的声音，你听了二十年",
+    "epilogue": "没开分店，没融到资，没上过新闻。熟客换了一代又一代，有人从小孩长成了带孩子来的大人。你算不清这辈子到底赚了多少，只知道这间店养活了一家人，也让你在这条街上有了名字。",
+    "condition": {
+      "requiredRouteCategories": [
+        "legal"
+      ],
+      "maxNetWorth": 600000,
+      "priority": 20
     }
   }
 ]
