@@ -58,7 +58,7 @@ const CAM_RIG = {
   maxPitch: 80 * DEG,
   minDistance: 14,
   maxDistance: 90,
-  yawLimit: 60 * DEG,
+  yawLimit: 35 * DEG,
   followLambda: 5,
   followLambdaY: 3.5,
   rotateLambda: 7,
