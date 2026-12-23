@@ -1023,8 +1023,8 @@
   "reputationPerQuarter": -6,
   "heatPerQuarter": 10,
   "trendTags": [
-   "gray_traffic",
-   "underground"
+   "media",
+   "digital"
   ],
   "isWashFriendly": false
  },
@@ -1125,7 +1125,7 @@
   "heatPerQuarter": 5,
   "trendTags": [
    "gray_traffic",
-   "black_finance"
+   "digital"
   ],
   "isWashFriendly": false
  },
