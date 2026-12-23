@@ -344,6 +344,9 @@
   "name": "倒卖球鞋潮玩",
   "category": "legal",
   "tier": 1,
+  "upgradeToIds": [
+   "blind_box_shop"
+  ],
   "sceneKey": "scenes/night_stall",
   "description": "紧盯抽签和发售日历低买高卖，吃准年轻人的溢价收藏心。",
   "tags": [
@@ -375,6 +378,9 @@
   "name": "游戏代练与搬砖工作室",
   "category": "legal",
   "tier": 1,
+  "upgradeToIds": [
+   "esports_hotel"
+  ],
   "sceneKey": "scenes/esports_hotel",
   "description": "几台高配主机三班倒冲分刷材料，成本可控，编程水平越高效率越离谱。",
   "tags": [
@@ -405,6 +411,9 @@
   "name": "承包园区/学校食堂窗口",
   "category": "legal",
   "tier": 2,
+  "upgradeToIds": [
+   "chain_restaurant"
+  ],
   "sceneKey": "scenes/milk_tea_shop",
   "description": "客流极其稳定的半垄断生意，只要卫生不出事就是现金奶牛。",
   "tags": [
@@ -534,6 +543,9 @@
   "name": "演出/景区黄牛倒票",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "blind_box_shop"
+  ],
   "sceneKey": "scenes/night_stall",
   "description": "靠外挂抢票与人脉囤票翻倍出货，来钱极快，但容易被群众举报和治安约谈。",
   "tags": [
@@ -566,6 +578,9 @@
   "name": "民间高息过桥放贷",
   "category": "gray",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "替急用钱的小老板垫资周转，利息惊人，催收少不了硬气场和格斗底子。",
   "tags": [
@@ -630,6 +645,9 @@
   "name": "暴富卖课割韭菜",
   "category": "gray",
   "tier": 2,
+  "upgradeToIds": [
+   "mcn_agency"
+  ],
   "sceneKey": "scenes/office",
   "description": "租豪车拍短视频讲“副业月入十万”，靠焦虑收割千人训练营学费。",
   "tags": [
@@ -663,6 +681,9 @@
   "name": "剧本情感连麦主播",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "leek_courses"
+  ],
   "sceneKey": "scenes/milk_tea_shop",
   "description": "雇群演连麦演狗血反转，顺手在直播间高价卖神油茶包和改运手串。",
   "tags": [
@@ -694,6 +715,9 @@
   "name": "电商刷单与水军工作室",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "black_tech_ops"
+  ],
   "sceneKey": "scenes/esports_hotel",
   "description": "百台群控手机接平台刷单和控评订单，稳赚灰色服务费但怕平台封号查水表。",
   "tags": [
@@ -726,6 +750,9 @@
   "name": "暴利微商囤货代理",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "health_sales"
+  ],
   "sceneKey": "scenes/office",
   "description": "靠拉下线压货和朋友圈喜提截图裂变赚钱，前期爆发快、后期容易反目。",
   "tags": [
@@ -821,6 +848,9 @@
   "name": "城中村地下赌场",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "藏在老厂房后面的抽水局，现金流像开闸一样涌进来，也最容易招来突击检查。",
   "tags": [
@@ -884,6 +914,9 @@
   "name": "暗网技术黑产接单",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "承接灰黑渠道的数据清洗与自动化脚本外包，技术门槛高，专案盯防风险极大。",
   "tags": [
@@ -947,6 +980,9 @@
   "name": "手机口引流工作室",
   "category": "illegal",
   "tier": 1,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "替境外盘口做前端引流拉人头（纯抽象数值），按人头结算，来钱快、热度涨得也快。",
   "tags": [
@@ -976,6 +1012,9 @@
   "name": "跑分通道",
   "category": "illegal",
   "tier": 1,
+  "upgradeToIds": [
+   "water_house"
+  ],
   "sceneKey": "scenes/underground",
   "description": "出借收款码帮人过账抽佣（纯抽象数值），门槛低、流水大，冻结和封卡是家常便饭。",
   "tags": [
@@ -1004,6 +1043,9 @@
   "name": "水房资金通道",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "给灰黑盘口做资金拆分与回流（纯抽象数值），抽成丰厚，是整条链上最容易被盯上的环节。",
   "tags": [
@@ -1033,6 +1075,9 @@
   "name": "号商卡商",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "score_running"
+  ],
   "sceneKey": "scenes/underground",
   "description": "批量收售实名账号与电话卡（纯抽象数值），给各路盘口供弹药，薄利多销。",
   "tags": [
