@@ -40,7 +40,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
 scene.fog = new THREE.Fog(0x0a1019, 46, 120);
 
-// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 28、俯角 32°、距离 24；
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 28、俯角 35°、距离 28（团队定的试拍值）；
 // 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放。?fov=26 可临时试不同 FOV（对比用）。
 const camQuery = new URLSearchParams(window.location.search);
 const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 28));
@@ -49,10 +49,10 @@ const DEG = Math.PI / 180;
 const CAM_RIG = {
   yaw: 0,
   yawTarget: 0,
-  pitch: 32 * DEG,
-  pitchTarget: 32 * DEG,
-  distance: 24,
-  distanceTarget: 24,
+  pitch: 35 * DEG,
+  pitchTarget: 35 * DEG,
+  distance: 28,
+  distanceTarget: 28,
   minPitch: 5 * DEG,
   maxPitch: 80 * DEG,
   minDistance: 14,
@@ -717,11 +717,18 @@ const hedges: THREE.Mesh[] = [];
   const hedgeGeo = new THREE.PlaneGeometry(4, 2);
   let i = 0;
   for (let x = -22; x <= 22; x += 3.8, i++) {
-    const mesh = new THREE.Mesh(hedgeGeo, hedgeMat);
-    mesh.position.set(x, 1, 10.3 + (i % 2) * 0.7);
-    mesh.visible = false;
-    scene.add(mesh);
-    hedges.push(mesh);
+    // 远排：拉远镜头时仍能看到前景绿篱
+    const far = new THREE.Mesh(hedgeGeo, hedgeMat);
+    far.position.set(x, 1, 10.3 + (i % 2) * 0.7);
+    far.visible = false;
+    scene.add(far);
+    hedges.push(far);
+    // 近排：新低机位默认画幅里压在画面底部（约 83–96% 高度），压住空路面
+    const near = new THREE.Mesh(hedgeGeo, hedgeMat);
+    near.position.set(x + 1.1, 1, 6.4 + (i % 2) * 0.45);
+    near.visible = false;
+    scene.add(near);
+    hedges.push(near);
   }
   dropIn(`${TEX_BASE}/props/plant_fg.png`, { wrap: 'clamp' }, (t) => {
     hedgeMat.map = t;
@@ -866,6 +873,12 @@ propPlane(`${TEX_BASE}/props/stool_set.png`, 3.4, -5.1, 1.5, 1.0);
 propPlane(`${TEX_BASE}/props/trash_bin.png`, -8.2, -5.05, 1.0, 1.5);
 propPlane(`${TEX_BASE}/props/trash_bin.png`, 12.2, -5.05, 1.0, 1.5);
 propPlane(`${TEX_BASE}/props/crate_snack.png`, 8.1, -5.15, 1.0, 1.0);
+// 低机位近景道具：摆在南侧人行道边，填补底部空路面
+propPlane(`${TEX_BASE}/props/ebike_parked.png`, -11.5, 5.3, 2.0, 1.5);
+propPlane(`${TEX_BASE}/props/stool_set.png`, 4.4, 5.2, 1.5, 1.0);
+propPlane(`${TEX_BASE}/props/trash_bin.png`, 10.6, 5.5, 1.0, 1.5);
+propPlane(`${TEX_BASE}/props/crate_drink.png`, -3.2, 5.6, 1.0, 1.0);
+propPlane(`${TEX_BASE}/props/ebike_parked.png`, 14.2, 5.35, 2.0, 1.5);
 
 player.position.set(-4.5, 0.9, 0.6);
 
@@ -976,7 +989,7 @@ renderer.domElement.addEventListener(
 );
 
 const isWalkable = (x: number, z: number): boolean => {
-  if (x < -22 || x > 22 || z < -9.8 || z > 7.6) return false;
+  if (x < -22 || x > 22 || z < -9.8 || z > 6.3) return false;
   if (z < -5.3) return x > -12.6 && x < -8.4; // 只有出租屋里可以越过建筑线
   return true;
 };
@@ -1034,15 +1047,18 @@ const camTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
 const headPos = new THREE.Vector3();
 let moving = false;
 
+/** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
+const LOOK_AHEAD = 2.0;
+
 /** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
 function updateCameraRig(dt: number, snap = false): void {
   if (snap) {
-    camTarget.set(player.position.x, 1.0, player.position.z);
+    camTarget.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
     CAM_RIG.yaw = CAM_RIG.yawTarget;
     CAM_RIG.pitch = CAM_RIG.pitchTarget;
     CAM_RIG.distance = CAM_RIG.distanceTarget;
   } else {
-    headPos.set(player.position.x, 1.0, player.position.z);
+    headPos.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
     camTarget.lerp(headPos, 1 - Math.exp(-CAM_RIG.followLambda * dt));
     CAM_RIG.yaw += (CAM_RIG.yawTarget - CAM_RIG.yaw) * (1 - Math.exp(-CAM_RIG.rotateLambda * dt));
     CAM_RIG.pitch +=
@@ -1050,9 +1066,9 @@ function updateCameraRig(dt: number, snap = false): void {
     CAM_RIG.distance +=
       (CAM_RIG.distanceTarget - CAM_RIG.distance) * (1 - Math.exp(-CAM_RIG.zoomLambda * dt));
   }
-  // 焦点限制在可行走场景内，避免镜头跟出边界或穿到建筑背后
+  // 焦点限制在场景内，避免镜头跟出边界或穿到建筑背后
   camTarget.x = Math.max(-22, Math.min(22, camTarget.x));
-  camTarget.z = Math.max(-9.8, Math.min(7.6, camTarget.z));
+  camTarget.z = Math.max(-12, Math.min(7.6, camTarget.z));
   const cp = Math.cos(CAM_RIG.pitch);
   const sp = Math.sin(CAM_RIG.pitch);
   camera.position.set(
