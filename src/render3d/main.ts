@@ -65,6 +65,8 @@ const CAM_RIG = {
   pitchLambda: 6,
   zoomLambda: 6,
 };
+/** 是否处于出租屋室内固定机位模式（见 updateIndoorMode） */
+let isIndoor = false;
 
 // ---------- 灯光 ----------
 scene.add(new THREE.HemisphereLight(0x44597a, 0x2c1e14, 0.95));
@@ -953,7 +955,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyE' && !e.repeat) tryInteract();
-  if (e.code === 'KeyR' && !e.repeat) {
+  if (e.code === 'KeyR' && !e.repeat && !isIndoor) {
     // 一键复位视角
     CAM_RIG.yawTarget = 0;
     CAM_RIG.pitchTarget = 30 * DEG;
@@ -967,7 +969,7 @@ let camDragging = false;
 let camLastX = 0;
 let camLastY = 0;
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || uiPaused) return;
+  if (e.button !== 0 || uiPaused || isIndoor) return;
   camDragging = true;
   camLastX = e.clientX;
   camLastY = e.clientY;
@@ -997,7 +999,7 @@ renderer.domElement.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    if (uiPaused) return;
+    if (uiPaused || isIndoor) return;
     CAM_RIG.distanceTarget = Math.max(
       CAM_RIG.minDistance,
       Math.min(CAM_RIG.maxDistance, CAM_RIG.distanceTarget + e.deltaY * 0.012),
@@ -1068,15 +1070,47 @@ let moving = false;
 /** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
 const LOOK_AHEAD = 3.6;
 
+// ---------- 室内固定机位（出租屋）：低机位正对后墙，禁旋转/缩放 ----------
+const INDOOR_FOCUS = new THREE.Vector3(roomCx, 1.35, roomCz - 0.3);
+const INDOOR_PITCH = 12 * DEG;
+const INDOOR_DISTANCE = 6.8;
+let outdoorRig = { yawTarget: 0, pitchTarget: 30 * DEG, distanceTarget: 34 };
+
+/** 进出出租屋时在「室外跟随」与「室内固定构图」之间切换（由阻尼平滑过渡） */
+function updateIndoorMode(): void {
+  const nowIndoor =
+    player.position.z < -5.6 &&
+    player.position.x > ROOM.x0 + 0.2 &&
+    player.position.x < ROOM.x1 - 0.2;
+  if (nowIndoor === isIndoor) return;
+  isIndoor = nowIndoor;
+  if (isIndoor) {
+    outdoorRig = {
+      yawTarget: CAM_RIG.yawTarget,
+      pitchTarget: CAM_RIG.pitchTarget,
+      distanceTarget: CAM_RIG.distanceTarget,
+    };
+    CAM_RIG.yawTarget = 0;
+    CAM_RIG.pitchTarget = INDOOR_PITCH;
+    CAM_RIG.distanceTarget = INDOOR_DISTANCE;
+  } else {
+    CAM_RIG.yawTarget = outdoorRig.yawTarget;
+    CAM_RIG.pitchTarget = outdoorRig.pitchTarget;
+    CAM_RIG.distanceTarget = outdoorRig.distanceTarget;
+  }
+}
+
 /** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
 function updateCameraRig(dt: number, snap = false): void {
   if (snap) {
-    camTarget.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
+    if (isIndoor) camTarget.copy(INDOOR_FOCUS);
+    else camTarget.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
     CAM_RIG.yaw = CAM_RIG.yawTarget;
     CAM_RIG.pitch = CAM_RIG.pitchTarget;
     CAM_RIG.distance = CAM_RIG.distanceTarget;
   } else {
-    headPos.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
+    if (isIndoor) headPos.copy(INDOOR_FOCUS);
+    else headPos.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
     const k = 1 - Math.exp(-CAM_RIG.followLambda * dt);
     const ky = 1 - Math.exp(-CAM_RIG.followLambdaY * dt);
     camTarget.x += (headPos.x - camTarget.x) * k;
@@ -1208,7 +1242,8 @@ function frame(): void {
     if (contact) contact.position.set(b.position.x, 0.02, b.position.z);
   }
 
-  // 相机跟随（阻尼 + 可旋转/缩放，见 updateCameraRig）
+  // 相机跟随（阻尼 + 可旋转/缩放，见 updateCameraRig）；进出出租屋切室内固定机位
+  updateIndoorMode();
   updateCameraRig(dt);
 
   renderer.render(scene, camera);
