@@ -1097,8 +1097,8 @@ function updateCameraRig(dt: number, snap = false): void {
     camTarget.y + CAM_RIG.distance * sp,
     camTarget.z + CAM_RIG.distance * cp * Math.cos(CAM_RIG.yaw),
   );
-  // 机位基准与 lookAt 共用同一焦点（略低于焦点 0.4m，让地面占比更稳）
-  camera.lookAt(camTarget.x, camTarget.y - 0.4, camTarget.z);
+  // 机位基准与 lookAt 共用同一焦点（camTarget.y），实际俯角与设定值一致
+  camera.lookAt(camTarget.x, camTarget.y, camTarget.z);
 }
 
 function frame(): void {
