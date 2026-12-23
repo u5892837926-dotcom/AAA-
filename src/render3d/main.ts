@@ -40,10 +40,29 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
 scene.fog = new THREE.Fog(0x0a1019, 46, 120);
 
-// 相机：长焦 + 远机位，俯角 ≈ 52°，接近参考视频的斜俯视
-const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
-const CAM_OFFSET = new THREE.Vector3(0, 36, 28);
-camera.position.copy(CAM_OFFSET);
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 28、俯角 32°、距离 24；
+// 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放。?fov=26 可临时试不同 FOV（对比用）。
+const camQuery = new URLSearchParams(window.location.search);
+const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 28));
+const camera = new THREE.PerspectiveCamera(INITIAL_FOV, window.innerWidth / window.innerHeight, 0.1, 300);
+const DEG = Math.PI / 180;
+const CAM_RIG = {
+  yaw: 0,
+  yawTarget: 0,
+  pitch: 32 * DEG,
+  pitchTarget: 32 * DEG,
+  distance: 24,
+  distanceTarget: 24,
+  minPitch: 5 * DEG,
+  maxPitch: 80 * DEG,
+  minDistance: 14,
+  maxDistance: 90,
+  yawLimit: 60 * DEG,
+  followLambda: 5,
+  rotateLambda: 7,
+  pitchLambda: 6,
+  zoomLambda: 6,
+};
 
 // ---------- 灯光 ----------
 scene.add(new THREE.HemisphereLight(0x44597a, 0x2c1e14, 0.95));
@@ -913,6 +932,49 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
+// 相机操作：左键拖拽旋转/俯仰，滚轮缩放（参照 Sunmeadow Ranch CameraRig 的手感）
+let camDragging = false;
+let camLastX = 0;
+let camLastY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  camDragging = true;
+  camLastX = e.clientX;
+  camLastY = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!camDragging) return;
+  const ddx = e.clientX - camLastX;
+  const ddy = e.clientY - camLastY;
+  camLastX = e.clientX;
+  camLastY = e.clientY;
+  CAM_RIG.yawTarget = Math.max(
+    -CAM_RIG.yawLimit,
+    Math.min(CAM_RIG.yawLimit, CAM_RIG.yawTarget - ddx * 0.006),
+  );
+  CAM_RIG.pitchTarget = Math.max(
+    CAM_RIG.minPitch,
+    Math.min(CAM_RIG.maxPitch, CAM_RIG.pitchTarget + ddy * 0.004),
+  );
+});
+const endCamDrag = (): void => {
+  camDragging = false;
+};
+renderer.domElement.addEventListener('pointerup', endCamDrag);
+renderer.domElement.addEventListener('pointercancel', endCamDrag);
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    CAM_RIG.distanceTarget = Math.max(
+      CAM_RIG.minDistance,
+      Math.min(CAM_RIG.maxDistance, CAM_RIG.distanceTarget + e.deltaY * 0.012),
+    );
+  },
+  { passive: false },
+);
+
 const isWalkable = (x: number, z: number): boolean => {
   if (x < -22 || x > 22 || z < -9.8 || z > 7.6) return false;
   if (z < -5.3) return x > -12.6 && x < -8.4; // 只有出租屋里可以越过建筑线
@@ -971,6 +1033,35 @@ const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
 const headPos = new THREE.Vector3();
 let moving = false;
+
+/** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
+function updateCameraRig(dt: number, snap = false): void {
+  if (snap) {
+    camTarget.set(player.position.x, 1.0, player.position.z);
+    CAM_RIG.yaw = CAM_RIG.yawTarget;
+    CAM_RIG.pitch = CAM_RIG.pitchTarget;
+    CAM_RIG.distance = CAM_RIG.distanceTarget;
+  } else {
+    headPos.set(player.position.x, 1.0, player.position.z);
+    camTarget.lerp(headPos, 1 - Math.exp(-CAM_RIG.followLambda * dt));
+    CAM_RIG.yaw += (CAM_RIG.yawTarget - CAM_RIG.yaw) * (1 - Math.exp(-CAM_RIG.rotateLambda * dt));
+    CAM_RIG.pitch +=
+      (CAM_RIG.pitchTarget - CAM_RIG.pitch) * (1 - Math.exp(-CAM_RIG.pitchLambda * dt));
+    CAM_RIG.distance +=
+      (CAM_RIG.distanceTarget - CAM_RIG.distance) * (1 - Math.exp(-CAM_RIG.zoomLambda * dt));
+  }
+  // 焦点限制在可行走场景内，避免镜头跟出边界或穿到建筑背后
+  camTarget.x = Math.max(-22, Math.min(22, camTarget.x));
+  camTarget.z = Math.max(-9.8, Math.min(7.6, camTarget.z));
+  const cp = Math.cos(CAM_RIG.pitch);
+  const sp = Math.sin(CAM_RIG.pitch);
+  camera.position.set(
+    camTarget.x + CAM_RIG.distance * cp * Math.sin(CAM_RIG.yaw),
+    camTarget.y + CAM_RIG.distance * sp,
+    camTarget.z + CAM_RIG.distance * cp * Math.cos(CAM_RIG.yaw),
+  );
+  camera.lookAt(camTarget.x, 0.6, camTarget.z);
+}
 
 function frame(): void {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -1071,21 +1162,15 @@ function frame(): void {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
   }
 
-  // 相机跟随
-  headPos.set(player.position.x, 1.0, player.position.z);
-  camTarget.lerp(headPos, 1 - Math.exp(-6 * dt));
-  camera.position.set(camTarget.x + CAM_OFFSET.x, CAM_OFFSET.y, camTarget.z + CAM_OFFSET.z);
-  camera.lookAt(camTarget.x, 0.4, camTarget.z);
+  // 相机跟随（阻尼 + 可旋转/缩放，见 updateCameraRig）
+  updateCameraRig(dt);
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
 // 开场就把相机放到位，避免第一帧从原点飞过去
-const initial = new THREE.Vector3(player.position.x, 1.0, player.position.z);
-camTarget.copy(initial);
-camera.position.set(initial.x + CAM_OFFSET.x, CAM_OFFSET.y, initial.z + CAM_OFFSET.z);
-camera.lookAt(initial.x, 0.4, initial.z);
+updateCameraRig(0, true);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
