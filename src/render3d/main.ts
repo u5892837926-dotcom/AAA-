@@ -40,10 +40,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
 scene.fog = new THREE.Fog(0x0a1019, 34, 92);
 
-// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 34°、距离 40；
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 34°、距离 30、前视 2.4m —— 已冻结定稿；
 // 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
-// 取舍说明：本片楼高 10–12m，FOV 28 要装下楼顶需把距离拉到 ~52m（角色只剩 ~54px）；
-// 距离 26–30 + FOV 28 则楼顶必定出画，故取中间值 距离 40 / FOV 34（角色 ~56px，仍大于旧机位 48px）。
+// 定稿理由：角色可读性优先（约 76px）。本片 10–12m 楼顶允许被画面上沿裁掉——参考游戏本身也不追整栋入画。
 const camQuery = new URLSearchParams(window.location.search);
 const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 34));
 const camera = new THREE.PerspectiveCamera(INITIAL_FOV, window.innerWidth / window.innerHeight, 0.1, 300);
@@ -53,8 +52,8 @@ const CAM_RIG = {
   yawTarget: 0,
   pitch: 34 * DEG,
   pitchTarget: 34 * DEG,
-  distance: 40,
-  distanceTarget: 40,
+  distance: 30,
+  distanceTarget: 30,
   minPitch: 5 * DEG,
   maxPitch: 80 * DEG,
   minDistance: 14,
@@ -800,6 +799,8 @@ function billboard(
   contact.rotation.x = -Math.PI / 2;
   contact.position.set(x, 0.02, z);
   scene.add(contact);
+  // 记到立牌上，每帧跟网格同步位置（否则角色走动后影子留在出生点）
+  mesh.userData.contact = contact;
 
   const img = new Image();
   if (stripFrames > 1) {
@@ -956,7 +957,7 @@ window.addEventListener('keydown', (e) => {
     // 一键复位视角
     CAM_RIG.yawTarget = 0;
     CAM_RIG.pitchTarget = 34 * DEG;
-    CAM_RIG.distanceTarget = 40;
+    CAM_RIG.distanceTarget = 30;
   }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -1065,7 +1066,7 @@ const headPos = new THREE.Vector3();
 let moving = false;
 
 /** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
-const LOOK_AHEAD = 3.2;
+const LOOK_AHEAD = 2.4;
 
 /** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
 function updateCameraRig(dt: number, snap = false): void {
@@ -1200,9 +1201,11 @@ function frame(): void {
   }
   hud.update();
 
-  // 立牌只绕 Y 轴对准相机（含前景树篱与街景道具）
+  // 立牌只绕 Y 轴对准相机（含前景树篱与街景道具）；脚底阴影跟随立牌
   for (const b of [player, ...npcs, ...bystanders, ...hedges, ...props]) {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
+    const contact = b.userData.contact as THREE.Mesh | undefined;
+    if (contact) contact.position.set(b.position.x, 0.02, b.position.z);
   }
 
   // 相机跟随（阻尼 + 可旋转/缩放，见 updateCameraRig）
