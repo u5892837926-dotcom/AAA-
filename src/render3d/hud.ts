@@ -292,7 +292,7 @@ export class TrialHud {
         <button class="btn primary" data-action="buy" ${total === 0 || total > state.cash ? 'disabled' : ''}>确认进货</button>
         <button class="btn" data-action="close">关闭</button>
       </div>
-      <p class="modal-tip">饮料进价 ¥3 / 建议售价 ¥6；小吃进价 ¥5 / 建议售价 ¥10。</p>
+      <p class="modal-tip">饮料进价 ¥${GOODS.drink.cost} / 建议售价 ¥${GOODS.drink.defaultPrice}；小吃进价 ¥${GOODS.snack.cost} / 建议售价 ¥${GOODS.snack.defaultPrice}。</p>
     `;
   }
 

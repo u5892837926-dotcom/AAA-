@@ -7,6 +7,8 @@ import { SAVE_SLOTS, type SaveSlot, type SaveSlotMeta } from '../engine/storage'
 interface TitleScreenProps {
   settings: GameSettings;
   slotMetas: Record<SaveSlot, SaveSlotMeta | null>;
+  eventCount?: number;
+  routeCount?: number;
   onNewGame: () => void;
   onContinueGame: (slot: SaveSlot) => void;
   onOpenLoadModal: () => void;
@@ -17,6 +19,8 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   settings,
   slotMetas,
+  eventCount,
+  routeCount,
   onNewGame,
   onContinueGame,
   onOpenLoadModal,
@@ -67,7 +71,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span className="tag legal">{GAME_VERSION}</span>
-            <span className="tag gray">76 事件 · 双地图</span>
+            <span className="tag gray">
+              {eventCount ? `${eventCount} 事件` : '双地图'}
+              {routeCount ? ` · ${routeCount} 路线` : ''} · 双地图
+            </span>
           </div>
         </div>
 

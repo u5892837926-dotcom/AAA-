@@ -82,7 +82,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
                     cash: '初始资金 ×1.4',
                     heat: '警方热度增速 ×0.75',
                     stress: '压力增速 ×0.80',
-                    desc: '容错更高，适合轻松探索 23 条致富路线与城市生活。',
+                    desc: `容错更高，适合轻松探索 ${config.routes.length} 条致富路线与城市生活。`,
                   },
                   {
                     id: 'normal' as DifficultyLevel,

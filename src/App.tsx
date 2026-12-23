@@ -643,6 +643,8 @@ export function App() {
         <TitleScreen
           settings={settings}
           slotMetas={slotMetas}
+          eventCount={config.events.length}
+          routeCount={config.routes.length}
           onNewGame={() => setScreen('character_create')}
           onContinueGame={(slot) => void handleContinueSlot(slot)}
           onOpenLoadModal={() => setSaveModalMode('load')}
