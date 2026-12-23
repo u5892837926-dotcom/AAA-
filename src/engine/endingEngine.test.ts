@@ -15,6 +15,7 @@ function makeState(opts: {
   reputation?: number;
   heat?: number;
   category?: RouteCategory;
+  routeIds?: string[];
   flags?: string[];
   endingId?: string | null;
 }): GameState {
@@ -23,6 +24,7 @@ function makeState(opts: {
     reputation = 0,
     heat = 0,
     category,
+    routeIds = [],
     flags = [],
     endingId = null,
   } = opts;
@@ -31,7 +33,14 @@ function makeState(opts: {
     cash: netWorth,
     debt: 0,
     flags,
-    businesses: category ? [{ category, valuation: 0 }] : [],
+    businesses: [
+      ...(category ? [{ category, valuation: 0 }] : []),
+      ...routeIds.map((routeId) => ({
+        routeId,
+        category: category ?? 'legal',
+        valuation: 0,
+      })),
+    ],
     stats: { reputation, heat },
   } as unknown as GameState;
 }
@@ -142,6 +151,77 @@ describe('flag 驱动结局', () => {
   it('声望极高 → 街坊嘴里的好人', () => {
     const s = makeState({ netWorth: 2_500_000, reputation: 75 });
     expect(resolveRetirementEnding(s, config).id).toBe('ending_respected_citizen');
+  });
+});
+
+describe('路线 id 驱动结局（requiredRouteIds）', () => {
+  it('在营在线赌场平台且达标 → 盘口庄家', () => {
+    const s = makeState({
+      netWorth: 3_500_000,
+      heat: 50,
+      routeIds: ['online_gambling_platform'],
+    });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_gambling_kingpin');
+  });
+
+  it('同样资产但没有这条路线 → 不触发盘口庄家', () => {
+    const s = makeState({ netWorth: 3_500_000, heat: 50, category: 'illegal' });
+    const id = resolveRetirementEnding(s, config).id;
+    expect(id).not.toBe('ending_gambling_kingpin');
+  });
+
+  it('在营 MCN 机构且达标 → 流量教父', () => {
+    const s = makeState({
+      netWorth: 5_000_000,
+      reputation: 15,
+      heat: 30,
+      routeIds: ['mcn_agency'],
+    });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_mcn_mogul');
+  });
+
+  it('在营连锁职教集团且达标 → 职教校长', () => {
+    const s = makeState({
+      netWorth: 3_200_000,
+      reputation: 25,
+      heat: 10,
+      routeIds: ['vocational_edu_group'],
+    });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_vocational_edu_tycoon');
+  });
+
+  it('多路线任一命中即成立（.some 语义）', () => {
+    const synthetic = {
+      endings: [
+        {
+          id: 'ending_multi_route',
+          title: '多路线',
+          tier: 'good',
+          triggerType: 'retirement',
+          subtitle: 's',
+          epilogue: 'e',
+          condition: { requiredRouteIds: ['mcn_agency', 'vocational_edu_group'], priority: 50 },
+        },
+        {
+          id: 'ending_fallback',
+          title: '兜底',
+          tier: 'neutral',
+          triggerType: 'retirement',
+          subtitle: 's',
+          epilogue: 'e',
+          condition: { priority: 1 },
+        },
+      ],
+    } as unknown as Parameters<typeof resolveRetirementEnding>[1];
+
+    const hitSecond = makeState({ routeIds: ['vocational_edu_group'] });
+    expect(resolveRetirementEnding(hitSecond, synthetic).id).toBe('ending_multi_route');
+
+    const hitFirst = makeState({ routeIds: ['mcn_agency'] });
+    expect(resolveRetirementEnding(hitFirst, synthetic).id).toBe('ending_multi_route');
+
+    const miss = makeState({ routeIds: ['stall_snack'] });
+    expect(resolveRetirementEnding(miss, synthetic).id).toBe('ending_fallback');
   });
 });
 

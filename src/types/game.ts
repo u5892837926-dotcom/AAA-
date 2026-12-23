@@ -598,6 +598,8 @@ export interface EndingCondition {
   requiredFlags?: string[];
   excludedFlags?: string[];
   requiredRouteCategories?: RouteCategory[];
+  /** 任一所列路线在营即成立（.some 语义，与 requiredRouteCategories 一致） */
+  requiredRouteIds?: string[];
   priority: number;
 }
 
