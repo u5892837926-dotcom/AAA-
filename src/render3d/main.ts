@@ -40,9 +40,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
 scene.fog = new THREE.Fog(0x0a1019, 34, 92);
 
-// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 34°、距离 30、前视 2.4m —— 已冻结定稿；
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 30°、距离 34、前视 3.6m —— B 案冻结定稿；
 // 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
-// 定稿理由：角色可读性优先（约 76px）。本片 10–12m 楼顶允许被画面上沿裁掉——参考游戏本身也不追整栋入画。
+// 定稿理由：角色可读性优先（约 72px）；10m 楼入画，12m 楼顶略出画（参考游戏本身也不追求整栋入画）。
 const camQuery = new URLSearchParams(window.location.search);
 const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 34));
 const camera = new THREE.PerspectiveCamera(INITIAL_FOV, window.innerWidth / window.innerHeight, 0.1, 300);
@@ -50,10 +50,10 @@ const DEG = Math.PI / 180;
 const CAM_RIG = {
   yaw: 0,
   yawTarget: 0,
-  pitch: 34 * DEG,
-  pitchTarget: 34 * DEG,
-  distance: 30,
-  distanceTarget: 30,
+  pitch: 30 * DEG,
+  pitchTarget: 30 * DEG,
+  distance: 34,
+  distanceTarget: 34,
   minPitch: 5 * DEG,
   maxPitch: 80 * DEG,
   minDistance: 14,
@@ -956,8 +956,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !e.repeat) {
     // 一键复位视角
     CAM_RIG.yawTarget = 0;
-    CAM_RIG.pitchTarget = 34 * DEG;
-    CAM_RIG.distanceTarget = 30;
+    CAM_RIG.pitchTarget = 30 * DEG;
+    CAM_RIG.distanceTarget = 34;
   }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -1066,7 +1066,7 @@ const headPos = new THREE.Vector3();
 let moving = false;
 
 /** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
-const LOOK_AHEAD = 2.4;
+const LOOK_AHEAD = 3.6;
 
 /** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
 function updateCameraRig(dt: number, snap = false): void {
