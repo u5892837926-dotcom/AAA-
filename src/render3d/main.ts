@@ -1313,6 +1313,28 @@ function frame(): void {
 // 开场就把相机放到位，避免第一帧从原点飞过去
 updateCameraRig(0, true);
 
+// 验收调试钩子：?debug=1 时挂出相机/角色状态与传送（自动截图取证用）
+if (camQuery.get('debug') === '1') {
+  const dbg = {
+    state: () => ({
+      indoor: isIndoor,
+      cam: camera.position.toArray().map((n) => Number(n.toFixed(2))),
+      player: player.position.toArray().map((n) => Number(n.toFixed(2))),
+      yawDeg: Number((CAM_RIG.yaw / DEG).toFixed(1)),
+      pitchDeg: Number((CAM_RIG.pitch / DEG).toFixed(1)),
+      distance: Number(CAM_RIG.distance.toFixed(1)),
+    }),
+    teleport: (x: number, z: number) => {
+      player.position.x = x;
+      player.position.z = z;
+      updateIndoorMode();
+      updateCameraRig(0, true);
+      return dbg.state();
+    },
+  };
+  (window as unknown as { __camDebug?: typeof dbg }).__camDebug = dbg;
+}
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
