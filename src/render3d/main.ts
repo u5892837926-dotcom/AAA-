@@ -943,7 +943,7 @@ const npcs = [
 /** Batch 2 的两位待机 NPC：批发部老板、收租房东 */
 const bystanders = [
   billboard(`${TEX_BASE}/sprites/npc_pifa_boss.png`, -15.6, -5.4, 1.7, 0x6b5f55, 2),
-  billboard(`${TEX_BASE}/sprites/npc_landlord.png`, -8.45, -5.45, 1.72, 0x8a7660, 2),
+  billboard(`${TEX_BASE}/sprites/npc_landlord.png`, -7.2, -5.45, 1.72, 0x8a7660, 2),
 ];
 
 /** 城中村街景道具：透明立牌，贴图到了才显示，未到就留空 */

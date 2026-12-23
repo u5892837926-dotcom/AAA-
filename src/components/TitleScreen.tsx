@@ -149,6 +149,21 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <span className="btn-arrow">→</span>
             </button>
 
+            <button
+              type="button"
+              className="pixel-btn title-main-btn title-parent-btn"
+              onMouseEnter={() => pixelAudio.play('hover')}
+              onClick={() => {
+                pixelAudio.play('click');
+                window.location.assign('./render3d.html');
+              }}
+              title="进入 3D 夜市摆摊竖切片独立试玩"
+            >
+              <span className="btn-ribbon">04</span>
+              <span className="btn-label">🎮 3D 竖切片试玩（夜市摆摊）</span>
+              <span className="btn-arrow">→</span>
+            </button>
+
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
