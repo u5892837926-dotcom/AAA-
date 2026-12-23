@@ -1,5 +1,5 @@
 import type { GameConfigBundle, GameState } from '../types/game';
-import { DEFAULT_CAREER_STATE, generateStreetTrashNodes } from './careerEngine';
+import { freshCareerState, generateStreetTrashNodes, migrateCareerState } from './careerEngine';
 import { clamp } from './formatters';
 import { DEFAULT_INVENTORY_STATE } from './inventoryEngine';
 import { createRng } from './rng';
@@ -68,16 +68,7 @@ export function migrateSaveState(raw: GameState, config?: GameConfigBundle): Gam
       physique: raw.stats.physique ?? defaultPhysique,
     },
     stressState: raw.stressState ?? { ...DEFAULT_STRESS_HEALTH_STATE },
-    careerState: raw.careerState ?? {
-      ...DEFAULT_CAREER_STATE,
-      careers: {
-        thief: { ...DEFAULT_CAREER_STATE.careers.thief },
-        security: { ...DEFAULT_CAREER_STATE.careers.security },
-        delivery: { ...DEFAULT_CAREER_STATE.careers.delivery },
-        cleaner: { ...DEFAULT_CAREER_STATE.careers.cleaner },
-      },
-      theftAlertByZone: {},
-    },
+    careerState: raw.careerState ? migrateCareerState(raw.careerState) : freshCareerState(),
     inventoryState: raw.inventoryState ?? {
       ...DEFAULT_INVENTORY_STATE,
       items: DEFAULT_INVENTORY_STATE.items.map((x) => ({ ...x })),

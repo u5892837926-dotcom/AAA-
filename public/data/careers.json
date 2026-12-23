@@ -44,5 +44,61 @@
     "unlockHint": "前往「垃圾场」或「低档居民区」交 ¥200 领工具激活",
     "workLocations": ["waste_yard"],
     "basePay": 220
+  },
+  {
+    "id": "tutor",
+    "name": "家教老师",
+    "subtitle": "大学城一对一 · 脑力换课时费",
+    "description": "在「大学城」凭智力与口才接中小学一对一辅导，按课时结算，体面稳当、口碑涨得稳。",
+    "unlockLocations": ["university_town"],
+    "unlockCost": 500,
+    "unlockHint": "前往大学城交 ¥500 备课资料押金应聘（智力需 ≥ 55）",
+    "workLocations": ["university_town"],
+    "basePay": 4800
+  },
+  {
+    "id": "driver",
+    "name": "代驾司机",
+    "subtitle": "夜场门口接单 · 稳字当头",
+    "description": "守在酒吧和会所门口接醉酒客人的归途单，靠驾驶手艺与平稳车技挣夜间高单价。",
+    "unlockLocations": ["bar", "club"],
+    "unlockCost": 600,
+    "unlockHint": "在酒吧/会所门口交 ¥600 装备押金（驾驶需 Lv.1）",
+    "workLocations": ["bar", "club"],
+    "basePay": 5200
+  },
+  {
+    "id": "mixologist",
+    "name": "夜场调酒师",
+    "subtitle": "吧台摇杯 · 手艺换小费",
+    "description": "在夜市霓虹酒吧站上吧台，按酒单节奏备料摇杯，手艺越高小费越厚。",
+    "unlockLocations": ["bar"],
+    "unlockCost": 800,
+    "unlockHint": "在酒吧交 ¥800 拜师学艺（手艺需 Lv.1）",
+    "workLocations": ["bar"],
+    "basePay": 4600
+  },
+  {
+    "id": "bouncer",
+    "name": "会所安保",
+    "subtitle": "霓虹会所 · 体魄镇场",
+    "description": "在霓虹会所大门和走廊镇场，挡下醉酒闹事客人，体魄越壮出场费越高；与神偷门徒互斥。",
+    "unlockLocations": ["club"],
+    "unlockCost": 0,
+    "unlockHint": "前往霓虹会所凭体魄 ≥ 12 应聘（免费）",
+    "exclusiveWith": ["thief"],
+    "workLocations": ["club"],
+    "basePay": 6200
+  },
+  {
+    "id": "night_cook",
+    "name": "夜市帮厨",
+    "subtitle": "夜市大排档 · 零门槛学厨",
+    "description": "在夜市街大排档跟老师傅学掌勺，按单出餐、卡点火候，钱不算多但能磨练厨艺手艺。",
+    "unlockLocations": ["night_market"],
+    "unlockCost": 0,
+    "unlockHint": "前往夜市街找摊主拜师（免费）",
+    "workLocations": ["night_market"],
+    "basePay": 3000
   }
 ]

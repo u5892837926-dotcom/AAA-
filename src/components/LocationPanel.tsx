@@ -13,9 +13,11 @@ import { getCareerState } from '../engine/careerEngine';
 import { formatMoney } from '../engine/formatters';
 import { getInventoryState, hasInventoryItem } from '../engine/inventoryEngine';
 import {
+  CAREER_MINIGAME,
   getCareerStageInfo,
   getLegalReputation,
   getLegalReputationTier,
+  MINIGAME_META,
   type MinigameLaunchSpec,
 } from '../engine/minigameEngine';
 import { getNpcDialogueState } from '../engine/npcEngine';
@@ -456,6 +458,23 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
                           🧹 街区擦污连击上工 (1 AP)
                         </button>
                       </div>
+                    )}
+
+                    {isActive && canWorkHere && CAREER_MINIGAME[car.id] && onLaunchMinigame && (
+                      <button
+                        className="pixel-btn primary"
+                        disabled={!canDoQuarterOps || state.stats.energy < 1}
+                        onClick={() =>
+                          onLaunchMinigame({
+                            minigameId: CAREER_MINIGAME[car.id]!,
+                            locationId: location.id,
+                            careerId: car.id,
+                          })
+                        }
+                      >
+                        {MINIGAME_META[CAREER_MINIGAME[car.id]!].icon}{' '}
+                        {MINIGAME_META[CAREER_MINIGAME[car.id]!].title}上工 (1 AP · 领薪)
+                      </button>
                     )}
                   </div>
                 );

@@ -22,7 +22,16 @@ export type TurnPhase = 'business' | 'action' | 'event' | 'summary' | 'ended';
 export type MapId = 'business' | 'living';
 export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
 
-export type CareerId = 'thief' | 'security' | 'delivery' | 'cleaner';
+export type CareerId =
+  | 'thief'
+  | 'security'
+  | 'delivery'
+  | 'cleaner'
+  | 'tutor'
+  | 'driver'
+  | 'mixologist'
+  | 'bouncer'
+  | 'night_cook';
 
 export type MinigameId =
   | 'thief'

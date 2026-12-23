@@ -20,6 +20,8 @@
     "hotspots": [
       { "id": "bar_bartend", "kind": "work", "label": "上台调酒兼职", "hint": "摇杯调制特调赚小费", "x": 30, "y": 49, "icon": "🍸", "partTimeId": "bartender", "minigameId": "bartender" },
       { "id": "bar_driver", "kind": "work", "label": "门口夜班代驾接单", "hint": "护送微醺老板平稳归途", "x": 74, "y": 73, "icon": "🚘", "partTimeId": "night_driver", "minigameId": "night_driver" },
+      { "id": "bar_mixologist_work", "kind": "work", "label": "调酒师职业 · 上台出酒", "hint": "激活「夜场调酒师」后按酒单备料出酒领薪", "x": 42, "y": 49, "icon": "🍸", "careerId": "mixologist", "minigameId": "bartender" },
+      { "id": "bar_driver_work", "kind": "work", "label": "代驾司机职业 · 接归途单", "hint": "激活「代驾司机」后稳车代驾领薪", "x": 62, "y": 73, "icon": "🚘", "careerId": "driver", "minigameId": "night_driver" },
       { "id": "bar_drink_srv", "kind": "service", "label": "吧台喝酒解乏", "hint": "花 ¥500 微醺减压 -15", "x": 18, "y": 49, "icon": "🥃", "actionId": "bar_drink" },
       { "id": "bar_juke", "kind": "leisure", "label": "投币点唱黑胶金曲", "hint": "花 ¥100 听歌减压 -10", "x": 80, "y": 37, "icon": "🎵", "leisureId": "jukebox" },
       { "id": "bar_term", "kind": "terminal", "label": "酒馆经营与行动面板", "hint": "查看全套酒馆业务", "x": 58, "y": 29, "icon": "💼" },
@@ -49,6 +51,8 @@
     ],
     "hotspots": [
       { "id": "club_bouncer_job", "kind": "work", "label": "会所安保镇场兼职", "hint": "盯紧闹事醉汉格挡推搡", "x": 78, "y": 68, "icon": "🛡️", "partTimeId": "club_bouncer", "minigameId": "club_bouncer" },
+      { "id": "club_bouncer_work", "kind": "work", "label": "会所安保职业 · 镇场值班", "hint": "激活「会所安保」后挡下醉酒闹事客人领薪", "x": 64, "y": 68, "icon": "🛡️", "careerId": "bouncer", "minigameId": "club_bouncer" },
+      { "id": "club_driver_work", "kind": "work", "label": "代驾司机职业 · 会所接单", "hint": "激活「代驾司机」后在会所门口接单领薪", "x": 50, "y": 76, "icon": "🚘", "careerId": "driver", "minigameId": "night_driver" },
       { "id": "club_sing", "kind": "service", "label": "K 歌商务社交", "hint": "花 ¥2,000 大幅减压 + 魅力", "x": 22, "y": 68, "icon": "🎤", "actionId": "club_sing" },
       { "id": "club_special", "kind": "service", "label": "包厢隐秘特殊项目", "hint": "极速减压伴随高风险", "x": 80, "y": 38, "icon": "🚨", "actionId": "club_special" },
       { "id": "club_term", "kind": "terminal", "label": "会所业务终端", "hint": "查看代驾/特殊项目与安保面板", "x": 50, "y": 37, "icon": "💼" },
@@ -193,6 +197,7 @@
     ],
     "hotspots": [
       { "id": "nm_cook_work", "kind": "work", "label": "夜市出摊颠勺兼职", "hint": "卡点控火候连出暴走营业额", "x": 25, "y": 42, "icon": "🍳", "partTimeId": "night_helper", "minigameId": "night_helper" },
+      { "id": "nm_cook_career", "kind": "work", "label": "夜市帮厨职业 · 掌勺出餐", "hint": "激活「夜市帮厨」后按单出餐领薪", "x": 38, "y": 42, "icon": "🍳", "careerId": "night_cook", "minigameId": "night_helper" },
       { "id": "nm_delivery_work", "kind": "work", "label": "夜宵外卖冲单兼职", "hint": "深夜跑单挣高小费", "x": 74, "y": 42, "icon": "🛵", "partTimeId": "delivery_rider", "minigameId": "delivery" },
       { "id": "nm_dumpster", "kind": "leisure", "label": "翻找角落大垃圾箱", "hint": "说不定能捡到顾客落下的零钱或废品", "x": 72, "y": 62, "icon": "🗑️", "leisureId": "dumpster" },
       { "id": "nm_shop", "kind": "shop", "label": "夜宵摊顺手买补给", "hint": "补体力功能饮品/提神道具", "x": 49, "y": 30, "icon": "🧋" },
@@ -223,6 +228,7 @@
     ],
     "hotspots": [
       { "id": "uni_tutor", "kind": "work", "label": "接一单大学城高薪家教", "hint": "限时题库连线 / 抓错别字", "x": 25, "y": 38, "icon": "📝", "partTimeId": "home_tutor", "minigameId": "home_tutor" },
+      { "id": "uni_tutor_career", "kind": "work", "label": "家教老师职业 · 上门辅导", "hint": "激活「家教老师」后按课时领薪", "x": 38, "y": 38, "icon": "📝", "careerId": "tutor", "minigameId": "home_tutor" },
       { "id": "uni_study", "kind": "service", "label": "借教室进修核心技能", "hint": "花学费升 1 级自选技能", "x": 74, "y": 42, "icon": "📚", "actionId": "study_skill" },
       { "id": "uni_tea_drink", "kind": "leisure", "label": "来杯全糖奶绿续命", "hint": "花 ¥120 回体力减压", "x": 62, "y": 60, "icon": "🧋", "leisureId": "coffee_sip" },
       { "id": "uni_term", "kind": "terminal", "label": "校园生意（食堂/代练/刷单/培训）", "hint": "管理大学城产业路线", "x": 49, "y": 54, "icon": "🎓" },

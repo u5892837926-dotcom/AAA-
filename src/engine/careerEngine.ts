@@ -1,5 +1,6 @@
 import type {
   CareerId,
+  CareerProgress,
   CareerState,
   GameConfigBundle,
   GameState,
@@ -16,17 +17,40 @@ import type { Rng } from './rng';
 import { applyStressDelta, getEffectiveStressModifiers } from './stressEngine';
 import { isRainyQuarter } from './visualMeta';
 
+export const CAREER_IDS: CareerId[] = [
+  'thief',
+  'security',
+  'delivery',
+  'cleaner',
+  'tutor',
+  'driver',
+  'mixologist',
+  'bouncer',
+  'night_cook',
+];
+
+function freshCareerSlots(): Record<CareerId, CareerProgress> {
+  const out = {} as Record<CareerId, CareerProgress>;
+  for (const id of CAREER_IDS) out[id] = { unlocked: false, level: 1, xp: 0 };
+  return out;
+}
+
 export const DEFAULT_CAREER_STATE: CareerState = {
   activeCareer: null,
-  careers: {
-    thief: { unlocked: false, level: 1, xp: 0 },
-    security: { unlocked: false, level: 1, xp: 0 },
-    delivery: { unlocked: false, level: 1, xp: 0 },
-    cleaner: { unlocked: false, level: 1, xp: 0 },
-  },
+  careers: freshCareerSlots(),
   theftAlertByZone: {},
   detainedThisTurn: false,
 };
+
+/** 每个新档/旧档迁移都拿一份独立的职业状态，避免共享嵌套对象 */
+export function freshCareerState(): CareerState {
+  return {
+    activeCareer: null,
+    careers: freshCareerSlots(),
+    theftAlertByZone: {},
+    detainedThisTurn: false,
+  };
+}
 
 function appendLog(
   state: GameState,
@@ -50,17 +74,22 @@ function appendLog(
   };
 }
 
+/** 兼容旧存档：补齐后加的职业槽位，避免 cs.careers[新职业] 取到 undefined */
+export function migrateCareerState(base: CareerState): CareerState {
+  let changed = false;
+  const careers = { ...base.careers };
+  for (const id of CAREER_IDS) {
+    if (!careers[id]) {
+      careers[id] = { unlocked: false, level: 1, xp: 0 };
+      changed = true;
+    }
+  }
+  return changed ? { ...base, careers } : base;
+}
+
 export function getCareerState(state: GameState): CareerState {
-  return state.careerState ?? {
-    ...DEFAULT_CAREER_STATE,
-    careers: {
-      thief: { ...DEFAULT_CAREER_STATE.careers.thief },
-      security: { ...DEFAULT_CAREER_STATE.careers.security },
-      delivery: { ...DEFAULT_CAREER_STATE.careers.delivery },
-      cleaner: { ...DEFAULT_CAREER_STATE.careers.cleaner },
-    },
-    theftAlertByZone: {},
-  };
+  const base = state.careerState;
+  return base ? migrateCareerState(base) : freshCareerState();
 }
 
 export function addCareerXp(cs: CareerState, careerId: CareerId, xpGain: number): CareerState {
@@ -98,6 +127,18 @@ export function unlockCareer(
   }
   if (careerId === 'security' && locationId === 'upscale_residence' && getEffectiveStat(state, config, 'physique') < 12) {
     return { ok: false, message: '高档居民区物业要求体魄 ≥ 12，可先去低档居民区应聘或健身/配装备', state };
+  }
+  if (careerId === 'bouncer' && getEffectiveStat(state, config, 'physique') < 12) {
+    return { ok: false, message: '会所安保要求体魄 ≥ 12，可先去健身或配装备', state };
+  }
+  if (careerId === 'tutor' && getEffectiveStat(state, config, 'intelligence') < 55) {
+    return { ok: false, message: '家教老师要求智力 ≥ 55，可去培训中心进修', state };
+  }
+  if (careerId === 'driver' && getEffectiveSkillLevel(state, config, 'driving') < 1) {
+    return { ok: false, message: '代驾司机需要驾驶 Lv.1 以上', state };
+  }
+  if (careerId === 'mixologist' && getEffectiveSkillLevel(state, config, 'craft') < 1) {
+    return { ok: false, message: '夜场调酒师需要手艺 Lv.1 以上', state };
   }
   if (state.cash < def.unlockCost) {
     return { ok: false, message: `费用不足（需 ${formatMoney(def.unlockCost)}）`, state };

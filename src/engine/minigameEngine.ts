@@ -4,6 +4,7 @@ import type {
   GameConfigBundle,
   GameState,
   MinigameId,
+  SkillKey,
 } from '../types/game';
 import {
   addCareerXp,
@@ -95,6 +96,24 @@ export interface MinigameConfrontationTrigger {
   baseSuspicion: number;
   headline: string;
 }
+
+/** 新职业复用的兼职小游戏：主游戏与 3D 试玩共用同一套小游戏 UI */
+export const CAREER_MINIGAME: Partial<Record<CareerId, MinigameId>> = {
+  tutor: 'home_tutor',
+  driver: 'night_driver',
+  mixologist: 'bartender',
+  bouncer: 'club_bouncer',
+  night_cook: 'night_helper',
+};
+
+/** 新职业升级结算时的主技能加成 */
+const NEW_CAREER_SKILL: Partial<Record<CareerId, SkillKey>> = {
+  tutor: 'eloquence',
+  driver: 'driving',
+  mixologist: 'craft',
+  bouncer: 'combat',
+  night_cook: 'cooking',
+};
 
 export const MINIGAME_META: Record<MinigameId, MinigameMeta> = {
   thief: {
@@ -337,6 +356,10 @@ export function validateMinigameLaunch(
   }
   if (launch.careerId === 'cleaner' && cs.activeCareer !== 'cleaner') {
     return { ok: false, reason: '需先激活「街区保洁员」职业' };
+  }
+  if (launch.careerId && CAREER_MINIGAME[launch.careerId] && cs.activeCareer !== launch.careerId) {
+    const careerName = config.careers.find((c) => c.id === launch.careerId)?.name ?? '对应';
+    return { ok: false, reason: `需先激活「${careerName}」职业` };
   }
   return { ok: true };
 }
@@ -647,6 +670,56 @@ export function settleMinigameOutcome(
     };
     next = applyStressDelta(next, config, stressAdd);
     next = appendLog(next, 'income', `【外卖${meta.title} ${grade}级】进账 ${formatMoney(cashDelta)}（口碑 ${legalRepDelta >= 0 ? `+${legalRepDelta}` : legalRepDelta}）。`);
+  } else if (CAREER_MINIGAME[careerId]) {
+    // 新职业：复用兼职小游戏，但按职业等级/行业口碑结算并累积职业经验
+    const def = config.careers.find((c) => c.id === careerId);
+    const basePay = def?.basePay ?? 4000;
+    const skillKey = NEW_CAREER_SKILL[careerId];
+    const skillMult = 1 + (skillKey ? getEffectiveSkillLevel(state, config, skillKey) * 0.1 : 0);
+    cashDelta = Math.round(
+      basePay * gradeMult * stageInfo.payMultiplier * repTier.payMultiplier * skillMult * invMods.incomeMultiplier,
+    );
+    const grayscale = meta.isGrayscale;
+    legalRepDelta = grayscale
+      ? grade === 'S'
+        ? 2
+        : grade === 'C'
+          ? -1
+          : 0
+      : grade === 'S'
+        ? 6
+        : grade === 'A'
+          ? 4
+          : grade === 'B'
+            ? 2
+            : -2;
+    socialRepDelta = grade === 'S' ? 3 : grade === 'C' ? -1 : 0;
+    stressAdd = grade === 'C' ? 5 : 3;
+    heatDelta = grayscale && grade === 'S' ? 1 : 0;
+
+    next = {
+      ...next,
+      cash: next.cash + cashDelta,
+      legalReputation: clamp(curRep + legalRepDelta, 0, 100),
+      careerState: addCareerXp(cs, careerId, xpGained),
+      stats: {
+        ...next.stats,
+        energy: Math.max(0, next.stats.energy - 1),
+        stamina: clamp(next.stats.stamina - stamCost, 0, next.stats.staminaMax),
+        reputation: clamp(next.stats.reputation + socialRepDelta, -100, 100),
+        heat: clamp(next.stats.heat + heatDelta, 0, 100),
+      },
+      statsSummary: {
+        ...next.statsSummary,
+        totalEarned: next.statsSummary.totalEarned + cashDelta,
+      },
+    };
+    next = applyStressDelta(next, config, stressAdd);
+    next = appendLog(
+      next,
+      'income',
+      `【${def?.name ?? meta.title} · ${meta.title} ${grade}级】进账 ${formatMoney(cashDelta)}，职业经验 +${xpGained}。`,
+    );
   } else {
     // cleaner
     const basePay = 2800;
