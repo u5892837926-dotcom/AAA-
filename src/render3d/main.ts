@@ -378,6 +378,40 @@ for (const b of buildings) {
   }
 }
 
+// 南侧街对面的楼体：转到侧后方（yaw ±60°）时补住画面，不露空场/黑底
+// 放在 z=20..28（默认相机 z≈26 在其上方飞过，不挡街面），高度压到 7–10m
+const southRow = [
+  { x0: -26, x1: -18, h: 9, seed: 31 },
+  { x0: -18, x1: -10, h: 10, seed: 32 },
+  { x0: -10, x1: -4, h: 8, seed: 33 },
+  { x0: -4, x1: 4, h: 9, seed: 34 },
+  { x0: 4, x1: 12, h: 10, seed: 35 },
+  { x0: 12, x1: 24, h: 8, seed: 36 },
+];
+for (const sb of southRow) {
+  const w = sb.x1 - sb.x0;
+  const cx = (sb.x0 + sb.x1) / 2;
+  const facade = makeFacade({
+    widthM: w,
+    heightM: sb.h,
+    base: '#4e5460',
+    seed: sb.seed,
+    shop: false,
+    litRatio: 0.34,
+  });
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: facade.texture,
+    roughness: 0.9,
+    metalness: 0,
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, sb.h, 8),
+    [sideMat, sideMat, roofMat, bottomMat, sideMat, frontMat],
+  );
+  mesh.position.set(cx, sb.h / 2, 24);
+  scene.add(mesh);
+}
+
 // ---------- 出租屋（剖开的单层房：屋顶与近侧墙消失） ----------
 const ROOM = { x0: -13, x1: -8, z0: -10, z1: -6, h: 2.8 };
 const roomCx = (ROOM.x0 + ROOM.x1) / 2;
