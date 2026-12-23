@@ -37,8 +37,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a1019);
-scene.fog = new THREE.Fog(0x0a1019, 34, 92);
+scene.background = new THREE.Color(0x0d1524);
+scene.fog = new THREE.Fog(0x0d1524, 38, 110);
 
 // 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 30°、距离 34、前视 3.6m —— B 案冻结定稿；
 // 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
@@ -141,10 +141,70 @@ dropIn(`${TEX_BASE}/ground/sidewalk.png`, { repeat: [25, WALK_D / 2] }, (t) => {
 });
 scene.add(groundPlane(50, WALK_D, 0, -WALK_MID, walkMat, 0.04));
 scene.add(groundPlane(50, WALK_D, 0, WALK_MID, walkMat, 0.04));
-// 地面兜底（暗色泥地）
+// 地面兜底（暗色泥地）：铺到 260×220，转到侧后方也不露背景黑底（远端靠雾接到背景色）
 scene.add(
-  groundPlane(70, 50, 0, 0, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 1 }), -0.02),
+  groundPlane(260, 220, 0, 0, new THREE.MeshStandardMaterial({ color: 0x171c26, roughness: 1 }), -0.02),
 );
+
+// ---------- 远景楼群剪影：填住场景四周边缘，转视角不露黑 ----------
+const skylineMat = new THREE.MeshStandardMaterial({
+  color: 0x1a2436,
+  roughness: 1,
+  emissive: 0x060b14,
+  emissiveIntensity: 1,
+});
+const skylineWinMat = new THREE.MeshBasicMaterial({
+  color: 0xffcf87,
+  transparent: true,
+  opacity: 0.5,
+  side: THREE.DoubleSide,
+});
+function skylineBox(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  z: number,
+  face: 'n' | 's' | 'e' | 'w',
+): void {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), skylineMat);
+  m.position.set(x, h / 2, z);
+  scene.add(m);
+  // 朝场景内侧的零星亮窗，让远景楼在夜色里读得出轮廓
+  const seed = Math.abs(Math.round(x * 3 + z * 7));
+  for (let i = 0; i < 6; i++) {
+    if ((seed + i * 5) % 4 === 0) continue;
+    const wy = 3.5 + Math.floor(i / 2) * ((h - 7) / 3);
+    const along = ((i % 2) - 0.5) * 0.45;
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), skylineWinMat);
+    if (face === 'n') win.position.set(x + along * w, wy, z + d / 2 + 0.06);
+    else if (face === 's') {
+      win.position.set(x + along * w, wy, z - d / 2 - 0.06);
+      win.rotation.y = Math.PI;
+    } else if (face === 'e') {
+      win.position.set(x - w / 2 - 0.06, wy, z + along * d);
+      win.rotation.y = -Math.PI / 2;
+    } else {
+      win.position.set(x + w / 2 + 0.06, wy, z + along * d);
+      win.rotation.y = Math.PI / 2;
+    }
+    scene.add(win);
+  }
+}
+// 北侧：现有临街楼后面一排更高的远景楼
+for (let i = 0; i < 15; i++) {
+  skylineBox(8, 15 + ((i * 7) % 11), 10, -64 + i * 9.2, -32, 'n');
+}
+// 南侧（默认背对相机，转过去时能看到）
+for (let i = 0; i < 13; i++) {
+  skylineBox(9, 12 + ((i * 5) % 9), 10, -62 + i * 10.3, 44, 's');
+}
+// 东、西两侧
+for (let i = 0; i < 8; i++) {
+  const z = -30 + i * 10;
+  skylineBox(10, 13 + ((i * 5) % 10), 8, 48, z, 'e');
+  skylineBox(10, 12 + ((i * 3) % 9), 8, -48, z, 'w');
+}
 
 // ---------- 建筑 ----------
 const FRONT_Z = -6;
