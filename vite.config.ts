@@ -19,6 +19,21 @@ export default defineConfig({
         main: 'index.html',
         render3d: 'render3d.html',
       },
+      output: {
+        // 拆开第三方依赖，两个入口各自只加载自己用到的包：
+        // react/react-dom 归主游戏、three 归 3D 试玩，避免单个 chunk 超过 500 kB 警戒线。
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'vendor-three';
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
     },
   },
 });
