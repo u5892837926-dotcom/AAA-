@@ -179,6 +179,28 @@ export function drawQuarterEvent(
   return { event: fallback, nextChainQueue: state.chainQueue };
 }
 
+const SKILL_LABELS: Record<SkillKey, string> = {
+  eloquence: '口才',
+  coding: '编程',
+  driving: '驾驶',
+  combat: '格斗',
+  disguise: '伪装',
+  finance: '财务',
+  cooking: '厨艺',
+  marketing: '营销',
+  negotiation: '谈判',
+  management: '管理',
+  craft: '手艺',
+};
+
+const STAT_LABELS: Record<StatKey, string> = {
+  stamina: '体力',
+  intelligence: '智力',
+  charm: '魅力',
+  luck: '运气',
+  physique: '体魄',
+};
+
 export function checkChoiceRequirement(
   state: GameState,
   choice: EventChoice,
@@ -197,26 +219,38 @@ export function checkChoiceRequirement(
   }
   if (req?.minSkills) {
     for (const [k, v] of Object.entries(req.minSkills)) {
+      const sk = k as SkillKey;
       const lvl = config
-        ? getEffectiveSkillLevel(state, config, k as SkillKey)
-        : (state.skills[k as SkillKey] ?? 0);
+        ? getEffectiveSkillLevel(state, config, sk)
+        : (state.skills[sk] ?? 0);
       if (lvl < (v ?? 0)) {
-        return { ok: false, reason: `需技能 ${k} Lv.${v}` };
+        const label = config?.skills.find((s) => s.id === sk)?.name ?? SKILL_LABELS[sk] ?? k;
+        return { ok: false, reason: `需技能 ${label} Lv.${v}` };
       }
     }
   }
   if (req?.minStats) {
     for (const [k, v] of Object.entries(req.minStats)) {
+      const st = k as StatKey;
       const statVal = config
-        ? getEffectiveStat(state, config, k as StatKey)
-        : (state.stats[k as StatKey] ?? 0);
+        ? getEffectiveStat(state, config, st)
+        : (state.stats[st] ?? 0);
       if (statVal < (v ?? 0)) {
-        return { ok: false, reason: `需属性 ${k} ≥ ${v}` };
+        const label = STAT_LABELS[st] ?? k;
+        return { ok: false, reason: `需属性 ${label} ≥ ${v}` };
       }
     }
   }
   if (req?.requiredRoutes && !req.requiredRoutes.some((r) => state.businesses.some((b) => b.routeId === r))) {
-    return { ok: false, reason: '需要特定产业' };
+    const routeNames = config
+      ? req.requiredRoutes
+          .map((id) => config.routes.find((r) => r.id === id)?.name)
+          .filter((n): n is string => Boolean(n))
+      : [];
+    return {
+      ok: false,
+      reason: routeNames.length > 0 ? `需产业：${routeNames.slice(0, 2).join(' / ')}` : '需要特定产业',
+    };
   }
   if (req?.requiredFlags && !req.requiredFlags.every((f) => state.flags.includes(f))) {
     return { ok: false, reason: '尚未解锁前置条件' };

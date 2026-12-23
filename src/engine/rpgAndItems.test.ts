@@ -551,4 +551,57 @@ describe('v5 Merged 16 Origins, 43 Item Effects & Step 3 RPG World Mechanics', (
     expect(finBusted.state.stats.energy).toBe(0);
     expect(finBusted.state.stats.heat).toBeGreaterThan(stressed.stats.heat);
   });
+
+  it('实测修复回归：事件条件中文映射、双图 NPC 无复制人、城中村室内无前台串台且有零门槛起步兼职', () => {
+    const g = createNewGame(config, 'urban_village_youth', ['number_sense'], 'normal', 2026);
+    const skillFail = checkChoiceRequirement(
+      g,
+      { id: 's1', label: 't', require: { minSkills: { finance: 2 } } },
+      config,
+    );
+    expect(skillFail.ok).toBe(false);
+    expect(skillFail.reason).toContain('财务');
+    expect(skillFail.reason).not.toContain('finance');
+
+    const statFail = checkChoiceRequirement(
+      g,
+      { id: 's2', label: 't', require: { minStats: { charm: 80 } } },
+      config,
+    );
+    expect(statFail.ok).toBe(false);
+    expect(statFail.reason).toContain('魅力');
+    expect(statFail.reason).not.toContain('charm');
+
+    // No NPC appears simultaneously on both business and living maps in any phase
+    for (const phase of ['dawn', 'day', 'dusk', 'night'] as const) {
+      const bus = buildMapNpcEntities('business', config, config.roads!.business, phase);
+      const liv = buildMapNpcEntities('living', config, config.roads!.living, phase);
+      const busIds = new Set(bus.map((e) => e.npc.id));
+      for (const e of liv) {
+        expect(busIds.has(e.npc.id)).toBe(false);
+      }
+      expect(busIds.size + liv.length).toBe(config.npcs.length);
+    }
+
+    // urban_village indoor complaint event should not say "前台"
+    const villageLoc = config.locations.find((l) => l.id === 'urban_village')!;
+    let seq = 0;
+    const picked = rollIndoorSurpriseEvent(g, villageLoc, {
+      next: () => (seq++ === 0 ? 0.1 : 0.45), // 0.1 triggers event, 0.45 picks pool[1] complaint
+      range: (a) => a,
+      int: (a) => a,
+      pickWeighted: (x) => x[0] ?? null,
+    });
+    expect(picked).not.toBeNull();
+    expect(picked!.description).not.toContain('前台');
+
+    // urban_village has a zero-requirement starter part-time job
+    const starterJob = config.parttime.find(
+      (j) =>
+        j.locationIds.includes('urban_village') &&
+        Object.keys(j.requirements?.minSkills ?? {}).length === 0 &&
+        Object.keys(j.requirements?.minStats ?? {}).length === 0,
+    );
+    expect(starterJob).toBeDefined();
+  });
 });
