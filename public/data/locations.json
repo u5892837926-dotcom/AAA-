@@ -8,7 +8,7 @@
     "x": 12,
     "y": 14,
     "iconType": "dock",
-    "routeIds": ["smuggling", "scam_syndicate", "water_house"],
+    "routeIds": ["smuggling", "smuggling_network", "scam_syndicate", "water_house"],
     "actionIds": ["lay_low"],
     "npcIds": ["underground_boss"],
     "specialFeatures": ["run_away", "scapegoat"]
@@ -22,7 +22,7 @@
     "x": 24,
     "y": 33,
     "iconType": "industrial",
-    "routeIds": ["phone_refurbish", "wechat_agent", "black_tech_ops", "counterfeit_factory", "scam_syndicate", "phone_scam_lead", "gambling_rigging", "online_gambling_platform"],
+    "routeIds": ["phone_refurbish", "recycle_digital_chain", "wechat_agent", "black_tech_ops", "counterfeit_factory", "counterfeit_empire", "scam_syndicate", "phone_scam_lead", "gambling_rigging", "online_gambling_platform"],
     "actionIds": ["lay_low"],
     "npcIds": ["partner"]
   },
@@ -62,7 +62,7 @@
     "x": 77,
     "y": 19,
     "iconType": "university",
-    "routeIds": ["tutor_agency", "canteen_window", "gaming_studio", "click_farm"],
+    "routeIds": ["tutor_agency", "vocational_edu_group", "canteen_window", "gaming_studio", "click_farm"],
     "actionIds": ["study_skill", "market_run"],
     "npcIds": ["street_customer"]
   },
@@ -88,7 +88,7 @@
     "x": 16,
     "y": 56,
     "iconType": "old_town",
-    "routeIds": ["health_sales", "private_lending"],
+    "routeIds": ["health_sales", "health_supplement_king", "private_lending"],
     "actionIds": ["socialize", "rest_recover"],
     "npcIds": ["old_classmate"],
     "specialFeatures": ["fence_pawn"]
@@ -102,7 +102,7 @@
     "x": 51,
     "y": 57,
     "iconType": "commercial",
-    "routeIds": ["snack_shop", "chain_restaurant", "blind_box_shop", "esports_hotel", "sneaker_resell", "live_commerce"],
+    "routeIds": ["snack_shop", "chain_restaurant", "blind_box_shop", "esports_hotel", "esports_hotel_chain", "sneaker_resell", "live_commerce"],
     "actionIds": ["gym_workout", "market_run", "socialize"],
     "npcIds": ["partner", "rival"],
     "specialFeatures": ["wash", "shop_convenience"],
