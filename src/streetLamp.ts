@@ -63,6 +63,7 @@ const cache = new Map<number, HTMLCanvasElement>();
 let moving: CanvasRenderingContext2D | undefined;
 export function resetLampCache() {
   cache.clear();
+  surfaces.clear();
 }
 
 // Sample the unlit block once, not the already tinted night framebuffer.
@@ -171,4 +172,109 @@ export function paintLamp(
     mask.restore();
   }
   ctx.drawImage(mask?.canvas ?? light, poleX - halfWidth, poleY - halfDepth);
+}
+
+// These are offsets from the foot of an upright sprite, not from the camera.
+// Ease the direction through zero as a walker passes directly below the bulb.
+export function surfaceLight(
+  x: number,
+  y: number,
+  poleX: number,
+  wet: boolean,
+) {
+  const dx = poleX - arm - x;
+  return {
+    side: dx / Math.hypot(dx, 10),
+    strength: lampFalloff(x - poleX, y - poleY, wet) ** 0.72,
+  };
+}
+export type LampSurface = 'pole' | 'planter' | 'bin' | 'hydrant' | 'walker';
+const sizes: Record<LampSurface, [number, number, number]> = {
+  // crop half-width, height, half-width of the upright face
+  pole: [31, 110, 2],
+  planter: [29, 35, 24],
+  bin: [13, 28, 7],
+  hydrant: [8, 18, 4],
+  walker: [20, 53, 9],
+};
+type Anchor = Pick<Caster, 'sx' | 'sy'>;
+const surfaces = new Map<Anchor, { wet: boolean; image: HTMLCanvasElement }>();
+let transient: HTMLCanvasElement | undefined;
+
+// Cast light onto the actual painted pixels. Black pixels in this pass hide
+// lights behind the object but add nothing when screened over the night tint.
+export function paintSurface(
+  out: CanvasRenderingContext2D,
+  target: Anchor,
+  kind: LampSurface,
+  poleX: number,
+  wet: boolean,
+  render: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const { sx, sy } = target;
+  const [half, h, face] = sizes[kind];
+  const left = sx - half,
+    top = sy - h;
+  const cached = surfaces.get(target);
+  if (cached && cached.wet === wet) {
+    out.drawImage(cached.image, left, top, half * 2, h + 2);
+    return;
+  }
+  const actor = kind === 'walker';
+  const image = actor
+    ? (transient ??= document.createElement('canvas'))
+    : document.createElement('canvas');
+  // Render at two samples per world unit, close to the locked 68/36 zoom.
+  if (!actor || image.width !== 4 * half) {
+    image.width = 4 * half;
+    image.height = 2 * (h + 2);
+  }
+  const ctx = image.getContext('2d', { willReadFrequently: true })!;
+  const { width, height } = image;
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, -2 * left, -2 * top);
+  render(ctx);
+  ctx.restore();
+  const pixels = ctx.getImageData(0, 0, width, height);
+  const data = pixels.data;
+  const { side, strength } = surfaceLight(sx, sy, poleX, wet);
+  for (let row = 0; row < height; row++) {
+    const z = h - (row + 0.5) / 2;
+    const canopy = actor && wet && z >= 36;
+    const radius = canopy ? 14 : kind === 'pole' && z < 11 ? 5 : face;
+    for (let col = 0; col < width; col++) {
+      const k = 4 * (row * width + col);
+      if (!data[k + 3]) continue;
+      const across = Math.max(
+        -1,
+        Math.min(1, ((col + 0.5) / 2 - half) / radius),
+      );
+      const facing = Math.max(0, Math.min(1, 0.34 + across * side * 0.9));
+      // Test neighbouring alpha for exposed top edges and a narrow side rim.
+      const above = row < 3 ? 0 : data[k + 3 - width * 12];
+      const leftAlpha = col < 2 ? 0 : data[k - 8 + 3];
+      const rightAlpha = col >= width - 2 ? 0 : data[k + 8 + 3];
+      const rim = 1 - (side < 0 ? leftAlpha : rightAlpha) / 255;
+      const topEdge = 1 - above / 255;
+      const albedo =
+        (data[k] * 0.35 + data[k + 1] * 0.55 + data[k + 2] * 0.1) / 255;
+      const diffuse = facing * (0.26 + albedo * 0.95);
+      const specular =
+        topEdge * (0.19 + 0.39 * facing) + rim * Math.abs(side) * facing * 0.42;
+      const bounce = 0.06 * (1 - Math.abs(side));
+      const shelter = actor && wet && !canopy ? 0.66 : 1;
+      const gain =
+        strength *
+        shelter *
+        (diffuse + specular + bounce) *
+        Math.min(1, data[k + 3] / 246) ** 3;
+      data[k] = gain * (193 + data[k] * 0.37);
+      data[k + 1] = gain * (116 + data[k + 1] * 0.44);
+      data[k + 2] = gain * (48 + data[k + 2] * 0.35);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  if (!actor) surfaces.set(target, { wet, image });
+  out.drawImage(image, left, top, half * 2, h + 2);
 }

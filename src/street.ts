@@ -4,12 +4,26 @@ import {
   bulbHeight,
   lampFalloff,
   paintLamp,
+  paintSurface,
+  type LampSurface,
   poleOffset,
   poleY,
   resetLampCache,
 } from './streetLamp';
 const c = document.querySelector('canvas')!;
 let g = c.getContext('2d')!;
+let paintingLightMask = false;
+function paintSilhouette(ctx: CanvasRenderingContext2D, paint: () => void) {
+  const previous = g;
+  g = ctx;
+  paintingLightMask = true;
+  try {
+    paint();
+  } finally {
+    paintingLightMask = false;
+    g = previous;
+  }
+}
 const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
 const centers = shops.map((_, i) => (i - 2) * 360);
 const accents = ['#547760', '#395367', '#934839', '#c58338', '#386860'];
@@ -124,6 +138,7 @@ function plane(
   g.restore();
 }
 function shade(x: number, y: number, w: number, h: number, alpha: number) {
+  if (paintingLightMask) return;
   g.save();
   g.translate(x, y);
   g.scale(w, h);
@@ -459,6 +474,7 @@ type StreetProp = {
   y: number;
   col?: ColBox;
   occlude?: Occluder;
+  surface?: LampSurface;
   paint: () => void;
 };
 function toWorld(sx: number, sy: number): [number, number] {
@@ -475,6 +491,7 @@ function buildStreetProps(): StreetProp[] {
     depthFront: number,
     paint: () => void,
     shadowH = 0,
+    surface?: LampSurface,
   ) => {
     const [wx, wy] = toWorld(sx, sy);
     list.push({
@@ -488,6 +505,7 @@ function buildStreetProps(): StreetProp[] {
               y1: wy + depthFront,
             }
           : undefined,
+      surface,
       occlude: shadowH > 0 ? { sx, sy, halfW, h: shadowH } : undefined,
       paint,
     });
@@ -579,10 +597,12 @@ function buildStreetProps(): StreetProp[] {
         rect(lampX - 29, top, 16, 4, '#373433');
       },
       38,
+      'pole',
     );
     // Trash bin (world coordinates)
     list.push({
       y: 195,
+      surface: 'bin',
       col: { x0: x - 40, x1: x - 23, y0: 183, y1: 197 },
       occlude: { sx: x - 31 + 0.36 * 195, sy: 0.62 * 195, halfW: 9, h: 20 },
       paint: () => {
@@ -604,6 +624,7 @@ function buildStreetProps(): StreetProp[] {
           rect(x + 153, 111, 8, 3, '#f3763d');
         },
         16,
+        'hydrant',
       );
       // Utility pole (base y-sorted; overhead cables stay on static layer)
       const a = x - 127;
@@ -678,7 +699,7 @@ function buildStreetProps(): StreetProp[] {
     }
     // Curbside planter (i===3 shifted clear of crosswalk at world x=180)
     const px = i !== 3 ? x + 78 : x - 165;
-    addScreen(px, 122, 24, 13, 4, () => planter(px, 122, 47), 28);
+    addScreen(px, 122, 24, 13, 4, () => planter(px, 122, 47), 28, 'planter');
     // South sidewalk parked bikes & planters
     if (i === 1 || i === 4) {
       const u = i === 4 ? x - 67 : x - 108;
@@ -1038,7 +1059,7 @@ function person(p: typeof player, umbrellaIdx = -1) {
   const step = p.moving
     ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
     : 0;
-  drawPersonShadow(p, step);
+  if (!paintingLightMask) drawPersonShadow(p, step);
   g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
     const w = (PERSON * p.img.width) / p.img.height;
@@ -1072,7 +1093,7 @@ function person(p: typeof player, umbrellaIdx = -1) {
       rect(5, -17 + hand, 4, 5, '#c0e5de');
       rect(4, -12 + hand, 4, 3, '#ecb881');
     }
-    if (!inside && period !== 1) {
+    if (!paintingLightMask && !inside && period !== 1) {
       const light = localLightStrength(p.x, p.y);
       if (light > 0.04) {
         litCtx.clearRect(0, 0, 64, 64);
@@ -1693,16 +1714,26 @@ function traffic(dt: number) {
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
-function drawTraffic() {
-  const layers: { y: number; paint: () => void }[] = [];
-  for (const item of streetProps) {
-    layers.push({ y: item.y, paint: item.paint });
-  }
+function drawTraffic(lightMask?: CanvasRenderingContext2D) {
+  type Layer = {
+    y: number;
+    paint: () => void;
+    surface?: LampSurface;
+    occlude?: { sx: number; sy: number };
+  };
+  const layers: Layer[] = [...streetProps];
   layers.push({ y: 375 / 0.62, paint: () => chat() });
+  const addWalker = (p: typeof player, idx: number) =>
+    layers.push({
+      y: p.y,
+      paint: () => person(p, idx),
+      surface: 'walker',
+      occlude: { sx: p.x + 0.36 * p.y, sy: 0.62 * p.y },
+    });
   for (const [idx, p] of walkers.entries()) {
-    if (p.wait <= 0) layers.push({ y: p.y, paint: () => person(p, idx) });
+    if (p.wait <= 0) addWalker(p, idx);
   }
-  layers.push({ y: player.y, paint: () => person(player, -1) });
+  addWalker(player, -1);
   for (const car of cars) {
     const { x, y, dir } = car;
     layers.push({
@@ -1730,7 +1761,38 @@ function drawTraffic() {
     });
   }
   layers.sort((a, b) => a.y - b.y);
-  for (const layer of layers) layer.paint();
+  // Paint the warm contribution in the same depth order as the scene. A
+  // passing car or nearer pedestrian must also obscure the lit sprite.
+  let hasLight = false;
+  for (const layer of layers) {
+    layer.paint();
+    if (!lightMask) continue;
+    const target = layer.occlude;
+    if (
+      target &&
+      layer.surface &&
+      Math.abs(target.sx - camera.x - 0.36 * camera.y) <
+        c.width / (2 * WORLD_SCALE) + 40
+    ) {
+      const pole = poles.find(
+        (x) => lampFalloff(target.sx - x, target.sy - poleY, rain) > 0,
+      );
+      if (pole !== undefined) {
+        paintSurface(lightMask, target, layer.surface, pole, rain, (ctx) =>
+          paintSilhouette(ctx, layer.paint),
+        );
+        hasLight = true;
+        continue;
+      }
+    }
+    // Beyond the far lane, even the tallest vehicle clears the lit pavement.
+    if (hasLight && layer.y < 420) {
+      lightMask.save();
+      lightMask.globalCompositeOperation = 'destination-out';
+      paintSilhouette(lightMask, layer.paint);
+      lightMask.restore();
+    }
+  }
 }
 function outdoors() {
   paintBlock();
@@ -3082,7 +3144,14 @@ function renderLitOutdoors() {
   applyCamera(actorCtx);
   const screenCtx = g;
   g = actorCtx;
-  drawTraffic();
+  // Ground lighting has already been composited. Reuse its canvas for
+  // surface light so the cool ambient multiply cannot crush warm highlights.
+  glCtx.save();
+  glCtx.resetTransform();
+  glCtx.clearRect(0, 0, c.width, c.height);
+  applyCamera(glCtx);
+  drawTraffic(glCtx);
+  glCtx.restore();
   foreground();
   g = screenCtx;
   actorCtx.restore();
@@ -3106,6 +3175,9 @@ function renderLitOutdoors() {
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(actorLayer, 0, 0);
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = periodAlpha;
+  g.drawImage(groundLightLayer, 0, 0);
   g.restore();
   applyCamera(g);
 
@@ -3174,7 +3246,7 @@ const litCtx = litScratch.getContext('2d')!;
 function localLightStrength(wx: number, wy: number) {
   const sx = wx + 0.36 * wy;
   const sy = 0.62 * wy;
-  let strength = 0.58 * streetLightAt(sx, sy);
+  let strength = 0;
   const addPool = (lx: number, ly: number, r: number, peak: number) => {
     const d = Math.hypot((sx - lx) * 0.85, (sy - ly) * 1.35);
     if (d < r) {
