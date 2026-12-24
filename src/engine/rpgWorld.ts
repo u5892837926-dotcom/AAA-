@@ -18,7 +18,7 @@ import {
   type HeroWalkPathResult,
   type Point2D,
 } from './roadGraph';
-import { resolveScheduledLocationForNpc } from './worldClock';
+import { NPC_SCHEDULE_MAP, resolveScheduledLocationForNpc } from './worldClock';
 
 export type HeroFacingDir = 'down' | 'up' | 'left' | 'right';
 
@@ -259,12 +259,14 @@ export function buildMapNpcEntities(
   const entities: WorldNpcEntity[] = [];
 
   for (const npc of config.npcs) {
+    const hasPhaseSchedule = Boolean(NPC_SCHEDULE_MAP[npc.id]?.[dayPhase]);
     const schedLoc = resolveScheduledLocationForNpc(npc, mapId, dayPhase, mapLocs);
     const preferredLocId = NPC_PREFERRED_LOCATION[npc.id]?.[mapId];
-    const hostLoc =
-      schedLoc ??
-      mapLocs.find((l) => l.id === preferredLocId && l.npcIds.includes(npc.id)) ??
-      mapLocs.find((l) => l.npcIds.includes(npc.id));
+    const hostLoc = hasPhaseSchedule
+      ? schedLoc
+      : (schedLoc ??
+        mapLocs.find((l) => l.id === preferredLocId && l.npcIds.includes(npc.id)) ??
+        mapLocs.find((l) => l.npcIds.includes(npc.id)));
 
     if (!hostLoc || placedNpcs.has(npc.id)) continue;
     placedNpcs.add(npc.id);

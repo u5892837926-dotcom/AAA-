@@ -24,7 +24,9 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
     config.talents.filter((t) => t.polarity === 'positive').slice(0, 2).map((t) => t.id),
   );
   const [negTalent, setNegTalent] = useState<string>(
-    config.talents.find((t) => t.polarity === 'negative')?.id ?? '',
+    config.talents.find((t) => t.id === 'bad_sense_of_direction')?.id ??
+      config.talents.find((t) => t.polarity === 'negative')?.id ??
+      '',
   );
 
   const selectedOrigin: OriginDef | undefined = config.origins.find((o) => o.id === originId);
@@ -66,6 +68,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
           </div>
         </div>
 
+        <div className="wizard-body-scroll">
         {/* Step 1: 难度选择 */}
         {step === 1 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -82,7 +85,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
                     cash: '初始资金 ×1.4',
                     heat: '警方热度增速 ×0.75',
                     stress: '压力增速 ×0.80',
-                    desc: '容错更高，适合轻松探索 23 条致富路线与城市生活。',
+                    desc: `容错更高，适合轻松探索 ${config.routes.length} 条致富路线与城市生活。`,
                   },
                   {
                     id: 'normal' as DifficultyLevel,
@@ -317,7 +320,9 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+        </div>
+
+        <div className="wizard-footer">
           {step === 1 ? (
             <button type="button" className="pixel-btn" onClick={onBackToTitle}>
               ← 返回标题页

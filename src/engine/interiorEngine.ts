@@ -387,6 +387,86 @@ export function executeInteriorLeisure(
   }
 }
 
+function getVenueSurpriseContext(location: LocationDef): {
+  vipDesc: string;
+  complaintTitle: string;
+  complaintDesc: string;
+  complaintHelpLabel: string;
+  complaintHelpSummary: string;
+} {
+  switch (location.id) {
+    case 'urban_village':
+    case 'low_residence':
+      return {
+        vipDesc: `刚走进「${location.name}」，楼道口一位搬家租客正犯愁行李搬不动，急着找人搭把手。`,
+        complaintTitle: '📢 巷口突发 · 租客争执与临时帮工',
+        complaintDesc: `「${location.name}」巷口值班处正被两位租客围着催水电单，房东急得团团转，想拉个机灵人帮忙核对稳住场面。`,
+        complaintHelpLabel: '帮忙核对水电单并劝和（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '三言两语把账算清劝笑双方，房东塞来 ¥280 红包并称赞你靠谱！',
+      };
+    case 'upscale_residence':
+      return {
+        vipDesc: `刚进「${location.name}」大堂，一位提着礼盒的业主正寻人顺路帮忙代收一份加急件。`,
+        complaintTitle: '📢 社区突发 · 物业大堂争执',
+        complaintDesc: `「${location.name}」物业前台正被一位急躁的业主投诉门禁卡延迟，物业主管正急着找人帮忙安抚核验。`,
+        complaintHelpLabel: '帮忙协调登记十分钟（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '妥善安抚了业主情绪，物业主管塞来 ¥280 感谢费！',
+      };
+    case 'park':
+    case 'stadium':
+      return {
+        vipDesc: `刚进「${location.name}」，一位晨练大爷正愁没人帮他拍段太极/球技短视频，热情冲你招手。`,
+        complaintTitle: '📢 场地突发 · 占场纠纷调解',
+        complaintDesc: `「${location.name}」活动区两边人群因为场地使用时间拌起嘴来，管理员正头大拉你帮忙打个圆场。`,
+        complaintHelpLabel: '上前调解排个轮换表（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '几句话把轮换时间排得明明白白，组织者塞来 ¥280 茶水费！',
+      };
+    case 'dock_suburb':
+    case 'waste_yard':
+    case 'industrial_park':
+      return {
+        vipDesc: `刚进「${location.name}」，货棚边一位赶船期的货主正缺个手脚麻利的人帮忙清点几箱零货。`,
+        complaintTitle: '📢 货场突发 · 装卸排队催单',
+        complaintDesc: `「${location.name}」调度口被几个急着出车的司机围着催单，管事正急着拉个机灵人帮忙核对单号。`,
+        complaintHelpLabel: '帮忙核对货单稳住节奏（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '利落理顺了装卸顺序，管事塞来 ¥280 辛苦费并夸你干练！',
+      };
+    case 'police_station':
+      return {
+        vipDesc: `刚进「${location.name}」，大厅里一位外地老人不会填自助登记表，正四处找人帮忙。`,
+        complaintTitle: '📢 大厅突发 · 便民窗口排队拥堵',
+        complaintDesc: `「${location.name}」便民窗口前排起长队，有位市民急着办事语气焦躁，值班人员希望有人帮忙引导填表。`,
+        complaintHelpLabel: '协助引导填表疏导队伍（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '热心帮大家理顺了填表流程，社区志愿补贴给了 ¥280，口碑微涨！',
+      };
+    case 'hospital':
+      return {
+        vipDesc: `刚进「${location.name}」，自助挂号机前一位家属手忙脚乱，请你帮忙操作一下缴费打印。`,
+        complaintTitle: '📢 院区突发 · 分诊台排队急躁',
+        complaintDesc: `「${location.name}」分诊台前几位患者因候诊顺序起了口角，导医人手不够，正需要有人帮忙安抚指引。`,
+        complaintHelpLabel: '帮忙引导分诊安抚情绪（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '耐心帮大家查清了叫号队列，热心家属硬塞了 ¥280 感谢费！',
+      };
+    case 'night_market':
+    case 'old_town':
+      return {
+        vipDesc: `刚拐进「${location.name}」，一位豪爽老饕正找人顺手帮他照看刚买的一堆特产。`,
+        complaintTitle: '📢 街巷突发 · 摊位排队起争执',
+        complaintDesc: `「${location.name}」热销摊位前正有急躁食客抱怨出餐太慢，摊主忙得脱不开身，急着拉人帮忙安抚兼递餐。`,
+        complaintHelpLabel: '帮忙打圆场兼顶十分钟（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '三言两语哄笑双方，摊主塞来 ¥280 红包并称赞你靠谱！',
+      };
+    default:
+      return {
+        vipDesc: `刚迈进「${location.name}」，一位谈吐阔绰的客人正寻人帮忙顺手跑个腿，你正好撞上。`,
+        complaintTitle: '📢 室内突发 · 客人争执与临时招工',
+        complaintDesc: `「${location.name}」前台正被一位急躁的顾客抱怨排队太慢，老板正急着拉个机灵人帮忙安抚兼顶班。`,
+        complaintHelpLabel: '帮忙打圆场兼顶十分钟（+¥280，体力 -3，声望 +2）',
+        complaintHelpSummary: '三言两语哄笑双方，老板塞来 ¥280 红包并称赞你靠谱！',
+      };
+  }
+}
+
 export function rollIndoorSurpriseEvent(
   state: GameState,
   location: LocationDef,
@@ -396,12 +476,13 @@ export function rollIndoorSurpriseEvent(
   if ((state.interiorEventTurns?.[location.id] ?? -1) === state.turn) return null;
   if (rng.next() > 0.28) return null;
 
+  const ctx = getVenueSurpriseContext(location);
   const pool: IndoorSurpriseEvent[] = [
     {
       id: `indoor_vip_${location.id}`,
       locationId: location.id,
       title: '🎩 室内偶遇 · 神秘豪客打赏',
-      description: `刚迈进「${location.name}」，一位谈吐阔绰的客人正寻人帮忙照看摊位/跑个腿，你正好撞上。`,
+      description: ctx.vipDesc,
       choices: [
         {
           id: 'accept_tip',
@@ -421,16 +502,16 @@ export function rollIndoorSurpriseEvent(
     {
       id: `indoor_complaint_${location.id}`,
       locationId: location.id,
-      title: '📢 室内突发 · 客人争执与临时招工',
-      description: `「${location.name}」前台正被一位急躁的顾客抱怨排队太慢，老板正急着拉个机灵人帮忙安抚兼顶班。`,
+      title: ctx.complaintTitle,
+      description: ctx.complaintDesc,
       choices: [
         {
           id: 'help_calm',
-          label: '帮忙打圆场兼顶十分钟（+¥280，体力 -3，声望 +2）',
+          label: ctx.complaintHelpLabel,
           cashDelta: 280,
           staminaDelta: -3,
           reputationDelta: 2,
-          summary: '三言两语哄笑双方，老板塞来 ¥280 红包并称赞你靠谱！',
+          summary: ctx.complaintHelpSummary,
         },
         {
           id: 'watch_fun',

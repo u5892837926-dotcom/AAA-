@@ -574,5 +574,32 @@
         "stressDelta": 4
       }
     ]
+  },
+  {
+    "id": "village_porter",
+    "name": "城中村搬货散工",
+    "locationIds": ["urban_village", "low_residence"],
+    "description": "零门槛日结！帮城中村和老小区搬家租客扛家电、卸批发散货，赚稳当的第一桶起步钱。",
+    "requirements": {},
+    "basePay": 2200,
+    "energyCost": 1,
+    "staminaCost": 9,
+    "stressDelta": 2,
+    "events": [
+      {
+        "id": "porter_extra_tip",
+        "probability": 0.28,
+        "summary": "扛着冰箱一口气爬上六楼没磕碰，租客爽快多塞了一笔辛苦费，身板也结实了点！",
+        "cashDelta": 600,
+        "statsDelta": { "physique": 1 }
+      },
+      {
+        "id": "porter_narrow_stairs",
+        "probability": 0.16,
+        "summary": "握手楼楼梯太窄转角卡了半天，累出一身大汗才把货搬完。",
+        "staminaDelta": -5,
+        "stressDelta": 2
+      }
+    ]
   }
 ]

@@ -526,7 +526,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         </div>
 
         {/* Indoor Shop Modal */}
-        {showShopModal && (
+        {showShopModal && !isModalOpen && (
           <div className="interior-shop-modal" onClick={(e) => e.stopPropagation()}>
             <div className="interior-modal-head">
               <strong>🛒 {location.name} · 柜台采购</strong>
@@ -564,11 +564,21 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         )}
 
         {/* Indoor Random Surprise Encounter */}
-        {surpriseEvent && (
+        {surpriseEvent && !isModalOpen && (
           <div className="interior-surprise-modal" onClick={(e) => e.stopPropagation()}>
             <div className="interior-modal-head">
               <strong>{surpriseEvent.title}</strong>
-              <span className="tag gray">室内奇遇</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="tag gray">室内奇遇</span>
+                <button
+                  type="button"
+                  className="pixel-btn"
+                  style={{ padding: '2px 7px', fontSize: 11 }}
+                  onClick={() => setSurpriseEvent(null)}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <p style={{ fontSize: 12.5, lineHeight: 1.6, margin: '6px 0 10px' }}>
               {surpriseEvent.description}

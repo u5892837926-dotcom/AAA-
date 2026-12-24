@@ -44,58 +44,58 @@ export const NPC_SCHEDULE_MAP: Record<
   Record<DayPhase, Partial<Record<MapId, string>>>
 > = {
   district_cop: {
-    dawn: { business: 'police_station', living: 'upscale_residence' },
-    day: { business: 'police_station', living: 'upscale_residence' },
-    dusk: { business: 'city_plaza', living: 'low_residence' },
-    night: { business: 'night_market', living: 'low_residence' },
+    dawn: { business: 'police_station' },
+    day: { business: 'police_station' },
+    dusk: { living: 'low_residence' },
+    night: { business: 'night_market' },
   },
   underground_boss: {
-    dawn: { business: 'dock_suburb', living: 'waste_yard' },
-    day: { business: 'dock_suburb', living: 'low_residence' },
-    dusk: { business: 'urban_village', living: 'club' },
-    night: { business: 'dock_suburb', living: 'club' },
+    dawn: { business: 'dock_suburb' },
+    day: { business: 'dock_suburb' },
+    dusk: { business: 'urban_village' },
+    night: { living: 'club' },
   },
   angel_investor: {
-    dawn: { business: 'cbd_office', living: 'upscale_residence' },
-    day: { business: 'cbd_office', living: 'upscale_residence' },
-    dusk: { business: 'cbd_office', living: 'club' },
-    night: { business: 'commercial_street', living: 'upscale_residence' },
+    dawn: { living: 'upscale_residence' },
+    day: { business: 'cbd_office' },
+    dusk: { living: 'club' },
+    night: { living: 'upscale_residence' },
   },
   mystery_patron: {
-    dawn: { business: 'cbd_office', living: 'park' },
-    day: { business: 'cbd_office', living: 'park' },
-    dusk: { business: 'old_town', living: 'park' },
-    night: { business: 'old_town', living: 'park' },
+    dawn: { living: 'park' },
+    day: { living: 'park' },
+    dusk: { business: 'old_town' },
+    night: { business: 'old_town' },
   },
   tabloid_reporter: {
-    dawn: { business: 'city_plaza', living: 'low_residence' },
-    day: { business: 'city_plaza', living: 'park' },
-    dusk: { business: 'commercial_street', living: 'bar' },
-    night: { business: 'night_market', living: 'club' },
+    dawn: { living: 'low_residence' },
+    day: { business: 'city_plaza' },
+    dusk: { living: 'bar' },
+    night: { living: 'club' },
   },
   partner: {
-    dawn: { business: 'industrial_park', living: 'delivery_hub' },
-    day: { business: 'industrial_park', living: 'delivery_hub' },
-    dusk: { business: 'commercial_street', living: 'delivery_hub' },
-    night: { business: 'night_market', living: 'delivery_hub' },
+    dawn: { living: 'delivery_hub' },
+    day: { business: 'industrial_park' },
+    dusk: { living: 'delivery_hub' },
+    night: { business: 'night_market' },
   },
   rival: {
-    dawn: { business: 'cbd_office', living: 'upscale_residence' },
-    day: { business: 'commercial_street', living: 'upscale_residence' },
-    dusk: { business: 'commercial_street', living: 'club' },
-    night: { business: 'commercial_street', living: 'bar' },
+    dawn: { living: 'upscale_residence' },
+    day: { business: 'commercial_street' },
+    dusk: { living: 'club' },
+    night: { living: 'bar' },
   },
   old_classmate: {
-    dawn: { business: 'training_center', living: 'stadium' },
-    day: { business: 'university_town', living: 'stadium' },
-    dusk: { business: 'old_town', living: 'bar' },
-    night: { business: 'night_market', living: 'bar' },
+    dawn: { business: 'training_center' },
+    day: { business: 'university_town' },
+    dusk: { living: 'bar' },
+    night: { living: 'bar' },
   },
   landlord: {
-    dawn: { business: 'urban_village', living: 'low_residence' },
-    day: { business: 'urban_village', living: 'low_residence' },
-    dusk: { business: 'urban_village', living: 'low_residence' },
-    night: { business: 'urban_village', living: 'low_residence' },
+    dawn: { business: 'urban_village' },
+    day: { business: 'urban_village' },
+    dusk: { living: 'low_residence' },
+    night: { living: 'low_residence' },
   },
   old_thief: {
     dawn: { business: 'urban_village' },
@@ -104,10 +104,10 @@ export const NPC_SCHEDULE_MAP: Record<
     night: { business: 'urban_village' },
   },
   street_customer: {
-    dawn: { business: 'university_town', living: 'park' },
-    day: { business: 'commercial_street', living: 'park' },
-    dusk: { business: 'night_market', living: 'bar' },
-    night: { business: 'night_market', living: 'bar' },
+    dawn: { living: 'park' },
+    day: { living: 'park' },
+    dusk: { business: 'night_market' },
+    night: { business: 'night_market' },
   },
   auntie_wang: {
     dawn: { business: 'urban_village' },
@@ -287,10 +287,11 @@ export function resolveScheduledLocationForNpc(
   dayPhase: DayPhase,
   mapLocs: LocationDef[],
 ): LocationDef | undefined {
-  const schedLocId = NPC_SCHEDULE_MAP[npc.id]?.[dayPhase]?.[mapId];
-  if (schedLocId) {
-    const match = mapLocs.find((l) => l.id === schedLocId);
-    if (match) return match;
+  const phaseSchedule = NPC_SCHEDULE_MAP[npc.id]?.[dayPhase];
+  if (phaseSchedule) {
+    const schedLocId = phaseSchedule[mapId];
+    if (!schedLocId) return undefined;
+    return mapLocs.find((l) => l.id === schedLocId);
   }
   return mapLocs.find((l) => l.npcIds.includes(npc.id));
 }

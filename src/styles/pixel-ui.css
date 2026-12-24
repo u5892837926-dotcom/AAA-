@@ -10,6 +10,12 @@
   flex-direction: column;
 }
 
+.app-shell:has(.playing-stage) {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -609,8 +615,12 @@
 
 .origin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.origin-grid .choice-card {
+  padding: 7px 8px;
 }
 
 .choice-card {
@@ -1786,7 +1796,27 @@
 }
 
 /* ================= Dual Map Road Sign Switchers & Slide Transitions ================= */
-.wizard-box { max-width: 960px; }
+.wizard-box {
+  max-width: 980px;
+  max-height: min(88vh, 800px);
+  overflow: hidden;
+}
+
+.wizard-body-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.wizard-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 2px solid var(--border-pixel);
+  flex-shrink: 0;
+}
 
 .wizard-diff-grid {
   display: grid;
@@ -2088,15 +2118,18 @@
 .fullscreen-frame {
   flex: 1;
   min-height: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
   position: relative;
+  overflow: hidden;
 }
 
 .fullscreen-viewport {
   position: relative;
   width: 100%;
-  height: clamp(440px, calc(100vh - 156px), 1200px);
-  min-height: 440px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   aspect-ratio: auto;
 }
 
@@ -2115,31 +2148,49 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .map-footer-mini {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   font-size: 11px;
   background: rgba(16, 20, 32, 0.92);
   border: 2px solid var(--border-pixel);
   padding: 4px 8px;
   box-shadow: 3px 3px 0 #04060c;
+  white-space: nowrap;
+}
+
+.map-footer-mini::-webkit-scrollbar {
+  display: none;
 }
 
 .map-fab-dock {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 5px 8px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  padding: 4px 8px;
   background: rgba(16, 20, 32, 0.94);
   border: 2px solid var(--border-highlight);
   box-shadow: 4px 4px 0 #04060c;
+  white-space: nowrap;
+}
+
+@media (max-width: 1120px) {
+  .map-hud-bottom {
+    flex-wrap: wrap;
+  }
 }
 
 /* Floating Right Drawers over Fullscreen Map */
@@ -2728,8 +2779,9 @@
 /* ======================== 2.5D Walkable Building Interiors (v6 Step 2) ======================== */
 .interior-scene-shell {
   width: 100%;
-  height: clamp(440px, calc(100vh - 156px), 1200px);
-  min-height: 440px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   position: relative;

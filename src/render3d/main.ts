@@ -37,8 +37,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a1019);
-scene.fog = new THREE.Fog(0x0a1019, 34, 92);
+scene.background = new THREE.Color(0x0d1524);
+scene.fog = new THREE.Fog(0x0d1524, 38, 110);
 
 // 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 30°、距离 34、前视 3.6m —— B 案冻结定稿；
 // 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
@@ -58,7 +58,7 @@ const CAM_RIG = {
   maxPitch: 80 * DEG,
   minDistance: 14,
   maxDistance: 90,
-  yawLimit: 60 * DEG,
+  yawLimit: 35 * DEG,
   followLambda: 5,
   followLambdaY: 3.5,
   rotateLambda: 7,
@@ -141,10 +141,70 @@ dropIn(`${TEX_BASE}/ground/sidewalk.png`, { repeat: [25, WALK_D / 2] }, (t) => {
 });
 scene.add(groundPlane(50, WALK_D, 0, -WALK_MID, walkMat, 0.04));
 scene.add(groundPlane(50, WALK_D, 0, WALK_MID, walkMat, 0.04));
-// 地面兜底（暗色泥地）
+// 地面兜底（暗色泥地）：铺到 260×220，转到侧后方也不露背景黑底（远端靠雾接到背景色）
 scene.add(
-  groundPlane(70, 50, 0, 0, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 1 }), -0.02),
+  groundPlane(260, 220, 0, 0, new THREE.MeshStandardMaterial({ color: 0x171c26, roughness: 1 }), -0.02),
 );
+
+// ---------- 远景楼群剪影：填住场景四周边缘，转视角不露黑 ----------
+const skylineMat = new THREE.MeshStandardMaterial({
+  color: 0x1a2436,
+  roughness: 1,
+  emissive: 0x060b14,
+  emissiveIntensity: 1,
+});
+const skylineWinMat = new THREE.MeshBasicMaterial({
+  color: 0xffcf87,
+  transparent: true,
+  opacity: 0.5,
+  side: THREE.DoubleSide,
+});
+function skylineBox(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  z: number,
+  face: 'n' | 's' | 'e' | 'w',
+): void {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), skylineMat);
+  m.position.set(x, h / 2, z);
+  scene.add(m);
+  // 朝场景内侧的零星亮窗，让远景楼在夜色里读得出轮廓
+  const seed = Math.abs(Math.round(x * 3 + z * 7));
+  for (let i = 0; i < 6; i++) {
+    if ((seed + i * 5) % 4 === 0) continue;
+    const wy = 3.5 + Math.floor(i / 2) * ((h - 7) / 3);
+    const along = ((i % 2) - 0.5) * 0.45;
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), skylineWinMat);
+    if (face === 'n') win.position.set(x + along * w, wy, z + d / 2 + 0.06);
+    else if (face === 's') {
+      win.position.set(x + along * w, wy, z - d / 2 - 0.06);
+      win.rotation.y = Math.PI;
+    } else if (face === 'e') {
+      win.position.set(x - w / 2 - 0.06, wy, z + along * d);
+      win.rotation.y = -Math.PI / 2;
+    } else {
+      win.position.set(x + w / 2 + 0.06, wy, z + along * d);
+      win.rotation.y = Math.PI / 2;
+    }
+    scene.add(win);
+  }
+}
+// 北侧：现有临街楼后面一排更高的远景楼
+for (let i = 0; i < 15; i++) {
+  skylineBox(8, 15 + ((i * 7) % 11), 10, -64 + i * 9.2, -32, 'n');
+}
+// 南侧（默认背对相机，转过去时能看到）
+for (let i = 0; i < 13; i++) {
+  skylineBox(9, 12 + ((i * 5) % 9), 10, -62 + i * 10.3, 44, 's');
+}
+// 东、西两侧
+for (let i = 0; i < 8; i++) {
+  const z = -30 + i * 10;
+  skylineBox(10, 13 + ((i * 5) % 10), 8, 48, z, 'e');
+  skylineBox(10, 12 + ((i * 3) % 9), 8, -48, z, 'w');
+}
 
 // ---------- 建筑 ----------
 const FRONT_Z = -6;
@@ -316,6 +376,40 @@ for (const b of buildings) {
     pl.position.set(cx, 2.5, FRONT_Z + 1.2);
     scene.add(pl);
   }
+}
+
+// 南侧街对面的楼体：转到侧后方（yaw ±60°）时补住画面，不露空场/黑底
+// 放在 z=20..28（默认相机 z≈26 在其上方飞过，不挡街面），高度压到 7–10m
+const southRow = [
+  { x0: -26, x1: -18, h: 9, seed: 31 },
+  { x0: -18, x1: -10, h: 10, seed: 32 },
+  { x0: -10, x1: -4, h: 8, seed: 33 },
+  { x0: -4, x1: 4, h: 9, seed: 34 },
+  { x0: 4, x1: 12, h: 10, seed: 35 },
+  { x0: 12, x1: 24, h: 8, seed: 36 },
+];
+for (const sb of southRow) {
+  const w = sb.x1 - sb.x0;
+  const cx = (sb.x0 + sb.x1) / 2;
+  const facade = makeFacade({
+    widthM: w,
+    heightM: sb.h,
+    base: '#4e5460',
+    seed: sb.seed,
+    shop: false,
+    litRatio: 0.34,
+  });
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: facade.texture,
+    roughness: 0.9,
+    metalness: 0,
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, sb.h, 8),
+    [sideMat, sideMat, roofMat, bottomMat, sideMat, frontMat],
+  );
+  mesh.position.set(cx, sb.h / 2, 24);
+  scene.add(mesh);
 }
 
 // ---------- 出租屋（剖开的单层房：屋顶与近侧墙消失） ----------
@@ -849,7 +943,7 @@ const npcs = [
 /** Batch 2 的两位待机 NPC：批发部老板、收租房东 */
 const bystanders = [
   billboard(`${TEX_BASE}/sprites/npc_pifa_boss.png`, -15.6, -5.4, 1.7, 0x6b5f55, 2),
-  billboard(`${TEX_BASE}/sprites/npc_landlord.png`, -8.45, -5.45, 1.72, 0x8a7660, 2),
+  billboard(`${TEX_BASE}/sprites/npc_landlord.png`, -7.2, -5.45, 1.72, 0x8a7660, 2),
 ];
 
 /** 城中村街景道具：透明立牌，贴图到了才显示，未到就留空 */
@@ -1084,6 +1178,12 @@ function updateIndoorMode(): void {
     player.position.x < ROOM.x1 - 0.2;
   if (nowIndoor === isIndoor) return;
   isIndoor = nowIndoor;
+  // 室内构图里隐藏门外待机 NPC（如房东）及其脚底阴影，避免落进室内前景
+  for (const b of bystanders) {
+    b.visible = !isIndoor;
+    const contact = b.userData.contact as THREE.Mesh | undefined;
+    if (contact) contact.visible = !isIndoor;
+  }
   if (isIndoor) {
     outdoorRig = {
       yawTarget: CAM_RIG.yawTarget,
@@ -1252,6 +1352,28 @@ function frame(): void {
 
 // 开场就把相机放到位，避免第一帧从原点飞过去
 updateCameraRig(0, true);
+
+// 验收调试钩子：?debug=1 时挂出相机/角色状态与传送（自动截图取证用）
+if (camQuery.get('debug') === '1') {
+  const dbg = {
+    state: () => ({
+      indoor: isIndoor,
+      cam: camera.position.toArray().map((n) => Number(n.toFixed(2))),
+      player: player.position.toArray().map((n) => Number(n.toFixed(2))),
+      yawDeg: Number((CAM_RIG.yaw / DEG).toFixed(1)),
+      pitchDeg: Number((CAM_RIG.pitch / DEG).toFixed(1)),
+      distance: Number(CAM_RIG.distance.toFixed(1)),
+    }),
+    teleport: (x: number, z: number) => {
+      player.position.x = x;
+      player.position.z = z;
+      updateIndoorMode();
+      updateCameraRig(0, true);
+      return dbg.state();
+    },
+  };
+  (window as unknown as { __camDebug?: typeof dbg }).__camDebug = dbg;
+}
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

@@ -1568,20 +1568,20 @@ export const CityMap: React.FC<CityMapProps> = ({
                 {isMoving ? '（步行中...）' : ''}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>
-                WASD/点击地面行走 · Shift冲刺 · E互动 · 滚轮缩放
+                WASD/点击走 · E互动 · 滚轮缩放
               </span>
               <button
                 className="pixel-btn"
-                style={{ padding: '4px 8px', fontSize: 11 }}
+                style={{ padding: '4px 7px', fontSize: 11 }}
                 onClick={() => handleMapArrowClick(activeMapId === 'business' ? 'living' : 'business')}
               >
-                ⇄ 切至{activeMapId === 'business' ? '生活区' : '产业区'}
+                ⇄ {activeMapId === 'business' ? '生活区' : '产业区'}
               </button>
               {[0.75, 1.0, 1.25, 1.5].map((z) => (
                 <button
                   key={z}
                   className={`pixel-btn ${Math.abs(zoom - z) < 0.06 ? 'primary' : ''}`}
-                  style={{ padding: '4px 6px', fontSize: 11 }}
+                  style={{ padding: '4px 5px', fontSize: 11 }}
                   onClick={() => setZoom(z)}
                   title="地图缩放倍数 (0.75x ~ 1.5x)"
                 >
@@ -1591,18 +1591,18 @@ export const CityMap: React.FC<CityMapProps> = ({
               {config.interiors?.some((r) => r.id === currentLocation.id) && (
                 <button
                   className="pixel-btn cyan"
-                  style={{ padding: '4px 8px', fontSize: 11 }}
+                  style={{ padding: '4px 7px', fontSize: 11 }}
                   onClick={() => enterLocationBuilding(currentLocation)}
                 >
-                  🚪 进店「{currentLocation.name}」
+                  🚪 进店
                 </button>
               )}
               <button
                 className="pixel-btn primary"
-                style={{ padding: '4px 8px', fontSize: 11 }}
+                style={{ padding: '4px 7px', fontSize: 11 }}
                 onClick={() => setOpenLocId(currentLocation.id)}
               >
-                打开「{currentLocation.name}」
+                总台「{currentLocation.name}」
               </button>
             </>
           )}
