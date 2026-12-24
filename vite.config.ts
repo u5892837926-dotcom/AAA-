@@ -16,7 +16,7 @@ export default defineConfig({
     rollupOptions: {
       // 主游戏 index.html 与 3D 试玩 render3d.html 一起进 dist
       input: {
-        main: 'index.html',
+        main: 'index.html', street: 'street.html',
         render3d: 'render3d.html',
       },
       output: {
@@ -37,3 +37,4 @@ export default defineConfig({
     },
   },
 });
+
