@@ -27,4 +27,4 @@
 2. 站至车道前方观察停让。查看[比例清单](scale.md)及[原像素对照图](scale.png)。车身尺寸不含地面阴影，停放和行驶车辆共用绘制函数。
 3. 在山茶咖啡门前按 E，沿中间通道往返，再到门口按 E 退出。
 
-[白天街道](street.png) · [夜晚街道](night.png) · [山茶咖啡](cafe.png)
+[白天街道](street.png) · [干夜街道](night.png) · [雨夜街道](rain.png) · [山茶咖啡](cafe.png) · [缺陷清单](defects.md)
