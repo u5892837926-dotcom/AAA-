@@ -19,7 +19,7 @@ function textAt(t:string,x:number,y:number,size=14,color='#fff5d8'){
 }
 function shop(x:number,i:number){
  const a=accents[i], h=i%2?216:324
- ground(x-134,-164,340,208,'#49372855')
+ ground(x-134,-164,356,239,'#49372877')
  box(x-145,0,290,175,h,i%2?'#dfa577':'#f4dbad','#bd8863','#ab7856')
  for(let j=0;j<3;j++)for(let k=0;k<29;k++)rect(x-145+k*10,-h+j*5,9,4,'#ffffff28')
  for(let y=108;y<h;y+=108){
@@ -56,13 +56,13 @@ function street(){
  for(let y of [218,496])ground(-2400,y,4800,6,'#fff2d1')
  for(let x=-1600;x<1600;x+=84)ground(x,358,48,4,'#e5bf78')
  for(let y=234;y<490;y+=24)ground(132,y,96,13,'#eee5cf')
- centers.forEach(shop)
+ centers.forEach(shop);streetscape()
 }
 function draw(){
  g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
  if(inside)room()
  else outdoors()
- g.resetTransform();minimap();hud()
+ g.resetTransform();focus();minimap();hud()
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
 onresize=resize
@@ -185,7 +185,7 @@ addEventListener('keydown',e=>{
 const walkers=['student','commuter','auntie','elder','office_lady','student_amber'].map((name,i)=>{
  const a=centers[i%5],b=centers[(i+2)%5]
  const path=[[a,0],[a,115],[b,115],[b,0],[b,115],[180,115],[180,570],[180,115],[a,115]]
- const index=[1,2,1,5,6,7][i]
+ const index=[1,2,1,5,6,1][i]
  return {x:path[index][0],y:path[index][1],dir:1,img:sprite('walkers/'+name),index,path,wait:0,name:['小叶','陈先生','阿芳','林伯','周姐','小许'][i]}
 })
 const cars=[{x:-350,y:434,dir:1,color:'#b34832'},{x:355,y:294,dir:-1,color:'#397574'}]
@@ -229,5 +229,47 @@ function outdoors(){
  const x=p.x+.36*p.y,y=.62*p.y
  rect(x-26,y-61,52,19,'#231812bb');textAt(p.name,x,y-47,12)
  }
+}
+
+
+function tree(x:number,y:number,size:number){
+ ground(x-26,y-20,77,46,'#40382445')
+ box(x-6,y,12,12,size,'#865237','#ac7641')
+ g.save();g.translate(x+.36*y,.62*y-size)
+ for(let i=0;i<17;i++){
+ const a=i*2.4,r=size*.58*Math.sqrt(1-i/17)
+ const u=Math.sin(a)*r,v=Math.cos(a)*r-i*1.6
+ const radius=size*.45
+ const fill=g.createRadialGradient(u-9,v-13,2,u,v,radius)
+ fill.addColorStop(0,i>10?'#c3cf60':'#95ae49');fill.addColorStop(1,i>10?'#789937':'#416643')
+ g.fillStyle=fill;g.beginPath();g.arc(u,v,radius,0,7);g.fill()
+ }
+ g.restore()
+}
+function streetscape(){
+ for(const x of centers){
+ tree(x-169,55,78)
+ for(const u of [x-96,x+95]){
+ box(u-15,23,30,23,19,'#b0623d','#809236')
+ for(let i=0;i<6;i++)rect(u-10+i*5,Math.sin(i)*4-12,5,6,i%2?'#ffca44':'#fff9ce')
+ }
+ const b=x-90
+ ground(b,155,95,48,'#47362544')
+ box(b,184,74,22,15,'#674c37','#cb8342')
+ for(let i=0;i<3;i++)box(b,166,74,4,5,'#a65a31','#e29a52','#674c37',16+i*7)
+ tree(x+34,709,92);tree(x-110,758,112)
+ }
+}
+function focus(){
+ const w=c.width,h=c.height
+ // Blur only the distant roofline and nearest foreground.
+ for(const y of [0,Math.round(h*.78)]){
+ const band=Math.ceil(h*.22)
+ g.save();g.filter='blur(3px)'
+ g.drawImage(c,0,y,w,band,0,y,w,band);g.restore()
+ }
+ const tint=g.createLinearGradient(0,0,0,h)
+ tint.addColorStop(0,'#ffdfa533');tint.addColorStop(.5,'#ffbf5305');tint.addColorStop(1,'#34190844')
+ g.fillStyle=tint;g.fillRect(0,0,w,h)
 }
 resize();requestAnimationFrame(tick)
