@@ -73,14 +73,15 @@ function bakeLamp(
   poleX: number,
   wet: boolean,
   props: readonly Caster[],
+  origin: [number, number],
 ) {
   const ctx = tile();
   const w = ctx.canvas.width,
     h = ctx.canvas.height;
   ctx.drawImage(
     block,
-    2000 + poleX - halfWidth,
-    850 + poleY - halfDepth,
+    origin[0] + poleX - halfWidth,
+    origin[1] + poleY - halfDepth,
     w,
     h,
     0,
@@ -133,11 +134,12 @@ export function paintLamp(
   props: readonly Caster[],
   people: readonly Walker[],
   height: number,
+  origin: [number, number] = [2000, 850],
 ) {
   const key = poleX * 2 + Number(wet);
   let light = cache.get(key);
   if (!light) {
-    light = bakeLamp(block, poleX, wet, props);
+    light = bakeLamp(block, poleX, wet, props, origin);
     cache.set(key, light);
   }
   let mask: CanvasRenderingContext2D | undefined;

@@ -10,7 +10,9 @@ import {
   poleY,
   resetLampCache,
 } from './streetLamp';
-const c = document.querySelector('canvas')!;
+// The standalone demo installs its input and loop explicitly. React supplies
+// its own canvas, clock and controls for the district and indoor views.
+let c = document.createElement('canvas');
 let g = c.getContext('2d')!;
 let paintingLightMask = false;
 function paintSilhouette(ctx: CanvasRenderingContext2D, paint: () => void) {
@@ -198,7 +200,7 @@ function backdrop() {
   }
   rect(-2200, -830, 4400, 730, '#403e514f');
 }
-function shop(x: number, i: number) {
+function shop(x: number, i: number, label = shops[i]) {
   const h = heights[i],
     w = widths[i],
     left = x - w / 2;
@@ -239,7 +241,7 @@ function shop(x: number, i: number) {
   if (i === 0 || i === 4) {
     rect(left, -FLOOR, w, 36, accents[i]);
     rect(left, -101, w, 2, '#e7d499');
-    textAt(shops[i], x, -80, 20);
+    textAt(label, x, -80, 20);
   }
   // Tiled parapets and utility sheds sit above the apartment walls.
   plane(material.paving, left, -depth, w, depth, 0.28, h);
@@ -411,7 +413,7 @@ function planter(x: number, y: number, w: number) {
     rect(u + 1, v, 1, 1, '#fff7bf');
   }
 }
-function wallDetails(x: number, i: number) {
+function wallDetails(x: number, i: number, label = sideLabels[i]) {
   const h = heights[i];
   // Balconies and utility connections are anchored to the side columns.
   for (let floor = 1; floor < h / FLOOR; floor++) {
@@ -450,7 +452,7 @@ function wallDetails(x: number, i: number) {
     42,
     ['#47765f', '#386175', '#934530', '#9c5227', '#385951'][i],
   );
-  [...sideLabels[i]].forEach((ch, k) => textAt(ch, a - 2, -57 + k * 19, 14));
+  [...label].forEach((ch, k) => textAt(ch, a - 2, -57 + k * 19, 14));
   rect(a + 6, -27, 13, 21, '#585655');
   rect(a + 7, -26, 10, 10, '#989185');
 }
@@ -814,7 +816,7 @@ function street() {
     ground(x - 126, -35, 251, 56, '#1c172149');
     shade(x + 133, -22, 107, 138, 0.68);
   }
-  centers.forEach(shop);
+  centers.forEach((x, i) => shop(x, i));
   for (const x of centers) {
     shade(x, 136, 209, 10, 0.57);
     shade(x, 311, 183, 15, 0.53);
@@ -887,7 +889,6 @@ function resize() {
   c.height = innerHeight;
   draw();
 }
-onresize = resize;
 
 function sprite(name: string) {
   const img = new Image();
@@ -904,9 +905,7 @@ const player = {
 };
 const camera = { x: 0, y: 128 };
 const keys = new Set<string>();
-onkeydown = (e) => keys.add(e.key.toLowerCase());
-onkeyup = (e) => keys.delete(e.key.toLowerCase());
-onblur = () => keys.clear();
+
 const UMBRELLA_PALETTES = [
   ['#2d4361', '#48688c', '#88abc7'], // deep navy
   ['#8f3834', '#ba544a', '#e68f7e'], // muted crimson
@@ -1122,7 +1121,7 @@ function roomFocus(axis: 'x' | 'y') {
     ? 24 + 0.58 * player.x
     : 40 + ((player.y - 12) / (548 - 12)) * 182;
 }
-addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
 let last = performance.now();
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -1558,7 +1557,7 @@ function room() {
   halo(155, 342, 69, '#ffc8727c', 0.32);
   halo(315, -164, 172, '#ffb85248');
 }
-addEventListener('keydown', (e) => {
+function enterDemo(e: KeyboardEvent) {
   if (e.repeat || e.key.toLowerCase() !== 'e' || Math.abs(player.x) > 52)
     return;
   if (inside ? player.y < 490 : player.y > 135) return;
@@ -1567,7 +1566,7 @@ addEventListener('keydown', (e) => {
   player.y = inside ? 512 : 68;
   camera.x = inside ? roomFocus('x') : player.x;
   camera.y = inside ? roomFocus('y') : player.y;
-});
+}
 
 const walkers = [
   'student',
@@ -2044,11 +2043,11 @@ function fixtures() {
 }
 let period = 1,
   rain = false;
-addEventListener('keydown', (e) => {
+function demoWeather(e: KeyboardEvent) {
   if (e.repeat) return;
   if (/^[1-4]$/.test(e.key)) period = Number(e.key) - 1;
   if (e.key.toLowerCase() === 'r') rain = !rain;
-});
+}
 function halo(x: number, y: number, r: number, color: string, ratio = 1) {
   g.save();
   g.translate(x, y);
@@ -2489,9 +2488,14 @@ function drawBuildingHierarchyRim() {
   }
 }
 
-function nightSign(x: number, y: number, i: number, small = false) {
-  const color = neon[i],
-    label = (small ? sideLabels : signLabels)[i];
+function nightSign(
+  x: number,
+  y: number,
+  i: number,
+  small = false,
+  label = (small ? sideLabels : signLabels)[i],
+) {
+  const color = neon[i];
   g.save();
   g.translate(x, y);
   if (small) g.scale(0.91, 0.72);
@@ -3342,16 +3346,84 @@ function counter(u: number, v: number, w: number) {
   textAt('¥', w - 19, -10, 10);
   g.restore();
 }
-document.fonts
-  .load('12px "Fusion Pixel 12px Proportional zh_hans"')
-  .then(() => (block.height = 0));
+export function startStreetDemo(canvas: HTMLCanvasElement) {
+  c = canvas;
+  g = c.getContext('2d')!;
+  onresize = resize;
+  onkeydown = (e) => keys.add(e.key.toLowerCase());
+  onkeyup = (e) => keys.delete(e.key.toLowerCase());
+  onblur = () => keys.clear();
+  addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+  addEventListener('keydown', enterDemo);
+  addEventListener('keydown', demoWeather);
+  document.fonts
+    .load('12px "Fusion Pixel 12px Proportional zh_hans"')
+    .then(() => (block.height = 0));
+  Promise.allSettled(Object.values(material).map((img) => img.decode())).then(
+    () => {
+      block.height = 0;
+      resize();
+      requestAnimationFrame(tick);
+    },
+  );
+}
 
-Promise.allSettled(Object.values(material).map((img) => img.decode())).then(
-  () => {
-    block.height = 0;
-    resize();
-    requestAnimationFrame(tick);
-  },
-);
-
-export {};
+export function bindStreet(
+  ctx: CanvasRenderingContext2D,
+  timeSec: number,
+  phase: string,
+  wet: boolean,
+  indoor: boolean,
+) {
+  c = ctx.canvas;
+  g = ctx;
+  last = timeSec * 1000;
+  period =
+    phase === 'night' ? 3 : phase === 'dusk' ? 2 : phase === 'dawn' ? 0 : 1;
+  rain = wet;
+  inside = indoor;
+}
+export function withBrush(ctx: CanvasRenderingContext2D, paint: () => void) {
+  const before = g;
+  g = ctx;
+  try {
+    paint();
+  } finally {
+    g = before;
+  }
+}
+export const brush = {
+  material,
+  rect,
+  box,
+  ground,
+  plane,
+  shade,
+  stamp,
+  tile,
+  prop,
+  shop,
+  wallDetails,
+  cycle,
+  stall,
+  planter,
+  carton,
+  streetBoard,
+  apartment,
+  halo,
+  nightSign,
+  person,
+  focus,
+  rainCurtain,
+  ring,
+  line,
+  textAt,
+  cup,
+  books,
+  counter,
+  noise,
+  drawVehicleLights,
+  walkers,
+  organicLobe,
+  paintSilhouette,
+};

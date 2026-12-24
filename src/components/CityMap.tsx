@@ -1,3 +1,4 @@
+import '../styles/district.css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CareerId,
@@ -28,6 +29,8 @@ import {
   type AmbientWalkerState,
   type Point2D,
 } from '../engine/roadGraph';
+import {movingVehicles,atShopfronts,businessStreets,projectHD,unprojectHD} from '../engine/districtLayout';
+import {renderDistrict} from '../engine/districtRenderer';
 import { renderRpgWorld } from '../engine/rpgCanvasRenderer';
 import { projectWorldPoint, unprojectScreenPoint } from '../engine/perspective';
 import {
@@ -189,14 +192,25 @@ export const CityMap: React.FC<CityMapProps> = ({
   const timeInfo = getTimeOfDayInfo(state.clockMinutes);
 
   const activeMapId: MapId = state.activeMapId ?? origin?.startMapId ?? 'business';
-  const roadNet = config.roads?.[activeMapId];
+  const district = activeMapId==='business' && !!config.roads?.business;
+  const roads=useMemo(()=>config.roads?.business?{...config.roads,business:businessStreets(config.roads.business)}:config.roads,[config.roads]);
+  const roadNet = roads?.[activeMapId];
+  const marker=(x:number,y:number)=>district?projectHD(x,y):projectWorldPoint(x,y);
+  const unit=district?'px':'%';
   const mapLocations = useMemo(
-    () => config.locations.filter((l) => l.mapId === activeMapId),
-    [config.locations, activeMapId],
+    () => config.locations.filter((l) => l.mapId === activeMapId).map(loc=>{
+      if(!district)return loc;
+      const [x,y]=getLocationStandPoint(loc,roadNet);
+      return {...loc,x,y};
+    }),
+    [config.locations, activeMapId,district,roadNet],
   );
   const worldNpcs = useMemo(
-    () => buildMapNpcEntities(activeMapId, config, roadNet, timeInfo.phase),
-    [activeMapId, config, roadNet, timeInfo.phase],
+    () => {
+      const entities=buildMapNpcEntities(activeMapId,config,roadNet,timeInfo.phase);
+      return district&&roadNet?atShopfronts(entities,mapLocations,roadNet):entities;
+    },
+    [activeMapId,config,roadNet,timeInfo.phase,mapLocations,district],
   );
 
   const rememberedLocId =
@@ -333,7 +347,7 @@ export const CityMap: React.FC<CityMapProps> = ({
     }
 
     if (trafficRef.current.mapId !== activeMapId || trafficRef.current.vehicles.length === 0) {
-      const { vehicles, walkers } = createAmbientTraffic(roadNet, 8, 10);
+      const { vehicles, walkers } = createAmbientTraffic(roadNet,district?12:8,district?19:10);
       const firstEdge = roadNet.carEdges[0];
       const police: AmbientVehicleState | null =
         firstEdge && roadNet.carNodes[firstEdge[0]] && roadNet.carNodes[firstEdge[1]]
@@ -359,7 +373,7 @@ export const CityMap: React.FC<CityMapProps> = ({
     if (!focusLocationRequest) return;
     const loc = config.locations.find((l) => l.id === focusLocationRequest.locationId);
     if (loc) {
-      const stand = getLocationStandPoint(loc, config.roads?.[loc.mapId]);
+      const stand = getLocationStandPoint(loc, roads?.[loc.mapId]);
       heroPosRef.current = { x: stand[0], y: stand[1], facing: 'down', sprinting: false };
       setMinimapHeroPos({ x: stand[0], y: stand[1] });
       heroWalkRef.current.active = false;
@@ -665,7 +679,8 @@ export const CityMap: React.FC<CityMapProps> = ({
       // 1. Road vehicles & sidewalk walkers
       const tr = trafficRef.current;
       if (roadNet && tr.mapId === activeMapId) {
-        stepAmbientTraffic(roadNet, tr.vehicles, tr.walkers, dtSec, speedScale);
+        const advancing=district?movingVehicles(roadNet,tr.vehicles,tr.walkers,heroPosRef.current):tr.vehicles;
+        stepAmbientTraffic(roadNet, advancing, tr.walkers, dtSec, district?speedScale*.7:speedScale);
         if (tr.police && ws.heat >= 40) {
           tr.police.progress += tr.police.speed * speedScale * dtSec;
           if (tr.police.progress >= tr.police.segLen) {
@@ -702,7 +717,7 @@ export const CityMap: React.FC<CityMapProps> = ({
         const nx = moveX / mag;
         const ny = moveY / mag;
         sprintingNow = keys.has('shift') && ws.stamina > 5;
-        const walkSpeedPct = 13.5 * (sprintingNow ? 1.65 : 1) * speedScale;
+        const walkSpeedPct = (district?5.4:13.5) * (sprintingNow ? 1.65 : 1) * speedScale;
         const nextPt = trySlideMoveHero(
           [heroPosRef.current.x, heroPosRef.current.y],
           nx * walkSpeedPct * dtSec,
@@ -814,7 +829,7 @@ export const CityMap: React.FC<CityMapProps> = ({
         const W = vp.clientWidth;
         const H = vp.clientHeight;
         if (W > 0 && H > 0) {
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const dpr = district?1:Math.min(2, window.devicePixelRatio || 1);
           const targetPxW = Math.round(W * dpr);
           const targetPxH = Math.round(H * dpr);
           if (canvas.width !== targetPxW || canvas.height !== targetPxH) {
@@ -822,8 +837,8 @@ export const CityMap: React.FC<CityMapProps> = ({
             canvas.height = targetPxH;
           }
 
-          const heroProj = projectWorldPoint(heroPosRef.current.x, heroPosRef.current.y);
-          const targetCam = computeCameraTransform(
+          const heroProj = marker(heroPosRef.current.x, heroPosRef.current.y);
+          const targetCam = district?{tx:W*.5-heroProj[0],ty:H*.53-heroProj[1],scale:1}:computeCameraTransform(
             W,
             H,
             heroProj,
@@ -850,7 +865,8 @@ export const CityMap: React.FC<CityMapProps> = ({
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            renderRpgWorld({
+            const render=district?renderDistrict:renderRpgWorld;
+            render({
               ctx,
               width: W,
               height: H,
@@ -935,7 +951,7 @@ export const CityMap: React.FC<CityMapProps> = ({
       }
     }
 
-    const msPerUnit =
+    const msPerUnit = district && !opts.targetLoc ? 115/speedScale :
       animationSpeed === 'fast' ? 8 : animationSpeed === 'slow' ? 28 : 16;
     const durationMs = Math.max(180, Math.round(totalDist * msPerUnit));
     heroWalkRef.current = {
@@ -969,7 +985,7 @@ export const CityMap: React.FC<CityMapProps> = ({
     const dGate = distPct([heroPosRef.current.x, heroPosRef.current.y], stand);
     const dBody = distPct([heroPosRef.current.x, heroPosRef.current.y], [loc.x, loc.y]);
 
-    if (dGate <= 6.5 || dBody <= 9.2) {
+    if (district ? dGate<=3.4 : dGate <= 6.5 || dBody <= 9.2) {
       enterLocationBuilding(loc);
       return;
     }
@@ -998,15 +1014,15 @@ export const CityMap: React.FC<CityMapProps> = ({
     const worldY = (localY - cam.ty) / Math.max(0.5, cam.scale);
     const screenPctX = clamp((worldX / Math.max(1, rect.width)) * 100, 0, 100);
     const screenPctY = clamp((worldY / Math.max(1, rect.height)) * 100, 0, 100);
-    const [pctX, pctY] = unprojectScreenPoint(screenPctX, screenPctY);
+    const [pctX, pctY] = district?unprojectHD(worldX,worldY):unprojectScreenPoint(screenPctX, screenPctY);
 
-    const clickedNpc = worldNpcs.find((w) => distPct([pctX, pctY], [w.x, w.y]) <= 4.2);
+    const clickedNpc = worldNpcs.find((w) => distPct([pctX, pctY], [w.x, w.y]) <= (district?.72:4.2));
     if (clickedNpc) {
       const distHeroToNpc = distPct(
         [heroPosRef.current.x, heroPosRef.current.y],
         [clickedNpc.x, clickedNpc.y],
       );
-      if (distHeroToNpc <= 5.5) {
+      if (distHeroToNpc <= (district?2.7:5.5)) {
         pixelAudio.play('click');
         setOpenLocId(null);
         setOpenNpcId(clickedNpc.npc.id);
@@ -1020,7 +1036,7 @@ export const CityMap: React.FC<CityMapProps> = ({
   };
 
   const handleViewportWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.ctrlKey) return;
+    if (district||e.ctrlKey) return;
     const delta = e.deltaY < 0 ? 0.12 : -0.12;
     setZoom((prev) => Number(clamp(prev + delta, 0.75, 1.5).toFixed(2)));
   };
@@ -1043,14 +1059,14 @@ export const CityMap: React.FC<CityMapProps> = ({
       setOpenLocId(null);
       setOpenNpcId(null);
       if (loc) {
-        const stand = getLocationStandPoint(loc, config.roads?.[loc.mapId]);
+        const stand = getLocationStandPoint(loc, roads?.[loc.mapId]);
         heroPosRef.current = { x: stand[0], y: stand[1], facing: 'down', sprinting: false };
         setMinimapHeroPos({ x: stand[0], y: stand[1] });
         cameraRef.current.initialized = false;
         setHeroHudLocName(loc.name);
       }
     },
-    [config.roads],
+    [roads],
   );
 
   const handleRunLeisure = useCallback(
@@ -1161,7 +1177,7 @@ export const CityMap: React.FC<CityMapProps> = ({
     : 15;
 
   return (
-    <main className="fullscreen-map-shell">
+    <main className={`fullscreen-map-shell ${district?"district-hd":""}`}>
       {/* 精简浮动顶部状态条 */}
       <div className="map-top-pills">
         <div className="phase-steps">
@@ -1289,6 +1305,7 @@ export const CityMap: React.FC<CityMapProps> = ({
         {/* 右上角小地图（保留旧平面像素底图）+ 游戏昼夜时钟 */}
         <MinimapClockWidget
           activeMapId={activeMapId}
+          streetNet={district?roadNet:undefined}
           timeInfo={timeInfo}
           rainy={rainy}
           heroPos={minimapHeroPos}
@@ -1313,13 +1330,13 @@ export const CityMap: React.FC<CityMapProps> = ({
           {/* Layer 2: Synchronized 60fps DOM Interactive Hotspots & Proximity Bubble */}
           <div ref={overlayRef} className="rpg-world-overlay">
             {visibleTrashNodes.map((node) => {
-              const [px, py] = projectWorldPoint(node.x, node.y);
+              const [px, py] = marker(node.x,node.y);
               return (
               <button
                 key={node.id}
                 type="button"
                 className="map-trash-node"
-                style={{ left: `${px}%`, top: `${py}%`, opacity: 0.01, width: 28, height: 24 }}
+                style={{ left: `${px}${unit}`, top: `${py}${unit}`, opacity: 0.01, width: 28, height: 24 }}
                 onClick={(e) => {
                   e.stopPropagation();
                   const dist = distPct([heroPosRef.current.x, heroPosRef.current.y], [node.x, node.y]);
@@ -1335,13 +1352,13 @@ export const CityMap: React.FC<CityMapProps> = ({
             })}
 
             {worldNpcs.map((wn) => {
-              const [px, py] = projectWorldPoint(wn.x, wn.y);
+              const [px, py] = marker(wn.x,wn.y);
               return (
               <button
                 key={wn.npc.id}
                 type="button"
                 className="rpg-npc-hitbox"
-                style={{ left: `${px}%`, top: `${py}%` }}
+                style={{ left: `${px}${unit}`, top: `${py}${unit}` }}
                 title={`点击前往与「${wn.npc.name}」交谈`}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1359,7 +1376,7 @@ export const CityMap: React.FC<CityMapProps> = ({
             })}
 
             {mapLocations.map((loc) => {
-              const [locProjX, locProjY] = projectWorldPoint(loc.x, loc.y);
+              const [locProjX, locProjY] = marker(loc.x,loc.y);
               const trendNames = getLocationTrends(loc);
               const hasTrend = trendNames.length > 0;
               const isOpenNow = locationOpenMap.get(loc.id) ?? true;
@@ -1383,9 +1400,10 @@ export const CityMap: React.FC<CityMapProps> = ({
               return (
                 <button
                   key={loc.id}
+                  aria-label={loc.name}
                   type="button"
                   className={`map-hotspot ${isNearThis ? 'current' : ''} ${hasTrend ? 'trending' : ''} ${isPoliceAlert ? 'heat-warn' : ''} ${isDangerAlert ? 'heat-danger' : ''} ${isDeliveryRainSurge ? 'rain-hot' : ''} ${!isOpenNow ? 'closed-night' : ''}`}
-                  style={{ left: `${locProjX}%`, top: `${locProjY}%` }}
+                  style={{ left: `${locProjX}${unit}`, top: `${locProjY}${unit}` }}
                   onMouseEnter={() => {
                     setHoveredLocId(loc.id);
                     pixelAudio.play('hover');
@@ -1462,12 +1480,12 @@ export const CityMap: React.FC<CityMapProps> = ({
             })}
 
             {nearby && !openNpcId && state.phase !== 'event' && (() => {
-              const [nearX, nearY] = projectWorldPoint(nearby.x, nearby.y);
+              const [nearX, nearY] = marker(nearby.x,nearby.y);
               return (
               <button
                 type="button"
                 className="rpg-e-bubble"
-                style={{ left: `${nearX}%`, top: `${nearY}%` }}
+                style={{ left: `${nearX}${unit}`, top: `${nearY}${unit}` }}
                 onClick={(e) => {
                   e.stopPropagation();
                   triggerNearbyInteraction(nearby);
@@ -1568,7 +1586,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                 {isMoving ? '（步行中...）' : ''}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>
-                WASD/点击走 · E互动 · 滚轮缩放
+                WASD / 点击行走 · E 互动{!district && ' · 滚轮缩放'}
               </span>
               <button
                 className="pixel-btn"
@@ -1577,7 +1595,7 @@ export const CityMap: React.FC<CityMapProps> = ({
               >
                 ⇄ {activeMapId === 'business' ? '生活区' : '产业区'}
               </button>
-              {[0.75, 1.0, 1.25, 1.5].map((z) => (
+              {!district && [0.75, 1.0, 1.25, 1.5].map((z) => (
                 <button
                   key={z}
                   className={`pixel-btn ${Math.abs(zoom - z) < 0.06 ? 'primary' : ''}`}

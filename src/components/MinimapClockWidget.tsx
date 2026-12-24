@@ -1,10 +1,11 @@
 import React from 'react';
-import type { LocationDef, MapId } from '../types/game';
+import type { LocationDef, MapId, RoadNetworkDef } from '../types/game';
 import type { WorldNpcEntity } from '../engine/rpgWorld';
 import type { TimeOfDayInfo } from '../engine/worldClock';
 
 interface MinimapClockWidgetProps {
   activeMapId: MapId;
+  streetNet?:RoadNetworkDef;
   timeInfo: TimeOfDayInfo;
   rainy: boolean;
   heroPos: { x: number; y: number };
@@ -19,6 +20,7 @@ interface MinimapClockWidgetProps {
 
 export const MinimapClockWidget: React.FC<MinimapClockWidgetProps> = ({
   activeMapId,
+  streetNet,
   timeInfo,
   rainy,
   heroPos,
@@ -80,9 +82,13 @@ export const MinimapClockWidget: React.FC<MinimapClockWidgetProps> = ({
       <div
         className={`rpg-minimap-radar phase-${timeInfo.phase}`}
         onClick={handleMinimapClick}
-        title="点击小地图快速前往对应区域（保留原版平面手绘底图作雷达视图）"
+        title="点击地点自动寻路"
       >
-        <img src={minimapImg} alt="区域小地图" className="minimap-base-img" draggable={false} />
+        {streetNet?<svg viewBox="0 0 100 100" preserveAspectRatio="none" className="minimap-base-img" aria-label="产业区路网">
+          <rect width="100" height="100" fill="#1a181b"/>
+          {streetNet.buildingPolygons.map((p,i)=><polygon key={i} fill="#584d41" stroke="#aa9979" strokeWidth=".35" points={p.map(pt=>pt.join(',')).join(' ')}/>)}
+          {streetNet.carEdges.map(([a,b])=><line key={a+b} x1={streetNet.carNodes[a][0]} y1={streetNet.carNodes[a][1]} x2={streetNet.carNodes[b][0]} y2={streetNet.carNodes[b][1]} stroke="#ead8ac" strokeWidth="1.2" strokeDasharray="3 2"/>)}
+          </svg>:<img src={minimapImg} alt="区域小地图" className="minimap-base-img" draggable={false} />}
         <div className="minimap-time-tint" />
 
         {locations.map((loc) => {

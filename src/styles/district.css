@@ -1,0 +1,169 @@
+.fullscreen-map-shell.district-hd {
+  padding: 0;
+  gap: 0;
+  background: #1f1c21;
+}
+.district-hd .fullscreen-frame {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.district-hd .rpg-loc-info-card,
+.district-hd .map-roadsign,
+.district-hd .map-top-pills,
+.hd-room .interior-top-bar {
+  display: none;
+}
+.district-hd .rpg-world-overlay .map-hotspot {
+  opacity: 0;
+  width: 130px;
+  height: 110px;
+  transform: translate(-50%, -150%);
+  animation: none;
+}
+.district-hd .rpg-world-overlay .map-hotspot:hover {
+  opacity: 1;
+  transform: translate(-50%, -145%);
+  height: auto;
+}
+.district-hd .rpg-minimap-widget {
+  width: 176px;
+  border: 1px solid #bfa88566;
+  box-shadow: 0 3px 12px #120d1b54;
+  background: #130f13c9;
+  opacity: 0.86;
+  padding: 5px;
+}
+.district-hd .rpg-minimap-widget:hover {
+  opacity: 1;
+}
+.district-hd .rpg-minimap-radar {
+  height: 91px;
+  border: 0;
+}
+.district-hd .rpg-minimap-widget .clock-sub-line {
+  display: none;
+}
+.district-hd .rpg-minimap-widget .rpg-clock-header {
+  border: 0;
+  padding: 0 2px 4px;
+}
+.district-hd .rpg-world-overlay .rpg-e-bubble,
+.hd-room .rpg-e-bubble {
+  animation: none;
+  transform: translate(-50%, 24px);
+  background: #181516cf;
+  color: #fff2d6;
+  font-size: 12px;
+  box-shadow: none;
+  border: 1px solid #ead4ad55;
+  white-space: nowrap;
+  padding: 4px 8px;
+  line-height: 1.35;
+}
+.district-hd .rpg-e-bubble::after,
+.hd-room .rpg-e-bubble::after {
+  display: none;
+}
+.district-hd .e-key-cap,
+.hd-room .e-key-cap {
+  background: #dfc18b;
+  color: #191617;
+  border: none;
+}
+.district-hd .map-hud-bottom {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  pointer-events: none;
+  z-index: 15;
+  gap: 6px;
+}
+.district-hd :is(.map-footer-mini, .map-fab-dock) {
+  pointer-events: auto;
+  border: none;
+  background: #171417cb;
+  box-shadow: none;
+  padding: 5px;
+  gap: 5px;
+  max-width: 100%;
+}
+.district-hd .map-footer-mini {
+  flex: 0 1 auto;
+}
+.district-hd
+  :is(.map-footer-mini, .map-fab-dock, .rpg-minimap-widget)
+  .pixel-btn,
+body:has(.district-hd) .topbar .pixel-btn {
+  border: 1px solid #e1ccab3d;
+  box-shadow: none;
+  background: #30282a8f;
+  color: #ffe9c1;
+  padding: 5px 8px;
+  min-height: 24px;
+  font-size: 12px;
+}
+.district-hd
+  :is(.map-footer-mini, .map-fab-dock, .rpg-minimap-widget)
+  .pixel-btn:hover,
+body:has(.district-hd) .topbar .pixel-btn:hover {
+  background: #805f41;
+}
+.district-hd :is(.map-footer-mini, .map-fab-dock) strong,
+body:has(.district-hd) .topbar .hud-avatar-btn div {
+  color: #f9dfb1 !important;
+}
+body:has(.district-hd) .topbar {
+  background: #19171b;
+  border: 0;
+  padding: 6px 12px;
+  min-height: 0;
+  box-shadow: none;
+}
+body:has(.district-hd) .topbar .hud-stat-chip {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 12px;
+}
+.hd-room .interior-hotspot-pill:not(:hover):not(:focus) {
+  font-size: 0;
+  box-shadow: none;
+  border: 1px solid #ffecbfab;
+  padding: 0;
+  width: 12px;
+  height: 12px;
+  background: #f6cb7cc4;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+.hd-room .interior-hotspot-pill:not(:hover):not(:focus) span {
+  display: none;
+}
+.hd-room .interior-hotspot-pill {
+  color: #ffeac1;
+  background: #201920eb;
+  white-space: nowrap;
+  min-width: 0;
+  min-height: 0;
+}
+.hd-room .interior-hotspot-pill.near {
+  opacity: 0;
+}
+.hd-room .interior-viewport {
+  background: #1c151b;
+}
+@media (max-width: 950px) {
+  .district-hd .map-hud-bottom {
+    flex-wrap: wrap;
+  }
+  .district-hd .map-footer-mini > span {
+    display: none;
+  }
+  .district-hd .map-footer-mini,
+  .district-hd .map-fab-dock {
+    overflow-x: auto;
+  }
+}

@@ -24,7 +24,9 @@ import {
 } from '../engine/interiorEngine';
 import { renderInteriorScene } from '../engine/interiorRenderer';
 import { distPct, samplePolylineAtDist, type Point2D } from '../engine/roadGraph';
-import { getWealthStage } from '../engine/visualMeta';
+import {sampleRooms,projectHD,unprojectHD,roomGrid} from '../engine/districtLayout';
+import {renderDistrictRoom,roomCamera} from '../engine/districtRooms';
+import { getWealthStage,isRainyQuarter } from '../engine/visualMeta';
 import { getOriginAccentColor } from './MapIcons';
 import { BottomDialogueBox } from './BottomDialogueBox';
 
@@ -84,6 +86,15 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
   const [roomNotice, setRoomNotice] = useState<string | null>(null);
   const [nearest, setNearest] = useState<IndoorInteractable | null>(null);
 
+  const hd=sampleRooms.has(interior.id);
+  const overlay=useRef<HTMLDivElement>(null);
+  const camera=useRef<{tx:number;ty:number}|null>(null);
+  const rainRef=useRef(false);
+  rainRef.current=isRainyQuarter(state.seed,state.turn);
+  const marker=(x:number,y:number)=>{
+    const [u,v]=projectHD(x,y,roomGrid);
+    return hd?{left:u,top:v}:{left:x+'%',top:y+'%'};
+  };
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
@@ -380,7 +391,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         const W = wrap.clientWidth;
         const H = wrap.clientHeight;
         if (W > 0 && H > 0) {
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const dpr = hd?1:Math.min(2, window.devicePixelRatio || 1);
           if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
             canvas.width = Math.round(W * dpr);
             canvas.height = Math.round(H * dpr);
@@ -388,7 +399,16 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            renderInteriorScene({
+            const render:typeof renderInteriorScene=(input)=>{
+              if(!hd)return renderInteriorScene(input);
+              const target=roomCamera(W,H,input.hero.x,input.hero.y);
+              const cam=camera.current??=target;
+              const blend=1-Math.exp(-10*dt);
+              cam.tx+=(target.tx-cam.tx)*blend;cam.ty+=(target.ty-cam.ty)*blend;
+              if(overlay.current)overlay.current.style.transform=`translate3d(${cam.tx}px,${cam.ty}px,0)`;
+              renderDistrictRoom(input,cam.tx,cam.ty,rainRef.current);
+            };
+            render({
               ctx,
               width: W,
               height: H,
@@ -428,11 +448,12 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
     const rect = wrap.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
     const py = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-    startWalk([px, py]);
+    const cam=camera.current;
+    startWalk(hd&&cam?unprojectHD(e.clientX-rect.left-cam.tx,e.clientY-rect.top-cam.ty,roomGrid):[px,py]);
   };
 
   return (
-    <div className="interior-scene-shell">
+    <div className={hd?"interior-scene-shell hd-room":"interior-scene-shell"}>
       <div className="interior-top-bar">
         <div className="interior-title-group">
           <span className="tag legal">室内探索</span>
@@ -465,13 +486,13 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         <canvas ref={canvasRef} className="interior-canvas" />
 
         {/* Clickable DOM overlay for indoor NPCs & Signature Hotspots */}
-        <div className="interior-dom-overlay">
+        <div ref={overlay} className="interior-dom-overlay">
           {indoorNpcs.map((n) => (
             <button
               key={n.npc.id}
               type="button"
               className="interior-npc-btn"
-              style={{ left: `${n.x}%`, top: `${n.y}%` }}
+              style={marker(n.x,n.y)}
               title={`走近与 ${n.npc.name} 交谈`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -491,7 +512,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
                 key={h.id}
                 type="button"
                 className={`interior-hotspot-pill kind-${h.kind} ${isNear ? 'near' : ''}`}
-                style={{ left: `${h.x}%`, top: `${h.y}%` }}
+                style={marker(h.x,h.y)}
                 title={h.hint}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -512,7 +533,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
             <button
               type="button"
               className="rpg-e-bubble"
-              style={{ left: `${nearest.x}%`, top: `${nearest.y}%` }}
+              style={marker(nearest.x,nearest.y)}
               onClick={(e) => {
                 e.stopPropagation();
                 if (nearest.kind === 'npc') setOpenNpcId(nearest.indoorNpc.npc.id);
