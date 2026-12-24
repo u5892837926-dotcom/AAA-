@@ -646,14 +646,19 @@ function createStall(s: StallDef): void {
 }
 stalls.forEach(createStall);
 
-// ---------- 前景树冠（压住画面下缘，制造纵深） ----------
+// ---------- 前景树篱（像素立牌，压住画面下缘，制造纵深） ----------
+// 贴图槽位 props/plant_fg.png：128×64 = 4m×2m 一丛树篱。
+// 低多边形树只做占位：树篱贴图加载成功后整组隐藏（404 就继续看占位）。
+const treeFallback = new THREE.Group();
+scene.add(treeFallback);
+
 function tree(x: number, z: number, r: number): void {
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(r * 0.07, r * 0.11, r * 1.4, 6),
     new THREE.MeshStandardMaterial({ color: 0x2a2016 }),
   );
   trunk.position.set(x, r * 0.7, z);
-  scene.add(trunk);
+  treeFallback.add(trunk);
   const leafMat = new THREE.MeshStandardMaterial({
     color: 0x24331e,
     roughness: 1,
@@ -663,13 +668,13 @@ function tree(x: number, z: number, r: number): void {
   a.position.set(x, r * 1.9, z);
   a.scale.y = 0.82;
   a.castShadow = true;
-  scene.add(a);
+  treeFallback.add(a);
   const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.72, 0), leafMat);
   b.position.set(x + r * 0.55, r * 2.2, z - r * 0.25);
-  scene.add(b);
+  treeFallback.add(b);
   const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.66, 0), leafMat);
   c.position.set(x - r * 0.65, r * 1.75, z - r * 0.2);
-  scene.add(c);
+  treeFallback.add(c);
 }
 tree(-21, 10.2, 2.3);
 tree(-16, 11.2, 2.0);
@@ -679,6 +684,36 @@ tree(1.5, 10.4, 2.1);
 tree(7.5, 11, 2.0);
 tree(13, 10.4, 2.2);
 tree(19, 11.2, 2.0);
+
+/** 前景树篱立牌：同 32px/m 口径，4m×2m 一张，交错一点 z 做前后层次 */
+const hedges: THREE.Mesh[] = [];
+{
+  const hedgeMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    transparent: true,
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+  });
+  const hedgeGeo = new THREE.PlaneGeometry(4, 2);
+  let i = 0;
+  for (let x = -22; x <= 22; x += 3.8, i++) {
+    const mesh = new THREE.Mesh(hedgeGeo, hedgeMat);
+    mesh.position.set(x, 1, 10.3 + (i % 2) * 0.7);
+    mesh.visible = false;
+    scene.add(mesh);
+    hedges.push(mesh);
+  }
+  dropIn(`${TEX_BASE}/props/plant_fg.png`, { wrap: 'clamp' }, (t) => {
+    hedgeMat.map = t;
+    hedgeMat.emissiveMap = t;
+    hedgeMat.emissive = new THREE.Color(0xffffff);
+    hedgeMat.emissiveIntensity = 0.16;
+    hedgeMat.needsUpdate = true;
+    treeFallback.visible = false;
+    for (const h of hedges) h.visible = true;
+  });
+}
 
 // ---------- 人物立牌 ----------
 /** 横排序列帧：128×64 = 4 帧 32×64；64×64 = 2 帧 32×64。 */
@@ -1031,8 +1066,8 @@ function frame(): void {
   }
   hud.update();
 
-  // 立牌只绕 Y 轴对准相机
-  for (const b of [player, ...npcs, ...bystanders]) {
+  // 立牌只绕 Y 轴对准相机（含前景树篱）
+  for (const b of [player, ...npcs, ...bystanders, ...hedges]) {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
   }
 

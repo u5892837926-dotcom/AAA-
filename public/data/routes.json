@@ -344,6 +344,9 @@
   "name": "倒卖球鞋潮玩",
   "category": "legal",
   "tier": 1,
+  "upgradeToIds": [
+   "live_commerce"
+  ],
   "sceneKey": "scenes/night_stall",
   "description": "紧盯抽签和发售日历低买高卖，吃准年轻人的溢价收藏心。",
   "tags": [
@@ -375,6 +378,9 @@
   "name": "游戏代练与搬砖工作室",
   "category": "legal",
   "tier": 1,
+  "upgradeToIds": [
+   "esports_hotel"
+  ],
   "sceneKey": "scenes/esports_hotel",
   "description": "几台高配主机三班倒冲分刷材料，成本可控，编程水平越高效率越离谱。",
   "tags": [
@@ -405,6 +411,9 @@
   "name": "承包园区/学校食堂窗口",
   "category": "legal",
   "tier": 2,
+  "upgradeToIds": [
+   "chain_restaurant"
+  ],
   "sceneKey": "scenes/milk_tea_shop",
   "description": "客流极其稳定的半垄断生意，只要卫生不出事就是现金奶牛。",
   "tags": [
@@ -437,6 +446,9 @@
   "name": "旧手机回收与翻新",
   "category": "legal",
   "tier": 2,
+  "upgradeToIds": [
+   "recycle_digital_chain"
+  ],
   "sceneKey": "scenes/night_stall",
   "description": "从城中村回收散机拆件翻新转销下沉市场，信息差利润极厚。",
   "tags": [
@@ -469,6 +481,9 @@
   "name": "网吧 / 电竞酒店",
   "category": "legal",
   "tier": 2,
+  "upgradeToIds": [
+   "esports_hotel_chain"
+  ],
   "sceneKey": "scenes/esports_hotel",
   "description": "高配置包间配床位和饮料吧，重资产投入但单店估值与洗白容量极大。",
   "tags": [
@@ -502,6 +517,9 @@
   "name": "家教与职业技能培训机构",
   "category": "legal",
   "tier": 2,
+  "upgradeToIds": [
+   "vocational_edu_group"
+  ],
   "sceneKey": "scenes/office",
   "description": "抓紧家长与打工人焦虑，预收学费形成充沛现金池，声望涨得极稳。",
   "tags": [
@@ -534,6 +552,9 @@
   "name": "演出/景区黄牛倒票",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "leek_courses"
+  ],
   "sceneKey": "scenes/night_stall",
   "description": "靠外挂抢票与人脉囤票翻倍出货，来钱极快，但容易被群众举报和治安约谈。",
   "tags": [
@@ -566,6 +587,9 @@
   "name": "民间高息过桥放贷",
   "category": "gray",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "替急用钱的小老板垫资周转，利息惊人，催收少不了硬气场和格斗底子。",
   "tags": [
@@ -630,6 +654,9 @@
   "name": "暴富卖课割韭菜",
   "category": "gray",
   "tier": 2,
+  "upgradeToIds": [
+   "mcn_agency"
+  ],
   "sceneKey": "scenes/office",
   "description": "租豪车拍短视频讲“副业月入十万”，靠焦虑收割千人训练营学费。",
   "tags": [
@@ -663,6 +690,9 @@
   "name": "剧本情感连麦主播",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "leek_courses"
+  ],
   "sceneKey": "scenes/milk_tea_shop",
   "description": "雇群演连麦演狗血反转，顺手在直播间高价卖神油茶包和改运手串。",
   "tags": [
@@ -694,6 +724,9 @@
   "name": "电商刷单与水军工作室",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "black_tech_ops"
+  ],
   "sceneKey": "scenes/esports_hotel",
   "description": "百台群控手机接平台刷单和控评订单，稳赚灰色服务费但怕平台封号查水表。",
   "tags": [
@@ -726,6 +759,9 @@
   "name": "暴利微商囤货代理",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "health_sales"
+  ],
   "sceneKey": "scenes/office",
   "description": "靠拉下线压货和朋友圈喜提截图裂变赚钱，前期爆发快、后期容易反目。",
   "tags": [
@@ -758,6 +794,9 @@
   "name": "保健品会销讲堂",
   "category": "gray",
   "tier": 2,
+  "upgradeToIds": [
+   "health_supplement_king"
+  ],
   "sceneKey": "scenes/milk_tea_shop",
   "description": "鸡蛋免费领，健康讲座后卖高价蛋白粉和磁疗床垫，银发潮里极暴利。",
   "tags": [
@@ -790,6 +829,9 @@
   "name": "暗线走私倒货",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "smuggling_network"
+  ],
   "sceneKey": "scenes/underground",
   "description": "高风险跨区暗线倒卖免税与紧俏货源（纯抽象数值机制），利润惊人、热度狂飙。",
   "tags": [
@@ -821,6 +863,9 @@
   "name": "城中村地下赌场",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "藏在老厂房后面的抽水局，现金流像开闸一样涌进来，也最容易招来突击检查。",
   "tags": [
@@ -884,6 +929,9 @@
   "name": "暗网技术黑产接单",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "承接灰黑渠道的数据清洗与自动化脚本外包，技术门槛高，专案盯防风险极大。",
   "tags": [
@@ -915,6 +963,9 @@
   "name": "城郊山寨高仿作坊",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "counterfeit_empire"
+  ],
   "sceneKey": "scenes/underground",
   "description": "贴牌生产大牌高仿包鞋和电子配件，出货量大、质检和打假风险同样刺激。",
   "tags": [
@@ -947,6 +998,9 @@
   "name": "手机口引流工作室",
   "category": "illegal",
   "tier": 1,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "替境外盘口做前端引流拉人头（纯抽象数值），按人头结算，来钱快、热度涨得也快。",
   "tags": [
@@ -976,6 +1030,9 @@
   "name": "跑分通道",
   "category": "illegal",
   "tier": 1,
+  "upgradeToIds": [
+   "water_house"
+  ],
   "sceneKey": "scenes/underground",
   "description": "出借收款码帮人过账抽佣（纯抽象数值），门槛低、流水大，冻结和封卡是家常便饭。",
   "tags": [
@@ -1004,6 +1061,9 @@
   "name": "水房资金通道",
   "category": "illegal",
   "tier": 2,
+  "upgradeToIds": [
+   "scam_syndicate"
+  ],
   "sceneKey": "scenes/underground",
   "description": "给灰黑盘口做资金拆分与回流（纯抽象数值），抽成丰厚，是整条链上最容易被盯上的环节。",
   "tags": [
@@ -1033,6 +1093,9 @@
   "name": "号商卡商",
   "category": "gray",
   "tier": 1,
+  "upgradeToIds": [
+   "water_house"
+  ],
   "sceneKey": "scenes/underground",
   "description": "批量收售实名账号与电话卡（纯抽象数值），给各路盘口供弹药，薄利多销。",
   "tags": [
@@ -1115,6 +1178,217 @@
   "reputationPerQuarter": -12,
   "heatPerQuarter": 16,
   "trendTags": [],
+  "isWashFriendly": false
+ },
+ {
+  "id": "vocational_edu_group",
+  "name": "连锁职教集团",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "tutor_agency",
+  "sceneKey": "scenes/office",
+  "description": "把培训校区铺到全城并打包成职教品牌，预收学费滚动扩张，朝教育集团化迈进。",
+  "tags": [
+   "education",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 260000,
+  "skillRequirements": {
+   "eloquence": 5,
+   "management": 4,
+   "negotiation": 3
+  },
+  "quarterlyRevenueRange": [
+   180000,
+   380000
+  ],
+  "quarterlyCostBase": 95000,
+  "staffSlotsBase": 8,
+  "staffWagePerHead": 12000,
+  "valuationBase": 520000,
+  "reputationPerQuarter": 8,
+  "heatPerQuarter": 0,
+  "trendTags": [
+   "tech",
+   "elderly"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "recycle_digital_chain",
+  "name": "二手数码回收集团",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "phone_refurbish",
+  "sceneKey": "scenes/office",
+  "description": "自建回收网点、整备产线与下沉渠道，把旧手机翻新做成标准化连锁生意。",
+  "tags": [
+   "used_goods",
+   "tech",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 220000,
+  "skillRequirements": {
+   "negotiation": 4,
+   "management": 3,
+   "finance": 2
+  },
+  "quarterlyRevenueRange": [
+   150000,
+   300000
+  ],
+  "quarterlyCostBase": 80000,
+  "staffSlotsBase": 7,
+  "staffWagePerHead": 10000,
+  "valuationBase": 430000,
+  "reputationPerQuarter": 4,
+  "heatPerQuarter": 1,
+  "trendTags": [
+   "budget",
+   "used_goods"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "esports_hotel_chain",
+  "name": "连锁电竞酒店集团",
+  "category": "legal",
+  "tier": 3,
+  "parentRouteId": "esports_hotel",
+  "sceneKey": "scenes/esports_hotel",
+  "description": "多店联营的电竞酒店品牌，靠赛事、房费与饮料吧一起贡献估值，重资产但也最方便洗白。",
+  "tags": [
+   "gaming",
+   "hospitality",
+   "enterprise",
+   "wash_friendly"
+  ],
+  "entryCost": 300000,
+  "skillRequirements": {
+   "management": 4,
+   "finance": 3,
+   "negotiation": 2
+  },
+  "quarterlyRevenueRange": [
+   200000,
+   380000
+  ],
+  "quarterlyCostBase": 105000,
+  "staffSlotsBase": 8,
+  "staffWagePerHead": 9500,
+  "valuationBase": 560000,
+  "reputationPerQuarter": 5,
+  "heatPerQuarter": 2,
+  "trendTags": [
+   "gaming",
+   "hospitality"
+  ],
+  "isWashFriendly": true
+ },
+ {
+  "id": "health_supplement_king",
+  "name": "保健品会销帝国",
+  "category": "gray",
+  "tier": 3,
+  "parentRouteId": "health_sales",
+  "sceneKey": "scenes/office",
+  "description": "承包酒店礼堂与社区活动室，把免费鸡蛋讲座开成全国巡回会销，银发流量的尽头是满地投诉与热度。",
+  "tags": [
+   "gray",
+   "elderly",
+   "health_gray"
+  ],
+  "entryCost": 120000,
+  "skillRequirements": {
+   "eloquence": 5,
+   "disguise": 4,
+   "marketing": 4
+  },
+  "quarterlyRevenueRange": [
+   180000,
+   360000
+  ],
+  "quarterlyCostBase": 60000,
+  "staffSlotsBase": 6,
+  "staffWagePerHead": 9000,
+  "valuationBase": 180000,
+  "reputationPerQuarter": -12,
+  "heatPerQuarter": 14,
+  "trendTags": [
+   "elderly",
+   "health_gray"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "counterfeit_empire",
+  "name": "高仿产业集团",
+  "category": "illegal",
+  "tier": 3,
+  "parentRouteId": "counterfeit_factory",
+  "sceneKey": "scenes/underground",
+  "description": "把贴牌作坊扩成设计、生产、渠道一条龙的灰色集团（纯抽象数值），打假和专案的风险成倍放大。",
+  "tags": [
+   "illegal",
+   "manufacturing",
+   "high_risk"
+  ],
+  "entryCost": 180000,
+  "skillRequirements": {
+   "management": 4,
+   "negotiation": 4,
+   "disguise": 3
+  },
+  "quarterlyRevenueRange": [
+   220000,
+   440000
+  ],
+  "quarterlyCostBase": 90000,
+  "staffSlotsBase": 8,
+  "staffWagePerHead": 12000,
+  "valuationBase": 260000,
+  "reputationPerQuarter": -14,
+  "heatPerQuarter": 18,
+  "trendTags": [
+   "collectible",
+   "budget"
+  ],
+  "isWashFriendly": false
+ },
+ {
+  "id": "smuggling_network",
+  "name": "跨境暗线网络",
+  "category": "illegal",
+  "tier": 3,
+  "parentRouteId": "smuggling",
+  "sceneKey": "scenes/underground",
+  "description": "打通多点接货与转运的车队和仓库（纯抽象数值），货量翻倍的同时，跨区协查也随时可能收网。",
+  "tags": [
+   "illegal",
+   "high_risk",
+   "enterprise"
+  ],
+  "entryCost": 160000,
+  "skillRequirements": {
+   "driving": 4,
+   "disguise": 4,
+   "negotiation": 3
+  },
+  "quarterlyRevenueRange": [
+   240000,
+   480000
+  ],
+  "quarterlyCostBase": 100000,
+  "staffSlotsBase": 6,
+  "staffWagePerHead": 13000,
+  "valuationBase": 220000,
+  "reputationPerQuarter": -16,
+  "heatPerQuarter": 20,
+  "trendTags": [
+   "collectible"
+  ],
   "isWashFriendly": false
  }
 ]

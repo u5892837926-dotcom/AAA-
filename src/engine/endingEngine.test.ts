@@ -1,0 +1,165 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { EndingDef, GameState, RouteCategory } from '../types/game';
+import { checkMidgameEnding, resolveRetirementEnding } from './endingEngine';
+
+const endings: EndingDef[] = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'public/data/endings.json'), 'utf8'),
+) as EndingDef[];
+
+const config = { endings } as unknown as Parameters<typeof resolveRetirementEnding>[1];
+
+function makeState(opts: {
+  netWorth?: number;
+  reputation?: number;
+  heat?: number;
+  category?: RouteCategory;
+  flags?: string[];
+  endingId?: string | null;
+}): GameState {
+  const {
+    netWorth = 0,
+    reputation = 0,
+    heat = 0,
+    category,
+    flags = [],
+    endingId = null,
+  } = opts;
+  return {
+    endingId,
+    cash: netWorth,
+    debt: 0,
+    flags,
+    businesses: category ? [{ category, valuation: 0 }] : [],
+    stats: { reputation, heat },
+  } as unknown as GameState;
+}
+
+describe('结局配置完整性', () => {
+  it('结局 id 唯一', () => {
+    const ids = endings.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('每条结局都有可读文案与合法 tier', () => {
+    const tiers = new Set(['legendary', 'good', 'neutral', 'bad', 'special']);
+    for (const e of endings) {
+      expect(e.title.length).toBeGreaterThan(0);
+      expect(e.subtitle.length).toBeGreaterThan(0);
+      expect(e.epilogue.length).toBeGreaterThan(0);
+      expect(tiers.has(e.tier)).toBe(true);
+      expect(['retirement', 'midgame']).toContain(e.triggerType);
+      expect(typeof e.condition.priority).toBe('number');
+    }
+  });
+
+  it('存在兜底结局（优先级最低且无条件）', () => {
+    const retirement = endings
+      .filter((e) => e.triggerType === 'retirement')
+      .sort((a, b) => b.condition.priority - a.condition.priority);
+    const fallback = retirement[retirement.length - 1];
+    expect(fallback.id).toBe('ending_ordinary_life');
+    expect(Object.keys(fallback.condition).sort()).toEqual(['priority']);
+  });
+
+  it('兜底结局在任何状态下都不会落空', () => {
+    const ending = resolveRetirementEnding(makeState({ netWorth: 0 }), config);
+    expect(ending.id).toBe('ending_ordinary_life');
+  });
+});
+
+describe('分类专属结局', () => {
+  it('合法路线做大了 → 白手起家的商业帝国', () => {
+    const s = makeState({ netWorth: 9_000_000, reputation: 40, heat: 10, category: 'legal' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_legal_empire');
+  });
+
+  it('黑产做大了但热度未爆表 → 暗面之王', () => {
+    const s = makeState({ netWorth: 12_000_000, heat: 85, category: 'illegal' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_underworld_king');
+  });
+
+  it('灰产做大了且热度压住 → 灰里淘金', () => {
+    const s = makeState({ netWorth: 5_000_000, reputation: 20, heat: 40, category: 'gray' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_gray_tycoon');
+  });
+
+  it('黑产没做大也没爆雷 → 见好就收', () => {
+    const s = makeState({ netWorth: 1_500_000, heat: 70, category: 'illegal' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_illegal_exit');
+  });
+
+  it('灰产普通收场 → 灰色地带的十年', () => {
+    const s = makeState({ netWorth: 1_200_000, heat: 60, category: 'gray' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_gray_street');
+  });
+
+  it('合法小本生意 → 一间小店', () => {
+    const s = makeState({ netWorth: 300_000, category: 'legal' });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_small_shop');
+  });
+
+  it('分类条件不会串味：类别对得上但门槛没到，就落到兜底', () => {
+    const s = makeState({ netWorth: 200_000, category: 'gray' });
+    const id = resolveRetirementEnding(s, config).id;
+    expect(id).toBe('ending_ordinary_life');
+    expect(id).not.toBe('ending_legal_empire');
+    expect(id).not.toBe('ending_gray_tycoon');
+  });
+
+  it('分类条件不会串味：只有灰产产业，不触发合法分类结局', () => {
+    const s = makeState({ netWorth: 300_000, category: 'gray' });
+    expect(resolveRetirementEnding(s, config).id).not.toBe('ending_small_shop');
+  });
+});
+
+describe('flag 驱动结局', () => {
+  it('有伞 → 有人罩着，平安落地', () => {
+    const s = makeState({ netWorth: 3_200_000, flags: ['has_umbrella'] });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_umbrella_haven');
+  });
+
+  it('继承人独立 + 合法产业 → 交到孩子手里', () => {
+    const s = makeState({
+      netWorth: 2_500_000,
+      category: 'legal',
+      flags: ['independent_heir'],
+    });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_family_legacy');
+  });
+
+  it('父母治好 → 赶上了，没留遗憾', () => {
+    const s = makeState({ netWorth: 600_000, flags: ['parents_recovered'] });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_parents_reunited');
+  });
+
+  it('众叛亲离且有钱 → 有钱但没人', () => {
+    const s = makeState({ netWorth: 2_500_000, flags: ['family_estranged'] });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_rich_and_alone');
+  });
+
+  it('声望极高 → 街坊嘴里的好人', () => {
+    const s = makeState({ netWorth: 2_500_000, reputation: 75 });
+    expect(resolveRetirementEnding(s, config).id).toBe('ending_respected_citizen');
+  });
+});
+
+describe('中局结局', () => {
+  it('热度爆表触发入狱', () => {
+    const s = makeState({ netWorth: 1_000_000, heat: 100 });
+    expect(checkMidgameEnding(s, config)?.id).toBe('ending_arrested');
+  });
+
+  it('资不抵债触发破产', () => {
+    const s = makeState({ netWorth: 0 });
+    expect(checkMidgameEnding(s, config)).toBeNull();
+    const broke = { ...s, cash: -150_000 } as GameState;
+    expect(checkMidgameEnding(broke, config)?.id).toBe('ending_bankrupt');
+  });
+
+  it('已有 endingId 时直接沿用，不重算', () => {
+    const s = makeState({ netWorth: 20_000_000, reputation: 60, heat: 0, endingId: 'ending_tycoon' });
+    expect(checkMidgameEnding(s, config)?.id).toBe('ending_tycoon');
+  });
+});

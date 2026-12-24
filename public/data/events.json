@@ -4944,5 +4944,894 @@
     }
    }
   ]
+ },
+ {
+  "id": "evt_stock_leverage_call",
+  "title": "配资电话在深夜响起",
+  "description": "凌晨一点，老同学发来一张收益截图，语气兴奋：“这波行情加两倍杠杆才叫吃满，错过要等三年。”你盯着账户里那点浮盈，手指在确认键上悬了很久。",
+  "category": "route",
+  "tags": [
+   "route",
+   "finance",
+   "temptation"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "choices": [
+   {
+    "id": "add_leverage",
+    "label": "加杠杆，赌这一波",
+    "hint": "吃财务与运气判定",
+    "probability": {
+     "base": 0.42,
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.006
+     },
+     "success": {
+      "summary": "行情顺着你的方向走了整整两周。平仓那天你反复刷新账户，数字比预期还多出一截。",
+      "cashDelta": 22000,
+      "reputationDelta": 2,
+      "stressDelta": 12
+     },
+     "failure": {
+      "summary": "一根阴线吃掉全部浮盈，强平短信比闹钟先到。你坐在床沿，听见自己心跳的声音。",
+      "cashDelta": -26000,
+      "reputationDelta": -2,
+      "stressDelta": 20
+     }
+    }
+   },
+   {
+    "id": "stay_cash",
+    "label": "把仓位降到能睡着的程度",
+    "outcome": {
+     "summary": "你清掉大半持仓，那晚睡得很沉。后来行情真的涨了，但你没再为此失眠。",
+     "cashDelta": -2000,
+     "stressDelta": -8,
+     "skillsDelta": {
+      "finance": 1
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "stock_fund"
+   ]
+  }
+ },
+ {
+  "id": "evt_stock_friend_follow",
+  "title": "跟着你买的人被套住了",
+  "description": "表哥把准备给女儿交学费的钱跟着你买进了同一只票，如今跌掉三成。他在楼下等你，手里捏着烟，一句话也没说。",
+  "category": "route",
+  "tags": [
+   "route",
+   "finance",
+   "moral",
+   "family"
+  ],
+  "weight": 8,
+  "repeatable": false,
+  "choices": [
+   {
+    "id": "cover_loss",
+    "label": "自掏腰包把他的亏损补上",
+    "outcome": {
+     "summary": "你把钱转过去时他推了两次才收。那天之后，家里再没人问过你炒股赚了多少。",
+     "cashDelta": -18000,
+     "reputationDelta": 3,
+     "stressDelta": 9
+    }
+   },
+   {
+    "id": "blame_market",
+    "label": "摆事实：市场的事，谁也保证不了",
+    "outcome": {
+     "summary": "道理你都讲明白了，表哥点点头走了。过年时他家的位置，空了出来。",
+     "reputationDelta": -4,
+     "stressDelta": 6
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "stock_fund"
+   ]
+  }
+ },
+ {
+  "id": "evt_wechat_downline_fallout",
+  "title": "下线压了一屋子货",
+  "description": "你最早拉进来的那个代理把整间次卧堆满了面膜和暖宫贴，最近开始在群里阴阳怪气：“上面的人赚够了，下面的人还在还信用卡。”",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "conflict",
+   "moral"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "buy_back",
+    "label": "按七折把她的库存收回",
+    "outcome": {
+     "summary": "她数完钱，退了所有群。你少赚一笔，但朋友圈里再没人贴过那种截图。",
+     "cashDelta": -16000,
+     "reputationDelta": 3,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "push_harder",
+    "label": "再给她一套话术模板，让她继续扛",
+    "hint": "依赖口才判定",
+    "probability": {
+     "base": 0.55,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.08
+     },
+     "success": {
+      "summary": "她照着你给的模板又发了三天朋友圈，居然真的清掉了一半货。群里重新热闹起来。",
+      "cashDelta": 14000,
+      "reputationDelta": -1,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "她直接把聊天记录截图发到了业主群。一整个片区的阿姨都知道了你的名字。",
+      "cashDelta": -9000,
+      "reputationDelta": -7,
+      "stressDelta": 14
+     }
+    }
+   },
+   {
+    "id": "cut_loose",
+    "label": "把她踢出体系，切割干净",
+    "outcome": {
+     "summary": "你换了个微信号重新开始。旧群里关于你的讨论持续了两周，然后被新的爆款盖了过去。",
+     "reputationDelta": -3,
+     "stressDelta": 5
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "wechat_agent"
+   ]
+  }
+ },
+ {
+  "id": "evt_wechat_fake_receipt",
+  "title": "喜提截图被认出来了",
+  "description": "你在群里发的“本月提车”照片，被一个同行扒出是同一家 4S 店的样车，连背景里的停车杆编号都一样。对方把对比图直接甩进了你的客户群。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "reputation",
+   "risk"
+  ],
+  "weight": 7,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "choices": [
+   {
+    "id": "admit_and_refund",
+    "label": "认错，给当天进群的人全额退款",
+    "outcome": {
+     "summary": "你在群里发了长文道歉。掉了一半人，但留下来的人反而更愿意复购。",
+     "cashDelta": -12000,
+     "reputationDelta": 2,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "double_down",
+    "label": "反咬对方是同行抹黑",
+    "hint": "依赖魅力判定",
+    "probability": {
+     "base": 0.4,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.006
+     },
+     "success": {
+      "summary": "你把水搅浑，几个老客户站出来帮你说话。风向暂时压了下去，但群里多了一层心照不宣。",
+      "cashDelta": 6000,
+      "reputationDelta": -2,
+      "stressDelta": 12
+     },
+     "failure": {
+      "summary": "对方直接把原图和你的发货单一起甩了出来。群里安静了三分钟，然后是一连串退群提示。",
+      "cashDelta": -15000,
+      "reputationDelta": -8,
+      "stressDelta": 16
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "wechat_agent"
+   ]
+  }
+ },
+ {
+  "id": "evt_lead_worker_quits",
+  "title": "话务员要带走客户名单",
+  "description": "工作室里最能出量的那个小伙子递了辞职信，临走前提了一句：“名单我拷了一份，你给我结清，这事就当我没说过。”",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "conflict",
+   "risk"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "choices": [
+   {
+    "id": "pay_silence",
+    "label": "给钱，送他出门",
+    "outcome": {
+     "summary": "钱到账，他删了文件。你不知道他有没有别的备份，只能把整套话术和名单全部换掉。",
+     "cashDelta": -35000,
+     "heatDelta": 6,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "refuse_and_threat",
+    "label": "硬顶回去，让他自己掂量",
+    "hint": "依赖声望判定",
+    "probability": {
+     "base": 0.5,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "他盯着你看了几秒，把 U 盘放在桌上走了。工作室安静了一整个下午。",
+      "heatDelta": 4,
+      "reputationDelta": 1,
+      "stressDelta": 10
+     },
+     "failure": {
+      "summary": "三天后，市里几个号同时被举报。你连夜清空了那间办公室的抽屉。",
+      "heatDelta": 22,
+      "reputationDelta": -5,
+      "stressDelta": 20
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "phone_scam_lead"
+   ]
+  }
+ },
+ {
+  "id": "evt_lead_raid_warning",
+  "title": "园区清查的风声",
+  "description": "楼下早餐店老板压低声音说，这两天有穿便衣的人来问过写字楼的租户名单，还专门问到你们那层的用电量。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "police",
+   "crisis"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "choices": [
+   {
+    "id": "shut_and_wait",
+    "label": "立刻停业，人和设备都散掉",
+    "outcome": {
+     "summary": "一个月后你重新聚起人马，人数少了一半。但那天，终究没有人推开你们那扇门。",
+     "cashDelta": -28000,
+     "heatDelta": -18,
+     "stressDelta": 14
+    }
+   },
+   {
+    "id": "keep_running",
+    "label": "照常开工，风声也许只是风声",
+    "hint": "风险判定",
+    "probability": {
+     "base": 0.55,
+     "success": {
+      "summary": "一周过去，什么都没发生。你把这当成自己判断准确的证据，开工的劲头更足了。",
+      "cashDelta": 32000,
+      "heatDelta": 12,
+      "stressDelta": 8
+     },
+     "failure": {
+      "summary": "周四上午，安全通道的门被人从外面挡住。你只来得及关掉显示器。",
+      "heatDelta": 30,
+      "cashDelta": -45000,
+      "stressDelta": 25
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "phone_scam_lead"
+   ]
+  }
+ },
+ {
+  "id": "evt_score_card_frozen",
+  "title": "收款码半夜失效",
+  "description": "凌晨两点，通道突然断了。你翻出后台一看，今天过账的六张卡全被冻结，其中一张里还压着一笔没来得及转走的钱。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis",
+   "risk"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 6,
+  "choices": [
+   {
+    "id": "write_off",
+    "label": "认栽，那笔钱当没赚过",
+    "outcome": {
+     "summary": "你换了批新卡，把冰封的号码从通讯录里一个个删掉。这一夜你睡得比平时更差。",
+     "cashDelta": -18000,
+     "heatDelta": -5,
+     "stressDelta": 11
+    }
+   },
+   {
+    "id": "chase_it",
+    "label": "找人去银行问，想办法解冻",
+    "hint": "风险判定，可能留下痕迹",
+    "probability": {
+     "base": 0.35,
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "托的人办成了，钱取回来了，只是多花了一笔打点费。你松了口气，却没敢细问过程。",
+      "cashDelta": 12000,
+      "heatDelta": 14,
+      "stressDelta": 14
+     },
+     "failure": {
+      "summary": "银行柜台那边多问了两句，问的话被原封不动记在了系统里。钱没回来，人却被记住了。",
+      "cashDelta": -26000,
+      "heatDelta": 20,
+      "stressDelta": 18
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "score_running"
+   ]
+  }
+ },
+ {
+  "id": "evt_score_big_order",
+  "title": "一笔大到不正常的单",
+  "description": "上游丢过来一笔流水，数字比平常高出十倍，催得很急，只说了句“过了这村没这店”。你盯着那串数字，直觉告诉你哪里不对。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "temptation",
+   "risk"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "choices": [
+   {
+    "id": "take_it",
+    "label": "接下来，这单能顶半年",
+    "hint": "高收益高风险",
+    "probability": {
+     "base": 0.4,
+     "success": {
+      "summary": "钱顺利过完，佣金到手。你请自己在城里最贵的馆子吃了一顿，全程没敢放松。",
+      "cashDelta": 55000,
+      "heatDelta": 24,
+      "stressDelta": 18
+     },
+     "failure": {
+      "summary": "这笔钱背后是一桩正在查的案子。你成了流水线上一颗被标出来的螺丝钉。",
+      "cashDelta": -40000,
+      "heatDelta": 35,
+      "stressDelta": 28
+     }
+    }
+   },
+   {
+    "id": "pass_it",
+    "label": "推掉，宁可少赚",
+    "outcome": {
+     "summary": "上游骂你不识抬举，从此把单子分流给了别人。你少赚很多，但那阵子睡得很安稳。",
+     "cashDelta": -6000,
+     "heatDelta": -6,
+     "stressDelta": -4
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "score_running"
+   ]
+  }
+ },
+ {
+  "id": "evt_water_night_reconcile",
+  "title": "凌晨对账差了七万",
+  "description": "三台电脑的流水拉到一起对账，怎么算都差七万。屋里只剩你和一个跟了两年的人，他额头上全是汗。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "conflict",
+   "risk"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "choices": [
+   {
+    "id": "trust_him",
+    "label": "先补上窟窿，账明天再查",
+    "outcome": {
+     "summary": "第二天查出来是上游的一笔重复推送。他没走，反而把整条链路核了一遍。",
+     "cashDelta": -30000,
+     "reputationDelta": 3,
+     "stressDelta": 15
+    }
+   },
+   {
+    "id": "press_him",
+    "label": "当场搜身，把话说死",
+    "hint": "依赖声望判定",
+    "probability": {
+     "base": 0.5,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "他一句话没说，把口袋全翻出来，然后当着你的面把工牌摘了。窟窿是他自己补的，人也没留。",
+      "cashDelta": -20000,
+      "reputationDelta": -3,
+      "stressDelta": 16
+     },
+     "failure": {
+      "summary": "他把对账本的备份发给了上游，说你这边账不清。第二天，通道上的单子少了一半。",
+      "cashDelta": -70000,
+      "heatDelta": 12,
+      "reputationDelta": -6,
+      "stressDelta": 22
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "water_house"
+   ]
+  }
+ },
+ {
+  "id": "evt_water_runner_gone",
+  "title": "车手连人带钱没回来",
+  "description": "说好四十分钟一趟，第三趟的人已经失联了五个小时。手机关机，家里没人，那笔钱够你把整个盘子撑满一个季度。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis",
+   "police"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 12,
+  "choices": [
+   {
+    "id": "swallow_loss",
+    "label": "不追，先把整条线停掉",
+    "outcome": {
+     "summary": "你赔了钱，也失去了几个客户。但一周后听说有人在别的城市被带走，你后背发凉。",
+     "cashDelta": -90000,
+     "heatDelta": -12,
+     "stressDelta": 20
+    }
+   },
+   {
+    "id": "hunt_him",
+    "label": "动用关系把人找出来",
+    "hint": "高热度换回款",
+    "probability": {
+     "base": 0.45,
+     "success": {
+      "summary": "人在城郊一间出租屋里被找到，钱还剩大半。你把话说完，他第二天就从这座城市消失了。",
+      "cashDelta": 60000,
+      "heatDelta": 18,
+      "reputationDelta": 2,
+      "stressDelta": 18
+     },
+     "failure": {
+      "summary": "找人的过程惊动了不该惊动的人。钱没追回来，你的名字第一次出现在别人的口供里。",
+      "cashDelta": -110000,
+      "heatDelta": 32,
+      "reputationDelta": -5,
+      "stressDelta": 26
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "water_house"
+   ]
+  }
+ },
+ {
+  "id": "evt_account_batch_fail",
+  "title": "一批卡全是废号",
+  "description": "上游说这批实名号能撑三个月，你验了前十个都正常，就把剩下的钱一次结清。批量登录那天，两百个号里有一百八十个当场阵亡。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "risk",
+   "loss"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "choices": [
+   {
+    "id": "eat_loss",
+    "label": "认亏，重新找源头",
+    "outcome": {
+     "summary": "你把那批号全部销毁，重新跑了一轮验证。损失不小，但下游没收到一个废号。",
+     "cashDelta": -20000,
+     "reputationDelta": 2,
+     "stressDelta": 12
+    }
+   },
+   {
+    "id": "sell_mixed",
+    "label": "把剩下的号掺着出货",
+    "hint": "口碑与热度双重判定",
+    "probability": {
+     "base": 0.45,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "下游没察觉，钱照付。你把这当成一次成功的风险分摊，只是手心里一直有汗。",
+      "cashDelta": 16000,
+      "heatDelta": 10,
+      "reputationDelta": -2,
+      "stressDelta": 14
+     },
+     "failure": {
+      "summary": "老客户那边成批掉线，第二天带着人上门要说法。你在楼下的车里坐了一整夜。",
+      "cashDelta": -30000,
+      "reputationDelta": -7,
+      "heatDelta": 12,
+      "stressDelta": 20
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "account_dealer"
+   ]
+  }
+ },
+ {
+  "id": "evt_account_big_buyer",
+  "title": "来了个要长期供货的大买家",
+  "description": "对方开口就要一千个号，先付三成定金，条件只有一个：以后只供他一家。你的其他客户加起来，都没有这一单大。",
+  "category": "route",
+  "tags": [
+   "route",
+   "gray",
+   "expansion",
+   "risk"
+  ],
+  "weight": 8,
+  "repeatable": false,
+  "choices": [
+   {
+    "id": "exclusive",
+    "label": "签独家，赌这一条大腿",
+    "outcome": {
+     "summary": "单子是稳了，其他客户一个个走掉。你开始明白，独家两个字，从来指的是对方的自由。",
+     "cashDelta": 45000,
+     "heatDelta": 14,
+     "reputationDelta": -2,
+     "stressDelta": 10
+    }
+   },
+   {
+    "id": "stay_open",
+    "label": "不签独家，分散着供",
+    "outcome": {
+     "summary": "大买家把份额砍到三成，但你的盘子还留着七八条出口。最终账算下来，其实没差多少。",
+     "cashDelta": 18000,
+     "reputationDelta": 2,
+     "stressDelta": 5
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "account_dealer"
+   ]
+  }
+ },
+ {
+  "id": "evt_rigging_patch_broke",
+  "title": "平台推了新版本",
+  "description": "凌晨的更新提示弹出，你写进后台的那几个口子全部失效。盘口那边的消息一条接一条：“今晚的局等着开。”",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "tech",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 8,
+  "choices": [
+   {
+    "id": "rebuild_fast",
+    "label": "通宵重写，赶在开局前上线",
+    "hint": "依赖编程技能与智力",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "coding",
+      "factor": 0.09
+     },
+     "statBonus": {
+      "stat": "intelligence",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "天快亮时你按下回车，测试局跑出来的曲线和以前一模一样。你煮了碗面，看着它冒热气。",
+      "cashDelta": 60000,
+      "skillsDelta": {
+       "coding": 1
+      },
+      "heatDelta": 8,
+      "stressDelta": 20
+     },
+     "failure": {
+      "summary": "上线不到半小时，后台报错刷满整屏，一场局赔掉了你半个月的抽成。",
+      "cashDelta": -70000,
+      "reputationDelta": -3,
+      "heatDelta": 10,
+      "stressDelta": 26
+     }
+    }
+   },
+   {
+    "id": "skip_night",
+    "label": "今晚停盘，先把漏洞补干净",
+    "outcome": {
+     "summary": "你推掉了这一局，赔了点违约金。上线测试了三轮才敢重新开，之后半年没再出过岔子。",
+     "cashDelta": -25000,
+     "reputationDelta": 1,
+     "stressDelta": 8
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "gambling_rigging"
+   ]
+  }
+ },
+ {
+  "id": "evt_rigging_whale_won",
+  "title": "大户今晚手气好得反常",
+  "description": "后台数据显示，那位大户一晚上赢走了小半年的利润。他还在加注，聊天框里发来一句：“你们这盘今天有点意思。”",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "moral",
+   "risk"
+  ],
+  "weight": 8,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "choices": [
+   {
+    "id": "let_him_win",
+    "label": "不动手，让概率自己走",
+    "outcome": {
+     "summary": "后半夜他连输七把，走的时候还笑着说下次再来。这个月的账，比预想的还好看一点。",
+     "cashDelta": -60000,
+     "reputationDelta": 2,
+     "stressDelta": 14
+    }
+   },
+   {
+    "id": "clamp_him",
+    "label": "把胜率调到地板，今晚必须收回",
+    "hint": "短期收益，长期口碑",
+    "probability": {
+     "base": 0.6,
+     "skillBonus": {
+      "skill": "coding",
+      "factor": 0.06
+     },
+     "success": {
+      "summary": "数字很干净地被收了回来。他离场时发了条消息：“你们后台是不是该查查了。”你盯着那句话很久。",
+      "cashDelta": 85000,
+      "heatDelta": 12,
+      "reputationDelta": -4,
+      "stressDelta": 18
+     },
+     "failure": {
+      "summary": "他截图了一条对不上的赔率曲线，直接发到了几个圈内群里。一夜之间，退注申请堆满了后台。",
+      "cashDelta": -120000,
+      "reputationDelta": -8,
+      "heatDelta": 16,
+      "stressDelta": 24
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "gambling_rigging"
+   ]
+  }
+ },
+ {
+  "id": "evt_platform_domain_probe",
+  "title": "备案信息被人查了",
+  "description": "服务器供应商发来一条提醒：最近有官方账号反复查询你域名背后的登记信息，还调取了两次流量日志。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "police",
+   "crisis"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 12,
+  "choices": [
+   {
+    "id": "move_offshore",
+    "label": "整体迁到境外，成本自己扛",
+    "outcome": {
+     "summary": "迁移花了半个月，掉了一批老客。但那些查询记录，从那天起就没再对着你的新地址出现。",
+     "cashDelta": -180000,
+     "heatDelta": -25,
+     "stressDelta": 22
+    }
+   },
+   {
+    "id": "keep_and_hide",
+    "label": "换个马甲继续跑，赌他们只是例行",
+    "hint": "高热度换高流水",
+    "probability": {
+     "base": 0.5,
+     "success": {
+      "summary": "换了层皮之后风平浪静，流水甚至涨了一截。你开始觉得这行的门槛，也许没有别人说的那么高。",
+      "cashDelta": 220000,
+      "heatDelta": 28,
+      "stressDelta": 20
+     },
+     "failure": {
+      "summary": "三天后，供应商主动解约并提交了日志。你连服务器都没来得及关。",
+      "cashDelta": -260000,
+      "heatDelta": 45,
+      "stressDelta": 32
+     }
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "online_gambling_platform"
+   ]
+  }
+ },
+ {
+  "id": "evt_platform_payout_run",
+  "title": "提现申请堆成了山",
+  "description": "不知道谁在群里带了一句“这家要跑”，提现申请在两个小时内翻了几十倍。客服的电话被打到自动关机。",
+  "category": "route",
+  "tags": [
+   "route",
+   "illegal",
+   "crisis",
+   "risk"
+  ],
+  "weight": 9,
+  "repeatable": true,
+  "cooldownQuarters": 10,
+  "choices": [
+   {
+    "id": "pay_all",
+    "label": "垫资全额兑付，把人留下来",
+    "outcome": {
+     "summary": "你压上了几乎全部现金流。第二天群里开始有人说“这家是真给钱”，流水慢慢回来了。",
+     "cashDelta": -240000,
+     "reputationDelta": 4,
+     "heatDelta": 6,
+     "stressDelta": 26
+    }
+   },
+   {
+    "id": "limit_withdraw",
+    "label": "改成限额提现，拖时间",
+    "hint": "拖得过就活，拖不过就散",
+    "probability": {
+     "base": 0.45,
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "限额公告压住了恐慌，一周后资金链缓过来了。但群里那条“要跑”的截图，一直有人存着。",
+      "cashDelta": -60000,
+      "reputationDelta": -3,
+      "heatDelta": 10,
+      "stressDelta": 22
+     },
+     "failure": {
+      "summary": "有人把提现失败的记录整理成了长图，转发量很快超过了你的想象。",
+      "cashDelta": -320000,
+      "reputationDelta": -9,
+      "heatDelta": 24,
+      "stressDelta": 30
+     }
+    }
+   },
+   {
+    "id": "shut_down",
+    "label": "直接关站，剩下的不管了",
+    "outcome": {
+     "summary": "你拔掉电源，换了手机号。钱是保住了，但那批人的名字和脸，你之后好几年都记得。",
+     "cashDelta": 150000,
+     "reputationDelta": -8,
+     "heatDelta": 18,
+     "stressDelta": 28
+    }
+   }
+  ],
+  "conditions": {
+   "requiredRoutes": [
+    "online_gambling_platform"
+   ]
+  }
  }
 ]
