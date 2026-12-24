@@ -1489,7 +1489,6 @@ function drawTraffic() {
 }
 function outdoors() {
   paintBlock();
-  drawPuddleBases();
   drawTraffic();
   for (const p of walkers)
     if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
@@ -1909,79 +1908,6 @@ function bakeLights() {
   }
   bctx.restore();
 }
-type Puddle = {
-  x: number;
-  y: number;
-  rx: number;
-  ry: number;
-  kind: 'shop' | 'lamp';
-  sourceX: number;
-  seed: number;
-};
-// Keep puddles on open cobblestone patches clear of vehicles and props.
-const puddles: Puddle[] = [
-  { x: -726, y: 74, rx: 34, ry: 9.5, kind: 'shop', sourceX: -720, seed: 1.1 },
-  { x: -358, y: 72, rx: 38, ry: 10.5, kind: 'shop', sourceX: -360, seed: 2.4 },
-  { x: -16, y: 75, rx: 46, ry: 11.5, kind: 'shop', sourceX: 0, seed: 3.7 },
-  { x: 368, y: 72, rx: 40, ry: 10.5, kind: 'shop', sourceX: 360, seed: 5.2 },
-  { x: 722, y: 74, rx: 34, ry: 9.5, kind: 'shop', sourceX: 720, seed: 6.5 },
-  { x: -274, y: 88, rx: 24, ry: 7.5, kind: 'lamp', sourceX: -261, seed: 8.1 },
-  { x: 86, y: 88, rx: 26, ry: 7.5, kind: 'lamp', sourceX: 99, seed: 9.4 },
-  { x: 446, y: 88, rx: 24, ry: 7.5, kind: 'lamp', sourceX: 459, seed: 10.7 },
-];
-const puddleScratch = document.createElement('canvas');
-puddleScratch.width = 180;
-puddleScratch.height = 64;
-const puddleCtx = puddleScratch.getContext('2d')!;
-function traceOrganicPuddle(
-  ctx: CanvasRenderingContext2D,
-  p: Puddle,
-  cx: number,
-  cy: number,
-) {
-  ctx.beginPath();
-  const steps = 28;
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    const wobble =
-      1 +
-      0.16 * Math.sin(2 * a + p.seed) +
-      0.11 * Math.cos(3 * a - p.seed * 1.3) +
-      0.06 * Math.sin(5 * a + p.seed * 2.1);
-    const px = Math.cos(a) * p.rx * wobble;
-    const py = Math.sin(a) * p.ry * wobble;
-    const sx = cx + px + 0.3 * py;
-    const sy = cy + py;
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  }
-  ctx.closePath();
-}
-function drawPuddleBases() {
-  const cx = puddleScratch.width / 2;
-  const cy = puddleScratch.height / 2;
-  for (const p of puddles) {
-    puddleCtx.clearRect(0, 0, puddleScratch.width, puddleScratch.height);
-    puddleCtx.save();
-    puddleCtx.filter = 'blur(2.5px)';
-    traceOrganicPuddle(puddleCtx, p, cx, cy);
-    puddleCtx.fillStyle = period === 3 ? '#080e1d78' : '#1d2d402c';
-    puddleCtx.fill();
-    puddleCtx.restore();
-    if (period === 1) {
-      puddleCtx.save();
-      puddleCtx.globalCompositeOperation = 'source-atop';
-      const sky = puddleCtx.createLinearGradient(0, cy - p.ry, 0, cy + p.ry);
-      sky.addColorStop(0, '#c6dcf030');
-      sky.addColorStop(0.6, '#7b99b514');
-      sky.addColorStop(1, '#26354700');
-      puddleCtx.fillStyle = sky;
-      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
-      puddleCtx.restore();
-    }
-    g.drawImage(puddleScratch, p.x - cx, p.y - cy);
-  }
-}
 function groundPool(
   sx: number,
   sy: number,
@@ -2013,90 +1939,53 @@ function groundPool(
   g.fillRect(-1.1, -1.1, 2.2, 2.2);
   g.restore();
 }
-function drawPuddleReflections(boost: number) {
-  const cx = puddleScratch.width / 2;
-  const cy = puddleScratch.height / 2;
-  for (const p of puddles) {
-    puddleCtx.clearRect(0, 0, puddleScratch.width, puddleScratch.height);
-    // 1. Soft-feathered organic water mask so edges melt naturally into stone.
-    puddleCtx.save();
-    puddleCtx.filter = 'blur(3px)';
-    traceOrganicPuddle(puddleCtx, p, cx, cy);
-    puddleCtx.fillStyle = '#ffffff';
-    puddleCtx.fill();
-    puddleCtx.restore();
-
-    // 2. Composite the blurred mirror reflection strictly inside the feathered mask.
-    puddleCtx.save();
-    puddleCtx.globalCompositeOperation = 'source-in';
-    if (p.kind === 'shop') {
-      puddleCtx.save();
-      puddleCtx.translate(cx, cy + p.ry * 0.2);
-      puddleCtx.transform(1, 0, 0.28, -0.34, 0, 0);
-      const sx = p.sourceX + 900;
-      const sliceW = 240;
-      puddleCtx.drawImage(
-        emissionBlur,
-        Math.max(0, sx - sliceW / 2),
-        166,
-        sliceW,
-        166,
-        -p.rx * 1.25,
-        -p.ry * 2.8,
-        p.rx * 2.5,
-        p.ry * 6.4,
-      );
-      puddleCtx.restore();
-      // Subtle warm specular gradient fading across the water surface.
-      puddleCtx.globalCompositeOperation = 'source-atop';
-      const wash = puddleCtx.createLinearGradient(0, cy - p.ry, 0, cy + p.ry);
-      wash.addColorStop(0, '#ffd4853a');
-      wash.addColorStop(0.55, '#ff98361c');
-      wash.addColorStop(1, '#ff7d2000');
-      puddleCtx.fillStyle = wash;
-      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
-    } else {
-      // Brighter blurred mirror shimmer of the nearby streetlamp & hanging sign.
-      const col = puddleCtx.createRadialGradient(
-        cx - 4,
-        cy - p.ry * 0.15,
-        1,
-        cx,
-        cy + p.ry * 0.1,
-        p.rx * 1.05,
-      );
-      col.addColorStop(0, '#fff0b8d8');
-      col.addColorStop(0.32, '#ffbc5485');
-      col.addColorStop(0.68, '#e67d2a2e');
-      col.addColorStop(1, '#ff8e3000');
-      puddleCtx.fillStyle = col;
-      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
-      puddleCtx.save();
-      puddleCtx.globalCompositeOperation = 'source-atop';
-      puddleCtx.globalAlpha = 0.55;
-      puddleCtx.translate(cx + p.rx * 0.22, cy + p.ry * 0.15);
-      puddleCtx.transform(1, 0, 0.28, -0.3, 0, 0);
-      const sx = p.sourceX + 900 + 58;
-      puddleCtx.drawImage(
-        emissionBlur,
-        Math.max(0, sx - 60),
-        196,
-        120,
-        136,
-        -p.rx * 0.55,
-        -p.ry * 2.5,
-        p.rx * 1.1,
-        p.ry * 5.2,
-      );
-      puddleCtx.restore();
-    }
-    puddleCtx.restore();
-
-    // 3. Blend gently onto the wet cobblestones (screen, never harsh or solid).
+const wetScratch = document.createElement('canvas');
+wetScratch.width = 280;
+wetScratch.height = 96;
+const wetCtx = wetScratch.getContext('2d')!;
+function drawWetMirrorReflections() {
+  // In rain mode, project softly blurred, distance-fading mirror reflections
+  // directly below each glowing shopfront (anchored to the doorway threshold,
+  // never as disconnected blobs in the middle of the pavement).
+  for (const x of centers) {
+    wetCtx.clearRect(0, 0, wetScratch.width, wetScratch.height);
+    wetCtx.save();
+    wetCtx.translate(140, 2);
+    wetCtx.transform(1, 0, 0.3, -0.45, 0, 0);
+    const sx = x + 900;
+    wetCtx.drawImage(
+      emissionBlur,
+      Math.max(0, sx - 130),
+      152,
+      260,
+      180,
+      -130,
+      -180,
+      260,
+      180,
+    );
+    wetCtx.restore();
+    // Fade smoothly away from the doorway threshold and feather left/right edges.
+    wetCtx.save();
+    wetCtx.globalCompositeOperation = 'destination-in';
+    const fadeY = wetCtx.createLinearGradient(0, 0, 0, 78);
+    fadeY.addColorStop(0, 'rgba(255,255,255,0.65)');
+    fadeY.addColorStop(0.45, 'rgba(255,255,255,0.28)');
+    fadeY.addColorStop(1, 'rgba(255,255,255,0)');
+    wetCtx.fillStyle = fadeY;
+    wetCtx.fillRect(0, 0, wetScratch.width, wetScratch.height);
+    const fadeX = wetCtx.createLinearGradient(0, 0, wetScratch.width, 0);
+    fadeX.addColorStop(0, 'rgba(255,255,255,0)');
+    fadeX.addColorStop(0.18, 'rgba(255,255,255,1)');
+    fadeX.addColorStop(0.82, 'rgba(255,255,255,1)');
+    fadeX.addColorStop(1, 'rgba(255,255,255,0)');
+    wetCtx.fillStyle = fadeX;
+    wetCtx.fillRect(0, 0, wetScratch.width, wetScratch.height);
+    wetCtx.restore();
     g.save();
     g.globalCompositeOperation = 'screen';
-    g.globalAlpha = Math.min(0.82, (p.kind === 'shop' ? 0.56 : 0.68) * boost);
-    g.drawImage(puddleScratch, p.x - cx, p.y - cy);
+    g.globalAlpha = 0.58;
+    g.drawImage(wetScratch, x - 140, 2);
     g.restore();
   }
 }
@@ -2106,14 +1995,15 @@ function nightWindows() {
     halo(x, -74, 38, '#ffa14548', 0.48);
     halo(x + 18, -166, 18, '#ffbe4345');
     if (i === 2) halo(x + 25, -271, 20, '#ffab5338');
-    // Elongated soft perspective light pools directly below each glowing shopfront
-    groundPool(x + 6, 26, 78, 36, '#ff9a36', 0.42, 0.28);
-    groundPool(x + 2, 14, 46, 17, '#ffd27a', 0.34, 0.22);
-    groundPool(x - 54, 22, 34, 22, '#ff8e30', 0.22, 0.26);
-    groundPool(x + 56, 22, 34, 22, '#ff8e30', 0.22, 0.26);
-    // Soft vertical signboard & side lightbox reflections on the paving below
-    groundPool(x + 160, 26, 22, 28, '#ffa142', 0.2, 0.28);
-    groundPool(x - 108, 22, 18, 22, '#ff9848', 0.15, 0.26);
+    // Elongated soft perspective light pools anchored directly below each
+    // glowing doorway & shop window, tapering smoothly with distance.
+    groundPool(x + 10, 32, 82, 44, '#ff9a36', 0.44, 0.3);
+    groundPool(x + 4, 15, 48, 19, '#ffd27a', 0.38, 0.24);
+    groundPool(x - 52, 24, 36, 26, '#ff8e30', 0.24, 0.28);
+    groundPool(x + 58, 24, 36, 26, '#ff8e30', 0.24, 0.28);
+    // Subtle downward spill at the base of vertical & side shop lightboxes
+    groundPool(x + 157, 14, 16, 16, '#ffa142', 0.11, 0.26);
+    groundPool(x - 108, 14, 16, 16, '#ff9848', 0.11, 0.26);
   }
 }
 function stallLight(x: number, y: number) {
@@ -2236,7 +2126,7 @@ function lighting() {
       halo(x - 110, -54, 10, '#ff943c55');
       rect(x - 122, -73, 22, 42, '#ffb46458');
     }
-    drawPuddleReflections(rain ? 1.3 : 1);
+    if (rain) drawWetMirrorReflections();
     for (const [x, y] of southStalls) stallLight(x, y);
     for (const bike of riders) {
       const u = bike.x + 0.36 * bike.y,
