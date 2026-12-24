@@ -47,7 +47,7 @@ function shop(x:number,i:number){
  for(let k=0;k<20;k++)box(x-140+14*k,22,14,22,9,k%2?a:'#ead5ac',k%2?a:'#fff2ce','#915e40',73)
  rect(x-139,-106,278,28,a);textAt(shops[i],x,-85,19)
 }
-function street(){
+function street();person(player){
  ground(-2400,-2000,4800,4000,'#93a267')
  ground(-2400,0,4800,730,'#dccba9')
  for(let x=-1600;x<1600;x+=48)ground(x,0,1,730,'#63432722')
@@ -59,8 +59,40 @@ function street(){
  centers.forEach(shop)
 }
 function draw(){
- g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-40,c.height/2-75)
- street()
+ g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
+ street();person(player)
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
-onresize=resize;resize()
+onresize=resize
+
+function sprite(name:string){
+ const img=new Image();img.src='./assets/sprites/'+name+'.png';return img
+}
+const player={x:0,y:120,img:sprite('hero/entrepreneur'),dir:1}
+const camera={x:0,y:120}
+const keys=new Set<string>()
+onkeydown=e=>keys.add(e.key.toLowerCase())
+onkeyup=e=>keys.delete(e.key.toLowerCase())
+onblur=()=>keys.clear()
+function person(p:typeof player){
+ g.save();g.translate(p.x+.36*p.y,.62*p.y)
+ g.fillStyle='#38201466';g.beginPath();g.ellipse(0,0,13,4,0,0,7);g.fill()
+ g.scale(p.dir,1)
+ if(p.img.naturalWidth){
+ const w=36*p.img.width/p.img.height;g.drawImage(p.img,-w/2,-36,w,36)
+ }
+ g.restore()
+}
+let last=performance.now()
+function tick(now:number){
+ const dt=Math.min(.05,(now-last)/1000);last=now
+ const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
+ const dx=down('d','arrowright')-down('a','arrowleft'),dy=down('s','arrowdown')-down('w','arrowup')
+ if(dx)player.dir=dx
+ const speed=185*dt/Math.max(1,Math.hypot(dx,dy))
+ player.x=Math.max(-850,Math.min(850,player.x+dx*speed))
+ player.y=Math.max(10,Math.min(665,player.y+dy*speed))
+ for(const axis of ['x','y'] as const)camera[axis]+=(player[axis]-camera[axis])*(1-Math.exp(-9*dt))
+ draw();requestAnimationFrame(tick)
+}
+resize();requestAnimationFrame(tick)
