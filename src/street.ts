@@ -322,12 +322,18 @@ function room() {
   box(-420, 0, 840, 24, 184, '#f0cd94', '#ffe3aa');
   for (let x of [-420, 400])
     box(x, 560, 20, 560, 125, '#815038', '#edb982', '#ae7653');
+  cafeWall();
   rect(-90, -140, 180, 101, '#784833');
   rect(-84, -134, 168, 89, '#34463b');
   textAt('山 茶 咖 啡', 0, -100, 20);
   textAt('COFFEE   /   09 — 20', 0, -72, 12);
   ground(-340, 237, 680, 202, '#984c37');
   ground(-330, 248, 660, 180, '#bd7049');
+  for(let j=0;j<37;j++)for(const y of [160,256]){
+    rect(-244+18*j+(y-160)*.58,y,8,4,'#ffd288')
+    rect(-242+18*j+(y-160)*.58,y+5,4,3,'#78362a')
+  }
+  for(let j=0;j<28;j++)for(let k=0;k<5;k++)ground(-385+k*160+(j%2)*65,j*20,2,18,'#8d462e55')
   function item([x, y, w, d, h]: number[], i: number) {
     ground(x - 4, y - d, w + 20, d + 14, '#3c1f1644');
     const seat = h < 32;
@@ -347,16 +353,17 @@ function room() {
       for (let j = 0; j < 3; j++) {
         const v = 0.62 * y - h + 7 + j * 27;
         rect(x + 0.36 * y + 7, v, w - 14, 22, '#52332a');
-        for (let u = 16; u < w - 20; u += 22)
+        for (let u = 10; u < w - 14; u += 7)
           rect(
             x + 0.36 * y + u,
-            v + 6,
-            13,
-            16,
-            ['#fddc9c', '#c66842', '#799172'][(u + j) % 3],
+            v + 2+Math.floor(noise(u+j)*6),
+            6,
+            20-Math.floor(noise(u+j)*6),
+            ['#fbd398','#a94231','#638271','#d6833f','#c1bca6','#53626b'][(u+j)%6],
           );
       }
     }
+    if(i===0||i===2)for(let j=0;j<3;j++)for(let u=11;u<w-14;u+=7)rect(x+.36*y+u,.62*y-h+20+j*27,4,2,'#ffe7ad99')
     if (i === 1) {
       box(-310, 152, 74, 33, 36, '#454642', '#ccbfa4', '#342b27', 45);
       for (let k = 0; k < 5; k++)
@@ -372,10 +379,22 @@ function room() {
           45,
         );
     }
+    if(i===1)counter()
     if (seat)
       box(x, y - d + 6, w, 8, 20, '#687845', '#aabc7a', '#465233', h + 5);
     if (h === 32)
       box(x + 44, y - 38, 17, 16, 19, '#f5dfbd', '#739460', '#af7050', 37);
+    if(h===32){
+      for(const u of [22,85])cup(x+u+124,174)
+      rect(x+169,161,18,6,'#506c37')
+      for(let n=0;n<4;n++)rect(x+169+n*5,153+Math.sin(n)*4,5,6,n%2?'#ffd229':'#f06635')
+    }
+    if(i===4||i===8||i===9){
+      const img=walkers[i===9?1:i===4?4:0].img
+      const u=x+.36*y+(i===9?72:12),v=.62*y-h-12
+      if(img.naturalWidth)g.drawImage(img,0,0,img.width,img.height*.8,u-9,v-26,18,28)
+      for(const d of [-5,2]){rect(u+d,v,5,8,'#353949');rect(u+d,v+6,6,3,'#31262b')}
+    }
   }
   furniture.forEach((f, i) => {
     if (f[1] < player.y) item(f, i);
@@ -390,6 +409,8 @@ function room() {
     g.beginPath();
     g.arc(x, -85, 29, Math.PI, 2 * Math.PI);
     g.fill();
+    rect(x-24,-86,48,6,'#ffd166');rect(x-13,-84,26,6,'#ffffc3')
+    halo(x,-79,67,'#ffae437f')
     const glow = g.createRadialGradient(x, -85, 1, x, -85, 152);
     glow.addColorStop(0, '#fff7aece');
     glow.addColorStop(1, '#ffbf3800');
@@ -770,6 +791,47 @@ function chat(){
  rect(6,-15+nod*2,5,3,'#d49f70')
  g.restore()
  }
+}
+function cup(x:number,y:number){
+ rect(x-8,y,17,3,'#65322677')
+ rect(x-5,y-8,10,9,'#fff0cf');rect(x-4,y-8,8,2,'#643125')
+ ring(x+6,y-4,3,'#ffdfa1',1)
+ rect(x-3,y-14,2,4,'#fffbdb99')
+}
+function counter(){
+ rect(-256,15,67,19,'#2d3532')
+ for(let i=0;i<3;i++){
+ const x=-248+i*20
+ ring(x,20,3,'#d9b27b');rect(x-1,24,3,6,'#e0c69a');cup(x,48)
+ }
+ for(let i=0;i<4;i++){
+ const x=-174+i*10
+ rect(x,24,8,21,'#733c25');rect(x+1,27,6,9,'#f7d28d');rect(x+2,19,4,6,'#523225')
+ }
+ for(let i=0;i<10;i++)rect(-276+i*27,71,2,31,'#58332788')
+ rect(-194,76,90,22,'#512e26');textAt('请 在 此 取 餐',-149,92,12)
+ rect(-39,29,28,22,'#4a3328');rect(-36,31,22,16,'#344a48');textAt('¥',-25,45,12)
+}
+function cafeWall(){
+ rect(-375,-161,217,103,'#894831');rect(-370,-156,207,93,'#273e39')
+ textAt('本 日 手 冲',-266,-136,14)
+ for(const [i,t] of ['山茶拿铁     18','桂花美式     15','焦糖布丁     12'].entries())textAt(t,-267,-116+i*18,12)
+ for(const x of [-147,100,338]){
+ rect(x,-148,43,65,'#794632');rect(x+3,-145,37,59,'#ffdb95')
+ rect(x+7,-141,29,35,x===100?'#749084':'#ce6135')
+ ring(x+22,-124,9,'#ffe8ae',4);textAt(x===100?'豆':'茶',x+21,-90,14,'#633428')
+ }
+ rect(155,-166,174,113,'#633626')
+ rect(161,-160,162,99,['#a5baca','#a4d7d5','#fe9552','#243169'][period])
+ for(let i=0;i<5;i++){
+ const x=162+i*32
+ rect(x,-124+(i%2)*11,31,57,i%2?'#c77a52':'#e3b47a')
+ for(let j=0;j<3;j++)rect(x+3+j*10,-100,7,15,period===3?'#ffcf6b':'#46606a')
+ rect(x,-82,31,16,'#aa4031')
+ }
+ for(let j=0;j<4;j++)rect(159+j*54,-161,5,102,'#623826')
+ rect(160,-132,163,5,'#74402e')
+ for(let i=0;i<10;i++)rect(157+i*17,-165,16,12,i%2?'#a63c28':'#fff0c6')
 }
 resize();
 requestAnimationFrame(tick);
