@@ -2269,6 +2269,91 @@ function drawRainRipples() {
   }
   g.restore();
 }
+function drawAlleyNightFill() {
+  for (const [i, x] of alleys.entries()) {
+    const start = centers[i] + widths[i] / 2;
+    const end = centers[i + 1] - widths[i + 1] / 2;
+    const depth = [284, 277, 250, 287][i];
+    const w = end - start - 13;
+    const lampY = [-142, -113, -127, -92][i];
+    g.save();
+    g.beginPath();
+    g.rect(start - 2, -depth, w + 16, depth + 24);
+    g.clip();
+    // 1. Subtle cool moonlight depth gradient at upper alley mouth
+    const skyFill = g.createLinearGradient(0, -depth, 0, 12);
+    skyFill.addColorStop(0, '#6a85b824');
+    skyFill.addColorStop(0.55, '#465a8414');
+    skyFill.addColorStop(1, '#1a182600');
+    g.fillStyle = skyFill;
+    g.fillRect(start, -depth, w + 12, depth + 16);
+    // 2. Warm downward wash from the alley wall sconce onto recessed walls
+    const wallWash = g.createRadialGradient(
+      x - 11,
+      lampY + 8,
+      2,
+      x - 8,
+      lampY + 46,
+      74,
+    );
+    wallWash.addColorStop(0, '#ffd38a5e');
+    wallWash.addColorStop(0.38, '#ff9e3d30');
+    wallWash.addColorStop(0.75, '#d9722412');
+    wallWash.addColorStop(1, '#d9722400');
+    g.fillStyle = wallWash;
+    g.fillRect(start - 4, lampY - 24, w + 20, 145);
+    // 3. Recessed mid-alley doorway/stairwell warm bounce light
+    const deepGlow = g.createRadialGradient(
+      start + w * 0.62,
+      -58,
+      2,
+      start + w * 0.6,
+      -46,
+      42,
+    );
+    deepGlow.addColorStop(0, '#ffb96042');
+    deepGlow.addColorStop(0.55, '#e5822e1c');
+    deepGlow.addColorStop(1, '#e5822e00');
+    g.fillStyle = deepGlow;
+    g.fillRect(start, -105, w + 14, 96);
+    // 4. Warm step-light rim catching the stone stairs at the alley entrance
+    const stairGlow = g.createRadialGradient(x + 2, -2, 2, x + 2, 6, 38);
+    stairGlow.addColorStop(0, '#ffb85c3c');
+    stairGlow.addColorStop(0.55, '#e5842e18');
+    stairGlow.addColorStop(1, '#e5842e00');
+    g.fillStyle = stairGlow;
+    g.fillRect(start - 2, -26, w + 16, 48);
+    g.restore();
+  }
+}
+function drawBuildingHierarchyRim() {
+  // Subtle cool night roof-parapet rim & extruded side-edge separation so the
+  // 5 3D shop blocks separate clearly from recessed alleys and distant skyline.
+  for (const [i, x] of centers.entries()) {
+    const h = heights[i];
+    const w = widths[i];
+    const left = x - w / 2;
+    const depth = [164, 96, 69, 82, 102][i];
+    // Parapet top moonlight catch
+    rect(left - 4, -h - 6, w + 8, 1.8, '#9cb8e438');
+    // Extruded left side-edge moonlight catch
+    line(
+      left,
+      -h,
+      left - 0.36 * depth,
+      -h - 0.62 * depth,
+      '#8aa8d82b',
+      1.5,
+    );
+    // Subtle warm awning under-glow & storefront doorway spill on facade
+    const doorSpill = g.createRadialGradient(x, -26, 4, x, -32, 68);
+    doorSpill.addColorStop(0, '#ffc76e34');
+    doorSpill.addColorStop(0.55, '#f08b3216');
+    doorSpill.addColorStop(1, '#f08b3200');
+    g.fillStyle = doorSpill;
+    g.fillRect(left + 10, -98, w - 20, 98);
+  }
+}
 function drawNightBuildingLights() {
   // 1. Distant backdrop apartment lit windows (strictly high skyline above alleys)
   for (let row = 0; row < 2; row++) {
@@ -2332,14 +2417,19 @@ function drawNightBuildingLights() {
     const right = centers[si] + widths[si] / 2 - 12;
     const cx = Math.max(left, Math.min(right - w, centers[si] + dx));
     if (dy < -heights[si] + 16) continue;
-    const base = cool ? '#9ed4e888' : '#ffba5cb0';
-    const core = cool ? '#d6f2ff90' : '#ffe399bc';
-    rect(cx, dy, w, h, base);
-    rect(cx + 4, dy + 4, w - 8, h - 10, core);
+    const grad = g.createLinearGradient(cx, dy, cx, dy + h);
+    grad.addColorStop(0, cool ? '#7ab8d466' : '#e08e3c78');
+    grad.addColorStop(0.45, cool ? '#bce8fa94' : '#ffd480aa');
+    grad.addColorStop(1, cool ? '#88c5de72' : '#f2a44c88');
+    g.fillStyle = grad;
+    g.fillRect(cx, dy, w, h);
+    // Recessed window casing, mullions & curtain silhouette
+    rect(cx, dy, w, 2, '#1d161db8');
+    rect(cx, dy + h - 2, w, 2, '#f5c97a55');
     rect(cx + w * 0.48, dy, 2, h, '#241b21aa');
     rect(cx, dy + h * 0.52, w, 2, '#241b2199');
-    rect(cx, dy, 5, h, '#3a222455');
-    halo(cx + w / 2, dy + h / 2, 22, cool ? '#88cde828' : '#ffa74040');
+    rect(cx + 1, dy + 2, 6, h - 4, '#3820245e');
+    halo(cx + w / 2, dy + h * 0.6, 24, cool ? '#88cde826' : '#ffa7403c');
   }
 }
 function anchoredGroundPool(
@@ -2695,16 +2785,18 @@ function renderLitOutdoors() {
   if (!rain && period === 2) sunlight();
   g.restore();
 
-  // 2. Glowing building facades (storefronts + lived-in upper & skyline windows).
+  // 2. Glowing building facades, upper windows, roof hierarchy & alley fill.
   g.save();
   g.globalCompositeOperation = 'screen';
   g.globalAlpha = periodAlpha;
+  drawAlleyNightFill();
+  drawBuildingHierarchyRim();
   drawNightBuildingLights();
   g.drawImage(emission, -900, -332);
   for (const [i, x] of centers.entries()) {
-    halo(x, -74, 32, '#ffa14542', 0.48);
-    halo(x + 18, -166, 16, '#ffbe4340');
-    if (i === 2) halo(x + 25, -271, 18, '#ffab5334');
+    halo(x, -80, 38, '#ffa3474a', 0.45);
+    halo(x + 18, -166, 16, '#ffbe433c');
+    if (i === 2) halo(x + 25, -271, 18, '#ffab5332');
   }
   g.restore();
 
