@@ -447,5 +447,89 @@
       "maxHeat": 70,
       "priority": 65
     }
+  },
+  {
+    "id": "ending_tech_founder",
+    "title": "上市那天，工位还是原来那个",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "敲钟的按钮是别人替你按的，代码评审的名单里还挂着你的名字",
+    "epilogue": "你从一个出租屋里的原型做起，被投资人拒过三十几次，也差点在服务器账单前倒下。后来公司搬进了写字楼、上了市，你连 CEO 都不当了，只挂着个“技术顾问”。员工背地里说你抠，年会特等奖还是那台老服务器改的机箱。你在台上说，我们是做产品的，少来虚的。",
+    "condition": {
+      "requiredRouteIds": [
+        "tech_startup"
+      ],
+      "minNetWorth": 5000000,
+      "minReputation": 15,
+      "maxHeat": 55,
+      "priority": 76
+    }
+  },
+  {
+    "id": "ending_syndicate_ghost",
+    "title": "散了摊子的人",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "上下游换了好几拨，没人说得清当年那一单到底是谁拍的板",
+    "epilogue": "你把群一退、据点一关，底下的人散进了各自的生活：有人进了厂，有人换了城市，逢年过节还发来一句“哥，还活着吗”。账本从来不在你手上，名字也从来没写在明面上。退休那天你回了一趟老城区，那条巷子已经拆了，你站了两分钟，转身就走。",
+    "condition": {
+      "requiredRouteIds": [
+        "scam_syndicate"
+      ],
+      "minNetWorth": 4000000,
+      "maxHeat": 90,
+      "priority": 73
+    }
+  },
+  {
+    "id": "ending_restaurant_chain",
+    "title": "一条街上三块招牌都是你的",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "菜单上的价格没敢涨太快，后厨的锅换了一口又一口",
+    "epilogue": "第一家店挤在城中村的巷口，一口炒锅、四张折叠桌。后来你有了中央厨房、统一的底料和工服，有人劝你涨价、换便宜油，你算了算账，说菜量不许减。退休那天，新来的店长问招牌菜是哪道，你想了想说，就那道卖得最便宜的。",
+    "condition": {
+      "requiredRouteIds": [
+        "chain_restaurant"
+      ],
+      "minNetWorth": 3500000,
+      "minReputation": 15,
+      "maxHeat": 45,
+      "priority": 71
+    }
+  },
+  {
+    "id": "ending_tutor_principal",
+    "title": "不押题的校长",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "家长群里传的那份“内部题”，你亲自辟谣了三回",
+    "epilogue": "你从一间租来的教室做起，黑板自己擦，讲义自己编。别人卖“保过”，你只敢写“跟上就能少走弯路”。后来校区开了几家，有学生考上了编制又回来当老师。退休那天，当年最调皮的那个学生送来一摞练习册，说校长，我给孩子做，不押题。",
+    "condition": {
+      "requiredRouteIds": [
+        "tutor_agency"
+      ],
+      "minNetWorth": 1000000,
+      "minReputation": 15,
+      "maxHeat": 40,
+      "priority": 58
+    }
+  },
+  {
+    "id": "ending_canteen_lady",
+    "title": "打菜手不抖的窗口",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "毕业十年的学生还会回来吃一碗，说别处没有这个味儿",
+    "epilogue": "两口大锅、一扇窗口，你把一份两荤一素的饭做了半辈子。有人劝你换便宜油、把菜量压一压，你算了算账，说少赚点就能睡得好。后来你手里有了好几个档口，每个档口开业第一天你都要去盯早班：米要淘三遍，勺子不许抖。",
+    "condition": {
+      "requiredRouteIds": [
+        "canteen_window"
+      ],
+      "minNetWorth": 800000,
+      "minReputation": 15,
+      "maxHeat": 40,
+      "priority": 57
+    }
   }
 ]

@@ -6273,5 +6273,454 @@
     }
    }
   ]
+ },
+ {
+  "id": "evt_chain_franchise_protest",
+  "title": "三十个加盟商堵在总部楼下",
+  "description": "大宇混在人群最前面，手里举着打印出来的流水单：“你们收完加盟费就不管了，三公里内又开一家，这条街哪来那么多客流？”三十多个加盟商把你租的写字楼大门堵了半层。",
+  "npcId": "old_classmate",
+  "category": "route",
+  "tags": [
+   "chain_restaurant",
+   "route",
+   "franchise"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "chain_restaurant"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "tighten_territory",
+    "label": "按合同划保护圈：三公里内不再加密，暂停新加盟（-¥8000 差旅法务）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "你把地图摊在会议桌上，一条条划出保护圈。人群散的时候有人还在骂，大宇回头冲你点了下头。这个季度少签两家，招牌却稳住了。",
+     "cashDelta": -8000,
+     "reputationDelta": 4,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "buy_back",
+    "label": "回购两家闹得最凶的店，把他们体面送走（-¥60000）",
+    "costCash": 60000,
+    "require": {
+     "minCash": 60000
+    },
+    "outcome": {
+     "summary": "溢价收了两家店的设备和门头，连大宇那份也一并结了。消息传开，加盟商群里说“这家总部还算讲理”，剩下的人回去继续开门。",
+     "cashDelta": -60000,
+     "reputationDelta": 6,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "show_ledger",
+    "label": "开说明会，拿单店流水逐项对账",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把每家店的水电、房租、食材成本贴了满墙，算下来多数人并不是不赚钱，只是没想象中赚。会场安静了，闹得最凶的几个坐了下来。",
+      "cashDelta": -3000,
+      "reputationDelta": 2,
+      "skillsDelta": {
+       "eloquence": 1
+      },
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "有人当场把流水单撕了，喊“你自己做的表谁不会做”。第二天本地生活号推送了《加盟商的眼泪》，新店的意向客户退了一半。",
+      "cashDelta": -25000,
+      "reputationDelta": -6,
+      "heatDelta": 4,
+      "stressDelta": 7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_canteen_stomach_flu",
+  "title": "半个班的孩子喊肚子疼",
+  "description": "何老师把你叫到办公室，手机屏上一排家长的消息：“今天中午在你们窗口吃的饭，晚上就上吐下泻。”校医务室登记了十一个，家长群已经把窗口照片发上去了。",
+  "npcId": "teacher_he",
+  "category": "route",
+  "tags": [
+   "canteen_window",
+   "route",
+   "crisis"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "canteen_window"
+   ],
+   "minTurn": 6
+  },
+  "choices": [
+   {
+    "id": "close_and_pay",
+    "label": "停档消毒两天，先垫医药费（-¥6000）",
+    "costCash": 6000,
+    "require": {
+     "minCash": 6000
+    },
+    "outcome": {
+     "summary": "你把后厨从墙面到下水道刷了一遍，医药费一张张垫了出去。何老师在家长群里说“人家认账也配合”，后面没再有人闹。",
+     "cashDelta": -6000,
+     "reputationDelta": 5,
+     "heatDelta": -2,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "claim_others",
+    "label": "翻记录：前一天有家奶茶店也出过事，把锅甩回去",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你翻出那条家长自己发的朋友圈，逐条对时间。风向一晚上就变了，几个家长私下跟你道了歉。",
+      "cashDelta": -1000,
+      "reputationDelta": 2,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "家长不买账：“推得挺快，是不是平时也没把卫生当回事？”市监所的人第二天来后厨查了台账。",
+      "cashDelta": -12000,
+      "reputationDelta": -7,
+      "heatDelta": 6,
+      "stressDelta": 6
+     }
+    }
+   },
+   {
+    "id": "stay_open",
+    "label": "照常开，等风头自己过去",
+    "outcome": {
+     "summary": "窗口一天没关，冷清得能听见勺子碰盆。几个家长站在门口拍照，视频配文写着“出事了还在卖”。",
+     "cashDelta": -5000,
+     "reputationDelta": -6,
+     "heatDelta": 3,
+     "stressDelta": 5
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_tutor_prepay_runaway",
+  "title": "家长群在传“机构跑路名单”",
+  "description": "隔壁市的教培机构收了三年学费一夜关门，新闻滚到你这边，家长群里有人把你们的预交费合同翻了出来：“先把我们孩子的钱退了，我们才踏实。”",
+  "category": "route",
+  "tags": [
+   "tutor_agency",
+   "route",
+   "refund"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "tutor_agency"
+   ],
+   "minTurn": 6
+  },
+  "choices": [
+   {
+    "id": "refund_prepaid",
+    "label": "开放集中退费，按剩余课时全退（-¥15000）",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "outcome": {
+     "summary": "你在前台支了张桌子，按课时一笔笔退。退钱的家长不少没走，反倒问了一句：“你们下学期还开吧？”",
+     "cashDelta": -15000,
+     "reputationDelta": 5,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "installment",
+    "label": "改成按月上、可分批退，把账摊开给家长看",
+    "outcome": {
+     "summary": "你把账上的钱分成三份，白纸黑字写明每月哪天退多少。家长群里安静了，有人说“看着像个正经做事的”。",
+     "cashDelta": -5000,
+     "reputationDelta": 2,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "public_promise",
+    "label": "开家长会公开承诺，再拉银行开个学费监管账户",
+    "hint": "依赖谈判/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "银行的人来讲了监管规则，你把公章和账户明细投在屏幕上。散会时有家长带头鼓掌，续费率没掉反升。",
+      "cashDelta": -3000,
+      "reputationDelta": 4,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "家长会开成了质问会，有人当场要求退费，还有人说你“拿银行当幌子”。当晚群里就有人拉了个维权群。",
+      "cashDelta": -22000,
+      "reputationDelta": -7,
+      "heatDelta": 4,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_tech_bet_clause",
+  "title": "对赌条款写在合同最后一页",
+  "description": "林总把投资意向书推过来，最后一页夹着一条回购条款：“三年营收不翻三倍，创始人按年化 8% 回购股权。”她笑着补了一句：“大家都签，不是只针对你。”",
+  "npcId": "angel_investor",
+  "category": "route",
+  "tags": [
+   "tech_startup",
+   "route",
+   "finance"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "tech_startup"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "sign_bet",
+    "label": "签，先把这轮钱拿到手",
+    "outcome": {
+     "summary": "钱到账那天，团队点了顿好的。你把合同锁进抽屉，往后每年看财报时，那页纸都像在抽屉里看着你。",
+     "cashDelta": 40000,
+     "stressDelta": 8
+    }
+   },
+   {
+    "id": "cut_valuation",
+    "label": "不签对赌，估值砍两成换干净条款",
+    "outcome": {
+     "summary": "林总沉默了一下，说“你倒是实在”，然后把最后一页抽走了。钱少拿了一截，觉睡得踏实。",
+     "cashDelta": 18000,
+     "reputationDelta": 2,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "self_fund",
+    "label": "不融了，砍掉两条产品线自己造血",
+    "outcome": {
+     "summary": "会议室里裁掉两个做了大半年的项目，有人红着眼睛收拾工位。下个季度，公司的账第一次没有靠外面的钱转。",
+     "cashDelta": -5000,
+     "reputationDelta": -3,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 5
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_syndicate_bookkeeper",
+  "title": "管账的老会计要走",
+  "description": "老会计把一串账户明细拍在你桌上：“风控已经盯上这几个户头了。我这个月做完就走，乡下的孙子还等着交学费。”",
+  "npcId": "heipi",
+  "category": "route",
+  "tags": [
+   "scam_syndicate",
+   "route",
+   "finance"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "scam_syndicate"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "pay_off",
+    "label": "结清封口费，让他带钱回老家（-¥30000）",
+    "costCash": 30000,
+    "require": {
+     "minCash": 30000
+    },
+    "outcome": {
+     "summary": "钱装进一个牛皮纸袋。老会计点了点，说了句“账上干净，人也干净”，第二天就办了交接。",
+     "cashDelta": -30000,
+     "heatDelta": -2,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "rework_books",
+    "label": "连夜换主体，把账目打散重做（体力 -12）",
+    "outcome": {
+     "summary": "你和两个信得过的人熬了两夜，把三个户头的流水拆进了七个新壳里。眼睛熬红了，后台的告警确实安静了。",
+     "staminaDelta": -12,
+     "cashDelta": -8000,
+     "skillsDelta": {
+      "finance": 1
+     },
+     "heatDelta": -4,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "let_go",
+    "label": "一个打工的，不信他敢开口",
+    "hint": "依赖幸运判定",
+    "probability": {
+     "base": 0.4,
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "他拎着蛇皮袋上了回县里的大巴，一个电话都没往外打过。",
+      "cashDelta": -3000,
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "三天后，几份账户流水出现在该出现的地方，群里一下子安静了。",
+      "cashDelta": -30000,
+      "heatDelta": 16,
+      "reputationDelta": -5,
+      "stressDelta": 8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_smuggling_seized_aftermath",
+  "title": "被贴了封条的那一柜",
+  "description": "被贴了封条的那一柜还压在监管仓。彪哥终于回了电话，声音压得很低：“报关行那边递了话，四万块能把文件‘整理’干净；走正门，就得请人打官司。你定，定了以后别再打我这个号。”",
+  "npcId": "brother_biao",
+  "category": "route",
+  "tags": [
+   "smuggling_network",
+   "route",
+   "customs"
+  ],
+  "weight": 12,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "smuggling_network"
+   ],
+   "requiredFlags": [
+    "smuggling_container_seized"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "hire_lawyer",
+    "label": "请律师走程序，认罚止损（-¥20000）",
+    "costCash": 20000,
+    "require": {
+     "minCash": 20000
+    },
+    "outcome": {
+     "summary": "律师把流程一条条列给你：补税、罚款、听候处理。钱花了，事至少摆在了台面上，你开始能睡着觉了。",
+     "cashDelta": -20000,
+     "heatDelta": -6,
+     "skillsDelta": {
+      "negotiation": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "grease_files",
+    "label": "托人把文件“整理”干净（-¥40000）",
+    "hint": "依赖谈判/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "递话的人只说了句“放心”。两周后，封条换成了普通查验标记，柜子放了行，罚款一分没交。",
+      "cashDelta": -40000,
+      "heatDelta": -8,
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "钱递出去就没了下文。半个月后，有人在专案组的问询名单上看到了你的名字。",
+      "cashDelta": -40000,
+      "heatDelta": 10,
+      "reputationDelta": -4,
+      "stressDelta": 7
+     }
+    }
+   },
+   {
+    "id": "lie_low",
+    "label": "换个号，先去外地避一个季度",
+    "outcome": {
+     "summary": "你把手机卡掰了，在邻省的小旅馆里刷了一整个季度的短视频。风头慢慢过去，回来时码头已经有人在替你的位置说话了。",
+     "cashDelta": -6000,
+     "heatDelta": -3,
+     "reputationDelta": -4,
+     "stressDelta": 10
+    }
+   }
+  ]
  }
 ]
