@@ -616,5 +616,85 @@
       "maxHeat": 50,
       "priority": 53
     }
+  },
+  {
+    "id": "ending_private_lender",
+    "title": "借条墙",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "那面贴满借条的墙，退休那天被你一张张揭下来，叠好收进了纸箱",
+    "epilogue": "从第一笔三万的过桥款开始，你成了这条街上小老板们半夜第一个想起的人。利息高，话也难听，可谁家厂子快断气了，你还是会把这笔钱转过去。退休那天，你把收不回来的借条单独挑出来，塞进一个旧牛皮纸袋：收不回来的，就是收不回来了。",
+    "condition": {
+      "requiredRouteIds": [
+        "private_lending"
+      ],
+      "minNetWorth": 2000000,
+      "maxHeat": 55,
+      "priority": 59
+    }
+  },
+  {
+    "id": "ending_course_lecturer",
+    "title": "最后一期训练营",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "结营那晚你关了美颜，第一次用真名把课讲完",
+    "epilogue": "“月入十万”的截图是租车拍的，“学员见证”是请人念的稿。可讲到最后一期，台下有个姑娘举手问：老师，那我现在该从哪里开始？你沉默了几秒，把滤镜关掉，从头讲了一遍自己真正赔过多少钱。那期课退了不少人，评语里却第一次出现了“有用”两个字。",
+    "condition": {
+      "requiredRouteIds": [
+        "leek_courses"
+      ],
+      "minNetWorth": 1500000,
+      "maxHeat": 50,
+      "priority": 47
+    }
+  },
+  {
+    "id": "ending_health_sales_lecturer",
+    "title": "散了场的讲堂",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "鸡蛋照样发，只是讲台上再没人敢说“包治百病”",
+    "epilogue": "会销这一行，你比谁都清楚哪句话能让人掏钱。退休前最后一场课，你让讲师把“治疗”两个字从稿子里删了，改口讲怎么吃、怎么练、什么时候该去医院。台下的老人少了一半，可散场后有个阿姨拉着你的手说：这样讲，我听得踏实。",
+    "condition": {
+      "requiredRouteIds": [
+        "health_sales"
+      ],
+      "minNetWorth": 2000000,
+      "maxHeat": 60,
+      "priority": 48
+    }
+  },
+  {
+    "id": "ending_casino_owner",
+    "title": "关灯的人",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "抽了半辈子水，最后一晚你亲手把牌桌收进了仓库",
+    "epilogue": "老厂房后面那扇铁门开了十几年，凌晨三点永远有人敲门。你记得每一个输红了眼的熟客，也记得每一次把闹事的人请出去时，自己的手有多稳。退场那天你没跟任何人打招呼，只是把灯一盏盏关掉，把筹码倒进一个编织袋，沉进了城外的河。",
+    "condition": {
+      "requiredRouteIds": [
+        "underground_casino"
+      ],
+      "minNetWorth": 3000000,
+      "maxHeat": 88,
+      "priority": 63
+    }
+  },
+  {
+    "id": "ending_counterfeit_factory_boss",
+    "title": "最后一箱没贴标",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "缝了一辈子别人家的标，退下来那天第一次觉得针脚扎手",
+    "epilogue": "厂房里缝纫机从早响到晚，一车车货拉出去，换回一沓沓现金。你靠这门手艺供出了房子，也靠它学会了听见“打假”两个字就心里一紧。退休前你留下了最后一箱没贴标的货，摆在家里当个念想，也当个提醒。",
+    "condition": {
+      "requiredRouteIds": [
+        "counterfeit_factory"
+      ],
+      "minNetWorth": 2500000,
+      "maxHeat": 85,
+      "priority": 61
+    }
   }
 ]

@@ -7190,5 +7190,491 @@
     }
    }
   ]
+ },
+ {
+  "id": "evt_private_lending_double_pledge",
+  "title": "一台机器，押给了三家",
+  "description": "老客户拿一台进口设备抵押，借了四十万过桥款，到期电话关机、厂门紧锁。黑皮带着人堵在厂门口，说这台机器早押给了他；你的微信里，第三个放贷的同行也发来一句：“那台机器，我这儿也有张条子。”",
+  "npcId": "heipi",
+  "category": "route",
+  "tags": [
+   "private_lending",
+   "route",
+   "loan"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "private_lending"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "split_with_heipi",
+    "label": "跟黑皮把账摊开，按份额分设备（-¥6000 评估费）",
+    "costCash": 6000,
+    "require": {
+     "minCash": 6000
+    },
+    "outcome": {
+     "summary": "你把借条和抵押合同摊在桌上，请评估师当着黑皮的面给设备定了价。按份额分下来你拿大头，黑皮骂骂咧咧地签了字，临走撂下一句以后井水不犯河水。",
+     "cashDelta": -6000,
+     "skillsDelta": {
+      "negotiation": 1
+     },
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "debt_to_equity",
+    "label": "设备不拉了，换成厂里三成干股（-¥12000 过户）",
+    "costCash": 12000,
+    "require": {
+     "minCash": 12000
+    },
+    "outcome": {
+     "summary": "你让老会计跑了三天手续，把债转成厂里三成干股，机器留在车间继续转。厂子能不能缓过来还两说，但至少这条街上又多了一个盼着你好的人。",
+     "cashDelta": -12000,
+     "reputationDelta": 1,
+     "skillsDelta": {
+      "finance": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "beat_heipi_to_it",
+    "label": "抢在黑皮前面把设备拉走",
+    "hint": "依赖格斗/幸运判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "combat",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你叫上两个兄弟，半夜翻进厂区，赶在黑皮的人到之前把机器装上了车。等他们天亮扑空，设备已经在你仓库里落了锁。",
+      "cashDelta": 25000,
+      "heatDelta": 5,
+      "stressDelta": 4
+     },
+     "failure": {
+      "summary": "黑皮的人比你先到一步，两边在厂门口撞个正着。设备没拉成，你挂了彩，动静还惊动了路过的巡逻车。",
+      "cashDelta": -15000,
+      "reputationDelta": -3,
+      "heatDelta": 9,
+      "stressDelta": 7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_leek_courses_copycat_rival",
+  "title": "199 块的复制品",
+  "description": "你卖 3980 的“副业月入十万”训练营，被赵公子一字不改搬上了直播间，标价 199，连你下期才要讲的案例都提前讲完了，投流词也买了同一批。助教红着眼问你：这期还开吗？",
+  "npcId": "rival",
+  "category": "route",
+  "tags": [
+   "leek_courses",
+   "route",
+   "course"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "leek_courses"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "price_war",
+    "label": "降到 99 块，先把人抢回来（-¥15000 投流）",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "outcome": {
+     "summary": "你把价签砸到 99，又追投了一笔流量，直播间人数当晚就反超了赵公子。可老学员翻出自己 3980 的付款截图，评论区骂你玩的是同一套。",
+     "cashDelta": -15000,
+     "skillsDelta": {
+      "marketing": 1
+     },
+     "reputationDelta": -2,
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "lawyer_letter",
+    "label": "发律师函，告他抄课件（-¥8000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "律师函寄到赵公子挂靠的公司，对方连夜下架了课程，转头却在粉丝群里装无辜。课件是保住了，可你心里清楚，这一行没几个人真把函当回事。",
+     "cashDelta": -8000,
+     "reputationDelta": 1,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "private_board",
+    "label": "不降价，改推 19800 的私董会",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把直播改成连麦诊断，一晚只放十个名额，价签换成 19800。第一批报名的老板里有三个当场续了年费，赵公子那边的 199 课再没人提。",
+      "cashDelta": 30000,
+      "reputationDelta": 1,
+      "skillsDelta": {
+       "marketing": 1
+      },
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "私董会挂了价，问的人多、付钱的人少，场子冷了一整周。学员群里开始传“老师自己都卖不动了”，这期续费率掉了一半。",
+      "cashDelta": -12000,
+      "reputationDelta": -5,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_health_sales_auntie_question",
+  "title": "王婶站起来问了一句",
+  "description": "讲师刚讲完“磁疗床垫能调理糖尿病”，台下的王婶忽然站起来举手：“我老伴就是糖尿病，你这话敢写进单子里不？”满场老人齐刷刷看过来，后排有个年轻人一直举着手机在录。",
+  "npcId": "auntie_wang",
+  "category": "route",
+  "tags": [
+   "health_sales",
+   "route",
+   "lecture"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "health_sales"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "tell_truth",
+    "label": "当场把话拉回来：这是保健用品，不治病",
+    "outcome": {
+     "summary": "你走上台把讲师的话接了过来：床垫就是床垫，能睡个暖和觉，治不了病。台下当场退了几个单，会后那个录像的年轻人走过来，跟你握了握手。",
+     "cashDelta": -12000,
+     "reputationDelta": 3,
+     "heatDelta": -2,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "stick_to_script",
+    "label": "照稿子念：专家说的，个体有差异（热度+5）",
+    "outcome": {
+     "summary": "你笑着打圆场，说专家讲的是调理，个体有差异。台下静了几秒，后排那个手机一直举着没放下来。散场时订出去的单子比哪场都多，可王婶走的时候没拿那两盒免费鸡蛋。",
+     "cashDelta": 20000,
+     "reputationDelta": -5,
+     "heatDelta": 5,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "tea_with_auntie",
+    "label": "散场后单独请王婶喝茶",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把王婶请到隔壁茶馆，把她老伴的化验单一条条看完，告诉她该去哪个医院挂哪个科。她回去在楼里说了句“人家讲得实在”，第二天带来了三个老姐妹。",
+      "cashDelta": -6000,
+      "reputationDelta": 3,
+      "skillsDelta": {
+       "eloquence": 1
+      },
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "王婶把茶杯一推，说你跟她儿子一个口气，都是来劝的。第二天她儿子带着手机来了会场，非要讲师把“调理糖尿病”那句话当着大家的面再说一遍。",
+      "cashDelta": -10000,
+      "reputationDelta": -4,
+      "heatDelta": 3,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_casino_new_face_spotter",
+  "title": "连来三晚的闷葫芦",
+  "description": "生面孔连着三晚坐在角落，每晚只换两百块筹码，也不怎么下注，就盯着别人的牌和门口。耳钉哥凑过来说他认出来了：隔壁区所里的，门口那辆车，车牌他记了三天。",
+  "npcId": "earring_bro",
+  "category": "route",
+  "tags": [
+   "underground_casino",
+   "route",
+   "casino"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "underground_casino"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "close_early",
+    "label": "当晚提前散场，熟客改口头通知换地方",
+    "outcome": {
+     "summary": "你九点半就喊了散场，一个个熟客拍着肩膀送出门，只说等微信。那晚抽水少了一大截，门口那辆车再没等到人。",
+     "cashDelta": -15000,
+     "heatDelta": -8,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "buy_time",
+    "label": "换掉门口车牌簿，给马仔排班盯梢（-¥8000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "你让人把门口那本记车牌的册子烧了，又花钱在路口装了能看清车头的摄像头，马仔三班倒盯着。闷葫芦再来时，门口已经换了一茬生面孔。",
+     "cashDelta": -8000,
+     "heatDelta": -4,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "greet_the_guest",
+    "label": "不赶人，上前请他喝杯茶",
+    "hint": "依赖伪装/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你端了两杯茶坐过去，三句话没到他就认了：休假回家，替外甥来盯一个欠钱的熟客。你把那熟客的名字报出来，他点点头，茶喝完就走了，之后连着几晚都没再来。",
+      "cashDelta": 5000,
+      "heatDelta": -5,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "你刚在他对面坐下，他起身就走，连筹码都没兑。第二天所里就来了人，前后门同时堵，桌面上的抽水一分没来得及收。",
+      "cashDelta": -40000,
+      "reputationDelta": -3,
+      "heatDelta": 15,
+      "stressDelta": 8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_black_tech_news_hit",
+  "title": "反诈通报里的那个界面",
+  "description": "你上个月接的那套“客户管理后台”，出现在了本地反诈通报的配图截图里。小敏发消息过来：这界面跟去年那套模板连错别字都一模一样，你那单，接的不会是它吧？",
+  "npcId": "tabloid_reporter",
+  "category": "route",
+  "tags": [
+   "black_tech_ops",
+   "route",
+   "tech"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "black_tech_ops"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "wipe_and_refund",
+    "label": "退钱删库，把日志清干净（-¥15000）",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "outcome": {
+     "summary": "你把尾款原路退回，连夜删了服务器上的库，连备份的硬盘都掰了。外面的单子停了半个月，可至少那份通报里，那个界面再也查不到你的影子。",
+     "cashDelta": -15000,
+     "heatDelta": -6,
+     "skillsDelta": {
+      "coding": 1
+     },
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "trade_a_story",
+    "label": "给她一个更大的料，换她不写你",
+    "hint": "依赖口才/幸运判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你请小敏吃了顿饭，把一个抽成更狠的上游盘口点了出来。她眼睛一亮，回去写了篇更大的稿子，你的名字只出现在“某技术外包”四个字里。",
+      "cashDelta": -2000,
+      "heatDelta": -4,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "小敏把你递过去的料记了俩小时，第二天全写进了稿子，连你坐哪一桌、说了什么话都一字不落。标题里，你的化名后面多了个“知情人士”。",
+      "cashDelta": -5000,
+      "reputationDelta": -4,
+      "heatDelta": 10,
+      "stressDelta": 7
+     }
+    }
+   },
+   {
+    "id": "lay_low",
+    "label": "停工半个月，注销接单账号",
+    "outcome": {
+     "summary": "你把接单账号注销了，服务器关了机，半个月里只接熟人的小活。风声过去得比你想的快，只是重新开张那天，一半的老客户已经找了别人。",
+     "cashDelta": -10000,
+     "heatDelta": -5,
+     "stressDelta": 6
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_counterfeit_factory_sting_order",
+  "title": "指名要一百双的“大客户”",
+  "description": "郑厂长半夜打来电话：这两天有人挨家下单，每单指定一百件、指定外地仓库、还非要开箱录像；他自己接了，第二天品牌方的法务就上门了。话音刚落，你的微信也弹出一条同样的订单。",
+  "npcId": "director_zheng",
+  "category": "route",
+  "tags": [
+   "counterfeit_factory",
+   "route",
+   "factory"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "counterfeit_factory"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "turn_down",
+    "label": "推掉这单，宁可让线空转（-¥8000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "你回了句“最近不接新单”，把定金原路退了回去。车间空转了三天，郑厂长第二天果然被请去喝茶，回来路过你门口，只说了句“还好你没接”。",
+     "cashDelta": -8000,
+     "reputationDelta": 1,
+     "heatDelta": -3,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "ship_anyway",
+    "label": "照常发货，赌他拿不到实证",
+    "hint": "依赖伪装/幸运判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "货照常出了，物流走的是你常用的那条线，外包装上没有一个字能指回厂里。半个月后对方申请退款，品牌方那边也没了下文。",
+      "cashDelta": 25000,
+      "heatDelta": 2,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "仓库那边当场人赃并获，开箱录像直接传到品牌方手里。罚没的货值加上赔偿，一笔把这半年的利全填了进去，郑厂长连夜把厂门锁了。",
+      "cashDelta": -45000,
+      "reputationDelta": -4,
+      "heatDelta": 14,
+      "stressDelta": 8
+     }
+    }
+   },
+   {
+    "id": "semi_finished",
+    "label": "只出半成品，标让他自己贴（-¥5000 换包装线）",
+    "costCash": 5000,
+    "require": {
+     "minCash": 5000
+    },
+    "outcome": {
+     "summary": "你只出没贴标的半成品，包装线换了一条，订单备注里写清“不含任何标识”。对方来验货时挑了半天毛病，最后只提走了一小半。",
+     "cashDelta": -5000,
+     "heatDelta": -2,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 3
+    }
+   }
+  ]
  }
 ]
