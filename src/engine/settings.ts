@@ -1,5 +1,8 @@
+import type { RenderMode } from './hd2d/config';
+
 export type DifficultyLevel = 'easy' | 'normal' | 'hard';
 export type AnimationSpeed = 'slow' | 'normal' | 'fast';
+export type { RenderMode };
 
 export interface GameSettings {
   animationSpeed: AnimationSpeed;
@@ -7,6 +10,7 @@ export interface GameSettings {
   difficulty: DifficultyLevel;
   sfxEnabled: boolean;
   ambientEnabled: boolean;
+  renderMode: RenderMode;
 }
 
 export const GAME_VERSION = 'v0.5.0-desktop';
@@ -19,6 +23,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   difficulty: 'normal',
   sfxEnabled: true,
   ambientEnabled: true,
+  renderMode: '2d',
 };
 
 export function loadSettings(): GameSettings {
@@ -42,6 +47,7 @@ export function loadSettings(): GameSettings {
           : 'normal',
       sfxEnabled: parsed.sfxEnabled ?? true,
       ambientEnabled: parsed.ambientEnabled ?? true,
+      renderMode: parsed.renderMode === '3d' ? '3d' : '2d',
     };
   } catch {
     return DEFAULT_SETTINGS;

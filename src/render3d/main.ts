@@ -3,6 +3,7 @@ import { createTrialLedger, STALLS } from '../trial/ledger';
 import type { Stall } from '../trial/types';
 import { TrialHud } from './hud';
 import {
+  ASSET_BASE,
   TEX_BASE,
   canvasTex,
   dropIn,
@@ -932,7 +933,7 @@ function billboard(
   return mesh;
 }
 
-const player = billboard('/assets/sprites/hero/urban_village_youth.png', -4.5, 0.6, 1.8, 0xc9d4e6);
+const player = billboard(`${ASSET_BASE}/assets/sprites/hero/urban_village_youth.png`, -4.5, 0.6, 1.8, 0xc9d4e6);
 const npcs = [
   billboard(`${TEX_BASE}/sprites/npc_commuter_walk.png`, 1.5, 2.9, 1.76, 0xb9c2cc, 4),
   billboard(`${TEX_BASE}/sprites/npc_student_walk.png`, 6.2, -2.4, 1.68, 0xd7c39a, 4),

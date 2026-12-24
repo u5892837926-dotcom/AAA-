@@ -8,7 +8,9 @@ import {
   type TrialLedger,
 } from '../trial/ledger';
 
-const UI = '/assets/tex3d/ui';
+import { TEX_BASE } from './textures';
+
+const UI = `${TEX_BASE}/ui`;
 
 /**
  * 极简 HUD：现金、时间、目标、附近提示；摆摊时才出库存/售价/顾客反馈。

@@ -6,8 +6,13 @@ import * as THREE from 'three';
  */
 export const PX_PER_M = 32;
 
-/** 正式贴图根目录（public/assets/tex3d → 打包后挂在 /assets/tex3d） */
-export const TEX_BASE = '/assets/tex3d';
+/** 静态资源根路径（兼容 file://、app://local/ 与 dev server，零 404） */
+const RAW_BASE =
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+export const ASSET_BASE = RAW_BASE === '/' ? '.' : RAW_BASE.replace(/\/$/, '');
+
+/** 正式贴图根目录（public/assets/tex3d → 相对路径 ./assets/tex3d） */
+export const TEX_BASE = `${ASSET_BASE}/assets/tex3d`;
 
 export interface DropInOptions {
   /** 平铺次数，默认 1×1 */

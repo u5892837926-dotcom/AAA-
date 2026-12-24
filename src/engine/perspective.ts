@@ -1,4 +1,5 @@
 import { clamp } from './formatters';
+import { projectWithBridge, unprojectWithBridge } from './hd2d/cameraBridge';
 import type { Point2D } from './roadGraph';
 
 /** Screen Y% where the tilted diorama city horizon begins (leaving top 10% for sky/distant skyline). */
@@ -16,6 +17,8 @@ const H_SCALE_NUM = DENOM_A - DENOM_B;
  * World space [0..100, 0..100] -> Tilted screen space with horizon at y=10% & converging avenues.
  */
 export function projectWorldPoint(wx: number, wy: number): Point2D {
+  const bridged = projectWithBridge(wx, wy);
+  if (bridged) return bridged;
   const t = clamp(wy / 100, 0, 1);
   const denom = DENOM_A - DENOM_B * t;
   const sy = (SY_NUM_A * t + SY_NUM_B) / denom;
@@ -40,6 +43,8 @@ export function projectWorldUnclamped(wx: number, wy: number): Point2D {
  * Exact inverse homography: screen space (sx%, sy%) -> playable world coordinates [0..100, 0..100].
  */
 export function unprojectScreenPoint(sx: number, sy: number): Point2D {
+  const bridged = unprojectWithBridge(sx, sy);
+  if (bridged) return bridged;
   const safeSy = clamp(sy, HORIZON_TOP_PCT, 98.5);
   const t = clamp(
     (DENOM_A * safeSy - SY_NUM_B) / (SY_NUM_A + DENOM_B * safeSy),
