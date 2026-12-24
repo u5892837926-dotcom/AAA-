@@ -61,7 +61,7 @@ function street(){
 function draw(){
  g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
  if(inside)room()
- else {street();person(player)}
+ else outdoors()
  g.resetTransform();minimap();hud()
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
@@ -102,6 +102,7 @@ function tick(now:number){
  player.y=Math.max(10,Math.min(665,player.y+dy*speed))
  }
  for(const axis of ['x','y'] as const)camera[axis]+=((inside?(axis==='x'?0:210)+.16*player[axis]:player[axis])-camera[axis])*(1-Math.exp(-9*dt))
+ if(!inside)traffic(dt)
  draw();requestAnimationFrame(tick)
 }
 
@@ -179,4 +180,54 @@ addEventListener('keydown',e=>{
  inside=!inside
  camera.x=player.x=0;camera.y=player.y=inside?512:68
 })
+
+
+const walkers=['student','commuter','auntie','elder','office_lady','student_amber'].map((name,i)=>{
+ const a=centers[i%5],b=centers[(i+2)%5]
+ const path=[[a,0],[a,115],[b,115],[b,0],[b,115],[180,115],[180,570],[180,115],[a,115]]
+ const index=[1,2,1,5,6,7][i]
+ return {x:path[index][0],y:path[index][1],dir:1,img:sprite('walkers/'+name),index,path,wait:0,name:['小叶','陈先生','阿芳','林伯','周姐','小许'][i]}
+})
+const cars=[{x:-350,y:434,dir:1,color:'#b34832'},{x:355,y:294,dir:-1,color:'#397574'}]
+function traffic(dt:number){
+ for(const p of walkers){
+ if(p.wait>0){p.wait-=dt;continue}
+ const next=(p.index+1)%p.path.length,[x,y]=p.path[next]
+ const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy)
+ if(dx)p.dir=Math.sign(dx)
+ if(d<=dt*66){p.x=x;p.y=y;p.index=next;if(!y)p.wait=3}
+ else {p.x+=dx*dt*66/d;p.y+=dy*dt*66/d}
+ }
+ for(const car of cars){
+ const blocked=[...walkers,player].some(p=>{
+ const ahead=(p.x-car.x)*car.dir
+ return ahead>=0&&ahead<106&&Math.abs(p.y-car.y)<61
+ })
+ if(!blocked)car.x+=dt*168*car.dir
+ if(car.x*car.dir>1750)car.x=-1750*car.dir
+ }
+}
+function vehicles(){
+ for(const {x,y,color,dir} of cars){
+ ground(x-56,y-25,121,63,'#271d1a55')
+ for(const u of [-34,34]){
+ g.fillStyle='#302e2a';g.beginPath();g.arc(x+u+.36*(y+25),.62*(y+25)-9,10,0,7);g.fill()
+ }
+ box(x-54,y+24,108,48,16,color,color,'#713e30',10)
+ box(x-31,y+20,62,40,15,'#3a454c','#fbdfaa','#67808a',26)
+ box(x-2,y+21,4,3,15,color,color,color,26)
+ rect(x+dir*49+.36*(y+24)-4,.62*(y+24)-23,8,5,'#ffe9ad')
+ }
+}
+function outdoors(){
+ street()
+ const people=[...walkers.filter(p=>p.wait<=0),player]
+ for(const p of people)if(p.y<260)person(p)
+ vehicles()
+ for(const p of people)if(p.y>=260)person(p)
+ for(const p of walkers)if(p.wait<=0&&Math.hypot(player.x-p.x,player.y-p.y)<68){
+ const x=p.x+.36*p.y,y=.62*p.y
+ rect(x-26,y-61,52,19,'#231812bb');textAt(p.name,x,y-47,12)
+ }
+}
 resize();requestAnimationFrame(tick)
