@@ -128,8 +128,9 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
 // Screen-space dimensions at the locked 1:1 camera. Measure upright
 // heights separately from foreshortened top surfaces and ground shadows.
 const PERSON = 36;
-// Physics and artwork use the same world units as before. Only the camera scales.
-const WORLD_SCALE = 50 / PERSON;
+// Physics and artwork use the same world units as before. Only the camera scales
+// to frame the hero at 68px (1440x900) and focus on 1-2 immediate storefronts.
+const WORLD_SCALE = 68 / PERSON;
 const FLOOR = 3 * PERSON;
 const heights = [3, 2, 3, 2, 3].map((n) => n * FLOOR);
 const widths = [246, 272, 266, 242, 259];
@@ -420,10 +421,19 @@ function wallDetails(x: number, i: number) {
   rect(a + 6, -27, 13, 21, '#585655');
   rect(a + 7, -26, 10, 10, '#989185');
 }
+const PARKED_Y = 602;
+const parkedCars: [screenX: number, paint: number, van: boolean][] = [
+  [-834, 2, false],
+  [-576, 3, false],
+  [-97, 1, false],
+  [123, 2, false],
+  [551, 2, true],
+  [823, 0, false],
+];
 const southStalls = [
-  [-325, 364],
-  [327, 392],
-  [-710, 388],
+  [-325, 376],
+  [327, 394],
+  [-710, 390],
 ];
 function marketDetails() {
   for (const [i, x] of centers.entries()) {
@@ -432,8 +442,8 @@ function marketDetails() {
     carton(x + 71, 21, i);
     carton(x + 87, 27, i + 1);
     planter(x - 76, 16, 36);
-    cycle(x + 122, 45, i % 2 === 1);
-    if (i !== 2) cycle(x + 77, 51, i % 2 === 0);
+    cycle(x + 124, 45, i % 2 === 1);
+    if (i !== 2) cycle(x + 64, 51, i % 2 === 0);
     if (i % 2) stall(x - 76, 48);
     else {
       carton(x - 145, 118, i + 1);
@@ -444,9 +454,9 @@ function marketDetails() {
     else planter(x - 96, 122, 47);
     if (i === 1 || i === 4) {
       const u = i === 4 ? x - 67 : x - 108;
-      for (const [j, dx] of [-12, 16, 43].entries())
-        cycle(u + dx, 363 + j * 3, j !== 1);
-      planter(u + 51, 396, 62);
+      for (const [j, dx] of [-28, 14, 56].entries())
+        cycle(u + dx, 374 + j * 4, j !== 1);
+      planter(u + 68, 404, 62);
     }
     if (i % 2 === 1) {
       const pole = x + 109;
@@ -465,24 +475,14 @@ function marketDetails() {
     }
   }
   // Offset parking bays leave the pedestrian crossing clear at screen x≈380.
-  for (const [x, paint, van] of [
-    [-834, 2, 0],
-    [-576, 3, 0],
-    [-97, 1, 0],
-    [123, 2, 0],
-    [551, 2, 1],
-    [823, 0, 0],
-  ]) {
+  // Only ground bay markings live on the static layer; parked vehicles and
+  // south stalls are y-sorted with moving traffic so riders never cross roofs.
+  for (const [x] of parkedCars) {
     g.save();
-    g.translate(x, 364);
+    g.translate(x, 0.62 * PARKED_Y);
     rect(-87, -42, 174, 2, '#ffefc576');
     for (const u of [-87, 87]) rect(u, -42, 2, 53, '#ffefc576');
-    drawCar(g, !!van, 1, paint);
     g.restore();
-  }
-  for (const [x, y] of southStalls) {
-    stall(x, y);
-    for (let k = 0; k < 3; k++) carton(x + 35 + k * 19, y - 3 + (k % 2) * 5, k);
   }
 }
 function street() {
@@ -546,7 +546,7 @@ function festoons(lit: boolean) {
         x = start + t * (end - start),
         y = top + 128 * t * (1 - t);
       if (lit) {
-        halo(x, y + 7, 8, '#ffa42aca');
+        halo(x, y + 7, 5, '#ffa42aca');
         rect(x - 1, y + 6, 3, 3, '#fff4d6');
         continue;
       }
@@ -666,8 +666,11 @@ function person(p: typeof player) {
   g.restore();
 }
 function roomFocus(axis: 'x' | 'y') {
-  return axis === 'x' ? 40 + 0.55 * player.x : 165 + 0.23 * (player.y - 430);
+  return axis === 'x'
+    ? 24 + 0.58 * player.x
+    : 40 + ((player.y - 12) / (548 - 12)) * 182;
 }
+addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 let last = performance.now();
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -1142,8 +1145,8 @@ const cars = [
   { x: 355, y: 326, dir: -1 },
 ];
 const loopHalf = 1650;
-// Kerbside tracks stay inside the white lines. Equal speeds and spacing
-// prevent passing in a shared track; stops propagate to the next rider.
+// Kerbside tracks stay inside the white lines and clear of parked cars.
+// Equal speeds and spacing prevent passing in a shared track; stops propagate.
 const riders = Array.from({ length: 6 }, (_, i) => {
   const motor = i % 2 === 0;
   const k = Math.floor(i / 2);
@@ -1151,7 +1154,7 @@ const riders = Array.from({ length: 6 }, (_, i) => {
   return {
     motor,
     x: start > loopHalf ? start - loopHalf * 2 : start,
-    y: motor ? 482 : 246,
+    y: motor ? 468 : 248,
     dir: motor ? 1 : -1,
     speed: motor ? 123 : 86,
     distance: i * 8,
@@ -1162,12 +1165,12 @@ function ride(dt: number) {
   for (const bike of riders) {
     const waiting = [player, ...walkers].some((p) => {
       const ahead = (p.x - bike.x) * bike.dir;
-      return ahead >= 0 && ahead < 49 && Math.abs(p.y - bike.y) < 43;
+      return ahead >= 0 && ahead < 64 && Math.abs(p.y - bike.y) < 43;
     });
     const following = riders.some((other) => {
       if (other === bike || other.dir !== bike.dir) return false;
       const ahead = (other.x - bike.x) * bike.dir;
-      return (ahead + loopHalf * 2) % (loopHalf * 2) < 57;
+      return (ahead + loopHalf * 2) % (loopHalf * 2) < 82;
     });
     if (waiting || following) continue;
     const step = bike.speed * dt;
@@ -1241,9 +1244,30 @@ function drawTraffic() {
         g.save();
         g.translate(bike.x + 0.36 * bike.y, 0.62 * bike.y);
         g.scale(bike.dir, 1);
-        shade(-2, 0, 27, 5, 0.83);
+        shade(-1, 0, 35, 6, 0.82);
         drawRider(g, bike.motor, bike.img, bike.distance, material.parked);
         g.restore();
+      },
+    });
+  }
+  for (const [screenX, paint, van] of parkedCars) {
+    layers.push({
+      y: PARKED_Y,
+      paint: () => {
+        g.save();
+        g.translate(screenX, 0.62 * PARKED_Y);
+        drawCar(g, van, 1, paint);
+        g.restore();
+      },
+    });
+  }
+  for (const [sx, sy] of southStalls) {
+    layers.push({
+      y: sy / 0.62,
+      paint: () => {
+        stall(sx, sy);
+        for (let k = 0; k < 3; k++)
+          carton(sx + 35 + k * 19, sy - 3 + (k % 2) * 5, k);
       },
     });
   }
@@ -1377,11 +1401,11 @@ function pixelGrain() {
         const p = start + channel,
           q = p + chunk.width * 4;
         const average = (data[p] + data[q] + data[p + 4] + data[q + 4]) * 0.25;
-        const tone = average * 0.28 + grain * 0.65;
-        data[p] = Math.round((data[p] * 0.72 + tone) / 7) * 7;
-        data[p + 4] = Math.round((data[p + 4] * 0.72 + tone) / 7) * 7;
-        data[q] = Math.round((data[q] * 0.72 + tone) / 7) * 7;
-        data[q + 4] = Math.round((data[q + 4] * 0.72 + tone) / 7) * 7;
+        const tone = average * 0.36 + grain * 0.85;
+        data[p] = Math.round((data[p] * 0.64 + tone) / 9) * 9;
+        data[p + 4] = Math.round((data[p + 4] * 0.64 + tone) / 9) * 9;
+        data[q] = Math.round((data[q] * 0.64 + tone) / 9) * 9;
+        data[q + 4] = Math.round((data[q + 4] * 0.64 + tone) / 9) * 9;
       }
     }
   g.putImageData(chunk, 700, 350);
@@ -1469,8 +1493,8 @@ function paving() {
 function cycle(x: number, y: number, motor: boolean) {
   g.save();
   g.translate(x, y);
-  shade(0, 0, 26, 4, 0.72);
-  drawBike(g, motor, material.parked);
+  shade(-2, 0, 34, 5, 0.74);
+  drawBike(g, motor, material.parked, 0, true);
   g.restore();
 }
 function stall(x: number, y: number) {
@@ -1500,8 +1524,8 @@ function fixtures() {
       rect(x + 151, 117, 12, 4, '#98251f');
       rect(x + 153, 111, 8, 3, '#f3763d');
     }
-    if (i % 2 === 0) cycle(x - 55, 39, true);
-    if (i % 2 === 0) cycle(x - 104, 47, false);
+    if (i % 2 === 0) cycle(x - 48, 39, true);
+    if (i % 2 === 0) cycle(x - 108, 47, false);
 
     if (i % 2 === 0) {
       const a = x - 127;
@@ -1541,9 +1565,19 @@ function halo(x: number, y: number, r: number, color: string, ratio = 1) {
   g.save();
   g.translate(x, y);
   g.scale(1, ratio);
+  const base = color.slice(0, 7);
+  const alpha =
+    color.length === 9 ? parseInt(color.slice(7, 9), 16) / 255 : 1;
+  const at = (factor: number) =>
+    base +
+    Math.round(Math.max(0, Math.min(1, alpha * factor)) * 255)
+      .toString(16)
+      .padStart(2, '0');
   const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
-  glow.addColorStop(0, color);
-  glow.addColorStop(1, '#ff9c3100');
+  glow.addColorStop(0, at(1));
+  glow.addColorStop(0.28, at(0.5));
+  glow.addColorStop(0.62, at(0.14));
+  glow.addColorStop(1, base + '00');
   g.fillStyle = glow;
   g.fillRect(-r, -r, r * 2, r * 2);
   g.restore();
@@ -1634,17 +1668,17 @@ function foreground() {
   // Separate foreground moves a little faster than the street and leaves
   // the focus area clear when the player reaches the opposite pavement.
   g.save();
-  const y = 248 + Math.max(0, camera.y - 240) * 0.53;
+  const y = 196 + Math.max(0, camera.y - 200) * 0.72;
   g.translate(-0.075 * camera.x, y);
   for (let i = -2; i <= 2; i++) {
     const x = i * 1210;
-    stamp(material.terrace, x - 823, 10, 631, 331);
-    prop(0, x + 369, 365, 333, 307);
-    prop(2, x - 222, 284, 196, 183);
-    prop(0, x - 592, 322, 255, 287);
-    prop(2, x + 258, 308, 157, 159);
+    stamp(material.terrace, x - 823, 55, 631, 331);
+    prop(0, x + 355, 365, 310, 286);
+    prop(2, x - 222, 275, 184, 172);
+    prop(0, x - 592, 325, 245, 275);
+    prop(2, x + 258, 295, 148, 150);
     for (let j = 0; j < 10; j++)
-      stamp(material.foliage, x - 670 + j * 130, 232 + noise(j) * 45, 210, 125);
+      stamp(material.foliage, x - 670 + j * 130, 108 + noise(j) * 32, 200, 118);
   }
   g.restore();
 }
@@ -1682,10 +1716,10 @@ function bakeLights() {
 function nightWindows() {
   g.drawImage(emission, -900, -332);
   for (const [i, x] of centers.entries()) {
-    halo(x, -74, 70, '#ffa14539', 0.53);
-    halo(x, 8, 98, '#ff972d77', 0.37);
-    halo(x + 18, -166, 32, '#ffbe433a');
-    if (i === 2) halo(x + 25, -271, 34, '#ffab532b');
+    halo(x, -74, 38, '#ffa14548', 0.48);
+    halo(x, 8, 54, '#ff972d78', 0.34);
+    halo(x + 18, -166, 18, '#ffbe4345');
+    if (i === 2) halo(x + 25, -271, 20, '#ffab5338');
     for (let k = 0; k < 22; k++)
       rect(
         x - 83 + noise(i + k) * 166,
@@ -1700,9 +1734,27 @@ function stallLight(x: number, y: number) {
   rect(x - 24, y - 42, 50, 2, '#ffd079b0');
   for (const dx of [-21, 0, 21]) {
     rect(x + dx - 1, y - 41, 3, 3, '#fff8cf');
-    halo(x + dx, y - 39, 9, '#ffba37ad');
+    halo(x + dx, y - 39, 5, '#ffba37bf');
   }
-  halo(x, y - 26, 34, '#ffa94179', 0.59);
+  halo(x, y - 26, 20, '#ffa94178', 0.56);
+}
+function headlightBeam(x: number, y: number, dir: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(dir, 1);
+  const grad = g.createLinearGradient(0, 0, 56, 0);
+  grad.addColorStop(0, '#fff3b88c');
+  grad.addColorStop(0.45, '#ffe08a38');
+  grad.addColorStop(1, '#ffd06a00');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(0, -4);
+  g.lineTo(56, -15);
+  g.lineTo(56, 17);
+  g.lineTo(0, 5);
+  g.closePath();
+  g.fill();
+  g.restore();
 }
 function lighting() {
   g.save();
@@ -1736,44 +1788,42 @@ function lighting() {
     festoons(true);
     for (const [i, x] of alleys.entries()) {
       const h = [-142, -113, -127, -92][i];
-      halo(x - 13, h, 23, '#ff9f3788');
-      halo(x - 13, h, 6, '#ffda91c8');
+      halo(x - 13, h, 13, '#ff9f3790');
+      halo(x - 13, h, 4, '#ffda91d8');
     }
     for (const [x, y] of lanterns) {
-      halo(x, y + 10, 18, '#ff6017ab');
-      halo(x, y + 10, 7, '#ffb737cb');
+      halo(x, y + 10, 11, '#ff6017b0');
+      halo(x, y + 10, 4, '#ffb737d8');
     }
     for (const [i, x] of centers.entries()) {
-      halo(x + 157, -74, 25, '#ff862fa6');
-      rect(x + 147, -106, 20, 63, '#ffad5399');
-      halo(x + 99, LAMP_TOP + 9, 25, '#ff9e35bd');
+      halo(x + 157, -74, 14, '#ff862fa8');
+      rect(x + 147, -106, 20, 63, '#ffad5388');
+      halo(x + 99, LAMP_TOP + 9, 13, '#ff9e35d0');
       rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
-      halo(x + 111, 126, 61, '#ffbb5879', 0.42);
+      halo(x + 111, 126, 34, '#ffbb5880', 0.38);
       if (i === 0 || i === 3) stallLight(x - 30, 125);
       if (i % 2) stallLight(x - 76, 48);
-      halo(x - 110, -54, 18, '#ff943c45');
-      rect(x - 122, -73, 22, 42, '#ffb46463');
+      halo(x - 110, -54, 10, '#ff943c55');
+      rect(x - 122, -73, 22, 42, '#ffb46458');
     }
     for (const [x, y] of southStalls) stallLight(x, y);
     for (const bike of riders) {
       const u = bike.x + 0.36 * bike.y,
         v = 0.62 * bike.y;
-      halo(u + 16 * bike.dir, v - 16, 9, '#ffe799b0');
-      rect(u + 15 * bike.dir - 1, v - 17, 3, 2, '#fff0b7');
-      halo(u - 16 * bike.dir, v - 12, 5, '#fd412989');
-      halo(u, v - 22, 23, '#ffc68a32');
+      halo(u + 21 * bike.dir, v - 22, 6, '#ffe799c8');
+      rect(u + 19 * bike.dir - 1, v - 23, 3, 2, '#fff4c4');
+      halo(u - 23 * bike.dir, v - 18, 4, '#fd41299a');
     }
-    for (const car of cars)
-      halo(
+    for (const car of cars) {
+      const hx =
         car.x +
-          car.y * 0.36 +
-          car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 + 4),
-        car.y * 0.62 - 22,
-        34,
-        '#fff1aca8',
-        0.5,
-      );
-    halo(player.x + player.y * 0.36, player.y * 0.62 - 15, 23, '#ffe0ba49');
+        car.y * 0.36 +
+        car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 4);
+      const hy = car.y * 0.62 - 20;
+      headlightBeam(hx, hy + 2, car.dir);
+      halo(hx, hy, 10, '#fff3b5d4', 0.68);
+    }
+    halo(player.x + player.y * 0.36, player.y * 0.62 - 15, 12, '#ffe0ba38');
   }
   if (rain) {
     g.globalCompositeOperation = 'screen';

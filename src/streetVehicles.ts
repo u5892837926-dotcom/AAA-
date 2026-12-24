@@ -2,6 +2,8 @@
 // Local origin is the middle of the tyre contact line.
 export const SEDAN = { length: 146, height: 43 };
 export const VAN = { length: 156, height: 46 };
+export const EBIKE = { length: 58, height: 36 };
+export const BICYCLE = { length: 56, height: 29 };
 const paints = [
   ['#233948', '#366379', '#6497a1', '#a7d4d0'],
   ['#592932', '#9b4032', '#d46a48', '#ffb37a'],
@@ -230,9 +232,9 @@ export function drawRider(
   distance: number,
   delivery: HTMLImageElement,
 ) {
-  const cycle = distance / 7;
-  const hip = motor ? -3 : -4,
-    seat = motor ? -14 : -18;
+  const cycle = distance / 9.5;
+  const hip = motor ? -6 : -7;
+  const seat = motor ? -20 : -23;
   function limb(
     x: number,
     y: number,
@@ -250,54 +252,58 @@ export function drawRider(
   }
   function leg(far: boolean) {
     const phase = cycle + (far ? Math.PI : 0);
-    const footX = motor ? 5 : Math.cos(phase) * 3;
-    const footY = motor ? -5 : -7 + Math.sin(phase) * 3;
-    const kneeX = motor ? 6 : 4 + footX * 0.52;
-    const kneeY = motor ? -13 : seat + 1 + Math.sin(phase) * 2;
+    const footX = motor ? 6 : -2 + Math.cos(phase) * 4.5;
+    const footY = motor ? -9 : -9.5 + Math.sin(phase) * 4.5;
+    const kneeX = motor ? 4 : 1 + footX * 0.45;
+    const kneeY = motor ? -16 : -16 + Math.sin(phase) * 2.2;
     const colour = far ? '#222332' : motor ? '#33404d' : '#445873';
-    limb(hip, seat, kneeX, kneeY, colour, 4);
-    limb(kneeX, kneeY, footX, footY, colour, 3.3);
-    strip(g, footX - 1, footY - 1, 6, 2, '#332728');
-    strip(g, footX - 1, footY + 1, 6, 1, '#ceb697');
+    limb(hip, seat + 1, kneeX, kneeY, colour, 3.8);
+    limb(kneeX, kneeY, footX, footY, colour, 3.2);
+    strip(g, footX - 1.5, footY - 1, 6, 2, '#332728');
+    strip(g, footX - 1.5, footY + 1, 6, 1, '#ceb697');
   }
   g.save();
   g.lineCap = 'round';
   leg(true);
-  drawBike(g, motor, delivery, distance);
+  drawBike(g, motor, delivery, distance, false);
   leg(false);
-  // Use the same head and torso as a standing pedestrian. Only the hips,
-  // elbows and knees move relative to the saddle.
+  // Use the same head and torso proportions as a standing pedestrian, scaled
+  // naturally to the 1.6x-hero-length two-wheeler so the rider sits in frame.
   if (rider.naturalWidth) {
-    const w = (36 * rider.width) / rider.height;
-    const bob = motor ? 0 : Math.cos(2 * cycle) * 0.5;
+    const bodyH = 23;
+    const w = (33 * rider.width) / rider.height;
+    const bob = motor ? 0 : Math.cos(2 * cycle) * 0.6;
     const shoulder = seat - 9 + bob;
     g.save();
     g.translate(hip, seat + 1 + bob);
-    g.rotate(motor ? 0.05 : 0.15);
+    g.rotate(motor ? 0.06 : 0.16);
     g.drawImage(
       rider,
       0,
       0,
       rider.width,
-      rider.height * 0.69,
+      rider.height * 0.68,
       -w / 2,
-      -25,
+      -bodyH,
       w,
-      25,
+      bodyH,
     );
     g.restore();
-    const grip = motor ? 12 : 8;
+    const gripX = motor ? 8 : 10;
+    const gripY = motor ? -27 : -28;
+    const elbowX = motor ? 1 : 2;
+    const elbowY = shoulder + 5;
     const sleeve = motor ? '#9ccde1' : '#fed599';
-    limb(hip - 4, shoulder, hip + 1, shoulder + 6, '#24232b', 4);
-    limb(hip + 1, shoulder + 6, grip, -21, '#25232b', 4);
-    limb(hip - 4, shoulder, hip + 1, shoulder + 6, sleeve, 2.7);
-    limb(hip + 1, shoulder + 6, grip, -21, sleeve, 2.7);
-    strip(g, grip - 1, -22, 3, 3, '#ffcb96');
+    limb(hip - 2, shoulder, elbowX, elbowY, '#24232b', 3.8);
+    limb(elbowX, elbowY, gripX, gripY, '#25232b', 3.6);
+    limb(hip - 2, shoulder, elbowX, elbowY, sleeve, 2.5);
+    limb(elbowX, elbowY, gripX, gripY, sleeve, 2.4);
+    strip(g, gripX - 1.5, gripY - 1.5, 3, 3, '#ffcb96');
     if (motor) {
-      const top = seat - 24;
-      strip(g, hip - 6, top + 1, 15, 3, '#236d86');
-      strip(g, hip - 4, top - 1, 11, 3, '#5ba4b8');
-      strip(g, hip - 2, top - 1, 6, 1, '#d2efeb');
+      const top = seat - bodyH + 1;
+      strip(g, hip - 6, top + 1, 14, 3, '#236d86');
+      strip(g, hip - 4, top - 1, 10, 3, '#5ba4b8');
+      strip(g, hip - 2, top - 1, 5, 1, '#d2efeb');
     }
   }
   g.restore();
@@ -307,55 +313,86 @@ export function drawBike(
   motor: boolean,
   delivery: HTMLImageElement,
   distance = 0,
+  parked = false,
 ) {
   g.save();
+  if (parked) {
+    // Parked bikes rest on a side kickstand with a subtle lean.
+    g.strokeStyle = '#2c2b33';
+    g.lineWidth = 2;
+    g.beginPath();
+    if (motor) {
+      g.moveTo(-4, -7);
+      g.lineTo(-12, 1);
+    } else {
+      g.moveTo(-13, -9);
+      g.lineTo(-20, 1);
+    }
+    g.stroke();
+    g.strokeStyle = '#9ea19a';
+    g.lineWidth = 1;
+    g.beginPath();
+    if (motor) {
+      g.moveTo(-4, -7);
+      g.lineTo(-11, 0);
+    } else {
+      g.moveTo(-13, -9);
+      g.lineTo(-19, 0);
+    }
+    g.stroke();
+    g.rotate(-0.055);
+  }
   if (motor) {
     if (delivery.naturalWidth)
-      g.drawImage(delivery, 2, 2, 273, 196, -20, -27, 40, 27);
-    face(g, '#926024', -19, -23, -16, -26, -4, -26, -7, -23);
-    strip(g, -19, -23, 12, 2, '#ffe88d');
-    strip(g, -18, -20, 10, 4, '#8e481c');
-    face(g, '#ffce55', -7, -23, -4, -26, -4, -19, -7, -16);
-    face(g, '#42747a', -10, -14, 0, -14, 4, -10, 0, -4, -8, -6);
-    strip(g, -10, -15, 12, 2, '#2d2730');
-    strip(g, -9, -15, 9, 1, '#797676');
-    strip(g, 11, -19, 4, 2, '#fff6cf');
-    for (const x of [-11, 13]) wheel(g, x, -5, 5, distance / 5);
+      g.drawImage(delivery, 2, 2, 273, 196, -29, -36, 58, 36);
+    // Dimensional roof highlight on the rear delivery box and crisp moving wheels.
+    face(g, '#b87d28', -28, -31, -25, -34, -12, -34, -15, -31);
+    strip(g, -28, -31, 13, 2, '#ffe88d');
+    strip(g, -13, -22, 13, 2, '#2d2730');
+    strip(g, -12, -22, 10, 1, '#797676');
+    strip(g, 18, -22, 4, 3, '#fff6cf');
+    for (const x of [-18, 21]) wheel(g, x, -6, 6, distance / 6);
   } else {
-    for (const u of [-12, 12]) {
-      disc(g, u + 1, -8, 6, '#181922');
-      disc(g, u, -7, 7, '#25232b');
-      disc(g, u, -7, 5.5, '#c5c8b8');
-      disc(g, u, -7, 4.7, '#565a5c');
+    for (const u of [-17.5, 17.5]) {
+      disc(g, u + 1, -10, 8.5, '#181922');
+      disc(g, u, -9.5, 9.5, '#25232b');
+      disc(g, u, -9.5, 7.6, '#c5c8b8');
+      disc(g, u, -9.5, 6.5, '#565a5c');
       for (let k = 0; k < 6; k++)
         disc(
           g,
-          u + 3 * Math.cos((k * Math.PI) / 3 + distance / 7),
-          -7 + 3 * Math.sin((k * Math.PI) / 3 + distance / 7),
-          0.8,
+          u + 4.3 * Math.cos((k * Math.PI) / 3 + distance / 9.5),
+          -9.5 + 4.3 * Math.sin((k * Math.PI) / 3 + distance / 9.5),
+          0.9,
           '#ccc5ac',
         );
+      disc(g, u, -9.5, 1.8, '#b6b09f');
     }
     g.strokeStyle = '#204349';
-    g.lineWidth = 2;
+    g.lineWidth = 2.4;
     g.beginPath();
-    g.moveTo(-12, -7);
-    g.lineTo(-4, -16);
-    g.lineTo(0, -7);
+    g.moveTo(-17.5, -9.5);
+    g.lineTo(-7, -21);
+    g.lineTo(-2, -9.5);
     g.closePath();
-    g.moveTo(0, -7);
-    g.lineTo(8, -16);
-    g.lineTo(12, -7);
-    g.moveTo(8, -16);
-    g.lineTo(7, -21);
+    g.moveTo(-2, -9.5);
+    g.lineTo(11.5, -21);
+    g.lineTo(17.5, -9.5);
+    g.moveTo(-7, -21);
+    g.lineTo(11.5, -21);
+    g.moveTo(11.5, -21);
+    g.lineTo(10, -28);
     g.stroke();
-    strip(g, -6, -16, 14, 2, '#73aaa0');
-    strip(g, -8, -19, 8, 3, '#2a2021');
-    strip(g, 5, -22, 7, 2, '#cbc3af');
-    face(g, '#614435', 9, -18, 17, -18, 16, -12, 11, -12);
-    strip(g, 9, -19, 8, 2, '#d7a661');
-    strip(g, 10, -16, 6, 1, '#bf9259');
-    disc(g, 0, -7, 2, '#c8ab81');
+    // Rear carrier rack, teal tube highlights, saddle, handlebar and front basket.
+    strip(g, -24, -20, 14, 2, '#3d4c4d');
+    strip(g, -7, -21, 19, 1.8, '#73aaa0');
+    strip(g, -11, -24, 9, 3, '#2a2021');
+    strip(g, -10, -24, 7, 1, '#755f52');
+    strip(g, 7, -29, 7, 2, '#cbc3af');
+    face(g, '#614435', 13, -24, 25, -24, 23, -16, 15, -16);
+    strip(g, 13, -25, 12, 2, '#d7a661');
+    strip(g, 14, -21, 10, 1, '#bf9259');
+    disc(g, -2, -9.5, 2.6, '#c8ab81');
   }
   g.restore();
 }
