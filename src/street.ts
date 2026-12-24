@@ -1,4 +1,4 @@
-import { drawCar, drawBike, SEDAN, VAN } from './streetVehicles';
+import { drawCar, drawBike, drawRider, SEDAN, VAN } from './streetVehicles';
 const c = document.querySelector('canvas')!;
 let g = c.getContext('2d')!;
 const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
@@ -128,6 +128,8 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
 // Screen-space dimensions at the locked 1:1 camera. Measure upright
 // heights separately from foreshortened top surfaces and ground shadows.
 const PERSON = 36;
+// Physics and artwork use the same world units as before. Only the camera scales.
+const WORLD_SCALE = 50 / PERSON;
 const FLOOR = 3 * PERSON;
 const heights = [3, 2, 3, 2, 3].map((n) => n * FLOOR);
 const widths = [246, 272, 266, 242, 259];
@@ -294,28 +296,7 @@ function sideStreets() {
   }
 }
 function roadDetails() {
-  // Repaired asphalt, cold joints, wheel tracks and chipped paint are
-  // part of the static surface, never obstacles in the traffic graph.
-  for (let k = 0; k < 58; k++) {
-    const x = noise(k) * 2410 - 1200,
-      y = 246 + noise(k + 40) * 213;
-    ground(
-      x,
-      y,
-      32 + noise(k + 82) * 114,
-      9 + noise(k + 43) * 31,
-      k % 3 ? '#181c292b' : '#877d692f',
-    );
-    let a = x + 0.36 * y,
-      b = 0.62 * y;
-    for (let j = 0; j < 10; j++) {
-      const dx = noise(j + k) * 11,
-        dy = noise(71 * j + k) * 10 - 5;
-      line(a, b, a + dx, b + dy, '#15151966', 1);
-      a += dx;
-      b += dy;
-    }
-  }
+  // Only faint wheel tracks remain below the painted lane markings.
   for (const y of [270, 318, 409, 457]) {
     for (let j = 0; j < 6; j++) ground(-1600, y + 2 * j, 3200, 2, '#13131c0a');
   }
@@ -536,16 +517,6 @@ function street() {
     shade(x + 133, -22, 107, 138, 0.68);
   }
   centers.forEach(shop);
-  for (const [x, y, w, d] of [
-    [-206, 97, 82, 13],
-    [58, 35, 51, 11],
-    [310, 178, 90, 12],
-    [-420, 276, 131, 16],
-    [113, 308, 78, 8],
-    [-675, 326, 94, 16],
-    [640, 195, 74, 13],
-  ])
-    puddle(x, y, w, d);
   for (const x of centers) {
     shade(x, 136, 209, 10, 0.57);
     shade(x, 311, 183, 15, 0.53);
@@ -585,11 +556,15 @@ function festoons(lit: boolean) {
   }
 }
 function draw() {
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.translate(
-    c.width / 2 - camera.x - 0.36 * camera.y,
-    c.height / 2 - 0.62 * camera.y,
+  g.setTransform(
+    WORLD_SCALE,
+    0,
+    0,
+    WORLD_SCALE,
+    c.width / 2 - WORLD_SCALE * (camera.x + 0.36 * camera.y),
+    c.height / 2 - WORLD_SCALE * 0.62 * camera.y,
   );
+
   if (inside) {
     if (block.height !== 1900) paintBlock();
     room();
@@ -671,7 +646,7 @@ function person(p: typeof player) {
           side < 0 ? 0 : p.img.width / 2,
           h * 0.72,
           p.img.width / 2,
-          h * (inside ? 0.23 : 0.34),
+          h * 0.28,
           side < 0 ? -w * 0.36 : -w * 0.14,
           0,
           w / 2,
@@ -689,6 +664,9 @@ function person(p: typeof player) {
     }
   }
   g.restore();
+}
+function roomFocus(axis: 'x' | 'y') {
+  return axis === 'x' ? 40 + 0.55 * player.x : 165 + 0.23 * (player.y - 430);
 }
 let last = performance.now();
 function tick(now: number) {
@@ -723,10 +701,7 @@ function tick(now: number) {
   player.stride += distance * 0.58;
   for (const axis of ['x', 'y'] as const)
     camera[axis] +=
-      ((inside
-        ? (axis === 'x' ? 0 : 210) + 0.16 * player[axis]
-        : player[axis]) -
-        camera[axis]) *
+      ((inside ? roomFocus(axis) : player[axis]) - camera[axis]) *
       (1 - Math.exp(-9 * dt));
   if (!inside) traffic(dt);
   draw();
@@ -1118,8 +1093,10 @@ addEventListener('keydown', (e) => {
     return;
   if (inside ? player.y < 490 : player.y > 135) return;
   inside = !inside;
-  camera.x = player.x = 0;
-  camera.y = player.y = inside ? 512 : 68;
+  player.x = 0;
+  player.y = inside ? 512 : 68;
+  camera.x = inside ? roomFocus('x') : player.x;
+  camera.y = inside ? roomFocus('y') : player.y;
 });
 
 const walkers = [
@@ -1161,9 +1138,44 @@ const walkers = [
   };
 });
 const cars = [
-  { x: -350, y: 434, dir: 1, color: '#b34832' },
-  { x: 355, y: 294, dir: -1, color: '#397574' },
+  { x: -350, y: 408, dir: 1 },
+  { x: 355, y: 326, dir: -1 },
 ];
+const loopHalf = 1650;
+// Kerbside tracks stay inside the white lines. Equal speeds and spacing
+// prevent passing in a shared track; stops propagate to the next rider.
+const riders = Array.from({ length: 6 }, (_, i) => {
+  const motor = i % 2 === 0;
+  const k = Math.floor(i / 2);
+  const start = (motor ? -555 : -75) + k * ((loopHalf * 2) / 3);
+  return {
+    motor,
+    x: start > loopHalf ? start - loopHalf * 2 : start,
+    y: motor ? 482 : 246,
+    dir: motor ? 1 : -1,
+    speed: motor ? 123 : 86,
+    distance: i * 8,
+    img: walkers[(motor ? [7, 1, 4] : [5, 0, 6])[k]].img,
+  };
+});
+function ride(dt: number) {
+  for (const bike of riders) {
+    const waiting = [player, ...walkers].some((p) => {
+      const ahead = (p.x - bike.x) * bike.dir;
+      return ahead >= 0 && ahead < 49 && Math.abs(p.y - bike.y) < 43;
+    });
+    const following = riders.some((other) => {
+      if (other === bike || other.dir !== bike.dir) return false;
+      const ahead = (other.x - bike.x) * bike.dir;
+      return (ahead + loopHalf * 2) % (loopHalf * 2) < 57;
+    });
+    if (waiting || following) continue;
+    const step = bike.speed * dt;
+    bike.x += bike.dir * step;
+    bike.distance += step;
+    if (bike.dir * bike.x > loopHalf) bike.x -= bike.dir * loopHalf * 2;
+  }
+}
 function traffic(dt: number) {
   for (const p of walkers) {
     p.moving = false;
@@ -1194,6 +1206,7 @@ function traffic(dt: number) {
       p.y += (dy * dt * 66) / d;
     }
   }
+  ride(dt);
   for (const car of cars) {
     const blocked = [...walkers, player].some((p) => {
       const ahead = (p.x - car.x) * car.dir;
@@ -1203,22 +1216,44 @@ function traffic(dt: number) {
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
-function vehicles() {
-  for (const { x, y, dir } of cars) {
-    g.save();
-    g.translate(Math.round(x + 0.36 * y), Math.round(0.62 * y));
-    shade(0, 0, 94, 12, 0.9);
-    drawCar(g, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
-    g.restore();
+function drawTraffic() {
+  const layers: { y: number; paint: () => void }[] = [];
+  for (const p of [...walkers.filter((p) => p.wait <= 0), player]) {
+    layers.push({ y: p.y, paint: () => person(p) });
   }
+  for (const car of cars) {
+    const { x, y, dir } = car;
+    layers.push({
+      y,
+      paint: () => {
+        g.save();
+        g.translate(x + 0.36 * y, 0.62 * y);
+        shade(-6, -5, 104, 19, 0.88);
+        drawCar(g, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
+        g.restore();
+      },
+    });
+  }
+  for (const bike of riders) {
+    layers.push({
+      y: bike.y,
+      paint: () => {
+        g.save();
+        g.translate(bike.x + 0.36 * bike.y, 0.62 * bike.y);
+        g.scale(bike.dir, 1);
+        shade(-2, 0, 27, 5, 0.83);
+        drawRider(g, bike.motor, bike.img, bike.distance, material.parked);
+        g.restore();
+      },
+    });
+  }
+  layers.sort((a, b) => a.y - b.y);
+  for (const layer of layers) layer.paint();
 }
 function outdoors() {
   paintBlock();
-  const people = [...walkers.filter((p) => p.wait <= 0), player];
-  for (const p of people) if (p.y < 260) person(p);
   chat();
-  vehicles();
-  for (const p of people) if (p.y >= 260) person(p);
+  drawTraffic();
   for (const p of walkers)
     if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
       const x = p.x + 0.36 * p.y,
@@ -1285,7 +1320,7 @@ function focus() {
   const w = c.width,
     h = c.height;
   // Blur only the distant roofline and nearest foreground.
-  const band = Math.ceil(h * (inside ? 0.23 : 0.34));
+  const band = Math.ceil(h * (inside ? 0.16 : 0.19));
   if (blurLayer.width !== w || blurLayer.height !== band) {
     blurLayer.width = w;
     blurLayer.height = band;
@@ -1365,7 +1400,10 @@ function paintBlock() {
     g = screen;
   }
   rect(-4000, -2000, 8000, 4000, '#858e63');
+  g.save();
+  g.imageSmoothingEnabled = false;
   g.drawImage(block, -2000, -850);
+  g.restore();
 }
 function noise(i: number) {
   const v = Math.sin(i * 74.371 + 3.24) * 9452;
@@ -1575,42 +1613,6 @@ function sunlight() {
   }
   g.restore();
 }
-function puddle(x: number, y: number, width: number, depth: number) {
-  g.save();
-  g.translate(x, y);
-  g.beginPath();
-  for (let i = 0; i < 55; i++) {
-    const a = (i * Math.PI * 2) / 55;
-    const r = 0.55 + 0.45 * noise(x + i);
-    g.lineTo(Math.cos(a) * width * r, Math.sin(a) * depth * r);
-  }
-  g.closePath();
-  g.clip();
-  rect(-width, -depth, width * 2, depth * 2, '#172537ad');
-  g.globalAlpha = 0.58;
-  g.scale(1, -1);
-  g.drawImage(
-    block,
-    2000 + x - width,
-    850 - 138,
-    width * 2,
-    138,
-    -width,
-    -depth,
-    width * 2,
-    depth * 2,
-  );
-  g.globalAlpha = 1;
-  for (let i = 0; i < 11; i++)
-    rect(
-      (noise(i) - 0.5) * width * 1.5,
-      (noise(x + i) - 0.5) * depth * 2,
-      3 + noise(i + 2) * 18,
-      1,
-      '#fff7db97',
-    );
-  g.restore();
-}
 function contactShadows() {
   for (const [i, x] of centers.entries()) {
     shade(x, 4, 175, 14, 0.38);
@@ -1753,12 +1755,20 @@ function lighting() {
       rect(x - 122, -73, 22, 42, '#ffb46463');
     }
     for (const [x, y] of southStalls) stallLight(x, y);
+    for (const bike of riders) {
+      const u = bike.x + 0.36 * bike.y,
+        v = 0.62 * bike.y;
+      halo(u + 16 * bike.dir, v - 16, 9, '#ffe799b0');
+      rect(u + 15 * bike.dir - 1, v - 17, 3, 2, '#fff0b7');
+      halo(u - 16 * bike.dir, v - 12, 5, '#fd412989');
+      halo(u, v - 22, 23, '#ffc68a32');
+    }
     for (const car of cars)
       halo(
         car.x +
           car.y * 0.36 +
           car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 + 4),
-        car.y * 0.62 - 10,
+        car.y * 0.62 - 22,
         34,
         '#fff1aca8',
         0.5,

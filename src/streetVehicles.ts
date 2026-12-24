@@ -1,4 +1,4 @@
-// Side elevation and visible roof share the approved screen-space envelope.
+// Vehicle height is measured from the ground to the near roof edge.
 // Local origin is the middle of the tyre contact line.
 export const SEDAN = { length: 146, height: 43 };
 export const VAN = { length: 156, height: 46 };
@@ -36,9 +36,11 @@ function disc(g: Canvas, x: number, y: number, r: number, colour: string) {
 }
 function wheel(g: Canvas, x: number, y: number, r: number, spin: number) {
   // Offset rear rubber, steel lip, recessed hub and five moving spokes.
+  disc(g, x - 2, y - 2, r, '#13131b');
   disc(g, x + 2, y - 1, r, '#14141b');
   disc(g, x, y, r, '#24212a');
-  disc(g, x, y, r * 0.68, '#9e9b8f');
+  disc(g, x, y, r * 0.79, '#141720');
+  disc(g, x, y, r * 0.68, '#cdc7b5');
   disc(g, x, y, r * 0.54, '#393b42');
   for (let k = 0; k < 5; k++) {
     const t = spin + (k * Math.PI * 2) / 5;
@@ -53,139 +55,165 @@ function wheel(g: Canvas, x: number, y: number, r: number, spin: number) {
   disc(g, x, y, r * 0.19, '#aaa99d');
   strip(g, x - 2, y - r, 4, 1, '#676468');
 }
-function shell(g: Canvas, paint: number, van: boolean) {
+// The position is the middle of the near tyre contact line. Across the
+// vehicle, use the same world-space projection as the buildings.
+const DEPTH = 38;
+const DX = 0.36 * DEPTH,
+  DY = 0.62 * DEPTH;
+
+function body(
+  g: Canvas,
+  van: boolean,
+  dir: number,
+  paint: number,
+  travel: number,
+) {
   const [dark, base, light, shine] = paints[paint];
-  const ink = '#19212b',
-    glass = '#243749';
-  if (van) {
-    face(g, ink, 0, 9, 13, 0, 104, 0, 104, 34, 89, 40, 0, 40);
-    face(g, shine, 1, 9, 13, 1, 103, 1, 91, 9);
-    strip(g, 1, 10, 90, 26, base);
-    strip(g, 2, 11, 88, 2, light);
-    for (let x = 5; x < 91; x += 6) {
-      strip(g, x, 14, 1, 19, dark + '79');
-      strip(g, x + 1, 14, 1, 19, light + '83');
+  const { length, height } = van ? VAN : SEDAN;
+  const w = length - DX,
+    dx = -dir * DX;
+  const ink = '#151922',
+    metal = '#bfc5b6';
+  function panel(x: number, z: number, u: number, h: number, colour: string) {
+    face(g, colour, x, -z, u, -h, u + dx, -h - DY, x + dx, -z - DY);
+  }
+  function trim(x: number, z: number, u: number, h: number) {
+    panel(x, z, u, h, '#ffffff3a');
+    strip(g, x, -z, u - x, 1, shine);
+  }
+  function glass(x: number, z: number, u: number, h: number) {
+    panel(x, z, u, h, ink);
+    g.save();
+    g.transform(u - x, z - h, dx, -DY, x, -z);
+    strip(g, 0.055, 0.06, 0.89, 0.88, '#284251');
+    face(g, '#638797', 0.055, 0.19, 0.94, 0.47, 0.94, 0.69, 0.055, 0.37);
+    face(g, '#adcbcb', 0.055, 0.4, 0.94, 0.72, 0.94, 0.77, 0.055, 0.45);
+    strip(g, 0.83, 0.08, 0.065, 0.84, '#112334');
+    g.restore();
+  }
+  // The visible end switches from tailgate to grille with direction.
+  function end(x: number, front: boolean, z: number) {
+    g.save();
+    g.transform(dx / DEPTH, -0.62, 0, 1, x, 0);
+    strip(g, 0, -z, DEPTH, z - 6, dark);
+    strip(g, 0, -z, DEPTH, 2, light);
+    strip(g, 2, -z + 4, 34, 7, front ? '#15202a' : base);
+    for (const k of [2, 28]) {
+      strip(g, k, -z + 3, 8, 5, front ? '#fff4b9' : '#982b24');
+      strip(g, k, -z + 4, 8, 2, front ? '#fffef0' : '#ff6140');
     }
-    strip(g, 2, 33, 87, 2, dark);
-    strip(g, 36, 18, 31, 11, '#e3d8bd');
-    for (let n = 0; n < 3; n++)
+    strip(g, 0, -10, 38, 4, '#1f1f26');
+    strip(g, 1, -10, 36, 1, metal);
+    strip(g, 14, -14, 10, 5, '#284468');
+    strip(g, 16, -12, 6, 1, '#dbe8ce');
+    g.restore();
+  }
+  g.save();
+  g.translate(DX / 2, 0);
+  g.scale(dir, 1);
+  g.translate(-w / 2, 0);
+  const tires = van ? [22, w - 24] : [21, w - 22];
+  face(g, '#13121a69', -6, 2, w + 2, 2, w + dx + 2, -DY, dx - 5, -DY);
+  face(g, '#101019c9', 5, -2, w - 4, -2, w + dx - 4, -DY - 1, dx + 5, -DY - 1);
+  for (const x of tires) disc(g, x + dx, -DY - 9, 9, '#101018');
+  if (van) {
+    // Ribbed cargo box, raised cab, sloping windshield and short nose.
+    if (dir > 0) end(0, false, height);
+    panel(0, height, 87, height, light);
+    trim(0, height, 87, height);
+    for (let i = 6; i < 86; i += 9)
+      panel(i, height, i + 1, height, '#64483542');
+    strip(g, 0, -height, 87, height - 8, base);
+    strip(g, 0, -height, 87, 2, shine);
+    for (let x = 4; x < 86; x += 6) {
+      strip(g, x, -42, 2, 31, dark + '94');
+      strip(g, x + 2, -42, 1, 31, light);
+    }
+    strip(g, 0, -14, 87, 6, dark);
+    strip(g, 20, -37, 45, 16, '#eedbb6');
+    for (let i = 0; i < 4; i++)
       face(
         g,
-        '#aa492e',
-        38 + n * 8,
-        27,
-        43 + n * 8,
-        20,
-        48 + n * 8,
-        20,
-        43 + n * 8,
-        27,
+        '#9e442b',
+        24 + i * 10,
+        -34,
+        30 + i * 10,
+        -34,
+        35 + i * 10,
+        -24,
+        29 + i * 10,
+        -24,
       );
-    face(g, dark, 91, 9, 104, 1, 104, 30, 91, 37);
-    face(g, ink, 94, 40, 94, 16, 107, 6, 134, 6, 154, 18, 156, 31, 144, 40);
-    face(g, light, 96, 15, 108, 7, 133, 7, 121, 15);
-    face(g, shine, 98, 14, 108, 7, 128, 7, 117, 9);
-    face(g, base, 95, 16, 121, 16, 141, 28, 143, 39, 95, 39);
-    face(g, glass, 99, 17, 119, 17, 134, 27, 99, 27);
-    face(g, '#91b6be', 101, 18, 114, 18, 107, 24, 101, 24);
-    face(g, glass, 122, 16, 134, 8, 153, 19, 141, 27);
-    face(g, '#7094a4', 126, 15, 134, 10, 149, 19, 144, 22);
-    face(g, dark, 142, 28, 155, 19, 156, 31, 143, 40);
-    strip(g, 97, 28, 40, 1, light);
-    strip(g, 98, 35, 42, 3, dark);
-    strip(g, 96, 15, 2, 23, dark);
-    strip(g, 130, 25, 7, 3, ink);
-    face(g, ink, 145, 34, 156, 27, 156, 32, 144, 39);
-    face(g, '#a5bac1', 134, 11, 137, 11, 148, 19, 145, 19);
-    face(g, '#ffedac', 142, 30, 148, 26, 148, 30, 142, 34);
-    strip(g, 100, 29, 5, 2, ink);
-    strip(g, 1, 29, 3, 6, '#f34e2a');
-    strip(g, 77, 38, 25, 3, ink);
-    strip(g, 15, 5, 76, 1, '#75675675');
-    strip(g, 36, 35, 52, 1, light);
+    if (dir < 0) panel(87, 8, 87, height, dark);
+    panel(90, 40, 116, 40, light);
+    trim(90, 40, 116, 40);
+    glass(116, 40, w - 4, 23);
+    panel(w - 4, 23, w, 22, light);
+    if (dir < 0) end(w, true, 22);
+    face(g, base, 90, -8, 90, -40, 116, -40, w - 4, -23, w, -22, w, -8);
+    face(g, '#203543', 94, -37, 114, -37, w - 10, -23, 94, -23);
+    face(g, '#88afbc', 96, -35, 112, -35, 104, -25, 96, -25);
+    strip(g, 92, -22, 46, 2, light);
+    strip(g, 90, -12, 52, 4, dark);
+    strip(g, 95, -19, 6, 2, metal);
+    strip(g, w - 14, -27, 7, 4, ink);
+    strip(g, 0, -17, 4, 6, '#f0421f');
   } else {
-    face(
-      g,
-      ink,
-      0,
-      24,
-      6,
-      15,
-      15,
-      13,
-      37,
-      2,
-      48,
-      0,
-      97,
-      0,
-      124,
-      13,
-      141,
-      16,
-      146,
-      21,
-      146,
-      32,
-      135,
-      38,
-      3,
-      38,
-    );
-    face(g, light, 3, 20, 13, 12, 35, 11, 26, 20);
+    if (dir > 0) end(0, false, 23);
+    panel(0, 23, 16, 26, light);
+    glass(16, 26, 36, height);
+    panel(36, height, 81, height, light);
+    trim(36, height, 81, height);
+    panel(39, height, 42, height, shine);
+    panel(77, height, 79, height, '#2c35403b');
+    glass(81, height, 105, 25);
+    panel(105, 25, w, 21, light);
+    panel(107, 25, 110, 24.5, shine);
+    if (dir < 0) end(w, true, 21);
     face(
       g,
       base,
-      1,
-      22,
-      18,
-      19,
-      38,
-      7,
-      86,
-      7,
-      114,
-      19,
-      133,
-      23,
-      136,
-      35,
-      129,
-      37,
-      4,
+      0,
+      -23,
+      16,
+      -26,
       36,
+      -height,
+      81,
+      -height,
+      105,
+      -25,
+      w,
+      -21,
+      w,
+      -7,
+      0,
+      -7,
     );
-    face(g, dark, 2, 29, 133, 29, 134, 36, 4, 36);
-    face(g, shine, 37, 7, 48, 1, 96, 1, 85, 7);
-    face(g, light, 43, 6, 50, 2, 91, 2, 85, 6);
-    face(g, shine, 42, 6, 51, 2, 77, 2, 53, 3);
-    face(g, glass, 22, 19, 39, 9, 84, 9, 106, 19);
-    face(g, '#779ea6', 33, 17, 43, 10, 60, 10, 53, 17);
-    face(g, '#b0ceca', 47, 10, 51, 10, 44, 17, 40, 17);
-    face(g, '#779ba6', 68, 10, 82, 10, 92, 16, 68, 16);
-    strip(g, 61, 9, 4, 12, ink);
-    face(g, glass, 87, 8, 97, 2, 122, 14, 112, 20);
-    face(g, '#7d9ea8', 91, 8, 98, 4, 116, 13, 111, 16);
-    face(g, '#c0d9d8', 96, 7, 99, 6, 113, 12, 111, 13);
-    face(g, light, 110, 20, 123, 14, 140, 17, 145, 21, 134, 25);
-    face(g, shine, 115, 20, 124, 15, 138, 18, 130, 18);
-    face(g, dark, 134, 25, 145, 21, 146, 32, 134, 38);
-    strip(g, 5, 21, 104, 1, light);
-    strip(g, 34, 33, 67, 1, base);
-    for (const x of [33, 63, 102]) strip(g, x, 20, 1, 14, dark);
-    for (const x of [37, 68]) strip(g, x, 23, 6, 1, shine);
-    strip(g, 3, 23, 8, 4, '#be3927');
-    strip(g, 4, 23, 6, 1, '#ff9762');
-    face(g, '#ffeead', 126, 24, 135, 25, 139, 24, 137, 28, 129, 28);
-    face(g, ink, 134, 31, 146, 26, 145, 30, 134, 35);
-    strip(g, 99, 17, 7, 3, dark);
-    strip(g, 100, 17, 5, 1, shine);
-    strip(g, 35, 29, 66, 1, light + '98');
-    strip(g, 10, 19, 12, 1, shine);
-    strip(g, 135, 32, 6, 2, '#dae2cf');
-    strip(g, 7, 32, 5, 2, '#af4432');
+    face(g, ink, 18, -25, 37, -41, 80, -41, 102, -25);
+    face(g, '#507181', 23, -26, 38, -39, 56, -39, 56, -26);
+    face(g, '#405e70', 61, -26, 61, -39, 79, -39, 96, -26);
+    face(g, '#b7d7d7', 32, -26, 44, -39, 49, -39, 37, -26);
+    face(g, '#88afba', 62, -26, 73, -39, 78, -39, 67, -26);
+    strip(g, 0, -23, w - 6, 1, light);
+    strip(g, 1, -14, w - 2, 7, dark);
+    strip(g, 5, -11, w - 10, 1, base);
+    for (const x of [32, 58, 96]) strip(g, x, -23, 1, 14, dark);
+    for (const x of [37, 63]) strip(g, x, -21, 6, 1, shine);
+    strip(g, 1, -22, 7, 4, '#ee4c2c');
+    strip(g, 91, -28, 8, 4, ink);
+    strip(g, 91, -28, 8, 1, light);
   }
+  strip(g, w - 7, -20, 7, 4, '#ffe5a1');
+  strip(g, 0, -8, w, 2, ink);
+  for (const x of tires) {
+    strip(g, x - 11, -2, 22, 3, '#141218cf');
+    disc(g, x, -10, 11, ink);
+    wheel(g, x, -9, 9, travel / 9);
+  }
+  g.restore();
 }
+
 export function drawCar(
   g: Canvas,
   van: boolean,
@@ -193,33 +221,84 @@ export function drawCar(
   paint: number,
   travel = 0,
 ) {
-  const { length, height } = van ? VAN : SEDAN;
-  g.save();
-  // Shadow extends past the footprint. Body and wheels stay inside it.
-  g.translate(-length / 2, -height);
-  face(
-    g,
-    '#14131d65',
-    -6,
-    height,
-    7,
-    height - 15,
-    length - 1,
-    height - 12,
-    length - 7,
-    height + 2,
-    5,
-    height + 4,
-  );
-  if (dir < 0) {
-    g.translate(length, 0);
-    g.scale(-1, 1);
+  body(g, van, dir, paint, travel);
+}
+export function drawRider(
+  g: Canvas,
+  motor: boolean,
+  rider: HTMLImageElement,
+  distance: number,
+  delivery: HTMLImageElement,
+) {
+  const cycle = distance / 7;
+  const hip = motor ? -3 : -4,
+    seat = motor ? -14 : -18;
+  function limb(
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    colour: string,
+    width: number,
+  ) {
+    g.strokeStyle = colour;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(u, v);
+    g.stroke();
   }
-  strip(g, 10, height - 9, length - 34, 9, '#11121ae0');
-  shell(g, paint, van);
-  for (const x of van ? [22, 119] : [21, 113]) {
-    disc(g, x, height - 9, 9, '#17151c');
-    wheel(g, x, height - 8, 8, travel / 8);
+  function leg(far: boolean) {
+    const phase = cycle + (far ? Math.PI : 0);
+    const footX = motor ? 5 : Math.cos(phase) * 3;
+    const footY = motor ? -5 : -7 + Math.sin(phase) * 3;
+    const kneeX = motor ? 6 : 4 + footX * 0.52;
+    const kneeY = motor ? -13 : seat + 1 + Math.sin(phase) * 2;
+    const colour = far ? '#222332' : motor ? '#33404d' : '#445873';
+    limb(hip, seat, kneeX, kneeY, colour, 4);
+    limb(kneeX, kneeY, footX, footY, colour, 3.3);
+    strip(g, footX - 1, footY - 1, 6, 2, '#332728');
+    strip(g, footX - 1, footY + 1, 6, 1, '#ceb697');
+  }
+  g.save();
+  g.lineCap = 'round';
+  leg(true);
+  drawBike(g, motor, delivery, distance);
+  leg(false);
+  // Use the same head and torso as a standing pedestrian. Only the hips,
+  // elbows and knees move relative to the saddle.
+  if (rider.naturalWidth) {
+    const w = (36 * rider.width) / rider.height;
+    const bob = motor ? 0 : Math.cos(2 * cycle) * 0.5;
+    const shoulder = seat - 9 + bob;
+    g.save();
+    g.translate(hip, seat + 1 + bob);
+    g.rotate(motor ? 0.05 : 0.15);
+    g.drawImage(
+      rider,
+      0,
+      0,
+      rider.width,
+      rider.height * 0.69,
+      -w / 2,
+      -25,
+      w,
+      25,
+    );
+    g.restore();
+    const grip = motor ? 12 : 8;
+    const sleeve = motor ? '#9ccde1' : '#fed599';
+    limb(hip - 4, shoulder, hip + 1, shoulder + 6, '#24232b', 4);
+    limb(hip + 1, shoulder + 6, grip, -21, '#25232b', 4);
+    limb(hip - 4, shoulder, hip + 1, shoulder + 6, sleeve, 2.7);
+    limb(hip + 1, shoulder + 6, grip, -21, sleeve, 2.7);
+    strip(g, grip - 1, -22, 3, 3, '#ffcb96');
+    if (motor) {
+      const top = seat - 24;
+      strip(g, hip - 6, top + 1, 15, 3, '#236d86');
+      strip(g, hip - 4, top - 1, 11, 3, '#5ba4b8');
+      strip(g, hip - 2, top - 1, 6, 1, '#d2efeb');
+    }
   }
   g.restore();
 }
@@ -227,6 +306,7 @@ export function drawBike(
   g: Canvas,
   motor: boolean,
   delivery: HTMLImageElement,
+  distance = 0,
 ) {
   g.save();
   if (motor) {
@@ -240,7 +320,7 @@ export function drawBike(
     strip(g, -10, -15, 12, 2, '#2d2730');
     strip(g, -9, -15, 9, 1, '#797676');
     strip(g, 11, -19, 4, 2, '#fff6cf');
-    for (const x of [-11, 13]) wheel(g, x, -5, 5, 0);
+    for (const x of [-11, 13]) wheel(g, x, -5, 5, distance / 5);
   } else {
     for (const u of [-12, 12]) {
       disc(g, u + 1, -8, 6, '#181922');
@@ -250,8 +330,8 @@ export function drawBike(
       for (let k = 0; k < 6; k++)
         disc(
           g,
-          u + 3 * Math.cos((k * Math.PI) / 3),
-          -7 + 3 * Math.sin((k * Math.PI) / 3),
+          u + 3 * Math.cos((k * Math.PI) / 3 + distance / 7),
+          -7 + 3 * Math.sin((k * Math.PI) / 3 + distance / 7),
           0.8,
           '#ccc5ac',
         );
