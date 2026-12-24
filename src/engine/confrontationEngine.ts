@@ -62,13 +62,13 @@ export const ABSURD_CONFRONTATION_SPECS: readonly AbsurdTacticSpec[] = [
     tag: '[抽象]',
     label: '卡了。',
     subHint: '极低胜率·顶级节目效果（成则把对面CPU干烧）',
-    baseRate: 0.3,
-    successSuspDelta: -24,
-    successEscDelta: 52,
+    baseRate: 0.26,
+    successSuspDelta: -32,
+    successEscDelta: 62,
     successSpeakerLine: '「……卡了？卡什么了？喂？你倒是说话啊！」',
     successNote: '极致抽象降维打击！你像断网一样纹丝不动，把对面直接干沉默！',
-    failSuspDelta: 22,
-    failEscDelta: 8,
+    failSuspDelta: 24,
+    failEscDelta: 4,
     failSpeakerLine: '「卡了？我看你是想卡进派出所！」',
     failNote: '原地装掉线翻车！对方被你冷得火冒三丈，怀疑度飙升！',
   },
@@ -176,8 +176,10 @@ const ABSURD_SPEC_MAP = new Map<ConfrontationTacticId, AbsurdTacticSpec>(
   ABSURD_CONFRONTATION_SPECS.map((spec) => [spec.tacticId, spec]),
 );
 
-export const PLAY_DUMB_ABSURD_BONUS = 0.09;
-export const LEAKY_MOUTH_ABSURD_PENALTY = -0.09;
+export const PLAY_DUMB_ABSURD_BONUS = 0.12;
+export const LEAKY_MOUTH_ABSURD_PENALTY = -0.12;
+export const ABSURD_SUCCESS_RATE_MIN = 0.1;
+export const ABSURD_SUCCESS_RATE_MAX = 0.65;
 
 export function getConfrontationAbsurdSuccessRate(
   tacticId: ConfrontationAbsurdTacticId,
@@ -185,7 +187,7 @@ export function getConfrontationAbsurdSuccessRate(
   config: GameConfigBundle,
 ): number {
   const spec = ABSURD_SPEC_MAP.get(tacticId);
-  if (!spec) return 0.3;
+  if (!spec) return 0.26;
 
   const luck = getEffectiveStat(state, config, 'luck');
   const intel = getEffectiveStat(state, config, 'intelligence');
@@ -199,8 +201,8 @@ export function getConfrontationAbsurdSuccessRate(
   if (tacticId === 'absurd') {
     return clamp(
       spec.baseRate + (luck - 45) * 0.007 + (intel - 45) * 0.004 + talentDelta,
-      0.14,
-      0.88,
+      ABSURD_SUCCESS_RATE_MIN,
+      ABSURD_SUCCESS_RATE_MAX,
     );
   }
 
@@ -210,8 +212,8 @@ export function getConfrontationAbsurdSuccessRate(
       (intel - 45) * 0.003 +
       (charm - 45) * 0.003 +
       talentDelta,
-    0.12,
-    0.85,
+    ABSURD_SUCCESS_RATE_MIN,
+    ABSURD_SUCCESS_RATE_MAX,
   );
 }
 
@@ -386,13 +388,16 @@ export function buildRoundChoices(
   ];
   const pair = standardPairs[(Math.max(1, session.round) - 1) % standardPairs.length];
 
-  // Round 1 stably guarantees 「卡了。」; subsequent rounds rotate cleanly through the other 6 absurd options
+  // Full 7-item pool cycle: absurd slot is present every round, anchored on 「卡了。」 at rounds 1/8/15...,
+  // and each 7-round cycle covers all 7 absurd options exactly once.
+  const cycleLen = ABSURD_CONFRONTATION_OPTIONS.length;
+  const cyclePos = (Math.max(1, session.round) - 1) % cycleLen;
   const otherAbsurdPool = ABSURD_CONFRONTATION_OPTIONS.slice(1);
   const absurdPick =
-    session.round <= 1
+    cyclePos === 0
       ? ABSURD_CONFRONTATION_OPTIONS[0]
       : otherAbsurdPool[
-          (getSessionAbsurdSeed(session.id) + (session.round - 2)) % otherAbsurdPool.length
+          (getSessionAbsurdSeed(session.id) + (cyclePos - 1)) % otherAbsurdPool.length
         ];
 
   const picks: ConfrontationChoiceOption[] = [

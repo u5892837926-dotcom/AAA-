@@ -5,6 +5,8 @@ import type { GameConfigBundle, InteriorDef, RoadNetworkDef } from '../types/gam
 import {
   ABSURD_CONFRONTATION_OPTIONS,
   ABSURD_CONFRONTATION_SPECS,
+  ABSURD_SUCCESS_RATE_MAX,
+  ABSURD_SUCCESS_RATE_MIN,
   applyConfrontationChoice,
   buildRoundChoices,
   createConfrontationSession,
@@ -64,7 +66,7 @@ describe('Confrontation absurd choice pool & 「卡了。」 regression assertio
     expect(labels.some((l) => l.includes('元宇宙线下防扒盲测'))).toBe(true);
   });
 
-  it('对峙首回合稳定出现「卡了。」，跨回合轮换可覆盖全部 7 条抽象选项且不被抑郁症诊断书挤掉', () => {
+  it('对峙首轮必出「卡了。」，每轮均保留抽象槽，连续 7 轮覆盖全部 7 条且第 8/15 轮周期回归「卡了。」', () => {
     const state = createNewGame(config, 'urban_village_youth', ['number_sense'], 'normal', 2026);
     const stressed = { ...state, stats: { ...state.stats, stress: 60 } };
 
@@ -75,25 +77,32 @@ describe('Confrontation absurd choice pool & 「卡了。」 regression assertio
       createRng(42),
     );
 
-    // 首回合同时包含「卡了。」与高压力专属「抑郁症诊断书」
-    expect(session.choices.some((c) => c.label === '卡了。')).toBe(true);
+    // 第 1 轮必须包含 tacticId==='kale' && label==='卡了。' 且不被高压力抑郁症诊断书挤掉
+    expect(session.choices.some((c) => c.tacticId === 'kale' && c.label === '卡了。')).toBe(true);
     expect(session.choices.some((c) => c.tacticId === 'depression_cert')).toBe(true);
     expect(session.choices.length).toBe(4);
 
-    // 跨回合轮换能覆盖池内所有 7 个抽象选项
-    const seenAbsurd = new Set<string>();
-    for (let r = 1; r <= 7; r += 1) {
-      const roundChoices = buildRoundChoices({ ...session, round: r }, state, config);
-      for (const c of roundChoices) {
-        if (c.tag === '[抽象]') {
-          seenAbsurd.add(c.label);
-        }
+    // 连续 15 轮：每轮都有且仅有 1 个抽象槽；第 1~7 轮覆盖全部 7 条；第 8 轮、第 15 轮回归 kale
+    const firstCycleLabels = new Set<string>();
+    const secondCycleLabels = new Set<string>();
+    for (let r = 1; r <= 15; r += 1) {
+      const roundChoices = buildRoundChoices({ ...session, round: r }, stressed, config);
+      const absurdChoices = roundChoices.filter((c) => c.tag === '[抽象]');
+      expect(absurdChoices.length).toBe(1);
+
+      const picked = absurdChoices[0];
+      if (r <= 7) firstCycleLabels.add(picked.label);
+      if (r >= 8 && r <= 14) secondCycleLabels.add(picked.label);
+      if (r === 1 || r === 8 || r === 15) {
+        expect(picked.tacticId).toBe('kale');
+        expect(picked.label).toBe('卡了。');
       }
     }
-    expect(seenAbsurd.size).toBe(ABSURD_CONFRONTATION_OPTIONS.length);
+    expect(firstCycleLabels.size).toBe(ABSURD_CONFRONTATION_OPTIONS.length);
+    expect(secondCycleLabels.size).toBe(ABSURD_CONFRONTATION_OPTIONS.length);
   });
 
-  it('「卡了。」低胜率高节目效果：成功嫌疑大降且脱身大幅提升，失败嫌疑显著上升', () => {
+  it('「卡了。」定稿数值：base 0.26，成功怀疑 -32 / 脱身 +62，失败怀疑 +24 / 脱身 +4', () => {
     const state = createNewGame(config, 'urban_village_youth', ['number_sense'], 'normal', 777);
     const session = createConfrontationSession(
       state,
@@ -104,6 +113,7 @@ describe('Confrontation absurd choice pool & 「卡了。」 regression assertio
 
     const kaleSpec = ABSURD_CONFRONTATION_SPECS.find((s) => s.tacticId === 'kale')!;
     const classicSpec = ABSURD_CONFRONTATION_SPECS.find((s) => s.tacticId === 'absurd')!;
+    expect(kaleSpec.baseRate).toBe(0.26);
     expect(kaleSpec.baseRate).toBeLessThan(classicSpec.baseRate);
 
     // 强制成功
@@ -113,8 +123,8 @@ describe('Confrontation absurd choice pool & 「卡了。」 regression assertio
       int: (a) => a,
       pickWeighted: (x) => x[0] ?? null,
     });
-    expect(winRes.session.suspicion).toBe(session.suspicion - 24);
-    expect(winRes.session.escapeProgress).toBe(session.escapeProgress + 52);
+    expect(winRes.session.suspicion).toBe(session.suspicion - 32);
+    expect(winRes.session.escapeProgress).toBe(session.escapeProgress + 62);
     expect(winRes.session.speakerLine).toContain('卡了？卡什么了？');
 
     // 强制失败
@@ -124,23 +134,66 @@ describe('Confrontation absurd choice pool & 「卡了。」 regression assertio
       int: (a) => a,
       pickWeighted: (x) => x[0] ?? null,
     });
-    expect(loseRes.session.suspicion).toBe(session.suspicion + 22);
-    expect(loseRes.session.escapeProgress).toBe(session.escapeProgress + 8);
+    expect(loseRes.session.suspicion).toBe(session.suspicion + 24);
+    expect(loseRes.session.escapeProgress).toBe(session.escapeProgress + 4);
     expect(loseRes.session.speakerLine).toContain('卡进派出所');
   });
 
-  it('天赋修正生效：「装傻充愣 (play_dumb)」加成、「漏风大嘴巴 (leaky_mouth)」减成', () => {
-    const baseState = createNewGame(config, 'urban_village_youth', [], 'normal', 100);
-    const playDumbState = { ...baseState, talentIds: ['play_dumb'] };
-    const leakyMouthState = { ...baseState, talentIds: ['leaky_mouth'] };
+  it('天赋修正与钳制生效：play_dumb +0.12、leaky_mouth -0.12，最终成功率钳制在 [0.10, 0.65] 且仅作用于抽象选项', () => {
+    expect(PLAY_DUMB_ABSURD_BONUS).toBe(0.12);
+    expect(LEAKY_MOUTH_ABSURD_PENALTY).toBe(-0.12);
+    expect(ABSURD_SUCCESS_RATE_MIN).toBe(0.1);
+    expect(ABSURD_SUCCESS_RATE_MAX).toBe(0.65);
 
-    const baseRate = getConfrontationAbsurdSuccessRate('kale', baseState, config);
+    const raw = createNewGame(config, 'urban_village_youth', [], 'normal', 100);
+    const neutralState = {
+      ...raw,
+      stats: { ...raw.stats, luck: 45, intelligence: 45, charm: 45 },
+    };
+    const playDumbState = { ...neutralState, talentIds: ['play_dumb'] };
+    const leakyMouthState = { ...neutralState, talentIds: ['leaky_mouth'] };
+
+    // 基准属性 45 下 kale 精确命中 base 0.26 及 ±0.12 修正
+    const baseRate = getConfrontationAbsurdSuccessRate('kale', neutralState, config);
     const boostedRate = getConfrontationAbsurdSuccessRate('kale', playDumbState, config);
     const penalizedRate = getConfrontationAbsurdSuccessRate('kale', leakyMouthState, config);
 
+    expect(baseRate).toBeCloseTo(0.26, 5);
+    expect(boostedRate).toBeCloseTo(0.38, 5);
+    expect(penalizedRate).toBeCloseTo(0.14, 5);
     expect(boostedRate - baseRate).toBeCloseTo(PLAY_DUMB_ABSURD_BONUS, 5);
     expect(penalizedRate - baseRate).toBeCloseTo(LEAKY_MOUTH_ABSURD_PENALTY, 5);
-    expect(boostedRate).toBeGreaterThan(baseRate);
-    expect(penalizedRate).toBeLessThan(baseRate);
+
+    // 极端属性下所有 7 条抽象项严格钳制在 [0.10, 0.65]
+    const lowExtreme = {
+      ...leakyMouthState,
+      stats: { ...raw.stats, luck: 0, intelligence: 0, charm: 0 },
+    };
+    const highExtreme = {
+      ...playDumbState,
+      stats: { ...raw.stats, luck: 100, intelligence: 100, charm: 100 },
+    };
+    for (const spec of ABSURD_CONFRONTATION_SPECS) {
+      expect(getConfrontationAbsurdSuccessRate(spec.tacticId, lowExtreme, config)).toBe(0.1);
+      expect(getConfrontationAbsurdSuccessRate(spec.tacticId, highExtreme, config)).toBe(0.65);
+    }
+
+    // 非抽象战术（如 play_dumb 装傻选项）不受抽象天赋修正影响
+    const session = createConfrontationSession(
+      neutralState,
+      config,
+      { contextKind: 'patrol_stop', locationId: 'commercial_street', baseSuspicion: 50 },
+      createRng(9),
+    );
+    const borderRng = {
+      next: () => 0.44, // play_dumb 非抽象基准在 charm=45/disg=0 时恰好 0.45，0.44 应恒成功
+      range: (a: number) => a,
+      int: (a: number) => a,
+      pickWeighted: <T>(x: T[]) => x[0] ?? null,
+    };
+    const resNormal = applyConfrontationChoice(session, 'play_dumb', neutralState, config, borderRng);
+    const resLeaky = applyConfrontationChoice(session, 'play_dumb', leakyMouthState, config, borderRng);
+    expect(resNormal.session.suspicion).toBe(session.suspicion - 10);
+    expect(resLeaky.session.suspicion).toBe(session.suspicion - 10);
   });
 });
