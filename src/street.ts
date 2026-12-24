@@ -1,4 +1,13 @@
 import { drawCar, drawBike, drawRider, SEDAN, VAN } from './streetVehicles';
+import {
+  arm,
+  bulbHeight,
+  lampFalloff,
+  paintLamp,
+  poleOffset,
+  poleY,
+  resetLampCache,
+} from './streetLamp';
 const c = document.querySelector('canvas')!;
 let g = c.getContext('2d')!;
 const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
@@ -139,7 +148,14 @@ const neon = ['#62ffc2', '#57cfff', '#ff4945', '#ff9840', '#51eddf'];
 const heights = [3, 2, 3, 2, 3].map((n) => n * FLOOR);
 const widths = [246, 272, 266, 242, 259];
 const alleys = centers.slice(1).map((x) => x - 180);
-const LAMP_TOP = 127 - 3 * PERSON;
+const LAMP_TOP = poleY - bulbHeight - 9;
+const poles = centers.map((x) => x + poleOffset);
+function streetLightAt(sx: number, sy: number) {
+  let peak = 0;
+  for (const x of poles)
+    peak = Math.max(peak, lampFalloff(sx - x, sy - poleY, rain));
+  return peak;
+}
 function backdrop() {
   for (let row = 0; row < 2; row++) {
     for (let j = -10; j <= 10; j++) {
@@ -545,10 +561,10 @@ function buildStreetProps(): StreetProp[] {
       addScreen(x + 145, 408, 20, 12, 5, () => prop(2, x + 145, 408, 61, 61));
     }
     // Streetlamp pole
-    const lampX = x + 120;
+    const lampX = poles[i];
     addScreen(
       lampX,
-      127,
+      poleY,
       7,
       8,
       4,
@@ -706,6 +722,7 @@ function buildStreetProps(): StreetProp[] {
   return list;
 }
 const streetProps = buildStreetProps();
+const lampCasters = streetProps.flatMap((p) => (p.occlude ? [p.occlude] : []));
 function isOutdoorBlocked(px: number, py: number, padX = 9, padY = 5) {
   for (const item of streetProps) {
     const b = item.col;
@@ -967,7 +984,6 @@ function drawPersonShadow(p: typeof player, step: number) {
     };
     for (const [i, x] of centers.entries()) {
       check(x, 0, 1.15); // glowing shop doorway
-      check(x + 99, 124, 0.95); // streetlamp
       if (i === 0 || i === 3) check(x - 30, 125, 0.72);
       if (i % 2) check(x - 76, 48, 0.72);
     }
@@ -991,6 +1007,9 @@ function drawPersonShadow(p: typeof player, step: number) {
       alpha = 0;
     }
   }
+  // The lamp layer already projects the walker into its own pool.
+  if (!inside && period !== 1)
+    alpha *= 1 - Math.min(1, streetLightAt(p.x + 0.36 * p.y, 0.62 * p.y) * 3);
   if (alpha > 0.04) {
     g.save();
     const grad = g.createLinearGradient(0, 0, dx, dy);
@@ -2139,6 +2158,7 @@ function bakeLights() {
     }
   }
   wetSurface.width = 0;
+  resetLampCache();
 }
 const groundLightLayer = document.createElement('canvas');
 const glCtx = groundLightLayer.getContext('2d')!;
@@ -2638,7 +2658,6 @@ function collectOcclusionShadows(): ShadowQuad[] {
     maxDist: number,
     minY: number,
     maxY: number,
-    forwardOnly: boolean,
   ) => {
     for (const item of streetProps) {
       const o = item.occlude;
@@ -2647,9 +2666,8 @@ function collectOcclusionShadows(): ShadowQuad[] {
       const vy = o.sy - ly;
       const d = Math.hypot(vx, vy);
       if (d < 4 || d > maxDist) continue;
-      if (forwardOnly && vy < 4) continue;
       const nx = vx / d;
-      const ny = forwardOnly ? Math.max(0.45, vy / d) : vy / d;
+      const ny = Math.max(0.45, vy / d);
       const norm = Math.hypot(nx, ny);
       const ux = nx / norm;
       const uy = ny / norm;
@@ -2679,9 +2697,7 @@ function collectOcclusionShadows(): ShadowQuad[] {
   };
   for (const x of centers) {
     // Shop doorway/window light casts forward shadows behind doorway props
-    pushFromLight(x, -4, 118, 10, 56, true);
-    // Streetlamp casts localized shadows behind adjacent curbside planters/poles/bins
-    pushFromLight(x + 99, 124, 52, 102, 134, false);
+    pushFromLight(x, -4, 118, 10, 56);
   }
   return quads;
 }
@@ -2709,17 +2725,6 @@ function paintGroundLightBuffer(shadows: ShadowQuad[]) {
     anchoredGroundPool(glCtx, x + 6, 10, 80, 24, i * 2.1 + 0.5, 1, 0.42);
     anchoredGroundPool(glCtx, x - 46, 13, 26, 13, i * 2.1 + 4.2, 0.55, 0.22);
     anchoredGroundPool(glCtx, x + 48, 13, 26, 13, i * 2.1 + 7.7, 0.55, 0.22);
-    // Tight streetlamp pool anchored directly beneath the lamp head (on curb)
-    anchoredGroundPool(
-      glCtx,
-      x + 99,
-      126,
-      30,
-      13,
-      i * 3.3 + 1.8,
-      rain ? 1.05 : 0.85,
-      0.22,
-    );
     // Tight localized pools directly beneath lit stalls
     if (i === 0 || i === 3)
       anchoredGroundPool(glCtx, x - 30, 127, 26, 10, i + 11.2, 0.65, 0.22);
@@ -2736,7 +2741,6 @@ function paintGroundLightBuffer(shadows: ShadowQuad[]) {
     // Subtle rain-wet elongation (still anchored near sources, never drifting far)
     for (const [i, x] of centers.entries()) {
       organicLobe(glCtx, x + 6, 30, 68, 28, '#ff9d3b', 0.34, i + 30.1, 0.28);
-      organicLobe(glCtx, x + 102, 138, 28, 22, '#ff9e3d', 0.32, i + 34.5, 0.28);
     }
   }
   // Break up ground light slightly with deterministic cobblestone seam grain
@@ -2802,7 +2806,6 @@ const pools = [
   [0, 49, 81, 20, 86],
   [-110, 65, 44, 13, 55],
   [157, 76, 46, 19, 74],
-  [99, 160, 59, 11, 0],
   [157, 196, 58, 12, 74],
   [-110, 270, 65, 8, 55],
 ];
@@ -2813,15 +2816,14 @@ function drawWetMirrorReflections() {
   for (const [i, x] of centers.entries()) {
     if (Math.abs(axis - x) > c.width / (2 * WORLD_SCALE) + 230) continue;
     for (const [j, [dx, y, width, height, source]] of pools.entries()) {
-      const seed = i * 77 + j * 13;
+      const seed = i * 77 + (j < 3 ? j : j + 1) * 13;
       if (j > 2 && noise(seed + 27) < 0.28) continue;
       const rx = width * (0.76 + 0.43 * noise(seed + 7));
       const ry = height * (0.68 + 0.59 * noise(seed + 9));
       const cx = x + dx,
         cy = y + (noise(seed + 4) - 0.5) * (j > 2 ? 22 : 17);
-      const lamp = source === 0;
-      const light = lamp ? '#ffdb82' : j === 0 ? '#ffb555' : neon[i];
-      const strength = period === 1 ? 0.26 : j < 4 ? 1 : 0.55;
+      const light = j === 0 ? '#ffb555' : neon[i];
+      const strength = period === 1 ? 0.26 : j < 3 ? 1 : 0.55;
       mirror.clearRect(0, 0, 208, 64);
       mirror.globalCompositeOperation = 'source-over';
       mirror.fillStyle = '#284069';
@@ -2832,21 +2834,19 @@ function drawWetMirrorReflections() {
         const jitter =
           1.5 * Math.sin(last * 0.004 + t * 1.5) + noise(a + 5) * 5 - 2.5;
         mirror.globalAlpha = strength * (0.52 + 0.44 * noise(a + 7));
-        if (!lamp) {
-          mirror.drawImage(
-            emissionBlur,
-            cx + 900 - 101 + jitter,
-            332 - source - t * 2.1,
-            202,
-            2.1,
-            3,
-            32 + t,
-            202,
-            1,
-          );
-        }
-        const spread = (lamp ? 13 : j === 0 ? 39 : 16) * (0.25 + noise(a + 11));
-        mirror.globalAlpha *= lamp ? 0.92 : 0.28;
+        mirror.drawImage(
+          emissionBlur,
+          cx + 900 - 101 + jitter,
+          332 - source - t * 2.1,
+          202,
+          2.1,
+          3,
+          32 + t,
+          202,
+          1,
+        );
+        const spread = (j === 0 ? 39 : 16) * (0.25 + noise(a + 11));
+        mirror.globalAlpha *= 0.28;
         mirror.fillStyle = light;
         mirror.fillRect(104 + jitter - spread, 32 + t, spread * 2, 1);
         if (noise(a + 22) > 0.63) {
@@ -3033,6 +3033,22 @@ function renderLitOutdoors() {
   if (rain) {
     drawWetGroundSheen(0.95);
     drawWetMirrorReflections();
+  }
+  g.save();
+  g.globalAlpha = periodAlpha;
+  g.globalCompositeOperation = 'screen';
+  g.imageSmoothingEnabled = false;
+  const people = [player, ...walkers.filter((p) => p.wait <= 0)];
+  for (const pole of poles) {
+    if (
+      Math.abs(pole - camera.x - 0.36 * camera.y) >
+      c.width / (2 * WORLD_SCALE) + 180
+    )
+      continue;
+    paintLamp(g, block, pole, rain, lampCasters, people, PERSON);
+  }
+  g.restore();
+  if (rain) {
     drawRainRipples();
     rainCurtain(false);
   }
@@ -3117,8 +3133,9 @@ function renderLitOutdoors() {
     halo(x, y + 10, 4, '#ffb737d8');
   }
   for (const [i, x] of centers.entries()) {
-    halo(x + 99, LAMP_TOP + 9, 12, '#ff9e35d0');
-    rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
+    const bulbX = poles[i] - arm;
+    halo(bulbX, LAMP_TOP + 9, 12, '#ff9e35d0');
+    rect(bulbX - 4, LAMP_TOP + 6, 8, 7, '#fff8b4');
     if (i === 0 || i === 3) stallUpperLight(x - 30, 125);
     if (i % 2) stallUpperLight(x - 76, 48);
   }
@@ -3157,7 +3174,7 @@ const litCtx = litScratch.getContext('2d')!;
 function localLightStrength(wx: number, wy: number) {
   const sx = wx + 0.36 * wy;
   const sy = 0.62 * wy;
-  let strength = 0;
+  let strength = 0.58 * streetLightAt(sx, sy);
   const addPool = (lx: number, ly: number, r: number, peak: number) => {
     const d = Math.hypot((sx - lx) * 0.85, (sy - ly) * 1.35);
     if (d < r) {
@@ -3168,8 +3185,6 @@ function localLightStrength(wx: number, wy: number) {
   for (const [i, x] of centers.entries()) {
     // Storefront doorway spill
     addPool(x, 12, 62, 0.58);
-    // Streetlamp ground pool
-    addPool(x + 111, 126, 42, 0.52);
     // Lit sidewalk stalls
     if (i === 0 || i === 3) addPool(x - 30, 125, 34, 0.42);
     if (i % 2) addPool(x - 76, 48, 34, 0.42);
