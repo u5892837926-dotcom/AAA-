@@ -5833,5 +5833,445 @@
     "online_gambling_platform"
    ]
   }
+ },
+ {
+  "id": "evt_voc_edu_refund_rush",
+  "title": "速成班结业证卡在总部",
+  "description": "何老师抱着一摞没盖章的结业证冲进你办公室：“第五期高级电工班，课上了三周，证还在总部压着。学员群里已经有人喊退费，说咱们是收钱不发证。”",
+  "npcId": "teacher_he",
+  "category": "route",
+  "tags": [
+   "vocational_edu",
+   "route",
+   "refund"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "vocational_edu_group"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "teach_week",
+    "label": "亲自去校区坐班一周，免费加补实操课（体力 -15）",
+    "outcome": {
+     "summary": "你在车间盯了一周，学员把没练熟的接线全补上了，结业证的事也没人再提。",
+     "staminaDelta": -15,
+     "cashDelta": -3000,
+     "reputationDelta": 6,
+     "stressDelta": 4,
+     "skillsDelta": {
+      "eloquence": 1
+     }
+    }
+   },
+   {
+    "id": "refund_plan",
+    "label": "让财务按课时比例退费（-¥12000）",
+    "costCash": 12000,
+    "require": {
+     "minCash": 12000
+    },
+    "outcome": {
+     "summary": "退费名单贴出来那天，何老师把每一笔都打进了学员卡里。有人退了钱，还留下报了下一期。",
+     "cashDelta": -12000,
+     "reputationDelta": 8,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "stall",
+    "label": "让何老师先安抚，拖到证下来再说",
+    "hint": "依赖管理/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "management",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "何老师挨个打电话，把“下周一定发”说得跟真的一样，群里渐渐安静了。",
+      "reputationDelta": -2,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "学员把话截图发上了本地论坛，市监所打电话来要退费台账。",
+      "cashDelta": -20000,
+      "reputationDelta": -10,
+      "heatDelta": 8,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_recycle_unwiped_phone",
+  "title": "没双清的那批旧机",
+  "description": "老海把一部回收来的商务机往桌上一推，屏幕里是前机主的转账记录、通讯录和两张身份证照片。“新来的小伙图省事，一车都没双清。要是有心人买回去恢复数据，咱这回收链就得跟着上新闻。”",
+  "npcId": "old_hai",
+  "category": "route",
+  "tags": [
+   "recycle_digital",
+   "route",
+   "data"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "recycle_digital_chain"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "recall_wipe",
+    "label": "全批召回做双清和验机（-¥8000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "你让老海把一周内的货全拉回来，挨台拆机、双清、拍视频留档。多花了钱，但每台出库都经得起查。",
+     "cashDelta": -8000,
+     "reputationDelta": 5,
+     "skillsDelta": {
+      "craft": 1
+     }
+    }
+   },
+   {
+    "id": "buy_silence",
+    "label": "找到买家私了，把机子收回来（-¥4000）",
+    "costCash": 4000,
+    "require": {
+     "minCash": 4000
+    },
+    "outcome": {
+     "summary": "你请买家喝了顿茶，多加四百块把机子收回。对方笑得挺客气，你不知道他有没有先拷一份。",
+     "cashDelta": -4000,
+     "heatDelta": 4,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "ship_anyway",
+    "label": "装没看见，照原样出货",
+    "outcome": {
+     "summary": "货按时发了。你在出库单上签字的时候，心里已经盘算起万一出事的说法。",
+     "cashDelta": 6000,
+     "reputationDelta": -4,
+     "heatDelta": 10,
+     "stressDelta": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_esports_hotel_minor_stay",
+  "title": "包厢里两个穿校服的",
+  "description": "黑皮在吧台后面压低声音：“昨晚查房，A 区包厢有俩穿校服的，打了一通宵，登记用的身份证是别人家的。来查的人说这次先口头警告，下次就要贴条了。”",
+  "npcId": "heipi",
+  "category": "route",
+  "tags": [
+   "esports_hotel",
+   "route",
+   "inspection"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "esports_hotel_chain"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "strict_check",
+    "label": "包厢全上人脸核验，未成年人一律不进（当晚少赚）",
+    "outcome": {
+     "summary": "你在门口立了块牌子：未满十八岁，给多少钱都不开包厢。周末流水掉了一截，查房记录上却干净了。",
+     "cashDelta": -2500,
+     "reputationDelta": 4,
+     "heatDelta": -4,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "fine_manager",
+    "label": "扣店长一个月奖金，把规矩重新贴一遍",
+    "outcome": {
+     "summary": "店长在员工群里连发三遍“身份证本人到场”，两个值班的小伙也老实了。",
+     "cashDelta": -3000,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 1
+    }
+   },
+   {
+    "id": "tip_inspector",
+    "label": "托人说情，把俩孩子当成“员工弟弟”",
+    "hint": "依赖谈判/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "来查的人翻了翻登记本，说了句“下不为例”，把本子合上了。你顺手把茶钱结了。",
+      "cashDelta": -1000,
+      "heatDelta": 2
+     },
+     "failure": {
+      "summary": "对方当场把情况记了下来，第二天街道的通报就贴到了店门口。",
+      "cashDelta": -10000,
+      "reputationDelta": -6,
+      "heatDelta": 12,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_supplement_refund_crowd",
+  "title": "一屋子抱空瓶的叔叔阿姨",
+  "description": "王婶把那箱空瓶子往桌上一放：“电视上都说了，你们这羊奶粉一个疗程顶别人三个月工资。大家伙儿也不为难你，把钱退了，瓶子还你。”门厅里坐了二十来号人，还有人拎着会销送的鸡蛋。",
+  "npcId": "auntie_wang",
+  "category": "route",
+  "tags": [
+   "health_supplement",
+   "route",
+   "refund"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "health_supplement_king"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "full_refund",
+    "label": "空瓶全收，原价退款（-¥15000）",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "outcome": {
+     "summary": "你让人搬了两箱水进来，一瓶瓶对单子退款。王婶临走说了句“这小伙还不算坏”，第二天小区里的话风就变了。",
+     "cashDelta": -15000,
+     "reputationDelta": 6
+    }
+   },
+   {
+    "id": "swap_gift",
+    "label": "不退款，只给换货再送两盒",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把“换购”说成了“回馈老会员”，大半人抱着新奶粉走了，剩下的也不闹了。",
+      "cashDelta": -3000,
+      "reputationDelta": -1,
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "有人拍着桌子喊“就是骗老人的”，第二天市监所的人来调销售台账。",
+      "cashDelta": -20000,
+      "reputationDelta": -8,
+      "heatDelta": 8,
+      "stressDelta": 6
+     }
+    }
+   },
+   {
+    "id": "move_office",
+    "label": "当天关门，换个小区接着开",
+    "outcome": {
+     "summary": "你连夜把易拉宝和样品搬上了货车。新小区的大妈们还没听过你公司的名字，但老小区的群聊已经传开了。",
+     "cashDelta": -1000,
+     "reputationDelta": -6,
+     "heatDelta": 6,
+     "stressDelta": 3
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_counterfeit_oem_inspector",
+  "title": "验货员闻出了胶味不对",
+  "description": "郑厂长递过来一份传真：品牌方的验货员到了厂里，在流水线上随手抽了一双鞋，低头闻了闻胶水，问“你们这配方跟前两个月不太一样啊”。柜期就在后天。",
+  "npcId": "director_zheng",
+  "category": "route",
+  "tags": [
+   "counterfeit",
+   "route",
+   "inspection"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "counterfeit_empire"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "bribe_inspector",
+    "label": "塞红包，让验货单写合格（-¥8000）",
+    "costCash": 8000,
+    "require": {
+     "minCash": 8000
+    },
+    "outcome": {
+     "summary": "验货员把红包塞进内袋，抽检单上签了字。他走的时候多要了一双 44 码，说“给家里孩子穿”。",
+     "cashDelta": -8000,
+     "heatDelta": 5,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "swap_batch",
+    "label": "把有问题的批次换下来，赶工重贴一批",
+    "outcome": {
+     "summary": "你把仓库里的老批次先顶上去，车间连转了两夜。验货员抽走的三双都合格，柜子按时发了。",
+     "staminaDelta": -12,
+     "cashDelta": -5000,
+     "heatDelta": 2,
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "run_order",
+    "label": "照常出货，赌他不会上报",
+    "hint": "依赖幸运判定",
+    "probability": {
+     "base": 0.4,
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "验货单签了，柜子平平安安过港。郑厂长在饭桌上说，你的命比他的胆还大。",
+      "cashDelta": 25000,
+      "heatDelta": 4
+     },
+     "failure": {
+      "summary": "验货员回酒店就把样品寄去了总部，传真件第二天一早就到了海关。",
+      "cashDelta": -30000,
+      "heatDelta": 15,
+      "reputationDelta": -5,
+      "stressDelta": 8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_smuggling_container_swap",
+  "title": "报关单写的是二手注塑机",
+  "description": "彪哥电话打过来的时候你刚躺下：“报关单上写的是二手注塑机，可箱里多了四十组电池包。明早查验率上调，码头那边只给一个小时换柜。”",
+  "npcId": "brother_biao",
+  "category": "route",
+  "tags": [
+   "smuggling",
+   "route",
+   "customs"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "smuggling_network"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "night_swap",
+    "label": "连夜把货转去备用仓（体力 -10，-¥6000）",
+    "costCash": 6000,
+    "require": {
+     "minCash": 6000
+    },
+    "outcome": {
+     "summary": "你和彪哥在码头蹲到后半夜，货一件件倒进了备用仓。查验的人打开柜门，里面真是一台旧注塑机。",
+     "staminaDelta": -10,
+     "cashDelta": -6000,
+     "heatDelta": -2,
+     "skillsDelta": {
+      "driving": 1
+     }
+    }
+   },
+   {
+    "id": "run_through",
+    "label": "按原计划硬闯这一柜",
+    "hint": "依赖伪装/幸运判定",
+    "probability": {
+     "base": 0.35,
+     "skillBonus": {
+      "skill": "disguise",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "柜子照常过机，海关的人扫了一眼箱单就放了行。回到家天已经亮了，你盯着天花板睡不着。",
+      "cashDelta": 25000,
+      "heatDelta": 5,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "柜门被贴上封条，彪哥在电话里半天没说话，最后只说了句“先别联系”。",
+      "cashDelta": -30000,
+      "heatDelta": 18,
+      "stressDelta": 9,
+      "setFlags": [
+       "smuggling_container_seized"
+      ]
+     }
+    }
+   },
+   {
+    "id": "burn_it",
+    "label": "把电池包就地处理，当这批货没进过",
+    "outcome": {
+     "summary": "你让人把电池包拆了散进废料堆。钱是亏了，但查验单上干干净净，没人从码头带走任何东西。",
+     "cashDelta": -12000,
+     "heatDelta": -3,
+     "stressDelta": 2
+    }
+   }
+  ]
  }
 ]

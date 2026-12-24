@@ -366,5 +366,86 @@
       "maxHeat": 40,
       "priority": 68
     }
+  },
+  {
+    "id": "ending_counterfeit_emperor",
+    "title": "贴牌帝国",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "全世界都知道这双鞋该长什么样，只有你分得清哪条线是真的",
+    "epilogue": "四十岁那年你手里已经有七家厂，流水线日夜不停地吐出别人家的标。你没被判过刑，也没上过富豪榜——你在两张名单之间活了大半辈子，最后在体检报告上第一次看见“禁止再熬夜”几个字。",
+    "condition": {
+      "requiredRouteIds": [
+        "counterfeit_empire"
+      ],
+      "minNetWorth": 5000000,
+      "maxHeat": 85,
+      "priority": 79
+    }
+  },
+  {
+    "id": "ending_smuggling_lord",
+    "title": "码头最后一个知情的人",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "你记得每一个柜号，却没有一本账写着自己的名字",
+    "epilogue": "那些年在码头等过的夜比在家里睡的觉还多。箱子换了招牌，路线换了名字，只有你和彪哥还认得当年的暗号。退下来那天你把手机扔进江里，第一次觉得那声“扑通”比任何一柜货都踏实。",
+    "condition": {
+      "requiredRouteIds": [
+        "smuggling_network"
+      ],
+      "minNetWorth": 3000000,
+      "maxHeat": 88,
+      "priority": 78
+    }
+  },
+  {
+    "id": "ending_recycle_king",
+    "title": "旧机江湖的“回收王”",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "整条街的旧手机都在你手里过一遍，再干干净净地出去",
+    "epilogue": "从一台换屏的旧机开始，你把回收、检测、翻新、出货串成了一条链。有人笑你收破烂，后来同一条街的店都从你这儿拿货。你把“先双清再入库”写进店规，退休那天也没改过一个字。",
+    "condition": {
+      "requiredRouteIds": [
+        "recycle_digital_chain"
+      ],
+      "minNetWorth": 2500000,
+      "minReputation": 10,
+      "maxHeat": 45,
+      "priority": 69
+    }
+  },
+  {
+    "id": "ending_esports_innkeeper",
+    "title": "通宵包间里没有学生证",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "门口那块“未满十八岁禁止入内”的牌子，被你擦得比招牌还亮",
+    "epilogue": "你没做成最大的电竞酒店，却做成了最不需要托人打招呼的那一家。查房的人来，前台直接把登记表推过去。常客里有人从大学生打成了上班族，带着孩子来开生日包间。",
+    "condition": {
+      "requiredRouteIds": [
+        "esports_hotel_chain"
+      ],
+      "minNetWorth": 2000000,
+      "maxHeat": 55,
+      "priority": 67
+    }
+  },
+  {
+    "id": "ending_supplement_baron",
+    "title": "会销会场最后一排",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "你还是把羊奶粉卖到了最后一节课，只是再也不喊“包治百病”",
+    "epilogue": "一车车货从厂里拉出去，一箱箱钱从会场收回来。你把它做成了一门正经的生意——明码标价，七天无理由退货，讲课的人不许再说治病。有人说你洗白了，你想了想，说只是不想再让王婶那样的老人坐在台下。",
+    "condition": {
+      "requiredRouteIds": [
+        "health_supplement_king"
+      ],
+      "minNetWorth": 3000000,
+      "maxHeat": 70,
+      "priority": 65
+    }
   }
 ]
