@@ -47,7 +47,7 @@ function shop(x:number,i:number){
  for(let k=0;k<20;k++)box(x-140+14*k,22,14,22,9,k%2?a:'#ead5ac',k%2?a:'#fff2ce','#915e40',73)
  rect(x-139,-106,278,28,a);textAt(shops[i],x,-85,19)
 }
-function street();person(player){
+function street(){
  ground(-2400,-2000,4800,4000,'#93a267')
  ground(-2400,0,4800,730,'#dccba9')
  for(let x=-1600;x<1600;x+=48)ground(x,0,1,730,'#63432722')
@@ -60,7 +60,7 @@ function street();person(player){
 }
 function draw(){
  g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
- street();person(player)
+ street();person(player);g.resetTransform();minimap()
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
 onresize=resize
@@ -96,3 +96,12 @@ function tick(now:number){
  draw();requestAnimationFrame(tick)
 }
 resize();requestAnimationFrame(tick)
+
+function minimap(){
+ g.save();g.translate(c.width-210,24)
+ rect(0,0,186,104,'#151715bb');g.strokeStyle='#ffffff55';g.strokeRect(.5,.5,185,103)
+ for(const y of [47,66])rect(8,y,170,1,'#ddddcc88')
+ for(const x of centers)rect(91+x*.09,23,4,4,'#eadccc')
+ g.fillStyle='#ffcb58';g.beginPath();g.arc(93+player.x*.09,24+player.y*.09,4,0,7);g.fill()
+ g.restore()
+}
