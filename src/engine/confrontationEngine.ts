@@ -13,14 +13,23 @@ export type ConfrontationContextKind =
   | 'smuggle_check'
   | 'patrol_stop';
 
+export type ConfrontationAbsurdTacticId =
+  | 'kale'
+  | 'absurd_loading'
+  | 'absurd_livestream'
+  | 'absurd_art'
+  | 'absurd_ime'
+  | 'absurd_reboot'
+  | 'absurd';
+
 export type ConfrontationTacticId =
   | 'play_dumb'
   | 'bluff'
   | 'name_drop'
   | 'bribe'
-  | 'absurd'
   | 'flee'
-  | 'depression_cert';
+  | 'depression_cert'
+  | ConfrontationAbsurdTacticId;
 
 export interface ConfrontationChoiceOption {
   tacticId: ConfrontationTacticId;
@@ -29,6 +38,181 @@ export interface ConfrontationChoiceOption {
   subHint: string;
   cashCost?: number;
   disabledReason?: string;
+}
+
+export interface AbsurdTacticSpec {
+  tacticId: ConfrontationAbsurdTacticId;
+  tag: string;
+  label: string;
+  subHint: string;
+  baseRate: number;
+  successSuspDelta: number;
+  successEscDelta: number;
+  successSpeakerLine: string;
+  successNote: string;
+  failSuspDelta: number;
+  failEscDelta: number;
+  failSpeakerLine: string;
+  failNote: string;
+}
+
+export const ABSURD_CONFRONTATION_SPECS: readonly AbsurdTacticSpec[] = [
+  {
+    tacticId: 'kale',
+    tag: '[抽象]',
+    label: '卡了。',
+    subHint: '极低胜率·顶级节目效果（成则把对面CPU干烧）',
+    baseRate: 0.3,
+    successSuspDelta: -24,
+    successEscDelta: 52,
+    successSpeakerLine: '「……卡了？卡什么了？喂？你倒是说话啊！」',
+    successNote: '极致抽象降维打击！你像断网一样纹丝不动，把对面直接干沉默！',
+    failSuspDelta: 22,
+    failEscDelta: 8,
+    failSpeakerLine: '「卡了？我看你是想卡进派出所！」',
+    failNote: '原地装掉线翻车！对方被你冷得火冒三丈，怀疑度飙升！',
+  },
+  {
+    tacticId: 'absurd_loading',
+    tag: '[抽象]',
+    label: '加载中，请稍候……',
+    subHint: '低胜率·高节目效果（冷面装死机）',
+    baseRate: 0.32,
+    successSuspDelta: -22,
+    successEscDelta: 50,
+    successSpeakerLine: '「……加载啥呢？进度条 99% 走完了没？算了算了，别挡路赶紧走！」',
+    successNote: '你面无表情口播「别急，我加载一下，进度条 99% 马上好」，对方彻底放弃沟通！',
+    failSuspDelta: 20,
+    failEscDelta: 8,
+    failSpeakerLine: '「少跟我装缓冲转圈！来，跟我回岗亭慢慢加载！」',
+    failNote: '进度条卡死 99%，对方耐心归零，怀疑度上升！',
+  },
+  {
+    tacticId: 'absurd_livestream',
+    tag: '[抽象]',
+    label: '我在直播整活，家人们给警官点点关注。',
+    subHint: '低胜率·高节目效果（荒诞反客为主）',
+    baseRate: 0.34,
+    successSuspDelta: -25,
+    successEscDelta: 50,
+    successSpeakerLine: '「哦？直播间？那我是不是也能上镜？咳……注意秩序，赶紧散了吧！」',
+    successNote: '对方下意识理了理衣领，反倒顾不上盘问你了！',
+    failSuspDelta: 24,
+    failEscDelta: 8,
+    failSpeakerLine: '「还直播整活？把手机放下，未经允许拍摄执勤再加一条！」',
+    failNote: '整活整到枪口上，盘问火力瞬间拉满！',
+  },
+  {
+    tacticId: 'absurd_art',
+    tag: '[抽象]',
+    label: '这是行为艺术，作品名叫《可疑的人》。',
+    subHint: '低胜率·高节目效果（一本正经自嘲）',
+    baseRate: 0.35,
+    successSuspDelta: -23,
+    successEscDelta: 48,
+    successSpeakerLine: '「行为艺术……那倒确实挺艺术的。行了大艺术家，换条街展览去吧！」',
+    successNote: '精准自嘲把对面说愣了，趁他品鉴作品的空档你大步溜走！',
+    failSuspDelta: 21,
+    failEscDelta: 8,
+    failSpeakerLine: '「行为艺术？我看你下个作品马上要叫《铁窗泪》了！」',
+    failNote: '对方不吃艺术这套，反手把嫌疑值拉高！',
+  },
+  {
+    tacticId: 'absurd_ime',
+    tag: '[抽象]',
+    label: '你先别急，我切换一下输入法。',
+    subHint: '低胜率·高节目效果（打乱盘问节奏）',
+    baseRate: 0.36,
+    successSuspDelta: -22,
+    successEscDelta: 48,
+    successSpeakerLine: '「……咱俩面对面说话切什么输入法？脑子瓦特了吧，快走快走！」',
+    successNote: '荒诞生活化话术打乱了盘问节奏，你趁乱顺势脱身！',
+    failSuspDelta: 20,
+    failEscDelta: 8,
+    failSpeakerLine: '「切输入法？我看你是想切进笔录本里！」',
+    failNote: '冷笑话没接住，对方眼神更加锐利！',
+  },
+  {
+    tacticId: 'absurd_reboot',
+    tag: '[抽象]',
+    label: '你是不是也卡了？要不咱俩一起重启。',
+    subHint: '极低胜率·高节目效果（反向干烧对面）',
+    baseRate: 0.31,
+    successSuspDelta: -26,
+    successEscDelta: 52,
+    successSpeakerLine: '「……我好像真被你绕卡壳了，行了别重启了，各回各家吧！」',
+    successNote: '反向输出把对方脑回路直接干死机，效果拔群！',
+    failSuspDelta: 24,
+    failEscDelta: 8,
+    failSpeakerLine: '「我没卡，是你脑子该重装系统了！站好别动！」',
+    failNote: '拉着对面一起重启惹毛了盘问者，怀疑度猛涨！',
+  },
+  {
+    tacticId: 'absurd',
+    tag: '[抽象]',
+    label: '一本正经胡说：「其实我在做元宇宙线下防扒盲测！」',
+    subHint: '脑洞大胜或当场社死',
+    baseRate: 0.4,
+    successSuspDelta: -18,
+    successEscDelta: 46,
+    successSpeakerLine: '「……啥玩意防扒盲测？现在的年轻人精神状态我是真看不懂，滚滚滚！」',
+    successNote: '抽象话术降维打击！把对面 CPU 干烧了，趁机大步溜之大吉！',
+    failSuspDelta: 18,
+    failEscDelta: 12,
+    failSpeakerLine: '「别扯那有的没的网络热词，精神有问题我送你去医院做鉴定！」',
+    failNote: '抽象过头适得其反，眼神越发怀疑！',
+  },
+];
+
+export const ABSURD_CONFRONTATION_OPTIONS: readonly ConfrontationChoiceOption[] =
+  ABSURD_CONFRONTATION_SPECS.map((spec) => ({
+    tacticId: spec.tacticId,
+    tag: spec.tag,
+    label: spec.label,
+    subHint: spec.subHint,
+  }));
+
+const ABSURD_SPEC_MAP = new Map<ConfrontationTacticId, AbsurdTacticSpec>(
+  ABSURD_CONFRONTATION_SPECS.map((spec) => [spec.tacticId, spec]),
+);
+
+export const PLAY_DUMB_ABSURD_BONUS = 0.09;
+export const LEAKY_MOUTH_ABSURD_PENALTY = -0.09;
+
+export function getConfrontationAbsurdSuccessRate(
+  tacticId: ConfrontationAbsurdTacticId,
+  state: GameState,
+  config: GameConfigBundle,
+): number {
+  const spec = ABSURD_SPEC_MAP.get(tacticId);
+  if (!spec) return 0.3;
+
+  const luck = getEffectiveStat(state, config, 'luck');
+  const intel = getEffectiveStat(state, config, 'intelligence');
+  const charm = getEffectiveStat(state, config, 'charm');
+  const hasPlayDumb = state.talentIds.includes('play_dumb');
+  const hasLeakyMouth = state.talentIds.includes('leaky_mouth');
+  const talentDelta =
+    (hasPlayDumb ? PLAY_DUMB_ABSURD_BONUS : 0) +
+    (hasLeakyMouth ? LEAKY_MOUTH_ABSURD_PENALTY : 0);
+
+  if (tacticId === 'absurd') {
+    return clamp(
+      spec.baseRate + (luck - 45) * 0.007 + (intel - 45) * 0.004 + talentDelta,
+      0.14,
+      0.88,
+    );
+  }
+
+  return clamp(
+    spec.baseRate +
+      (luck - 45) * 0.005 +
+      (intel - 45) * 0.003 +
+      (charm - 45) * 0.003 +
+      talentDelta,
+    0.12,
+    0.85,
+  );
 }
 
 export interface ConfrontationSession {
@@ -134,8 +318,16 @@ function resolveInterrogator(
   };
 }
 
-function buildRoundChoices(
-  session: Pick<ConfrontationSession, 'contextKind' | 'opponentNpc' | 'round'>,
+function getSessionAbsurdSeed(sessionId: string): number {
+  let hash = 0;
+  for (let i = 0; i < sessionId.length; i += 1) {
+    hash = (hash * 31 + sessionId.charCodeAt(i)) % 997;
+  }
+  return hash;
+}
+
+export function buildRoundChoices(
+  session: Pick<ConfrontationSession, 'id' | 'contextKind' | 'opponentNpc' | 'round'>,
   state: GameState,
   config: GameConfigBundle,
 ): ConfrontationChoiceOption[] {
@@ -148,7 +340,7 @@ function buildRoundChoices(
 
   const bribeAmount = session.opponentNpc.id === 'district_cop' ? 2000 : 1200;
 
-  const pool: ConfrontationChoiceOption[] = [
+  const standardPool: ConfrontationChoiceOption[] = [
     {
       tacticId: 'play_dumb',
       tag: '[装傻]',
@@ -175,39 +367,42 @@ function buildRoundChoices(
       cashCost: bribeAmount,
       disabledReason: state.cash < bribeAmount ? '现金不足' : undefined,
     },
-    {
-      tacticId: 'absurd',
-      tag: '[抽象]',
-      label: '一本正经胡说：「其实我在做元宇宙线下防扒盲测！」',
-      subHint: '脑洞大胜或当场社死',
-    },
-    {
-      tacticId: 'flee',
-      tag: '[跑路]',
-      label: '趁他低头记笔录，拧身钻小巷直接百米冲刺！',
-      subHint: '拼体力体魄强行脱身',
-    },
   ];
 
-  // Rotate 4 tactical choices cleanly each round so player always gets distinct options
-  const startIdx = (session.round - 1) % 3;
+  const fleeChoice: ConfrontationChoiceOption = {
+    tacticId: 'flee',
+    tag: '[跑路]',
+    label: '趁他低头记笔录，拧身钻小巷直接百米冲刺！',
+    subHint: '拼体力体魄强行脱身',
+  };
+
+  // Standard 2-slot rotation across 4 grounded tactics (Round 1 includes play_dumb + bribe)
+  const standardPairs: readonly [number, number][] = [
+    [0, 3], // play_dumb, bribe
+    [1, 2], // bluff, name_drop
+    [0, 1], // play_dumb, bluff
+    [2, 3], // name_drop, bribe
+    [1, 3], // bluff, bribe
+  ];
+  const pair = standardPairs[(Math.max(1, session.round) - 1) % standardPairs.length];
+
+  // Round 1 stably guarantees 「卡了。」; subsequent rounds rotate cleanly through the other 6 absurd options
+  const otherAbsurdPool = ABSURD_CONFRONTATION_OPTIONS.slice(1);
+  const absurdPick =
+    session.round <= 1
+      ? ABSURD_CONFRONTATION_OPTIONS[0]
+      : otherAbsurdPool[
+          (getSessionAbsurdSeed(session.id) + (session.round - 2)) % otherAbsurdPool.length
+        ];
+
   const picks: ConfrontationChoiceOption[] = [
-    pool[startIdx],
-    pool[(startIdx + 2) % 6],
-    pool[(startIdx + 3) % 6],
-    pool[5], // always give [跑路] as urgent fallback
+    standardPool[pair[0]],
+    standardPool[pair[1]],
+    absurdPick,
+    fleeChoice,
   ];
 
-  // Deduplicate if startIdx picked flee
   const uniq = Array.from(new Map(picks.map((c) => [c.tacticId, c])).values());
-  if (uniq.length < 4) {
-    for (const item of pool) {
-      if (!uniq.some((u) => u.tacticId === item.tacticId)) {
-        uniq.push(item);
-        if (uniq.length >= 4) break;
-      }
-    }
-  }
 
   if (canUseDepressionCert) {
     uniq[uniq.length - 1] = {
@@ -282,8 +477,6 @@ export function applyConfrontationChoice(
   const neg = getEffectiveSkillLevel(state, config, 'negotiation');
   const disg = getEffectiveSkillLevel(state, config, 'disguise');
   const charm = getEffectiveStat(state, config, 'charm');
-  const intel = getEffectiveStat(state, config, 'intelligence');
-  const luck = getEffectiveStat(state, config, 'luck');
   const phys = getEffectiveStat(state, config, 'physique');
   const stam = state.stats.stamina;
   const fav = getNpcFavorability(state, session.opponentNpc.id);
@@ -294,7 +487,21 @@ export function applyConfrontationChoice(
   let speakerLine = '';
   let note = '';
 
-  switch (tacticId) {
+  const absurdSpec = ABSURD_SPEC_MAP.get(tacticId);
+  if (absurdSpec) {
+    const rate = getConfrontationAbsurdSuccessRate(absurdSpec.tacticId, state, config);
+    if (rng.next() < rate) {
+      suspDelta = absurdSpec.successSuspDelta;
+      escDelta = absurdSpec.successEscDelta;
+      speakerLine = absurdSpec.successSpeakerLine;
+      note = absurdSpec.successNote;
+    } else {
+      suspDelta = absurdSpec.failSuspDelta;
+      escDelta = absurdSpec.failEscDelta;
+      speakerLine = absurdSpec.failSpeakerLine;
+      note = absurdSpec.failNote;
+    }
+  } else switch (tacticId) {
     case 'play_dumb': {
       const rate = clamp(0.45 + disg * 0.06 + (charm - 45) * 0.005, 0.2, 0.9);
       if (rng.next() < rate) {
@@ -363,21 +570,6 @@ export function applyConfrontationChoice(
         escDelta = 48;
         speakerLine = '「（掂了掂信封）懂规矩啊小子！这事我压下了，走吧别啰嗦。」';
         note = `私下塞了 ${formatMoney(cashSpent)} 息事宁人，对方立马睁一只眼闭一只眼！`;
-      }
-      break;
-    }
-    case 'absurd': {
-      const rate = clamp(0.4 + (luck - 45) * 0.007 + (intel - 45) * 0.004, 0.18, 0.88);
-      if (rng.next() < rate) {
-        suspDelta = -18;
-        escDelta = 46;
-        speakerLine = '「……啥玩意防扒盲测？现在的年轻人精神状态我是真看不懂，滚滚滚！」';
-        note = '抽象话术降维打击！把对面 CPU 干烧了，趁机大步溜之大吉！';
-      } else {
-        suspDelta = 18;
-        escDelta = 12;
-        speakerLine = '「别扯那有的没的网络热词，精神有问题我送你去医院做鉴定！」';
-        note = '抽象过头适得其反，眼神越发怀疑！';
       }
       break;
     }
