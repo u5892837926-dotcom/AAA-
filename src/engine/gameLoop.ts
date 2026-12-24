@@ -7,7 +7,7 @@ import type {
 } from '../types/game';
 import { settleBusinessesForQuarter } from './businessEngine';
 import {
-  DEFAULT_CAREER_STATE,
+  freshCareerState,
   generateStreetTrashNodes,
   getCareerState,
 } from './careerEngine';
@@ -161,16 +161,7 @@ export function createNewGame(
     },
     legalReputation: 15,
     stressState: { ...DEFAULT_STRESS_HEALTH_STATE },
-    careerState: {
-      ...DEFAULT_CAREER_STATE,
-      careers: {
-        thief: { ...DEFAULT_CAREER_STATE.careers.thief },
-        security: { ...DEFAULT_CAREER_STATE.careers.security },
-        delivery: { ...DEFAULT_CAREER_STATE.careers.delivery },
-        cleaner: { ...DEFAULT_CAREER_STATE.careers.cleaner },
-      },
-      theftAlertByZone: {},
-    },
+    careerState: freshCareerState(),
     inventoryState: {
       ...DEFAULT_INVENTORY_STATE,
       items: DEFAULT_INVENTORY_STATE.items.map((x) => ({ ...x })),

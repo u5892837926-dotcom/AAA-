@@ -52,5 +52,86 @@
     "durationQuarters": [3, 5],
     "revenueMultiplier": 1.45,
     "riskHeatDelta": 2
+  },
+  {
+    "id": "trend_vocational_upskill",
+    "name": "考证与职教热潮",
+    "description": "职场内卷叠加退休再学习，从考公技能班到老年兴趣课全线爆满，培训机构、连锁职教、卖课训练营与校园食堂迎来招生旺季。",
+    "tags": ["education", "tutor", "elderly", "course"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.6,
+    "riskHeatDelta": 1
+  },
+  {
+    "id": "trend_secondhand_digital",
+    "name": "二手数码循环热",
+    "description": "旗舰新机价格劝退、以旧换新补贴加码，性价比党涌向翻新机与回收渠道，旧手机翻新与二手数码集团订单暴涨。",
+    "tags": ["used_goods", "digital"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.75,
+    "riskHeatDelta": 0
+  },
+  {
+    "id": "trend_cross_border_boom",
+    "name": "跨境海淘与免税代购潮",
+    "description": "汇率差叠加海外限量发售，免税货与紧俏潮品溢价拉满，潮玩倒卖、高仿外贸与跨境暗线走量翻倍，海关协查也随之收紧。",
+    "tags": ["cross_border", "collectible"],
+    "durationQuarters": [2, 4],
+    "revenueMultiplier": 1.8,
+    "riskHeatDelta": 4
+  },
+  {
+    "id": "trend_live_commerce_frenzy",
+    "name": "全民直播电商节",
+    "description": "大促节点与平台流量补贴齐发，直播间喊单声彻夜不停，带货工作室、MCN 矩阵、微商代理与情感连麦流水齐飞。",
+    "tags": ["media", "consumer"],
+    "durationQuarters": [3, 4],
+    "revenueMultiplier": 1.65,
+    "riskHeatDelta": 1
+  },
+  {
+    "id": "trend_night_tourism_concert",
+    "name": "演唱会与夜经济狂欢",
+    "description": "顶流巡演与音乐节接连落地，外地乐迷挤爆夜市街与电竞酒店，餐饮门店、小吃摊位和住宿包间一房难求。",
+    "tags": ["food", "hospitality"],
+    "durationQuarters": [2, 4],
+    "revenueMultiplier": 1.6,
+    "riskHeatDelta": 0
+  },
+  {
+    "id": "trend_credit_crunch_underground",
+    "name": "资金饥荒与地下暗流",
+    "description": "银行抽贷让中小老板四处找过桥资金，民间高息放贷、地下抽水局与暗面资金通道抽成飙升，但经侦专案组也在暗中摸排。",
+    "tags": ["loan", "underground", "black_finance"],
+    "durationQuarters": [2, 4],
+    "revenueMultiplier": 1.85,
+    "riskHeatDelta": 6
+  },
+  {
+    "id": "trend_anxiety_hype_harvest",
+    "name": "焦虑营销与灰产收割潮",
+    "description": "社交平台天天推送暴富捷径与养生预警，高价训练营、猫腻盲盒与保健品会销场场爆满，投诉量与监管热度也一路飙红。",
+    "tags": ["course", "gray_hype", "health_gray", "gray_traffic"],
+    "durationQuarters": [2, 4],
+    "revenueMultiplier": 1.8,
+    "riskHeatDelta": 5
+  },
+  {
+    "id": "trend_budget_supply_boom",
+    "name": "平替白牌与尾货狂潮",
+    "description": "大牌溢价失灵，全网疯抢平替尾货与白牌爆款，地摊小吃、二手回收与城郊高仿代工作坊接单接到手软。",
+    "tags": ["budget", "used_goods", "manufacturing"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.55,
+    "riskHeatDelta": 1
+  },
+  {
+    "id": "trend_capital_bull_run",
+    "name": "科技牛市与创投回暖",
+    "description": "一级市场重启融资、二级市场放量上攻，写字楼高薪岗位、科技创业、炒股基金与电竞娱乐板块全线回暖。",
+    "tags": ["tech", "finance", "gaming"],
+    "durationQuarters": [3, 5],
+    "revenueMultiplier": 1.65,
+    "riskHeatDelta": 0
   }
 ]

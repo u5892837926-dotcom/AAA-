@@ -38,12 +38,34 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1019);
-scene.fog = new THREE.Fog(0x0a1019, 46, 120);
+scene.fog = new THREE.Fog(0x0a1019, 34, 92);
 
-// 相机：长焦 + 远机位，俯角 ≈ 52°，接近参考视频的斜俯视
-const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
-const CAM_OFFSET = new THREE.Vector3(0, 36, 28);
-camera.position.copy(CAM_OFFSET);
+// 相机装置（参照 Sunmeadow Ranch 的 CameraRig）：FOV 34、俯角 34°、距离 40；
+// 跟随玩家并支持左键拖拽旋转/俯仰、滚轮缩放、R 复位视角。?fov=28 可临时试 FOV（对比用）。
+// 取舍说明：本片楼高 10–12m，FOV 28 要装下楼顶需把距离拉到 ~52m（角色只剩 ~54px）；
+// 距离 26–30 + FOV 28 则楼顶必定出画，故取中间值 距离 40 / FOV 34（角色 ~56px，仍大于旧机位 48px）。
+const camQuery = new URLSearchParams(window.location.search);
+const INITIAL_FOV = Math.min(70, Math.max(12, Number(camQuery.get('fov')) || 34));
+const camera = new THREE.PerspectiveCamera(INITIAL_FOV, window.innerWidth / window.innerHeight, 0.1, 300);
+const DEG = Math.PI / 180;
+const CAM_RIG = {
+  yaw: 0,
+  yawTarget: 0,
+  pitch: 34 * DEG,
+  pitchTarget: 34 * DEG,
+  distance: 40,
+  distanceTarget: 40,
+  minPitch: 5 * DEG,
+  maxPitch: 80 * DEG,
+  minDistance: 14,
+  maxDistance: 90,
+  yawLimit: 60 * DEG,
+  followLambda: 5,
+  followLambdaY: 3.5,
+  rotateLambda: 7,
+  pitchLambda: 6,
+  zoomLambda: 6,
+};
 
 // ---------- 灯光 ----------
 scene.add(new THREE.HemisphereLight(0x44597a, 0x2c1e14, 0.95));
@@ -698,11 +720,24 @@ const hedges: THREE.Mesh[] = [];
   const hedgeGeo = new THREE.PlaneGeometry(4, 2);
   let i = 0;
   for (let x = -22; x <= 22; x += 3.8, i++) {
-    const mesh = new THREE.Mesh(hedgeGeo, hedgeMat);
-    mesh.position.set(x, 1, 10.3 + (i % 2) * 0.7);
-    mesh.visible = false;
-    scene.add(mesh);
-    hedges.push(mesh);
+    // 远排：拉远镜头时仍能看到前景绿篱
+    const far = new THREE.Mesh(hedgeGeo, hedgeMat);
+    far.position.set(x, 1, 10.3 + (i % 2) * 0.7);
+    far.visible = false;
+    scene.add(far);
+    hedges.push(far);
+    // 近排：新低机位默认画幅里压在画面底部（约 83–96% 高度），压住空路面
+    const near = new THREE.Mesh(hedgeGeo, hedgeMat);
+    near.position.set(x + 1.1, 1, 6.4 + (i % 2) * 0.45);
+    near.visible = false;
+    scene.add(near);
+    hedges.push(near);
+    // 中排：新视距下补住 79–86% 那一段空隙
+    const mid = new THREE.Mesh(hedgeGeo, hedgeMat);
+    mid.position.set(x + 0.5, 1, 8.2 + (i % 2) * 0.45);
+    mid.visible = false;
+    scene.add(mid);
+    hedges.push(mid);
   }
   dropIn(`${TEX_BASE}/props/plant_fg.png`, { wrap: 'clamp' }, (t) => {
     hedgeMat.map = t;
@@ -815,6 +850,7 @@ const bystanders = [
 ];
 
 /** 城中村街景道具：透明立牌，贴图到了才显示，未到就留空 */
+const props: THREE.Mesh[] = [];
 function propPlane(url: string, x: number, z: number, w: number, h: number): THREE.Mesh {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -825,8 +861,8 @@ function propPlane(url: string, x: number, z: number, w: number, h: number): THR
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   mesh.position.set(x, h / 2, z);
-  mesh.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z);
   mesh.castShadow = true;
+  props.push(mesh);
   mesh.visible = false;
   dropIn(url, { wrap: 'clamp' }, (t) => {
     mat.map = t;
@@ -847,6 +883,12 @@ propPlane(`${TEX_BASE}/props/stool_set.png`, 3.4, -5.1, 1.5, 1.0);
 propPlane(`${TEX_BASE}/props/trash_bin.png`, -8.2, -5.05, 1.0, 1.5);
 propPlane(`${TEX_BASE}/props/trash_bin.png`, 12.2, -5.05, 1.0, 1.5);
 propPlane(`${TEX_BASE}/props/crate_snack.png`, 8.1, -5.15, 1.0, 1.0);
+// 低机位近景道具：摆在南侧人行道边，填补底部空路面
+propPlane(`${TEX_BASE}/props/ebike_parked.png`, -11.5, 5.3, 2.0, 1.5);
+propPlane(`${TEX_BASE}/props/stool_set.png`, 4.4, 5.2, 1.5, 1.0);
+propPlane(`${TEX_BASE}/props/trash_bin.png`, 10.6, 5.5, 1.0, 1.5);
+propPlane(`${TEX_BASE}/props/crate_drink.png`, -3.2, 5.6, 1.0, 1.0);
+propPlane(`${TEX_BASE}/props/ebike_parked.png`, 14.2, 5.35, 2.0, 1.5);
 
 player.position.set(-4.5, 0.9, 0.6);
 
@@ -910,11 +952,61 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyE' && !e.repeat) tryInteract();
+  if (e.code === 'KeyR' && !e.repeat) {
+    // 一键复位视角
+    CAM_RIG.yawTarget = 0;
+    CAM_RIG.pitchTarget = 34 * DEG;
+    CAM_RIG.distanceTarget = 40;
+  }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
+// 相机操作：左键拖拽旋转/俯仰，滚轮缩放（参照 Sunmeadow Ranch CameraRig 的手感）
+let camDragging = false;
+let camLastX = 0;
+let camLastY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || uiPaused) return;
+  camDragging = true;
+  camLastX = e.clientX;
+  camLastY = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!camDragging) return;
+  const ddx = e.clientX - camLastX;
+  const ddy = e.clientY - camLastY;
+  camLastX = e.clientX;
+  camLastY = e.clientY;
+  CAM_RIG.yawTarget = Math.max(
+    -CAM_RIG.yawLimit,
+    Math.min(CAM_RIG.yawLimit, CAM_RIG.yawTarget - ddx * 0.006),
+  );
+  CAM_RIG.pitchTarget = Math.max(
+    CAM_RIG.minPitch,
+    Math.min(CAM_RIG.maxPitch, CAM_RIG.pitchTarget + ddy * 0.004),
+  );
+});
+const endCamDrag = (): void => {
+  camDragging = false;
+};
+renderer.domElement.addEventListener('pointerup', endCamDrag);
+renderer.domElement.addEventListener('pointercancel', endCamDrag);
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    if (uiPaused) return;
+    CAM_RIG.distanceTarget = Math.max(
+      CAM_RIG.minDistance,
+      Math.min(CAM_RIG.maxDistance, CAM_RIG.distanceTarget + e.deltaY * 0.012),
+    );
+  },
+  { passive: false },
+);
+
 const isWalkable = (x: number, z: number): boolean => {
-  if (x < -22 || x > 22 || z < -9.8 || z > 7.6) return false;
+  if (x < -22 || x > 22 || z < -9.8 || z > 6.3) return false;
   if (z < -5.3) return x > -12.6 && x < -8.4; // 只有出租屋里可以越过建筑线
   return true;
 };
@@ -972,6 +1064,43 @@ const camTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
 const headPos = new THREE.Vector3();
 let moving = false;
 
+/** 相机焦点相对玩家往前（场景里 -z）偏一点：玩家落在画面中心偏下 ~58%，底部不被空路面占满 */
+const LOOK_AHEAD = 3.2;
+
+/** 跟随相机：焦点阻尼跟随玩家，yaw/pitch/distance 平滑到目标值，焦点钳制在场景边界内 */
+function updateCameraRig(dt: number, snap = false): void {
+  if (snap) {
+    camTarget.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
+    CAM_RIG.yaw = CAM_RIG.yawTarget;
+    CAM_RIG.pitch = CAM_RIG.pitchTarget;
+    CAM_RIG.distance = CAM_RIG.distanceTarget;
+  } else {
+    headPos.set(player.position.x, 1.0, player.position.z - LOOK_AHEAD);
+    const k = 1 - Math.exp(-CAM_RIG.followLambda * dt);
+    const ky = 1 - Math.exp(-CAM_RIG.followLambdaY * dt);
+    camTarget.x += (headPos.x - camTarget.x) * k;
+    camTarget.y += (headPos.y - camTarget.y) * ky;
+    camTarget.z += (headPos.z - camTarget.z) * k;
+    CAM_RIG.yaw += (CAM_RIG.yawTarget - CAM_RIG.yaw) * (1 - Math.exp(-CAM_RIG.rotateLambda * dt));
+    CAM_RIG.pitch +=
+      (CAM_RIG.pitchTarget - CAM_RIG.pitch) * (1 - Math.exp(-CAM_RIG.pitchLambda * dt));
+    CAM_RIG.distance +=
+      (CAM_RIG.distanceTarget - CAM_RIG.distance) * (1 - Math.exp(-CAM_RIG.zoomLambda * dt));
+  }
+  // 焦点限制在场景内，避免镜头跟出边界或穿到建筑背后
+  camTarget.x = Math.max(-22, Math.min(22, camTarget.x));
+  camTarget.z = Math.max(-12, Math.min(7.6, camTarget.z));
+  const cp = Math.cos(CAM_RIG.pitch);
+  const sp = Math.sin(CAM_RIG.pitch);
+  camera.position.set(
+    camTarget.x + CAM_RIG.distance * cp * Math.sin(CAM_RIG.yaw),
+    camTarget.y + CAM_RIG.distance * sp,
+    camTarget.z + CAM_RIG.distance * cp * Math.cos(CAM_RIG.yaw),
+  );
+  // 机位基准与 lookAt 共用同一焦点（略低于焦点 0.4m，让地面占比更稳）
+  camera.lookAt(camTarget.x, camTarget.y - 0.4, camTarget.z);
+}
+
 function frame(): void {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
@@ -985,11 +1114,16 @@ function frame(): void {
     if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
   }
   moving = dx !== 0 || dz !== 0;
+  // 移动方向跟随相机 yaw：拖拽转视角后，W 仍朝画面上方走
+  const camCos = Math.cos(CAM_RIG.yaw);
+  const camSin = Math.sin(CAM_RIG.yaw);
+  const worldDx = dx * camCos + dz * camSin;
+  const worldDz = -dx * camSin + dz * camCos;
   if (moving) {
-    const len = Math.hypot(dx, dz);
+    const len = Math.hypot(worldDx, worldDz);
     const speed = 3.4 * dt;
-    const nx = player.position.x + (dx / len) * speed;
-    const nz = player.position.z + (dz / len) * speed;
+    const nx = player.position.x + (worldDx / len) * speed;
+    const nz = player.position.z + (worldDz / len) * speed;
     // 分轴碰撞：先 X 后 Z
     if (isWalkable(nx, player.position.z)) player.position.x = nx;
     if (isWalkable(player.position.x, nz)) player.position.z = nz;
@@ -997,7 +1131,7 @@ function frame(): void {
 
   // 走路时轻微上下起伏（像素立牌的呼吸感）
   player.position.y = 0.9 + (moving ? Math.abs(Math.sin(t * 9)) * 0.035 : 0);
-  if (dx !== 0) heroFacing = dx > 0 ? 1 : -1;
+  if (worldDx !== 0) heroFacing = worldDx > 0 ? 1 : -1;
   if (heroStrip) {
     const f = moving ? Math.floor(t * 8) % heroStrip.frames : 0;
     heroStrip.tex.offset.x = f / heroStrip.frames;
@@ -1066,26 +1200,20 @@ function frame(): void {
   }
   hud.update();
 
-  // 立牌只绕 Y 轴对准相机（含前景树篱）
-  for (const b of [player, ...npcs, ...bystanders, ...hedges]) {
+  // 立牌只绕 Y 轴对准相机（含前景树篱与街景道具）
+  for (const b of [player, ...npcs, ...bystanders, ...hedges, ...props]) {
     b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
   }
 
-  // 相机跟随
-  headPos.set(player.position.x, 1.0, player.position.z);
-  camTarget.lerp(headPos, 1 - Math.exp(-6 * dt));
-  camera.position.set(camTarget.x + CAM_OFFSET.x, CAM_OFFSET.y, camTarget.z + CAM_OFFSET.z);
-  camera.lookAt(camTarget.x, 0.4, camTarget.z);
+  // 相机跟随（阻尼 + 可旋转/缩放，见 updateCameraRig）
+  updateCameraRig(dt);
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
 // 开场就把相机放到位，避免第一帧从原点飞过去
-const initial = new THREE.Vector3(player.position.x, 1.0, player.position.z);
-camTarget.copy(initial);
-camera.position.set(initial.x + CAM_OFFSET.x, CAM_OFFSET.y, initial.z + CAM_OFFSET.z);
-camera.lookAt(initial.x, 0.4, initial.z);
+updateCameraRig(0, true);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
