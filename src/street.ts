@@ -38,12 +38,13 @@ function box(
   rect(-d, -h, d, h, side);
   g.restore();
   rect(0, -h, w, h, front);
+  rect(0,-1,w,1,"#381c244f");rect(0,-h,1,h,"#482b2d55");
   g.restore();
   ground(x, y - d, w, d, top, z + h);
 }
 function textAt(t: string, x: number, y: number, size = 14, color = '#fff5d8') {
   g.fillStyle = color;
-  g.font = 'bold ' + size + 'px "Microsoft Yahei",sans-serif';
+  g.font = size<=14? size+'px "Fusion Pixel 12px Proportional zh_hans",sans-serif':'bold '+size+'px "Microsoft Yahei",sans-serif';
   g.textAlign = 'center';
   g.fillText(t, x, y);
 }
@@ -543,19 +544,19 @@ function tree(x: number, y: number, size: number) {
   box(x - 6, y, 12, 12, size, '#865237', '#ac7641');
   g.save();
   g.translate(x + 0.36 * y, 0.62 * y - size);
-  for (let i = 0; i < 17; i++) {
-    const a = i * 2.4,
-      r = size * 0.58 * Math.sqrt(1 - i / 17);
-    const u = Math.sin(a) * r,
-      v = Math.cos(a) * r - i * 1.6;
-    const radius = size * 0.45;
-    const fill = g.createRadialGradient(u - 9, v - 13, 2, u, v, radius);
-    fill.addColorStop(0, i > 10 ? '#c3cf60' : '#95ae49');
-    fill.addColorStop(1, i > 10 ? '#789937' : '#416643');
-    g.fillStyle = fill;
-    g.beginPath();
-    g.arc(u, v, radius, 0, 7);
-    g.fill();
+
+  const palette=['#283f39','#315644','#457147','#649443','#8bad4b','#baca59','#e5d979']
+  g.scale(size/80,size/80)
+  line(-2,46,-35,2,'#583723',7);line(2,36,34,-13,'#674231',6)
+  for(const [u,v,r] of [[0,8,57],[-31,0,35],[32,-8,34],[-15,-31,38],[15,-39,29]]){
+    for(let j=-r;j<=r;j+=4)for(let i=-r;i<=r;i+=4){
+      const d=Math.hypot(i,j*1.12)/r
+      const n=noise(x+Math.floor(i/10)*47+Math.floor(j/8)*13)
+      if(d> .88+n*.21)continue
+      const k=Math.max(0,Math.min(6,Math.floor(3.4-d*2-j/r*2-i/r+n*2)))
+      rect(Math.round((i+u)/4)*4,Math.round((j+v)/4)*4,4,4,palette[k])
+      if(noise(i*23+j+x)>.88)rect(i+u,j+v,4,2,palette[Math.min(6,k+1)])
+    }
   }
   g.restore();
 }
@@ -833,6 +834,7 @@ function cafeWall(){
  rect(160,-132,163,5,'#74402e')
  for(let i=0;i<10;i++)rect(157+i*17,-165,16,12,i%2?'#a63c28':'#fff0c6')
 }
+document.fonts.load('12px "Fusion Pixel 12px Proportional zh_hans"').then(()=>block.height=0)
 resize();
 requestAnimationFrame(tick);
 
