@@ -875,24 +875,157 @@ const keys = new Set<string>();
 onkeydown = (e) => keys.add(e.key.toLowerCase());
 onkeyup = (e) => keys.delete(e.key.toLowerCase());
 onblur = () => keys.clear();
-function person(p: typeof player) {
+const UMBRELLA_PALETTES = [
+  ['#2d4361', '#48688c', '#88abc7'], // deep navy
+  ['#8f3834', '#ba544a', '#e68f7e'], // muted crimson
+  ['#2f5c52', '#478273', '#85b8a8'], // forest teal
+  ['#b37e2e', '#d9a44c', '#f5d48a'], // warm mustard
+  ['#574261', '#7c628a', '#b69ec2'], // slate plum
+  ['#88a2b5', '#b9d1e0', '#e6f3fa'], // clear vinyl
+];
+function drawUmbrella(paletteIdx: number, bob: number, isHero = false) {
+  const [dark, mid, hi] = isHero
+    ? ['#222936', '#3a4659', '#7d92ad']
+    : UMBRELLA_PALETTES[paletteIdx % UMBRELLA_PALETTES.length];
+  const isClear = !isHero && paletteIdx % UMBRELLA_PALETTES.length === 5;
+  const cy = -38 + bob;
   g.save();
-  g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
-  g.fillStyle = '#38201466';
+  // Wooden handle held in right hand extending up to canopy (clear of face)
+  rect(5, cy + 2, 1.6, 19, '#3d281f');
+  rect(4.5, cy + 19, 3.6, 1.6, '#5c3c2b');
+  // Subtle underside shadow directly beneath canopy
+  g.fillStyle = isClear ? 'rgba(20,28,42,0.22)' : 'rgba(14,16,26,0.52)';
   g.beginPath();
-  const step = p.moving
-    ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
-    : 0;
+  g.ellipse(0, cy + 2, 13.5, 3.2, 0, 0, Math.PI * 2);
+  g.fill();
+  // Dome canopy
+  g.globalAlpha = isClear ? 0.68 : 1;
+  g.fillStyle = dark;
+  g.beginPath();
+  g.ellipse(0, cy + 1, 14.5, 9.5, 0, Math.PI, Math.PI * 2);
+  g.closePath();
+  g.fill();
+  g.fillStyle = mid;
+  g.beginPath();
+  g.ellipse(-1, cy + 0.5, 11.5, 8.2, 0, Math.PI, Math.PI * 2);
+  g.closePath();
+  g.fill();
+  // Lit upper rib highlights
+  g.fillStyle = hi;
+  g.beginPath();
+  g.ellipse(-3.5, cy - 1.5, 6.2, 4.2, -0.25, Math.PI, Math.PI * 2);
+  g.closePath();
+  g.fill();
+  // Scalloped rib tips & top ferrule
+  g.strokeStyle = isClear ? '#d8eaf5aa' : '#181a2466';
+  g.lineWidth = 1;
+  for (const dx of [-8, -2.5, 3.5, 9]) {
+    g.beginPath();
+    g.moveTo(0, cy - 8.5);
+    g.quadraticCurveTo(dx * 0.75, cy - 4, dx, cy + 1);
+    g.stroke();
+  }
+  rect(-0.8, cy - 10.5, 1.8, 2.5, '#d4c9b2');
+  g.restore();
+}
+function drawPersonShadow(p: typeof player, step: number) {
+  // Grounded contact shadow directly beneath feet
+  g.fillStyle = 'rgba(18, 14, 24, 0.48)';
+  g.beginPath();
   g.ellipse(
     step * 0.4,
     0,
-    11 + Math.abs(step),
-    4 - Math.abs(step) * 0.4,
+    10 + Math.abs(step) * 0.8,
+    3.6 - Math.abs(step) * 0.3,
     0,
     0,
-    7,
+    Math.PI * 2,
   );
   g.fill();
+
+  // Directional cast shadow driven by sunlight (day/dusk) or nearest light (night)
+  let dx = -16;
+  let dy = 8;
+  let alpha = rain ? 0.18 : 0.36;
+  if (inside) {
+    dx = period === 3 ? -8 : -18;
+    dy = period === 3 ? 6 : 9;
+    alpha = period === 3 ? 0.24 : 0.32;
+  } else if (period === 1 || period === 2) {
+    // Upper-right to lower-left directional sunlight
+    dx = period === 2 ? -24 : -17;
+    dy = period === 2 ? 11 : 8;
+    alpha = rain ? 0.16 : period === 2 ? 0.44 : 0.36;
+  } else {
+    // Night / dawn: cast shadow dynamically away from nearest dominant light source
+    const sx = p.x + 0.36 * p.y;
+    const sy = 0.62 * p.y;
+    let bestD = 145;
+    let bestLx = sx;
+    let bestLy = sy - 20;
+    const check = (lx: number, ly: number, weight = 1) => {
+      const d = Math.hypot(sx - lx, (sy - ly) * 1.25) / weight;
+      if (d < bestD) {
+        bestD = d;
+        bestLx = lx;
+        bestLy = ly;
+      }
+    };
+    for (const [i, x] of centers.entries()) {
+      check(x, 0, 1.15); // glowing shop doorway
+      check(x + 99, 124, 0.95); // streetlamp
+      if (i === 0 || i === 3) check(x - 30, 125, 0.72);
+      if (i % 2) check(x - 76, 48, 0.72);
+    }
+    for (const car of cars) {
+      const hx =
+        car.x +
+        car.y * 0.36 +
+        car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 2);
+      check(hx, car.y * 0.62 - 14, 1.1);
+    }
+    if (bestD < 140) {
+      const vx = sx - bestLx;
+      const vy = sy - bestLy;
+      const dist = Math.max(8, Math.hypot(vx, vy));
+      const prox = 1 - bestD / 145;
+      const len = 14 + 16 * Math.min(1, bestD / 85);
+      dx = (vx / dist) * len;
+      dy = (vy / dist) * len * 0.56;
+      alpha = (rain ? 0.28 : 0.48) * (0.38 + 0.62 * prox);
+    } else {
+      alpha = 0;
+    }
+  }
+  if (alpha > 0.04) {
+    g.save();
+    const grad = g.createLinearGradient(0, 0, dx, dy);
+    grad.addColorStop(0, `rgba(10, 9, 20, ${alpha.toFixed(2)})`);
+    grad.addColorStop(0.65, `rgba(10, 9, 20, ${(alpha * 0.42).toFixed(2)})`);
+    grad.addColorStop(1, 'rgba(10, 9, 20, 0)');
+    g.fillStyle = grad;
+    const px = -dy * 0.25;
+    const py = dx * 0.14;
+    const norm = Math.max(1, Math.hypot(px, py));
+    const nx = (px / norm) * 6.5;
+    const ny = (py / norm) * 3.5;
+    g.beginPath();
+    g.moveTo(-nx, -ny);
+    g.lineTo(nx, ny);
+    g.lineTo(dx + nx * 1.2, dy + ny * 1.2);
+    g.lineTo(dx - nx * 1.2, dy - ny * 1.2);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+}
+function person(p: typeof player, umbrellaIdx = -1) {
+  g.save();
+  g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
+  const step = p.moving
+    ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
+    : 0;
+  drawPersonShadow(p, step);
   g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
     const w = (PERSON * p.img.width) / p.img.height;
@@ -946,6 +1079,9 @@ function person(p: typeof player) {
         g.drawImage(litScratch, -32, -54);
         g.restore();
       }
+    }
+    if (!inside && rain) {
+      drawUmbrella(umbrellaIdx < 0 ? 0 : umbrellaIdx, bob, umbrellaIdx < 0);
     }
   }
   g.restore();
@@ -1211,6 +1347,20 @@ function cafeShell() {
   if (wall.naturalWidth)
     g.drawImage(wall, 0, 0, 1774, 445, -402, -201, 804, 201);
   if (period === 3) rect(143, -201, 257, 201, '#0a1937a6');
+  if (rain) {
+    // Raindrops visible strictly through the rear café street window panes
+    g.save();
+    g.beginPath();
+    g.rect(143, -201, 257, 201);
+    g.clip();
+    rect(143, -201, 257, 201, period === 3 ? '#0a152e44' : '#506b8f38');
+    for (let i = 0; i < 64; i++) {
+      const ry = -201 + ((noise(i + 17) * 201 + last * 0.24) % 201);
+      const rx = 143 + noise(i) * 257 - (ry + 201) * 0.08;
+      line(rx, ry, rx - 1.5, ry + 11, '#d9ecff66', 1);
+    }
+    g.restore();
+  }
   for (const x of [-420, 400]) {
     box(x, 560, 20, 560, 125, '#633625', '#edb982', '#5e4736');
     g.save();
@@ -1250,7 +1400,7 @@ function cafeShell() {
   gallery();
   g.restore();
   // window mullions interrupt the light on the floor
-  if (period !== 3) {
+  if (period !== 3 && !rain) {
     g.save();
     g.globalCompositeOperation = 'screen';
     g.transform(1, 0, -0.66, 1, 0, 0);
@@ -1540,9 +1690,10 @@ function drawTraffic() {
     layers.push({ y: item.y, paint: item.paint });
   }
   layers.push({ y: 375 / 0.62, paint: () => chat() });
-  for (const p of [...walkers.filter((p) => p.wait <= 0), player]) {
-    layers.push({ y: p.y, paint: () => person(p) });
+  for (const [idx, p] of walkers.entries()) {
+    if (p.wait <= 0) layers.push({ y: p.y, paint: () => person(p, idx) });
   }
+  layers.push({ y: player.y, paint: () => person(player, -1) });
   for (const car of cars) {
     const { x, y, dir } = car;
     layers.push({
@@ -1574,6 +1725,10 @@ function drawTraffic() {
 }
 function outdoors() {
   paintBlock();
+  if (rain) {
+    drawWetGroundSheen(0.75);
+    drawRainRipples();
+  }
   drawTraffic();
   for (const p of walkers)
     if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
@@ -2056,6 +2211,137 @@ function organicLobe(
   ctx.fill();
   ctx.restore();
 }
+function multiplyHex(hexA: string, hexB: string) {
+  const a = [
+    parseInt(hexA.slice(1, 3), 16),
+    parseInt(hexA.slice(3, 5), 16),
+    parseInt(hexA.slice(5, 7), 16),
+  ];
+  const b = [
+    parseInt(hexB.slice(1, 3), 16),
+    parseInt(hexB.slice(3, 5), 16),
+    parseInt(hexB.slice(5, 7), 16),
+  ];
+  const ch = (i: number) =>
+    Math.round((a[i] * b[i]) / 255)
+      .toString(16)
+      .padStart(2, '0');
+  return '#' + ch(0) + ch(1) + ch(2);
+}
+function drawWetGroundSheen(alphaScale: number) {
+  // Subtle damp stone & wet asphalt gloss (strictly translucent, never covers scene)
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = 0.14 * alphaScale;
+  const sheen = g.createLinearGradient(0, 12, 0, 312);
+  sheen.addColorStop(0, '#7ba4cf22');
+  sheen.addColorStop(0.42, '#9ec2e666');
+  sheen.addColorStop(0.55, '#6e90bd33');
+  sheen.addColorStop(1, '#8fb4dc44');
+  g.fillStyle = sheen;
+  g.fillRect(-1600, 10, 3200, 310);
+  g.restore();
+}
+function drawRainRipples() {
+  // Animated perspective-flattened water ripples on wet cobblestones and asphalt
+  g.save();
+  g.lineWidth = 1;
+  for (let i = 0; i < 42; i++) {
+    const phase = (last * 0.0013 + noise(i * 3 + 7) * 8) % 1;
+    const rx = 1.6 + phase * 7.5;
+    const ry = rx * 0.38;
+    const fade = (1 - phase) * (1 - phase) * (period === 3 ? 0.36 : 0.42);
+    const sx = -920 + noise(i + 11) * 1840;
+    const sy = 24 + noise(i + 43) * 282;
+    const warm =
+      period !== 1 &&
+      centers.some(
+        (cx) =>
+          (Math.abs(sx - cx) < 62 && sy < 44) ||
+          (Math.abs(sx - (cx + 99)) < 36 && Math.abs(sy - 126) < 22),
+      );
+    g.strokeStyle = warm
+      ? `rgba(255, 214, 148, ${(fade * 1.15).toFixed(2)})`
+      : `rgba(205, 228, 248, ${fade.toFixed(2)})`;
+    g.beginPath();
+    g.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+}
+function drawNightBuildingLights() {
+  // 1. Distant backdrop apartment lit windows (strictly high skyline above alleys)
+  for (let row = 0; row < 2; row++) {
+    for (let j = -10; j <= 10; j++) {
+      const bx = j * 185 + row * 78;
+      const bh = 230 + Math.floor(noise(j + row) * 4) * 79;
+      const bottom = -244 + row * 143;
+      const cols = 4;
+      const floors = Math.floor((bh - 30) / 36);
+      for (let f = 0; f < floors; f++) {
+        for (let col = 0; col < cols; col++) {
+          const seed = j * 31 + row * 17 + f * 7 + col * 3;
+          if (noise(seed) < 0.65) continue;
+          const wx = bx + 18 + col * 40;
+          const wy = bottom - 28 - f * 36;
+          // Keep distant windows strictly above foreground rooflines/alleys
+          if (wy > -235) continue;
+          const cool = noise(seed + 5) > 0.84;
+          const tone = cool
+            ? row
+              ? '#8cc7dd88'
+              : '#7ab3cc60'
+            : row
+              ? '#ffbe6899'
+              : '#e5a4546b';
+          rect(wx, wy, 14, 18, tone);
+          rect(wx + 6.5, wy, 1.5, 18, '#1b1d2b88');
+          rect(wx, wy + 8.5, 14, 1.5, '#1b1d2b88');
+          if (row === 1)
+            halo(wx + 7, wy + 9, 12, cool ? '#88cce422' : '#ffad452a');
+        }
+      }
+    }
+  }
+  // 2. Playable foreground buildings' 2nd & 3rd floor lived-in apartment windows
+  const upperSlots: [
+    shopIdx: number,
+    dx: number,
+    dy: number,
+    w: number,
+    h: number,
+    cool?: boolean,
+  ][] = [
+    [0, -68, -172, 34, 36],
+    [0, 26, -172, 34, 36, true],
+    [0, -22, -278, 36, 34],
+    [1, -72, -170, 36, 36],
+    [1, 30, -170, 36, 36],
+    [2, -68, -172, 36, 38],
+    [2, 20, -172, 38, 38],
+    [2, -32, -278, 34, 34, true],
+    [2, 36, -278, 34, 34],
+    [3, -64, -170, 34, 36, true],
+    [3, 24, -170, 36, 36],
+    [4, -68, -172, 34, 36],
+    [4, 22, -172, 36, 36],
+    [4, 8, -278, 34, 34],
+  ];
+  for (const [si, dx, dy, w, h, cool] of upperSlots) {
+    const left = centers[si] - widths[si] / 2 + 12;
+    const right = centers[si] + widths[si] / 2 - 12;
+    const cx = Math.max(left, Math.min(right - w, centers[si] + dx));
+    if (dy < -heights[si] + 16) continue;
+    const base = cool ? '#9ed4e888' : '#ffba5cb0';
+    const core = cool ? '#d6f2ff90' : '#ffe399bc';
+    rect(cx, dy, w, h, base);
+    rect(cx + 4, dy + 4, w - 8, h - 10, core);
+    rect(cx + w * 0.48, dy, 2, h, '#241b21aa');
+    rect(cx, dy + h * 0.52, w, 2, '#241b2199');
+    rect(cx, dy, 5, h, '#3a222455');
+    halo(cx + w / 2, dy + h / 2, 22, cool ? '#88cde828' : '#ffa74040');
+  }
+}
 function anchoredGroundPool(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -2066,30 +2352,31 @@ function anchoredGroundPool(
   strength = 1,
   shear = 0.24,
 ) {
-  // 3-tier intensity stratification: broad soft amber outer edge, mid warm
-  // glow, and tight bright core right underneath the light source.
-  organicLobe(ctx, sx, sy, rx, ry, '#e5862c', 0.45 * strength, seed, shear);
+  // 4-tier intensity stratification for rich painterly decay tightly anchored
+  // under each light source.
+  organicLobe(ctx, sx + 2, sy + 2, rx * 1.06, ry * 1.05, '#c87022', 0.36 * strength, seed, shear);
+  organicLobe(ctx, sx, sy, rx * 0.84, ry * 0.82, '#ef9535', 0.56 * strength, seed + 2.3, shear * 0.92);
   organicLobe(
     ctx,
-    sx - rx * 0.04,
+    sx - rx * 0.03,
     sy - ry * 0.14,
-    rx * 0.68,
-    ry * 0.64,
-    '#ffad47',
-    0.62 * strength,
-    seed + 3.1,
-    shear * 0.85,
+    rx * 0.58,
+    ry * 0.56,
+    '#ffbe5c',
+    0.7 * strength,
+    seed + 4.8,
+    shear * 0.8,
   );
   organicLobe(
     ctx,
     sx,
     sy - ry * 0.26,
-    rx * 0.38,
-    ry * 0.36,
-    '#ffe094',
-    0.72 * strength,
-    seed + 6.4,
-    shear * 0.7,
+    rx * 0.32,
+    ry * 0.3,
+    '#ffeaa8',
+    0.8 * strength,
+    seed + 7.5,
+    shear * 0.65,
   );
 }
 type ShadowQuad = {
@@ -2126,10 +2413,10 @@ function collectOcclusionShadows(): ShadowQuad[] {
       const norm = Math.hypot(nx, ny);
       const ux = nx / norm;
       const uy = ny / norm;
-      const len = Math.min(36, o.h * 0.72 * (1 - d / (maxDist * 1.3)));
+      const len = Math.min(40, o.h * 0.78 * (1 - d / (maxDist * 1.32)));
       if (len < 4) continue;
-      const bw = Math.max(6, o.halfW * 0.96);
-      const spread = bw * 1.28;
+      const bw = Math.max(6, o.halfW * 0.98);
+      const spread = bw * 1.32;
       // Tangent perpendicular to the light ray in screen space (flattened for ground)
       const bx0 = o.sx - bw;
       const by0 = o.sy;
@@ -2146,7 +2433,7 @@ function collectOcclusionShadows(): ShadowQuad[] {
         y2: o.sy + dy,
         x3: o.sx + dx - spread,
         y3: o.sy + dy,
-        alpha: Math.min(0.95, 0.66 + 0.3 * (1 - d / maxDist)),
+        alpha: Math.min(0.98, 0.74 + 0.24 * (1 - d / maxDist)),
       });
     }
   };
@@ -2198,10 +2485,18 @@ function paintGroundLightBuffer(shadows: ShadowQuad[]) {
       organicLobe(glCtx, x + 102, 138, 28, 22, '#ff9e3d', 0.32, i + 34.5, 0.28);
     }
   }
+  // Break up ground light slightly with deterministic cobblestone seam grain
+  // so light fuses organically with the rough paving relief.
+  glCtx.globalCompositeOperation = 'destination-out';
+  glCtx.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let i = 0; i < 420; i++) {
+    const gx = -960 + noise(i * 5 + 3) * 1920;
+    const gy = 4 + noise(i * 7 + 19) * 145;
+    glCtx.fillRect(gx, gy, 3 + noise(i) * 8, 1.5);
+  }
   // Carve out occlusion shadows behind doorway/curbside props so blocked areas
   // lose direct light instead of glowing through solid objects.
-  glCtx.globalCompositeOperation = 'destination-out';
-  glCtx.filter = 'blur(2px)';
+  glCtx.filter = 'blur(1.4px)';
   for (const q of shadows) {
     glCtx.fillStyle = `rgba(0,0,0,${q.alpha.toFixed(2)})`;
     glCtx.beginPath();
@@ -2224,11 +2519,11 @@ function paintCastShadows(shadows: ShadowQuad[], alphaScale: number) {
     const grad = g.createLinearGradient(mx0, my0, mx1, my1);
     grad.addColorStop(
       0,
-      `rgba(5, 7, 16, ${(0.72 * q.alpha * alphaScale).toFixed(2)})`,
+      `rgba(4, 6, 15, ${(0.84 * q.alpha * alphaScale).toFixed(2)})`,
     );
     grad.addColorStop(
       0.55,
-      `rgba(5, 7, 16, ${(0.34 * q.alpha * alphaScale).toFixed(2)})`,
+      `rgba(4, 6, 15, ${(0.44 * q.alpha * alphaScale).toFixed(2)})`,
     );
     grad.addColorStop(1, 'rgba(6, 8, 18, 0)');
     g.fillStyle = grad;
@@ -2385,7 +2680,10 @@ function drawVehicleLights(
 }
 function renderLitOutdoors() {
   ensureScreenLayers();
-  const periodTint = ['#c0c8e5', '#fff9f0', '#ef996e', '#46588e'][period];
+  const baseTint = ['#c0c8e5', '#fff9f0', '#ef996e', '#46588e'][period];
+  // Combine rain atmospheric tint cleanly as a single multiplied tint color so
+  // offscreen tintLayer stays 100% transparent outside actor silhouettes.
+  const effectiveTint = rain ? multiplyHex(baseTint, '#c4d2ea') : baseTint;
   const periodAlpha = [0.43, 0, 0.74, 1][period];
   const shadows = collectOcclusionShadows();
 
@@ -2393,15 +2691,15 @@ function renderLitOutdoors() {
   paintBlock();
   g.save();
   g.globalCompositeOperation = 'multiply';
-  rect(-3000, -2000, 6000, 4000, periodTint);
-  if (rain) rect(-3000, -2000, 6000, 4000, '#a5b5d8');
+  rect(-3000, -2000, 6000, 4000, effectiveTint);
   if (!rain && period === 2) sunlight();
   g.restore();
 
-  // 2. Glowing building facades (windows & shop signs) on static layer.
+  // 2. Glowing building facades (storefronts + lived-in upper & skyline windows).
   g.save();
   g.globalCompositeOperation = 'screen';
   g.globalAlpha = periodAlpha;
+  drawNightBuildingLights();
   g.drawImage(emission, -900, -332);
   for (const [i, x] of centers.entries()) {
     halo(x, -74, 32, '#ffa14542', 0.48);
@@ -2415,19 +2713,24 @@ function renderLitOutdoors() {
   paintGroundLightBuffer(shadows);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'soft-light';
+  g.globalAlpha = 0.45 * periodAlpha;
+  g.drawImage(groundLightLayer, 0, 0);
   g.globalCompositeOperation = 'color-dodge';
-  g.globalAlpha = 0.6 * periodAlpha;
+  g.globalAlpha = 0.68 * periodAlpha;
   g.drawImage(groundLightLayer, 0, 0);
   g.globalCompositeOperation = 'screen';
-  g.globalAlpha = 0.28 * periodAlpha;
+  g.globalAlpha = 0.22 * periodAlpha;
   g.drawImage(groundLightLayer, 0, 0);
   g.restore();
   applyCamera(g);
   if (rain) {
+    drawWetGroundSheen(0.95);
     g.save();
     g.globalAlpha = periodAlpha;
     drawWetMirrorReflections();
     g.restore();
+    drawRainRipples();
   }
   paintCastShadows(shadows, periodAlpha);
 
@@ -2470,13 +2773,8 @@ function renderLitOutdoors() {
   tintCtx.globalCompositeOperation = 'source-over';
   tintCtx.drawImage(actorLayer, 0, 0);
   tintCtx.globalCompositeOperation = 'source-in';
-  tintCtx.fillStyle = periodTint;
+  tintCtx.fillStyle = effectiveTint;
   tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
-  if (rain) {
-    tintCtx.globalCompositeOperation = 'multiply';
-    tintCtx.fillStyle = '#a5b5d8';
-    tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
-  }
   tintCtx.restore();
 
   actorCtx.save();
@@ -2611,6 +2909,7 @@ function lighting() {
       4000,
       ['#f3dad7', '#fff6ec', '#ffcfab', '#bc8d94'][period],
     );
+    if (rain) rect(-3000, -2000, 6000, 4000, 'rgba(176, 198, 226, 0.22)');
     g.globalCompositeOperation = 'screen';
     for (const x of [-165, 138]) halo(x, 35, 145, '#ffab4530');
     g.restore();
@@ -2618,7 +2917,7 @@ function lighting() {
   }
   // Daytime (period === 1) outdoor lighting
   rect(-3000, -2000, 6000, 4000, '#fff9f0');
-  if (rain) rect(-3000, -2000, 6000, 4000, '#a5b5d8');
+  if (rain) rect(-3000, -2000, 6000, 4000, 'rgba(155, 178, 214, 0.34)');
   if (!rain) sunlight();
   if (rain) {
     g.globalCompositeOperation = 'screen';
@@ -2643,6 +2942,7 @@ function chat() {
     rect(-10, 0, 20, 3, '#352a2955');
     if (img.naturalWidth) g.drawImage(img, -8, -PERSON, 17, PERSON);
     rect(6, -15 + nod * 2, 5, 3, '#d49f70');
+    if (rain) drawUmbrella(3 + i, nod * 0.5, false);
     g.restore();
   }
 }
