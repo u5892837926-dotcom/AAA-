@@ -176,7 +176,7 @@ function sprite(name: string) {
   img.src = './assets/sprites/' + name + '.png';
   return img;
 }
-const player = { x: 0, y: 120, img: sprite('hero/entrepreneur'), dir: 1 };
+const player = { stride:0, moving:false, x: 0, y: 120, img: sprite('hero/entrepreneur'), dir: 1 };
 const camera = { x: 0, y: 120 };
 const keys = new Set<string>();
 onkeydown = (e) => keys.add(e.key.toLowerCase());
@@ -187,12 +187,29 @@ function person(p: typeof player) {
   g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
   g.fillStyle = '#38201466';
   g.beginPath();
-  g.ellipse(0, 0, 13, 4, 0, 0, 7);
+  const step=p.moving?[0,1,2,1,0,-1,-2,-1][Math.floor(p.stride/3)%8]:0
+  g.ellipse(step*.4,0,11+Math.abs(step),4-Math.abs(step)*.4,0,0,7);
   g.fill();
   g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
     const w = (36 * p.img.width) / p.img.height;
-    g.drawImage(p.img, -w / 2, -36, w, 36);
+    const h=p.img.height,bob=Math.abs(step)===2?1:0
+    if(!p.moving)g.drawImage(p.img,-w/2,-36,w,36)
+    else {
+      for(const side of [-1,1]){
+        g.save();g.translate(side*w*.14,-10+bob)
+        g.rotate(-side*step*.19)
+        const lift=side*step<0?2:0
+        g.drawImage(p.img,side<0?0:p.img.width/2,h*.72,p.img.width/2,h*.28,
+          side<0?-w*.36:-w*.14,0,w/2,10-bob-lift)
+        g.restore()
+      }
+      g.drawImage(p.img,0,0,p.img.width,h*.75,-w/2,-36+bob,w,27)
+    }
+    if('pause' in p && Number(p.pause)>0){
+      const hand=Math.round(Math.sin(last*.007))
+      rect(4,-18+hand,6,8,'#242536');rect(5,-17+hand,4,5,'#c0e5de');rect(4,-12+hand,4,3,'#ecb881')
+    }
   }
   g.restore();
 }
@@ -203,6 +220,7 @@ function tick(now: number) {
   const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
   const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
     dy = down('s', 'arrowdown') - down('w', 'arrowup');
+  const oldX=player.x,oldY=player.y
   if (dx) player.dir = dx;
   const speed = (185 * dt) / Math.max(1, Math.hypot(dx, dy));
   if (inside) {
@@ -222,6 +240,9 @@ function tick(now: number) {
     player.x = Math.max(-850, Math.min(850, player.x + dx * speed));
     player.y = Math.max(10, Math.min(665, player.y + dy * speed));
   }
+  const distance=Math.hypot(player.x-oldX,player.y-oldY)
+  player.moving=distance>0
+  player.stride+=distance*.58
   for (const axis of ['x', 'y'] as const)
     camera[axis] +=
       ((inside
@@ -392,7 +413,7 @@ const walkers = [
   'auntie',
   'elder',
   'office_lady',
-  'student_amber',
+  'student_amber','auntie_navy','commuter_teal',
 ].map((name, i) => {
   const a = centers[i % 5],
     b = centers[(i + 2) % 5];
@@ -407,8 +428,9 @@ const walkers = [
     [180, 115],
     [a, 115],
   ];
-  const index = [1, 2, 2, 5, 6, 1][i];
+  const index = [1, 2, 2, 5, 6, 2, 1, 8][i];
   return {
+    stride:i*4,moving:false,pause:i===6?2:0,
     x: path[index][0],
     y: path[index][1],
     dir: 1,
@@ -416,7 +438,7 @@ const walkers = [
     index,
     path,
     wait: 0,
-    name: ['小叶', '陈先生', '阿芳', '林伯', '周姐', '小许'][i],
+    name: ['小叶', '陈先生', '阿芳', '林伯', '周姐', '小许','沈姨','阿杰'][i],
   };
 });
 const cars = [
@@ -425,6 +447,8 @@ const cars = [
 ];
 function traffic(dt: number) {
   for (const p of walkers) {
+    p.moving=false
+    if(p.pause>0){p.pause-=dt;continue}
     if (p.wait > 0) {
       p.wait -= dt;
       continue;
@@ -440,7 +464,9 @@ function traffic(dt: number) {
       p.y = y;
       p.index = next;
       if (!y) p.wait = 3;
+      if(next===2||next===8)p.pause=1.5+noise(x)*2
     } else {
+      p.moving=true;p.stride+=dt*66
       p.x += (dx * dt * 66) / d;
       p.y += (dy * dt * 66) / d;
     }
@@ -479,6 +505,7 @@ function outdoors() {
   paintBlock();
   const people = [...walkers.filter((p) => p.wait <= 0), player];
   for (const p of people) if (p.y < 260) person(p);
+  chat();
   vehicles();
   for (const p of people) if (p.y >= 260) person(p);
   for (const p of walkers)
@@ -730,6 +757,19 @@ function lighting(){
  }
  }
  g.restore()
+}
+function chat(){
+ for(const [i,x] of [-510,-481].entries()){
+ const y=375
+ g.save();g.translate(x,y)
+ const img=walkers[6+i].img
+ g.scale(i?-1:1,1)
+ const nod=Math.round(Math.sin(last*.004+i*3))
+ rect(-10,0,20,3,'#352a2955')
+ if(img.naturalWidth)g.drawImage(img,-8,-36+nod,17,36-nod)
+ rect(6,-15+nod*2,5,3,'#d49f70')
+ g.restore()
+ }
 }
 resize();
 requestAnimationFrame(tick);
