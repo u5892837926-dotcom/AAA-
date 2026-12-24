@@ -60,7 +60,9 @@ function street(){
 }
 function draw(){
  g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
- street();person(player);g.resetTransform();minimap();hud()
+ if(inside)room()
+ else {street();person(player)}
+ g.resetTransform();minimap();hud()
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
 onresize=resize
@@ -90,19 +92,26 @@ function tick(now:number){
  const dx=down('d','arrowright')-down('a','arrowleft'),dy=down('s','arrowdown')-down('w','arrowup')
  if(dx)player.dir=dx
  const speed=185*dt/Math.max(1,Math.hypot(dx,dy))
+ if(inside){
+ const x=player.x+dx*speed,y=player.y+dy*speed
+ const free=(a:number,b:number)=>Math.abs(a)<378&&b>12&&b<548&&!furniture.some(([u,v,w,d])=>a>u-11&&a<u+w+11&&b>v-d-10&&b<v+10)
+ if(free(x,player.y))player.x=x
+ if(free(player.x,y))player.y=y
+ }else{
  player.x=Math.max(-850,Math.min(850,player.x+dx*speed))
  player.y=Math.max(10,Math.min(665,player.y+dy*speed))
- for(const axis of ['x','y'] as const)camera[axis]+=(player[axis]-camera[axis])*(1-Math.exp(-9*dt))
+ }
+ for(const axis of ['x','y'] as const)camera[axis]+=((inside?(axis==='x'?0:210)+.16*player[axis]:player[axis])-camera[axis])*(1-Math.exp(-9*dt))
  draw();requestAnimationFrame(tick)
 }
-resize();requestAnimationFrame(tick)
+
 
 function minimap(){
  g.save();g.translate(c.width-210,24)
  rect(0,0,186,104,'#151715bb');g.strokeStyle='#ffffff55';g.strokeRect(.5,.5,185,103)
  for(const y of [47,66])rect(8,y,170,1,'#ddddcc88')
  for(const x of centers)rect(91+x*.09,23,4,4,'#eadccc')
- g.fillStyle='#ffcb58';g.beginPath();g.arc(93+player.x*.09,24+player.y*.09,4,0,7);g.fill()
+ g.fillStyle='#ffcb58';g.beginPath();g.arc(inside?93:93+player.x*.09,inside?24:24+player.y*.09,4,0,7);g.fill()
  g.restore()
 }
 
@@ -120,3 +129,54 @@ function hud(){
  textAt('WASD / 方向键移动     ·     E 进出山茶咖啡',c.width/2,c.height-30,13)
  g.shadowBlur=0
 }
+
+let inside=false
+const furniture=[
+ [-340,80,220,60,90],[-345,170,280,54,40],[130,75,160,54,100],
+ ...[-235,214].flatMap(x=>[[x-53,380,106,88,32],[x-99,357,36,42,22],[x+65,357,36,42,22]]),
+ [104,514,204,56,30]
+]
+function room(){
+ rect(-3000,-3000,6000,6000,'#412f2a')
+ ground(-410,0,820,560,'#b67c51')
+ for(let i=0;i<28;i++)ground(-410,i*20,820,18,['#ddb17b','#d3a272','#e2b47e'][i%3])
+ box(-420,0,840,24,184,'#f0cd94','#ffe3aa')
+ for(let x of [-420,400])box(x,560,20,560,125,'#815038','#edb982','#ae7653')
+ rect(-90,-140,180,101,'#784833');rect(-84,-134,168,89,'#34463b')
+ textAt('山 茶 咖 啡',0,-100,20);textAt('COFFEE   /   09 — 20',0,-72,12)
+ ground(-340,237,680,202,'#984c37');ground(-330,248,660,180,'#bd7049')
+ function item([x,y,w,d,h]:number[],i:number){
+ ground(x-4,y-d,w+20,d+14,'#3c1f1644')
+ const seat=h<32
+ box(x,y,w,d,h,seat?'#486056':'#8a5034','#c1854f','#56362c')
+ box(x-3,y+3,w+6,d+6,5,seat?'#698571':'#bc804a',seat?'#97a276':'#ffda95','#70452f',h)
+ if(i===0||i===2){
+ for(let j=0;j<3;j++){
+ const v=.62*y-h+7+j*27
+ rect(x+.36*y+7,v,w-14,22,'#52332a')
+ for(let u=16;u<w-20;u+=22)rect(x+.36*y+u,v+6,13,16,['#fddc9c','#c66842','#799172'][(u+j)%3])
+ }
+ }
+ if(i===1){box(-310,152,74,33,36,'#454642','#ccbfa4','#342b27',45)
+ for(let k=0;k<5;k++)box(-185+k*19,158,12,12,13,'#ffe4bf','#fff5de','#93684a',45)}
+ if(h===32)box(x+44,y-38,17,16,19,'#f5dfbd','#739460','#af7050',37)
+ }
+ furniture.forEach((f,i)=>{if(f[1]<player.y)item(f,i)})
+ person(player)
+ furniture.forEach((f,i)=>{if(f[1]>=player.y)item(f,i)})
+ for(const x of [-245,245]){
+ rect(x,-194,2,90,'#453629')
+ g.fillStyle='#87432a';g.beginPath();g.arc(x,-85,29,Math.PI,2*Math.PI);g.fill()
+ const glow=g.createRadialGradient(x,-85,1,x,-85,152)
+ glow.addColorStop(0,'#fff7aece');glow.addColorStop(1,'#ffbf3800')
+ g.fillStyle=glow;g.fillRect(x-155,-240,310,310)
+ }
+ ground(-48,536,96,24,'#ffdd93')
+}
+addEventListener('keydown',e=>{
+ if(e.repeat||e.key.toLowerCase()!=='e'||Math.abs(player.x)>52)return
+ if(inside?player.y<490:player.y>135)return
+ inside=!inside
+ camera.x=player.x=0;camera.y=player.y=inside?512:68
+})
+resize();requestAnimationFrame(tick)
