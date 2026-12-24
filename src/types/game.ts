@@ -733,6 +733,92 @@ export interface InventoryState {
   ebikeLevel: number; // 0=none, 1=basic ebike key, 2=upgraded
 }
 
+export interface PxxShelfListing {
+  itemId: string;
+  price: number;
+  basePrice: number;
+  discountPct: number; // -20..+20 integer percent
+  stock: number; // remaining purchase limit; 0 = sold out
+  maxLimit: number; // 1..3
+  rarity: 'common' | 'rare';
+}
+
+export interface PendingPhoneDelivery {
+  id: string;
+  itemId: string;
+  qty: number;
+  deliverOnDay: number;
+  source: 'pxx' | 'tg_blackmarket';
+  orderedPrice: number;
+}
+
+export type PhoneNewsCategory =
+  | 'trend_preview'
+  | 'crackdown_warning'
+  | 'policy_change'
+  | 'npc_gossip';
+
+export interface PhoneNewsItem {
+  id: string;
+  category: PhoneNewsCategory;
+  tag: string;
+  title: string;
+  body: string;
+  turn: number;
+}
+
+export type PhoneCommissionMetric =
+  | 'cash_gain'
+  | 'actions_taken'
+  | 'parttime_done'
+  | 'business_count'
+  | 'reputation_target'
+  | 'heat_below';
+
+export interface PhoneCommission {
+  id: string;
+  title: string;
+  issuerNpcId: string;
+  issuerName: string;
+  channel: 'hall' | 'tg';
+  description: string;
+  metric: PhoneCommissionMetric;
+  targetValue: number;
+  startBaseline: number;
+  rewardCash: number;
+  rewardRep?: number;
+  rewardHeat?: number;
+  status: 'available' | 'active' | 'claimed';
+}
+
+export interface TgChatMessage {
+  id: string;
+  turn: number;
+  sender: 'system' | 'contact' | 'me';
+  senderName: string;
+  text: string;
+  incriminating: boolean;
+}
+
+export interface PhoneState {
+  day: number;
+  pxxShelfDay: number;
+  pxxShelf: PxxShelfListing[];
+  pendingDeliveries: PendingPhoneDelivery[];
+  newsTurn: number;
+  news: PhoneNewsItem[];
+  commissionsTurn: number;
+  commissions: PhoneCommission[];
+  tgUnlocked: boolean;
+  tgMessages: TgChatMessage[];
+  tgBlackMarketTurn: number;
+  tgBlackMarketItems: PxxShelfListing[];
+  tgRecruitTurn?: number;
+  tgIntelTurn?: number;
+  contactGiftTurns: Record<string, number>;
+  contactInquireTurns: Record<string, number>;
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -757,6 +843,7 @@ export interface GameState {
   stressState?: StressHealthState;
   careerState?: CareerState;
   inventoryState?: InventoryState;
+  phoneState?: PhoneState;
   streetTrashNodes?: TrashNode[];
   cash: number;
   debt: number;

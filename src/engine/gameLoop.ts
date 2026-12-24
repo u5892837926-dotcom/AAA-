@@ -18,6 +18,11 @@ import {
   DEFAULT_INVENTORY_STATE,
   settleInventoryForQuarter,
 } from './inventoryEngine';
+import {
+  advancePhoneDayAndDeliver,
+  createInitialPhoneState,
+  getTgEvidenceCount,
+} from './phoneEngine';
 import { createRng, type Rng } from './rng';
 import { type DifficultyLevel, getDifficultyModifiers } from './settings';
 import {
@@ -204,6 +209,7 @@ export function createNewGame(
   state.stats.staminaMax = computeStaminaMax(state, config);
   state.stats.stamina = clamp(state.stats.stamina, 20, state.stats.staminaMax);
   state.stats.energy = getEffectiveEnergyMax(state, config);
+  state.phoneState = createInitialPhoneState(state, config, rng);
 
   state = appendLog(
     state,
@@ -432,6 +438,30 @@ export function startNextQuarter(
 
   if (trendNews) {
     next = appendLog(next, 'info', trendNews);
+  }
+
+  // 手机系统跨日/跨季结算：派送次日到货包裹 + 刷新拼夕夕货架 + 同步小城头条与委托
+  const phoneSettled = advancePhoneDayAndDeliver(next, config, rng);
+  next = phoneSettled.state;
+
+  // 高热度下未销毁的 TG 涉敏记录会成为网安排查证据，推高热度风险
+  if (next.phoneState && next.stats.heat >= 55) {
+    const evidenceCount = getTgEvidenceCount(next.phoneState);
+    if (evidenceCount > 0) {
+      const penaltyHeat = Math.min(8, 2 + evidenceCount);
+      next = {
+        ...next,
+        stats: {
+          ...next.stats,
+          heat: clamp(next.stats.heat + penaltyHeat, 0, 100),
+        },
+      };
+      next = appendLog(
+        next,
+        'risk',
+        `【TG取证风险】高热度排查捕获到 ${evidenceCount} 条未销毁暗网聊天记录，热度 +${penaltyHeat}！建议尽快焚毁记录。`,
+      );
+    }
   }
 
   if (autoAdvanceNext) {

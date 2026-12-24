@@ -35,6 +35,7 @@ import {
   MILESTONES,
 } from '../engine/visualMeta';
 import { PixelArtBox } from './PixelArtBox';
+import { SmartphoneApp } from './SmartphoneApp';
 
 export type ProfileTab = 'overview' | 'skills' | 'businesses' | 'bag' | 'career';
 
@@ -55,6 +56,7 @@ interface CharacterProfilePageProps {
   onLaunder: (instanceId: string, amount: number) => void;
   // Bag / Phone / Bank inside Profile > Bag
   onUseItem: (itemId: string) => void;
+  onUpdatePhoneState: (nextState: GameState, toastMsg?: string) => void;
   onBankDeposit: (amount: number) => void;
   onBankWithdraw: (amount: number) => void;
   onBankTakeLoan: (amount: number) => void;
@@ -83,6 +85,7 @@ export const CharacterProfilePage: React.FC<CharacterProfilePageProps> = ({
   onLiquidate,
   onLaunder,
   onUseItem,
+  onUpdatePhoneState,
   onBankDeposit,
   onBankWithdraw,
   onBankTakeLoan,
@@ -133,13 +136,6 @@ export const CharacterProfilePage: React.FC<CharacterProfilePageProps> = ({
   const unlockedMilestones = evaluateUnlockedMilestones(state);
   const itemMap = new Map(config.items.map((i) => [i.id, i]));
   const isBusinessPhase = state.phase === 'business';
-
-  const activeTrends = state.activeTrends
-    .map((at) => ({
-      def: config.trends.find((t) => t.id === at.trendId),
-      rem: at.remainingQuarters,
-    }))
-    .filter((x) => x.def);
 
   const routePrimaryLocation = new Map<string, { id: string; mapId: MapId; name: string }>();
   for (const loc of config.locations) {
@@ -744,26 +740,12 @@ export const CharacterProfilePage: React.FC<CharacterProfilePageProps> = ({
             )}
 
             {bagSubView === 'phone' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="pixel-card">
-                  <strong style={{ color: 'var(--neon-cyan)' }}>📰 都市商业快讯（当季风口）</strong>
-                  {activeTrends.map(({ def, rem }) => (
-                    <div key={def!.id} style={{ marginTop: 6, fontSize: 12 }}>
-                      <strong>🔥 {def!.name}</strong>（余 {rem} 季 · 收益 ×{def!.revenueMultiplier}）
-                      <div style={{ color: 'var(--text-secondary)' }}>{def!.description}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="pixel-card" style={{ fontSize: 12 }}>
-                  <strong style={{ color: 'var(--neon-amber)' }}>📊 资产与股市备忘</strong>
-                  <div style={{ marginTop: 4 }}>
-                    当前净资产：{formatMoney(netWorth)} · 持有产业：{state.businesses.length} 项
-                  </div>
-                  <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-                    提示：炒股与创业请前往「产业区 · CBD写字楼」；接外卖或生活减压请切至「生活区」。
-                  </div>
-                </div>
-              </div>
+              <SmartphoneApp
+                state={state}
+                config={config}
+                onApplyState={onUpdatePhoneState}
+                onFocusLocation={onFocusLocation}
+              />
             )}
 
             {bagSubView === 'bank' && (

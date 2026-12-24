@@ -987,6 +987,9 @@ export function App() {
                 const res = useInventoryItem(gameState, config, itemId);
                 updateState(res.state, res.message);
               }}
+              onUpdatePhoneState={(nextState, toastMsg) => {
+                updateState(nextState, toastMsg);
+              }}
               onBankDeposit={(amt) => {
                 const res = bankDeposit(gameState, amt);
                 updateState(res.state, res.message);
