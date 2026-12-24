@@ -1,275 +1,539 @@
-const c=document.querySelector('canvas')!, g=c.getContext('2d')!
-const shops=['南风花房','东桥书局','山茶咖啡','日和面包','青禾商店']
-const centers=shops.map((_,i)=>(i-2)*360)
-const accents=['#547760','#395367','#934839','#c58338','#386860']
-function rect(x:number,y:number,w:number,h:number,color:string){
- g.fillStyle=color;g.fillRect(x,y,w,h)
+const c = document.querySelector('canvas')!,
+  g = c.getContext('2d')!;
+const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
+const centers = shops.map((_, i) => (i - 2) * 360);
+const accents = ['#547760', '#395367', '#934839', '#c58338', '#386860'];
+function rect(x: number, y: number, w: number, h: number, color: string) {
+  g.fillStyle = color;
+  g.fillRect(x, y, w, h);
 }
-function ground(x:number,y:number,w:number,d:number,color:string,z=0){
- g.save();g.transform(1,0,.36,.62,x+.36*y,.62*y-z);rect(0,0,w,d,color);g.restore()
+function ground(
+  x: number,
+  y: number,
+  w: number,
+  d: number,
+  color: string,
+  z = 0,
+) {
+  g.save();
+  g.transform(1, 0, 0.36, 0.62, x + 0.36 * y, 0.62 * y - z);
+  rect(0, 0, w, d, color);
+  g.restore();
 }
-function box(x:number,y:number,w:number,d:number,h:number,front:string,top:string,side='#795744',z=0){
- g.save();g.translate(x+.36*y,.62*y-z)
- g.save();g.transform(.36,.62,0,1,0,0);rect(-d,-h,d,h,side);g.restore()
- rect(0,-h,w,h,front);g.restore()
- ground(x,y-d,w,d,top,z+h)
+function box(
+  x: number,
+  y: number,
+  w: number,
+  d: number,
+  h: number,
+  front: string,
+  top: string,
+  side = '#795744',
+  z = 0,
+) {
+  g.save();
+  g.translate(x + 0.36 * y, 0.62 * y - z);
+  g.save();
+  g.transform(0.36, 0.62, 0, 1, 0, 0);
+  rect(-d, -h, d, h, side);
+  g.restore();
+  rect(0, -h, w, h, front);
+  g.restore();
+  ground(x, y - d, w, d, top, z + h);
 }
-function textAt(t:string,x:number,y:number,size=14,color='#fff5d8'){
- g.fillStyle=color;g.font='bold '+size+'px "Microsoft Yahei",sans-serif';g.textAlign='center';g.fillText(t,x,y)
+function textAt(t: string, x: number, y: number, size = 14, color = '#fff5d8') {
+  g.fillStyle = color;
+  g.font = 'bold ' + size + 'px "Microsoft Yahei",sans-serif';
+  g.textAlign = 'center';
+  g.fillText(t, x, y);
 }
-function shop(x:number,i:number){
- const a=accents[i], h=i%2?216:324
- ground(x-134,-164,356,239,'#49372877')
- box(x-145,0,290,175,h,i%2?'#dfa577':'#f4dbad','#bd8863','#ab7856')
- for(let j=0;j<3;j++)for(let k=0;k<29;k++)rect(x-145+k*10,-h+j*5,9,4,'#ffffff28')
- for(let y=108;y<h;y+=108){
- for(let u=-110;u<=100;u+=60){
- rect(x+u-4,-y-83,47,65,'#b17a55')
- rect(x+u,-y-78,39,56,'#44545a')
- rect(x+u+3,-y-74,33,33,'#879693')
- rect(x+u+18,-y-78,3,56,'#ffe4b5')
- box(x+u-6,4,50,6,6,'#cc9164','#ffe4b5','#89543a',y+16)
- }
- box(x-149,6,298,10,7,'#b6815a','#ffdfad','#9f6747',y)
- }
- box(x-152,7,304,190,11,a,'#f4d6a5','#74503b',h)
- ground(x-141,-171,282,164,'#aa8067',h+11)
- box(x-88,-52,88,56,26,'#c49875','#ffebc2','#876149',h+11)
- for(let k=0;k<9;k++)rect(x-100+k*8,-h-63,4,17,'#755646')
- rect(x-139,-80,278,80,a)
- for(let u=-128;u<130;u+=37){
- rect(x+u,-58,33,49,'#343f40')
- rect(x+u+2,-54,29,34,'#927454')
- rect(x+u+3,-52,26,23,'#ffc470')
- rect(x+u,-32,33,3,'#534739')
- }
- rect(x-21,-58,42,58,'#442f29');rect(x-17,-54,34,54,'#785039');rect(x-13,-50,26,34,'#352f2b');rect(x+10,-22,3,3,'#ffda84')
- for(let k=0;k<20;k++)box(x-140+14*k,22,14,22,9,k%2?a:'#ead5ac',k%2?a:'#fff2ce','#915e40',73)
- rect(x-139,-106,278,28,a);textAt(shops[i],x,-85,19)
+function shop(x: number, i: number) {
+  const a = accents[i],
+    h = i % 2 ? 216 : 324;
+  ground(x - 134, -164, 356, 239, '#49372877');
+  box(
+    x - 145,
+    0,
+    290,
+    175,
+    h,
+    i % 2 ? '#dfa577' : '#f4dbad',
+    '#bd8863',
+    '#ab7856',
+  );
+  for (let j = 0; j < 3; j++)
+    for (let k = 0; k < 29; k++)
+      rect(x - 145 + k * 10, -h + j * 5, 9, 4, '#ffffff28');
+  for (let y = 108; y < h; y += 108) {
+    for (let u = -110; u <= 100; u += 60) {
+      rect(x + u - 4, -y - 83, 47, 65, '#b17a55');
+      rect(x + u, -y - 78, 39, 56, '#44545a');
+      rect(x + u + 3, -y - 74, 33, 33, '#879693');
+      rect(x + u + 18, -y - 78, 3, 56, '#ffe4b5');
+      box(x + u - 6, 4, 50, 6, 6, '#cc9164', '#ffe4b5', '#89543a', y + 16);
+    }
+    box(x - 149, 6, 298, 10, 7, '#b6815a', '#ffdfad', '#9f6747', y);
+  }
+  box(x - 152, 7, 304, 190, 11, a, '#f4d6a5', '#74503b', h);
+  ground(x - 141, -171, 282, 164, '#aa8067', h + 11);
+  box(x - 88, -52, 88, 56, 26, '#c49875', '#ffebc2', '#876149', h + 11);
+  for (let k = 0; k < 9; k++) rect(x - 100 + k * 8, -h - 63, 4, 17, '#755646');
+  rect(x - 139, -80, 278, 80, a);
+  for (let u = -128; u < 130; u += 37) {
+    rect(x + u, -58, 33, 49, '#343f40');
+    rect(x + u + 2, -54, 29, 34, '#927454');
+    rect(x + u + 3, -52, 26, 23, '#ffc470');
+    rect(x + u, -32, 33, 3, '#534739');
+  }
+  rect(x - 21, -58, 42, 58, '#442f29');
+  rect(x - 17, -54, 34, 54, '#785039');
+  rect(x - 13, -50, 26, 34, '#352f2b');
+  rect(x + 10, -22, 3, 3, '#ffda84');
+  for (let k = 0; k < 20; k++)
+    box(
+      x - 140 + 14 * k,
+      22,
+      14,
+      22,
+      9,
+      k % 2 ? a : '#ead5ac',
+      k % 2 ? a : '#fff2ce',
+      '#915e40',
+      73,
+    );
+  rect(x - 139, -106, 278, 28, a);
+  textAt(shops[i], x, -85, 19);
 }
-function street(){
- ground(-2400,-2000,4800,4000,'#93a267')
- ground(-2400,0,4800,730,'#dccba9')
- for(let x=-1600;x<1600;x+=48)ground(x,0,1,730,'#63432722')
- for(let y=0;y<730;y+=42)ground(-1600,y,3200,1,'#63432722')
- ground(-2400,218,4800,284,'#676665')
- for(let y of [218,496])ground(-2400,y,4800,6,'#fff2d1')
- for(let x=-1600;x<1600;x+=84)ground(x,358,48,4,'#e5bf78')
- for(let y=234;y<490;y+=24)ground(132,y,96,13,'#eee5cf')
- centers.forEach(shop);streetscape()
+function street() {
+  ground(-2400, -2000, 4800, 4000, '#93a267');
+  ground(-2400, 0, 4800, 730, '#dccba9');
+  for (let x = -1600; x < 1600; x += 48) ground(x, 0, 1, 730, '#63432722');
+  for (let y = 0; y < 730; y += 42) ground(-1600, y, 3200, 1, '#63432722');
+  ground(-2400, 218, 4800, 284, '#676665');
+  for (let y of [218, 496]) ground(-2400, y, 4800, 6, '#fff2d1');
+  for (let x = -1600; x < 1600; x += 84) ground(x, 358, 48, 4, '#e5bf78');
+  for (let y = 234; y < 490; y += 24) ground(132, y, 96, 13, '#eee5cf');
+  centers.forEach(shop);
+  streetscape();
 }
-function draw(){
- g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
- if(inside)room()
- else outdoors()
- g.resetTransform();focus();minimap();hud()
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.translate(
+    c.width / 2 - camera.x - 0.36 * camera.y,
+    c.height / 2 - 0.62 * camera.y,
+  );
+  if (inside) room();
+  else outdoors();
+  g.resetTransform();
+  focus();
+  minimap();
+  hud();
 }
-function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
-onresize=resize
+function resize() {
+  c.width = innerWidth;
+  c.height = innerHeight;
+  draw();
+}
+onresize = resize;
 
-function sprite(name:string){
- const img=new Image();img.src='./assets/sprites/'+name+'.png';return img
+function sprite(name: string) {
+  const img = new Image();
+  img.src = './assets/sprites/' + name + '.png';
+  return img;
 }
-const player={x:0,y:120,img:sprite('hero/entrepreneur'),dir:1}
-const camera={x:0,y:120}
-const keys=new Set<string>()
-onkeydown=e=>keys.add(e.key.toLowerCase())
-onkeyup=e=>keys.delete(e.key.toLowerCase())
-onblur=()=>keys.clear()
-function person(p:typeof player){
- g.save();g.translate(p.x+.36*p.y,.62*p.y)
- g.fillStyle='#38201466';g.beginPath();g.ellipse(0,0,13,4,0,0,7);g.fill()
- g.scale(p.dir,1)
- if(p.img.naturalWidth){
- const w=36*p.img.width/p.img.height;g.drawImage(p.img,-w/2,-36,w,36)
- }
- g.restore()
+const player = { x: 0, y: 120, img: sprite('hero/entrepreneur'), dir: 1 };
+const camera = { x: 0, y: 120 };
+const keys = new Set<string>();
+onkeydown = (e) => keys.add(e.key.toLowerCase());
+onkeyup = (e) => keys.delete(e.key.toLowerCase());
+onblur = () => keys.clear();
+function person(p: typeof player) {
+  g.save();
+  g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
+  g.fillStyle = '#38201466';
+  g.beginPath();
+  g.ellipse(0, 0, 13, 4, 0, 0, 7);
+  g.fill();
+  g.scale(p.dir, 1);
+  if (p.img.naturalWidth) {
+    const w = (36 * p.img.width) / p.img.height;
+    g.drawImage(p.img, -w / 2, -36, w, 36);
+  }
+  g.restore();
 }
-let last=performance.now()
-function tick(now:number){
- const dt=Math.min(.05,(now-last)/1000);last=now
- const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
- const dx=down('d','arrowright')-down('a','arrowleft'),dy=down('s','arrowdown')-down('w','arrowup')
- if(dx)player.dir=dx
- const speed=185*dt/Math.max(1,Math.hypot(dx,dy))
- if(inside){
- const x=player.x+dx*speed,y=player.y+dy*speed
- const free=(a:number,b:number)=>Math.abs(a)<378&&b>12&&b<548&&!furniture.some(([u,v,w,d])=>a>u-11&&a<u+w+11&&b>v-d-10&&b<v+10)
- if(free(x,player.y))player.x=x
- if(free(player.x,y))player.y=y
- }else{
- player.x=Math.max(-850,Math.min(850,player.x+dx*speed))
- player.y=Math.max(10,Math.min(665,player.y+dy*speed))
- }
- for(const axis of ['x','y'] as const)camera[axis]+=((inside?(axis==='x'?0:210)+.16*player[axis]:player[axis])-camera[axis])*(1-Math.exp(-9*dt))
- if(!inside)traffic(dt)
- draw();requestAnimationFrame(tick)
-}
-
-
-function minimap(){
- g.save();g.translate(c.width-210,24)
- rect(0,0,186,104,'#151715bb');g.strokeStyle='#ffffff55';g.strokeRect(.5,.5,185,103)
- for(const y of [47,66])rect(8,y,170,1,'#ddddcc88')
- for(const x of centers)rect(91+x*.09,23,4,4,'#eadccc')
- g.fillStyle='#ffcb58';g.beginPath();g.arc(inside?93:93+player.x*.09,inside?24:24+player.y*.09,4,0,7);g.fill()
- g.restore()
-}
-
-function hud(){
- rect(24,24,296,40,'#191915bc')
- textAt('上午  09:30',82,49,14);textAt('¥  3,200',182,49);textAt('创业者',268,49)
- for(const x of [137,226])rect(x,35,1,18,'#ffffff55')
- const x=c.width-42
- rect(x-17,146,34,126,'#19191599')
- g.strokeStyle='#fff3de';g.lineWidth=1.5
- g.strokeRect(x-6,157,12,19);rect(x-2,172,4,1,'white')
- g.strokeRect(x-9,203,18,12);g.strokeRect(x-4,199,8,4)
- for(let i=0;i<3;i++)rect(x-8,245+i*5,16,1,'white')
- g.shadowColor='#24160e';g.shadowBlur=5
- textAt('WASD / 方向键移动     ·     E 进出山茶咖啡',c.width/2,c.height-30,13)
- g.shadowBlur=0
-}
-
-let inside=false
-const furniture=[
- [-340,80,220,60,90],[-345,170,280,54,40],[130,75,160,54,100],
- ...[-235,214].flatMap(x=>[[x-53,380,106,88,32],[x-99,357,36,42,22],[x+65,357,36,42,22]]),
- [104,514,204,56,30]
-]
-function room(){
- rect(-3000,-3000,6000,6000,'#412f2a')
- ground(-410,0,820,560,'#b67c51')
- for(let i=0;i<28;i++)ground(-410,i*20,820,18,['#ddb17b','#d3a272','#e2b47e'][i%3])
- box(-420,0,840,24,184,'#f0cd94','#ffe3aa')
- for(let x of [-420,400])box(x,560,20,560,125,'#815038','#edb982','#ae7653')
- rect(-90,-140,180,101,'#784833');rect(-84,-134,168,89,'#34463b')
- textAt('山 茶 咖 啡',0,-100,20);textAt('COFFEE   /   09 — 20',0,-72,12)
- ground(-340,237,680,202,'#984c37');ground(-330,248,660,180,'#bd7049')
- function item([x,y,w,d,h]:number[],i:number){
- ground(x-4,y-d,w+20,d+14,'#3c1f1644')
- const seat=h<32
- box(x,y,w,d,h,seat?'#486056':'#8a5034','#c1854f','#56362c')
- box(x-3,y+3,w+6,d+6,5,seat?'#698571':'#bc804a',seat?'#97a276':'#ffda95','#70452f',h)
- if(i===0||i===2){
- for(let j=0;j<3;j++){
- const v=.62*y-h+7+j*27
- rect(x+.36*y+7,v,w-14,22,'#52332a')
- for(let u=16;u<w-20;u+=22)rect(x+.36*y+u,v+6,13,16,['#fddc9c','#c66842','#799172'][(u+j)%3])
- }
- }
- if(i===1){box(-310,152,74,33,36,'#454642','#ccbfa4','#342b27',45)
- for(let k=0;k<5;k++)box(-185+k*19,158,12,12,13,'#ffe4bf','#fff5de','#93684a',45)}
- if(h===32)box(x+44,y-38,17,16,19,'#f5dfbd','#739460','#af7050',37)
- }
- furniture.forEach((f,i)=>{if(f[1]<player.y)item(f,i)})
- person(player)
- furniture.forEach((f,i)=>{if(f[1]>=player.y)item(f,i)})
- for(const x of [-245,245]){
- rect(x,-194,2,90,'#453629')
- g.fillStyle='#87432a';g.beginPath();g.arc(x,-85,29,Math.PI,2*Math.PI);g.fill()
- const glow=g.createRadialGradient(x,-85,1,x,-85,152)
- glow.addColorStop(0,'#fff7aece');glow.addColorStop(1,'#ffbf3800')
- g.fillStyle=glow;g.fillRect(x-155,-240,310,310)
- }
- ground(-48,536,96,24,'#ffdd93')
-}
-addEventListener('keydown',e=>{
- if(e.repeat||e.key.toLowerCase()!=='e'||Math.abs(player.x)>52)return
- if(inside?player.y<490:player.y>135)return
- inside=!inside
- camera.x=player.x=0;camera.y=player.y=inside?512:68
-})
-
-
-const walkers=['student','commuter','auntie','elder','office_lady','student_amber'].map((name,i)=>{
- const a=centers[i%5],b=centers[(i+2)%5]
- const path=[[a,0],[a,115],[b,115],[b,0],[b,115],[180,115],[180,570],[180,115],[a,115]]
- const index=[1,2,1,5,6,1][i]
- return {x:path[index][0],y:path[index][1],dir:1,img:sprite('walkers/'+name),index,path,wait:0,name:['小叶','陈先生','阿芳','林伯','周姐','小许'][i]}
-})
-const cars=[{x:-350,y:434,dir:1,color:'#b34832'},{x:355,y:294,dir:-1,color:'#397574'}]
-function traffic(dt:number){
- for(const p of walkers){
- if(p.wait>0){p.wait-=dt;continue}
- const next=(p.index+1)%p.path.length,[x,y]=p.path[next]
- const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy)
- if(dx)p.dir=Math.sign(dx)
- if(d<=dt*66){p.x=x;p.y=y;p.index=next;if(!y)p.wait=3}
- else {p.x+=dx*dt*66/d;p.y+=dy*dt*66/d}
- }
- for(const car of cars){
- const blocked=[...walkers,player].some(p=>{
- const ahead=(p.x-car.x)*car.dir
- return ahead>=0&&ahead<106&&Math.abs(p.y-car.y)<61
- })
- if(!blocked)car.x+=dt*168*car.dir
- if(car.x*car.dir>1750)car.x=-1750*car.dir
- }
-}
-function vehicles(){
- for(const {x,y,color,dir} of cars){
- ground(x-56,y-25,121,63,'#271d1a55')
- for(const u of [-34,34]){
- g.fillStyle='#302e2a';g.beginPath();g.arc(x+u+.36*(y+25),.62*(y+25)-9,10,0,7);g.fill()
- }
- box(x-54,y+24,108,48,16,color,color,'#713e30',10)
- box(x-31,y+20,62,40,15,'#3a454c','#fbdfaa','#67808a',26)
- box(x-2,y+21,4,3,15,color,color,color,26)
- rect(x+dir*49+.36*(y+24)-4,.62*(y+24)-23,8,5,'#ffe9ad')
- }
-}
-function outdoors(){
- street()
- const people=[...walkers.filter(p=>p.wait<=0),player]
- for(const p of people)if(p.y<260)person(p)
- vehicles()
- for(const p of people)if(p.y>=260)person(p)
- for(const p of walkers)if(p.wait<=0&&Math.hypot(player.x-p.x,player.y-p.y)<68){
- const x=p.x+.36*p.y,y=.62*p.y
- rect(x-26,y-61,52,19,'#231812bb');textAt(p.name,x,y-47,12)
- }
+let last = performance.now();
+function tick(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
+  const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
+    dy = down('s', 'arrowdown') - down('w', 'arrowup');
+  if (dx) player.dir = dx;
+  const speed = (185 * dt) / Math.max(1, Math.hypot(dx, dy));
+  if (inside) {
+    const x = player.x + dx * speed,
+      y = player.y + dy * speed;
+    const free = (a: number, b: number) =>
+      Math.abs(a) < 378 &&
+      b > 12 &&
+      b < 548 &&
+      !furniture.some(
+        ([u, v, w, d]) =>
+          a > u - 11 && a < u + w + 11 && b > v - d - 10 && b < v + 10,
+      );
+    if (free(x, player.y)) player.x = x;
+    if (free(player.x, y)) player.y = y;
+  } else {
+    player.x = Math.max(-850, Math.min(850, player.x + dx * speed));
+    player.y = Math.max(10, Math.min(665, player.y + dy * speed));
+  }
+  for (const axis of ['x', 'y'] as const)
+    camera[axis] +=
+      ((inside
+        ? (axis === 'x' ? 0 : 210) + 0.16 * player[axis]
+        : player[axis]) -
+        camera[axis]) *
+      (1 - Math.exp(-9 * dt));
+  if (!inside) traffic(dt);
+  draw();
+  requestAnimationFrame(tick);
 }
 
+function minimap() {
+  g.save();
+  g.translate(c.width - 210, 24);
+  rect(0, 0, 186, 104, '#151715bb');
+  g.strokeStyle = '#ffffff55';
+  g.strokeRect(0.5, 0.5, 185, 103);
+  for (const y of [47, 66]) rect(8, y, 170, 1, '#ddddcc88');
+  for (const x of centers) rect(91 + x * 0.09, 23, 4, 4, '#eadccc');
+  g.fillStyle = '#ffcb58';
+  g.beginPath();
+  g.arc(
+    inside ? 93 : 93 + player.x * 0.09,
+    inside ? 24 : 24 + player.y * 0.09,
+    4,
+    0,
+    7,
+  );
+  g.fill();
+  g.restore();
+}
 
-function tree(x:number,y:number,size:number){
- ground(x-26,y-20,77,46,'#40382445')
- box(x-6,y,12,12,size,'#865237','#ac7641')
- g.save();g.translate(x+.36*y,.62*y-size)
- for(let i=0;i<17;i++){
- const a=i*2.4,r=size*.58*Math.sqrt(1-i/17)
- const u=Math.sin(a)*r,v=Math.cos(a)*r-i*1.6
- const radius=size*.45
- const fill=g.createRadialGradient(u-9,v-13,2,u,v,radius)
- fill.addColorStop(0,i>10?'#c3cf60':'#95ae49');fill.addColorStop(1,i>10?'#789937':'#416643')
- g.fillStyle=fill;g.beginPath();g.arc(u,v,radius,0,7);g.fill()
- }
- g.restore()
+function hud() {
+  rect(24, 24, 296, 40, '#191915bc');
+  textAt('上午  09:30', 82, 49, 14);
+  textAt('¥  3,200', 182, 49);
+  textAt('创业者', 268, 49);
+  for (const x of [137, 226]) rect(x, 35, 1, 18, '#ffffff55');
+  const x = c.width - 42;
+  rect(x - 17, 146, 34, 126, '#19191599');
+  g.strokeStyle = '#fff3de';
+  g.lineWidth = 1.5;
+  g.strokeRect(x - 6, 157, 12, 19);
+  rect(x - 2, 172, 4, 1, 'white');
+  g.strokeRect(x - 9, 203, 18, 12);
+  g.strokeRect(x - 4, 199, 8, 4);
+  for (let i = 0; i < 3; i++) rect(x - 8, 245 + i * 5, 16, 1, 'white');
+  g.shadowColor = '#24160e';
+  g.shadowBlur = 5;
+  textAt(
+    'WASD / 方向键移动     ·     E 进出山茶咖啡',
+    c.width / 2,
+    c.height - 30,
+    13,
+  );
+  g.shadowBlur = 0;
 }
-function streetscape(){
- for(const x of centers){
- tree(x-169,55,78)
- for(const u of [x-96,x+95]){
- box(u-15,23,30,23,19,'#b0623d','#809236')
- for(let i=0;i<6;i++)rect(u-10+i*5,Math.sin(i)*4-12,5,6,i%2?'#ffca44':'#fff9ce')
- }
- const b=x-90
- ground(b,155,95,48,'#47362544')
- box(b,184,74,22,15,'#674c37','#cb8342')
- for(let i=0;i<3;i++)box(b,166,74,4,5,'#a65a31','#e29a52','#674c37',16+i*7)
- tree(x+34,709,92);tree(x-110,758,112)
- }
+
+let inside = false;
+const furniture = [
+  [-340, 80, 220, 60, 90],
+  [-345, 170, 280, 54, 40],
+  [130, 75, 160, 54, 100],
+  ...[-235, 214].flatMap((x) => [
+    [x - 53, 380, 106, 88, 32],
+    [x - 99, 357, 36, 42, 22],
+    [x + 65, 357, 36, 42, 22],
+  ]),
+  [104, 514, 204, 56, 30],
+];
+function room() {
+  rect(-3000, -3000, 6000, 6000, '#412f2a');
+  ground(-410, 0, 820, 560, '#b67c51');
+  for (let i = 0; i < 28; i++)
+    ground(-410, i * 20, 820, 18, ['#ddb17b', '#d3a272', '#e2b47e'][i % 3]);
+  box(-420, 0, 840, 24, 184, '#f0cd94', '#ffe3aa');
+  for (let x of [-420, 400])
+    box(x, 560, 20, 560, 125, '#815038', '#edb982', '#ae7653');
+  rect(-90, -140, 180, 101, '#784833');
+  rect(-84, -134, 168, 89, '#34463b');
+  textAt('山 茶 咖 啡', 0, -100, 20);
+  textAt('COFFEE   /   09 — 20', 0, -72, 12);
+  ground(-340, 237, 680, 202, '#984c37');
+  ground(-330, 248, 660, 180, '#bd7049');
+  function item([x, y, w, d, h]: number[], i: number) {
+    ground(x - 4, y - d, w + 20, d + 14, '#3c1f1644');
+    const seat = h < 32;
+    box(x, y, w, d, h, seat ? '#486056' : '#8a5034', '#c1854f', '#56362c');
+    box(
+      x - 3,
+      y + 3,
+      w + 6,
+      d + 6,
+      5,
+      seat ? '#698571' : '#bc804a',
+      seat ? '#97a276' : '#ffda95',
+      '#70452f',
+      h,
+    );
+    if (i === 0 || i === 2) {
+      for (let j = 0; j < 3; j++) {
+        const v = 0.62 * y - h + 7 + j * 27;
+        rect(x + 0.36 * y + 7, v, w - 14, 22, '#52332a');
+        for (let u = 16; u < w - 20; u += 22)
+          rect(
+            x + 0.36 * y + u,
+            v + 6,
+            13,
+            16,
+            ['#fddc9c', '#c66842', '#799172'][(u + j) % 3],
+          );
+      }
+    }
+    if (i === 1) {
+      box(-310, 152, 74, 33, 36, '#454642', '#ccbfa4', '#342b27', 45);
+      for (let k = 0; k < 5; k++)
+        box(
+          -185 + k * 19,
+          158,
+          12,
+          12,
+          13,
+          '#ffe4bf',
+          '#fff5de',
+          '#93684a',
+          45,
+        );
+    }
+    if (seat)
+      box(x, y - d + 6, w, 8, 20, '#687845', '#aabc7a', '#465233', h + 5);
+    if (h === 32)
+      box(x + 44, y - 38, 17, 16, 19, '#f5dfbd', '#739460', '#af7050', 37);
+  }
+  furniture.forEach((f, i) => {
+    if (f[1] < player.y) item(f, i);
+  });
+  person(player);
+  furniture.forEach((f, i) => {
+    if (f[1] >= player.y) item(f, i);
+  });
+  for (const x of [-245, 245]) {
+    rect(x, -194, 2, 90, '#453629');
+    g.fillStyle = '#87432a';
+    g.beginPath();
+    g.arc(x, -85, 29, Math.PI, 2 * Math.PI);
+    g.fill();
+    const glow = g.createRadialGradient(x, -85, 1, x, -85, 152);
+    glow.addColorStop(0, '#fff7aece');
+    glow.addColorStop(1, '#ffbf3800');
+    g.fillStyle = glow;
+    g.fillRect(x - 155, -240, 310, 310);
+  }
+  ground(-48, 536, 96, 24, '#ffdd93');
 }
-function focus(){
- const w=c.width,h=c.height
- // Blur only the distant roofline and nearest foreground.
- for(const y of [0,Math.round(h*.78)]){
- const band=Math.ceil(h*.22)
- g.save();g.filter='blur(3px)'
- g.drawImage(c,0,y,w,band,0,y,w,band);g.restore()
- }
- const tint=g.createLinearGradient(0,0,0,h)
- tint.addColorStop(0,'#ffdfa533');tint.addColorStop(.5,'#ffbf5305');tint.addColorStop(1,'#34190844')
- g.fillStyle=tint;g.fillRect(0,0,w,h)
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.key.toLowerCase() !== 'e' || Math.abs(player.x) > 52)
+    return;
+  if (inside ? player.y < 490 : player.y > 135) return;
+  inside = !inside;
+  camera.x = player.x = 0;
+  camera.y = player.y = inside ? 512 : 68;
+});
+
+const walkers = [
+  'student',
+  'commuter',
+  'auntie',
+  'elder',
+  'office_lady',
+  'student_amber',
+].map((name, i) => {
+  const a = centers[i % 5],
+    b = centers[(i + 2) % 5];
+  const path = [
+    [a, 0],
+    [a, 115],
+    [b, 115],
+    [b, 0],
+    [b, 115],
+    [180, 115],
+    [180, 570],
+    [180, 115],
+    [a, 115],
+  ];
+  const index = [1, 2, 2, 5, 6, 1][i];
+  return {
+    x: path[index][0],
+    y: path[index][1],
+    dir: 1,
+    img: sprite('walkers/' + name),
+    index,
+    path,
+    wait: 0,
+    name: ['小叶', '陈先生', '阿芳', '林伯', '周姐', '小许'][i],
+  };
+});
+const cars = [
+  { x: -350, y: 434, dir: 1, color: '#b34832' },
+  { x: 355, y: 294, dir: -1, color: '#397574' },
+];
+function traffic(dt: number) {
+  for (const p of walkers) {
+    if (p.wait > 0) {
+      p.wait -= dt;
+      continue;
+    }
+    const next = (p.index + 1) % p.path.length,
+      [x, y] = p.path[next];
+    const dx = x - p.x,
+      dy = y - p.y,
+      d = Math.hypot(dx, dy);
+    if (dx) p.dir = Math.sign(dx);
+    if (d <= dt * 66) {
+      p.x = x;
+      p.y = y;
+      p.index = next;
+      if (!y) p.wait = 3;
+    } else {
+      p.x += (dx * dt * 66) / d;
+      p.y += (dy * dt * 66) / d;
+    }
+  }
+  for (const car of cars) {
+    const blocked = [...walkers, player].some((p) => {
+      const ahead = (p.x - car.x) * car.dir;
+      return ahead >= 0 && ahead < 106 && Math.abs(p.y - car.y) < 61;
+    });
+    if (!blocked) car.x += dt * 168 * car.dir;
+    if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
+  }
 }
-resize();requestAnimationFrame(tick)
+function vehicles() {
+  for (const { x, y, color, dir } of cars) {
+    ground(x - 56, y - 25, 121, 63, '#271d1a55');
+    for (const u of [-34, 34]) {
+      g.fillStyle = '#302e2a';
+      g.beginPath();
+      g.arc(x + u + 0.36 * (y + 25), 0.62 * (y + 25) - 9, 10, 0, 7);
+      g.fill();
+    }
+    box(x - 54, y + 24, 108, 48, 16, color, color, '#713e30', 10);
+    box(x - 31, y + 20, 62, 40, 15, '#3a454c', '#fbdfaa', '#67808a', 26);
+    box(x - 2, y + 21, 4, 3, 15, color, color, color, 26);
+    rect(
+      x + dir * 49 + 0.36 * (y + 24) - 4,
+      0.62 * (y + 24) - 23,
+      8,
+      5,
+      '#ffe9ad',
+    );
+  }
+}
+function outdoors() {
+  street();
+  const people = [...walkers.filter((p) => p.wait <= 0), player];
+  for (const p of people) if (p.y < 260) person(p);
+  vehicles();
+  for (const p of people) if (p.y >= 260) person(p);
+  for (const p of walkers)
+    if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
+      const x = p.x + 0.36 * p.y,
+        y = 0.62 * p.y;
+      rect(x - 26, y - 61, 52, 19, '#231812bb');
+      textAt(p.name, x, y - 47, 12);
+    }
+}
+
+function tree(x: number, y: number, size: number) {
+  ground(x - 26, y - 20, 77, 46, '#40382445');
+  box(x - 6, y, 12, 12, size, '#865237', '#ac7641');
+  g.save();
+  g.translate(x + 0.36 * y, 0.62 * y - size);
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4,
+      r = size * 0.58 * Math.sqrt(1 - i / 17);
+    const u = Math.sin(a) * r,
+      v = Math.cos(a) * r - i * 1.6;
+    const radius = size * 0.45;
+    const fill = g.createRadialGradient(u - 9, v - 13, 2, u, v, radius);
+    fill.addColorStop(0, i > 10 ? '#c3cf60' : '#95ae49');
+    fill.addColorStop(1, i > 10 ? '#789937' : '#416643');
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(u, v, radius, 0, 7);
+    g.fill();
+  }
+  g.restore();
+}
+function streetscape() {
+  for (const x of centers) {
+    tree(x - 169, 55, 78);
+    for (const u of [x - 96, x + 95]) {
+      box(u - 15, 23, 30, 23, 19, '#b0623d', '#809236');
+      for (let i = 0; i < 6; i++)
+        rect(
+          u - 10 + i * 5,
+          Math.sin(i) * 4 - 12,
+          5,
+          6,
+          i % 2 ? '#ffca44' : '#fff9ce',
+        );
+    }
+    const b = x - 126;
+    ground(b, 155, 95, 48, '#47362544');
+    box(b, 184, 74, 22, 15, '#674c37', '#cb8342');
+    for (let i = 0; i < 3; i++)
+      box(b, 166, 74, 4, 5, '#a65a31', '#e29a52', '#674c37', 16 + i * 7);
+    tree(x + 34, 770, 72);
+    tree(x - 110, 806, 86);
+  }
+}
+const blurLayer = document.createElement('canvas');
+const blur = blurLayer.getContext('2d')!;
+function focus() {
+  const w = c.width,
+    h = c.height;
+  // Blur only the distant roofline and nearest foreground.
+  const band = Math.ceil(h * 0.28);
+  if (blurLayer.width !== w || blurLayer.height !== band) {
+    blurLayer.width = w;
+    blurLayer.height = band;
+  }
+  for (const y of [0, h - band]) {
+    blur.clearRect(0, 0, w, band);
+    blur.save();
+    blur.filter = 'blur(3px)';
+    blur.drawImage(c, 0, y, w, band, 0, 0, w, band);
+    blur.restore();
+    const mask = blur.createLinearGradient(0, y ? band : 0, 0, y ? 0 : band);
+    mask.addColorStop(0, 'black');
+    mask.addColorStop(1, 'transparent');
+    blur.save();
+    blur.globalCompositeOperation = 'destination-in';
+    blur.fillStyle = mask;
+    blur.fillRect(0, 0, w, band);
+    blur.restore();
+    g.drawImage(blurLayer, 0, y);
+  }
+  const tint = g.createLinearGradient(0, 0, 0, h);
+  tint.addColorStop(0, '#ffdfa533');
+  tint.addColorStop(0.5, '#ffbf5305');
+  tint.addColorStop(1, '#34190844');
+  g.fillStyle = tint;
+  g.fillRect(0, 0, w, h);
+}
+resize();
+requestAnimationFrame(tick);
+
+export {};
