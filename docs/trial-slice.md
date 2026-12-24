@@ -1,13 +1,13 @@
-# 3D 试玩竖切片（v0.3）
+# 3D 试玩竖切片（v0.5.0）
 
-入口：`render3d.html`（dev 下 `http://localhost:5173/render3d.html`；构建产物在 `dist/render3d.html`）
+入口：主游戏标题页「`04 3D 竖切片试玩（夜市摆摊）`」直达 `./render3d.html`（dev 下 `http://localhost:5173/render3d.html`；构建产物在 `dist/render3d.html`）
 
 ## 操作
 
 - `WASD` / 方向键：走动；镜头跟随（阻尼跟随，焦点钳制在场景内）
 - 鼠标左键拖拽：旋转 / 俯仰视角（yaw 限 ±35°，俯仰 5–80°；±35° 内不会露出场景外空场）
 - 滚轮：缩放镜头距离（14–90m）
-- `?fov=26`：URL 参数可临时改 FOV（默认 28，仅作对比）
+- `?fov=26`：URL 参数可临时改 FOV（默认 34，仅作对比）
 - `E`：靠近交互点打开面板；弹窗打开时 `E` 不再触发
 - `Esc`：关闭弹窗
 - 面板内按钮：进货、开始摆摊、调价（±¥1）、收摊结算、确认交租
@@ -59,6 +59,6 @@
 
 ## 测试
 
-- `npm test -- src/trial/ledger.test.ts`（10 条账本单测）
+- `npm test -- src/trial/ledger.test.ts`（13 条账本单测；全仓 `npm test` 共 77 条单测）
 - `npx tsc -b`
 - `npx vite build`（index.html 与 render3d.html 两个入口都会进 dist）
