@@ -418,7 +418,7 @@
   },
   {
     "id": "ending_esports_innkeeper",
-    "title": "通宵包间里没有学生证",
+    "title": "通宵包间里不再查关系",
     "tier": "good",
     "triggerType": "retirement",
     "subtitle": "门口那块“未满十八岁禁止入内”的牌子，被你擦得比招牌还亮",
@@ -437,7 +437,7 @@
     "title": "会销会场最后一排",
     "tier": "special",
     "triggerType": "retirement",
-    "subtitle": "你还是把羊奶粉卖到了最后一节课，只是再也不喊“包治百病”",
+    "subtitle": "你还是把羊奶粉卖到了最后一场课，只是再也不喊“包治百病”",
     "epilogue": "一车车货从厂里拉出去，一箱箱钱从会场收回来。你把它做成了一门正经的生意——明码标价，七天无理由退货，讲课的人不许再说治病。有人说你洗白了，你想了想，说只是不想再让王婶那样的老人坐在台下。",
     "condition": {
       "requiredRouteIds": [
