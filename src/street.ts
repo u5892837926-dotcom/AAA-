@@ -1489,6 +1489,7 @@ function drawTraffic() {
 }
 function outdoors() {
   paintBlock();
+  drawPuddleBases();
   drawTraffic();
   for (const p of walkers)
     if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
@@ -1858,6 +1859,7 @@ function foreground() {
   g.restore();
 }
 const emission = document.createElement('canvas');
+const emissionBlur = document.createElement('canvas');
 function bakeLights() {
   // Sample each facade once. Threshold warm light and feather the mask
   // so the windows and hand-painted shop signs retain their own silhouettes.
@@ -1887,22 +1889,231 @@ function bakeLights() {
     }
   }
   ctx.putImageData(pixels, 0, 0);
+
+  // Pre-blur the emissive storefronts and hanging signs once for wet puddle
+  // mirror reflections (zero per-frame blur overhead).
+  emissionBlur.width = 1800;
+  emissionBlur.height = 332;
+  const bctx = emissionBlur.getContext('2d')!;
+  bctx.clearRect(0, 0, 1800, 332);
+  bctx.save();
+  bctx.filter = 'blur(3.5px)';
+  bctx.drawImage(emission, 0, 0);
+  // Add warm vertical & side shop lightboxes so puddles mirror them too.
+  for (const [i, cx] of centers.entries()) {
+    const bx = cx + 900;
+    bctx.fillStyle = '#ffbe68';
+    bctx.fillRect(bx + 147, 332 - 106, 20, 63);
+    bctx.fillStyle = ['#68b28e', '#5aa0bd', '#e5764c', '#e68c4a', '#5ca392'][i];
+    bctx.fillRect(bx - 122, 332 - 73, 22, 42);
+  }
+  bctx.restore();
+}
+type Puddle = {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  kind: 'shop' | 'lamp';
+  sourceX: number;
+  seed: number;
+};
+// Keep puddles on open cobblestone patches clear of vehicles and props.
+const puddles: Puddle[] = [
+  { x: -726, y: 74, rx: 34, ry: 9.5, kind: 'shop', sourceX: -720, seed: 1.1 },
+  { x: -358, y: 72, rx: 38, ry: 10.5, kind: 'shop', sourceX: -360, seed: 2.4 },
+  { x: -16, y: 75, rx: 46, ry: 11.5, kind: 'shop', sourceX: 0, seed: 3.7 },
+  { x: 368, y: 72, rx: 40, ry: 10.5, kind: 'shop', sourceX: 360, seed: 5.2 },
+  { x: 722, y: 74, rx: 34, ry: 9.5, kind: 'shop', sourceX: 720, seed: 6.5 },
+  { x: -274, y: 88, rx: 24, ry: 7.5, kind: 'lamp', sourceX: -261, seed: 8.1 },
+  { x: 86, y: 88, rx: 26, ry: 7.5, kind: 'lamp', sourceX: 99, seed: 9.4 },
+  { x: 446, y: 88, rx: 24, ry: 7.5, kind: 'lamp', sourceX: 459, seed: 10.7 },
+];
+const puddleScratch = document.createElement('canvas');
+puddleScratch.width = 180;
+puddleScratch.height = 64;
+const puddleCtx = puddleScratch.getContext('2d')!;
+function traceOrganicPuddle(
+  ctx: CanvasRenderingContext2D,
+  p: Puddle,
+  cx: number,
+  cy: number,
+) {
+  ctx.beginPath();
+  const steps = 28;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wobble =
+      1 +
+      0.16 * Math.sin(2 * a + p.seed) +
+      0.11 * Math.cos(3 * a - p.seed * 1.3) +
+      0.06 * Math.sin(5 * a + p.seed * 2.1);
+    const px = Math.cos(a) * p.rx * wobble;
+    const py = Math.sin(a) * p.ry * wobble;
+    const sx = cx + px + 0.3 * py;
+    const sy = cy + py;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.closePath();
+}
+function drawPuddleBases() {
+  const cx = puddleScratch.width / 2;
+  const cy = puddleScratch.height / 2;
+  for (const p of puddles) {
+    puddleCtx.clearRect(0, 0, puddleScratch.width, puddleScratch.height);
+    puddleCtx.save();
+    puddleCtx.filter = 'blur(2.5px)';
+    traceOrganicPuddle(puddleCtx, p, cx, cy);
+    puddleCtx.fillStyle = period === 3 ? '#080e1d78' : '#1d2d402c';
+    puddleCtx.fill();
+    puddleCtx.restore();
+    if (period === 1) {
+      puddleCtx.save();
+      puddleCtx.globalCompositeOperation = 'source-atop';
+      const sky = puddleCtx.createLinearGradient(0, cy - p.ry, 0, cy + p.ry);
+      sky.addColorStop(0, '#c6dcf030');
+      sky.addColorStop(0.6, '#7b99b514');
+      sky.addColorStop(1, '#26354700');
+      puddleCtx.fillStyle = sky;
+      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
+      puddleCtx.restore();
+    }
+    g.drawImage(puddleScratch, p.x - cx, p.y - cy);
+  }
+}
+function groundPool(
+  sx: number,
+  sy: number,
+  rx: number,
+  ry: number,
+  color: string,
+  alpha: number,
+  shear = 0.28,
+) {
+  // Perspective-aligned, elongated, soft-edged light reflection directly
+  // beneath a light source, tapering smoothly with distance across the paving.
+  g.save();
+  g.translate(sx, sy);
+  g.transform(1, 0, shear, 1, 0, 0);
+  g.scale(rx, ry);
+  const base = color.slice(0, 7);
+  const at = (factor: number) =>
+    base +
+    Math.round(Math.max(0, Math.min(1, alpha * factor)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  const grad = g.createRadialGradient(0, -0.34, 0.02, 0, 0.08, 1);
+  grad.addColorStop(0, at(1));
+  grad.addColorStop(0.26, at(0.56));
+  grad.addColorStop(0.56, at(0.2));
+  grad.addColorStop(0.82, at(0.05));
+  grad.addColorStop(1, base + '00');
+  g.fillStyle = grad;
+  g.fillRect(-1.1, -1.1, 2.2, 2.2);
+  g.restore();
+}
+function drawPuddleReflections(boost: number) {
+  const cx = puddleScratch.width / 2;
+  const cy = puddleScratch.height / 2;
+  for (const p of puddles) {
+    puddleCtx.clearRect(0, 0, puddleScratch.width, puddleScratch.height);
+    // 1. Soft-feathered organic water mask so edges melt naturally into stone.
+    puddleCtx.save();
+    puddleCtx.filter = 'blur(3px)';
+    traceOrganicPuddle(puddleCtx, p, cx, cy);
+    puddleCtx.fillStyle = '#ffffff';
+    puddleCtx.fill();
+    puddleCtx.restore();
+
+    // 2. Composite the blurred mirror reflection strictly inside the feathered mask.
+    puddleCtx.save();
+    puddleCtx.globalCompositeOperation = 'source-in';
+    if (p.kind === 'shop') {
+      puddleCtx.save();
+      puddleCtx.translate(cx, cy + p.ry * 0.2);
+      puddleCtx.transform(1, 0, 0.28, -0.34, 0, 0);
+      const sx = p.sourceX + 900;
+      const sliceW = 240;
+      puddleCtx.drawImage(
+        emissionBlur,
+        Math.max(0, sx - sliceW / 2),
+        166,
+        sliceW,
+        166,
+        -p.rx * 1.25,
+        -p.ry * 2.8,
+        p.rx * 2.5,
+        p.ry * 6.4,
+      );
+      puddleCtx.restore();
+      // Subtle warm specular gradient fading across the water surface.
+      puddleCtx.globalCompositeOperation = 'source-atop';
+      const wash = puddleCtx.createLinearGradient(0, cy - p.ry, 0, cy + p.ry);
+      wash.addColorStop(0, '#ffd4853a');
+      wash.addColorStop(0.55, '#ff98361c');
+      wash.addColorStop(1, '#ff7d2000');
+      puddleCtx.fillStyle = wash;
+      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
+    } else {
+      // Brighter blurred mirror shimmer of the nearby streetlamp & hanging sign.
+      const col = puddleCtx.createRadialGradient(
+        cx - 4,
+        cy - p.ry * 0.15,
+        1,
+        cx,
+        cy + p.ry * 0.1,
+        p.rx * 1.05,
+      );
+      col.addColorStop(0, '#fff0b8d8');
+      col.addColorStop(0.32, '#ffbc5485');
+      col.addColorStop(0.68, '#e67d2a2e');
+      col.addColorStop(1, '#ff8e3000');
+      puddleCtx.fillStyle = col;
+      puddleCtx.fillRect(0, 0, puddleScratch.width, puddleScratch.height);
+      puddleCtx.save();
+      puddleCtx.globalCompositeOperation = 'source-atop';
+      puddleCtx.globalAlpha = 0.55;
+      puddleCtx.translate(cx + p.rx * 0.22, cy + p.ry * 0.15);
+      puddleCtx.transform(1, 0, 0.28, -0.3, 0, 0);
+      const sx = p.sourceX + 900 + 58;
+      puddleCtx.drawImage(
+        emissionBlur,
+        Math.max(0, sx - 60),
+        196,
+        120,
+        136,
+        -p.rx * 0.55,
+        -p.ry * 2.5,
+        p.rx * 1.1,
+        p.ry * 5.2,
+      );
+      puddleCtx.restore();
+    }
+    puddleCtx.restore();
+
+    // 3. Blend gently onto the wet cobblestones (screen, never harsh or solid).
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = Math.min(0.82, (p.kind === 'shop' ? 0.56 : 0.68) * boost);
+    g.drawImage(puddleScratch, p.x - cx, p.y - cy);
+    g.restore();
+  }
 }
 function nightWindows() {
   g.drawImage(emission, -900, -332);
   for (const [i, x] of centers.entries()) {
     halo(x, -74, 38, '#ffa14548', 0.48);
-    halo(x, 8, 54, '#ff972d78', 0.34);
     halo(x + 18, -166, 18, '#ffbe4345');
     if (i === 2) halo(x + 25, -271, 20, '#ffab5338');
-    for (let k = 0; k < 22; k++)
-      rect(
-        x - 83 + noise(i + k) * 166,
-        8 + noise(k) * 41,
-        4 + noise(k) * 19,
-        1,
-        '#ffd9826b',
-      );
+    // Elongated soft perspective light pools directly below each glowing shopfront
+    groundPool(x + 6, 26, 78, 36, '#ff9a36', 0.42, 0.28);
+    groundPool(x + 2, 14, 46, 17, '#ffd27a', 0.34, 0.22);
+    groundPool(x - 54, 22, 34, 22, '#ff8e30', 0.22, 0.26);
+    groundPool(x + 56, 22, 34, 22, '#ff8e30', 0.22, 0.26);
+    // Soft vertical signboard & side lightbox reflections on the paving below
+    groundPool(x + 160, 26, 22, 28, '#ffa142', 0.2, 0.28);
+    groundPool(x - 108, 22, 18, 22, '#ff9848', 0.15, 0.26);
   }
 }
 function stallLight(x: number, y: number) {
@@ -1912,6 +2123,7 @@ function stallLight(x: number, y: number) {
     halo(x + dx, y - 39, 5, '#ffba37bf');
   }
   halo(x, y - 26, 20, '#ffa94178', 0.56);
+  groundPool(x + 4, y + 6, 36, 16, '#ffa941', 0.26, 0.28);
 }
 function headlightBeam(x: number, y: number, dir: number) {
   g.save();
@@ -2015,12 +2227,16 @@ function lighting() {
       rect(x + 147, -106, 20, 63, '#ffad5388');
       halo(x + 99, LAMP_TOP + 9, 13, '#ff9e35d0');
       rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
-      halo(x + 111, 126, 34, '#ffbb5880', 0.38);
+      // Soft elongated warm pool directly under the streetlamp head, stretching
+      // along ground perspective onto the kerb and dark asphalt edge.
+      groundPool(x + 101, 128, 36, 17, '#ffd27a', 0.42, 0.3);
+      groundPool(x + 106, 150, 28, 36, '#ff9b38', 0.24, 0.32);
       if (i === 0 || i === 3) stallLight(x - 30, 125);
       if (i % 2) stallLight(x - 76, 48);
       halo(x - 110, -54, 10, '#ff943c55');
       rect(x - 122, -73, 22, 42, '#ffb46458');
     }
+    drawPuddleReflections(rain ? 1.3 : 1);
     for (const [x, y] of southStalls) stallLight(x, y);
     for (const bike of riders) {
       const u = bike.x + 0.36 * bike.y,
@@ -2042,11 +2258,11 @@ function lighting() {
   if (rain) {
     g.globalCompositeOperation = 'screen';
     g.globalAlpha = 0.55;
-    for (const x of centers)
-      for (let j = 0; j < 92; j++) {
-        const y = 144 + noise(j) * 163;
-        rect(x + 98 + noise(j + 8) * 68, y, noise(j + 3) * 42, 2, '#fca94b66');
-      }
+    for (const x of centers) {
+      // Wet rain sheen: stretched soft reflections along ground perspective, no dashes.
+      groundPool(x + 110, 176, 34, 62, '#ffaa48', 0.28, 0.34);
+      groundPool(x + 10, 48, 82, 52, '#ffa240', 0.22, 0.3);
+    }
     g.resetTransform();
     for (let i = 0; i < 460; i++) {
       const y = (noise(i + 8) * c.height + last * 0.54) % c.height;
