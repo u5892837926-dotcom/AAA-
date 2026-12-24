@@ -63,15 +63,15 @@ function createGroundTexture(): THREE.CanvasTexture {
   c.height = 64;
   const ctx = c.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#1b2231';
+    ctx.fillStyle = '#2a3345';
     ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = '#212a3c';
+    ctx.fillStyle = '#333e54';
     for (let y = 0; y < 64; y += 8) {
       for (let x = 0; x < 64; x += 8) {
         if (((x + y) / 8) % 2 === 0) ctx.fillRect(x, y, 7, 7);
       }
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
     for (let i = 0; i < 64; i += 16) {
       ctx.fillRect(i, 0, 1, 64);
       ctx.fillRect(0, i, 64, 1);
@@ -426,10 +426,10 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
     const rn = roadNetRef.current;
     if (rn) {
       const carRoadMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x262d3b, roughness: 0.9, metalness: 0.05 }),
+        new THREE.MeshStandardMaterial({ color: 0x384254, roughness: 0.86, metalness: 0.06 }),
       );
       const walkRoadMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x3b4457, roughness: 0.92, metalness: 0.02 }),
+        new THREE.MeshStandardMaterial({ color: 0x525e75, roughness: 0.9, metalness: 0.02 }),
       );
       for (const [aId, bId] of rn.carEdges) {
         const a = rn.carNodes[aId];
@@ -456,99 +456,143 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
       }
     }
 
-    // 建筑体块（复用 DIORAMA_BUILDINGS，强调基座、立体体块、挑檐屋顶、霓虹招牌）
+    // 建筑体块（复用 DIORAMA_BUILDINGS：自动拆分为立体都市楼群 + 挑檐 + 霓虹招牌 + 遮挡自动退让）
     const buildingGroup = new THREE.Group();
     scene.add(buildingGroup);
     const buildingMeshes: THREE.Object3D[] = [];
     const neonMaterials: THREE.MeshStandardMaterial[] = [];
+    interface BuildingFadeGroup {
+      id: string;
+      box: THREE.Box3;
+      materials: THREE.MeshStandardMaterial[];
+      opacity: number;
+    }
+    const buildingFadeGroups = new Map<string, BuildingFadeGroup>();
 
     const specs = DIORAMA_BUILDINGS[mapId] ?? [];
     for (const spec of specs) {
-      const w = Math.max(2.6, (spec.x2 - spec.x1) * SCALE);
-      const d = Math.max(2.6, (spec.y2 - spec.y1) * SCALE);
-      const h = Math.max(3.0, spec.heightPct * 0.44);
-      const [cx, cz] = worldLogicToThreeXZ((spec.x1 + spec.x2) * 0.5, (spec.y1 + spec.y2) * 0.5);
+      const blockW = Math.max(2.6, (spec.x2 - spec.x1) * SCALE - 1.6);
+      const blockD = Math.max(2.6, (spec.y2 - spec.y1) * SCALE - 1.6);
+      const baseH = Math.max(2.4, Math.min(6.0, spec.heightPct * 0.25));
+      const [blockCx, blockCz] = worldLogicToThreeXZ(
+        (spec.x1 + spec.x2) * 0.5,
+        (spec.y1 + spec.y2) * 0.5,
+      );
 
-      // 1. 地面台阶基座（强化立体高差）
-      const podium = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(w + 0.6, 0.36, d + 0.6)),
-        trackMat(
+      // 宽街区拆分为 2~3 栋错落楼体，留出都市巷道与层次感，避免整块墙体遮挡镜头
+      const subCount = blockW > 22 ? 3 : blockW > 13 ? 2 : 1;
+      const gap = subCount > 1 ? 1.2 : 0;
+      const subW = (blockW - gap * (subCount - 1)) / subCount;
+      const groupMats: THREE.MeshStandardMaterial[] = [];
+      const groupBox = new THREE.Box3();
+
+      for (let si = 0; si < subCount; si++) {
+        const subCx = blockCx - blockW * 0.5 + subW * 0.5 + si * (subW + gap);
+        const hFactor = subCount === 1 ? 1 : si === 1 ? 1.12 : 0.88 + si * 0.04;
+        const h = Math.max(2.2, Math.min(6.4, baseH * hFactor));
+        const d = Math.max(2.4, blockD * (si % 2 === 0 ? 1.0 : 0.9));
+
+        // 1. 地面台阶基座（强化立体高差）
+        const podiumMat = trackMat(
           new THREE.MeshStandardMaterial({
             color: spec.wallShade,
             roughness: 0.92,
             metalness: 0.04,
           }),
-        ),
-      );
-      podium.position.set(cx, 0.18, cz);
-      podium.receiveShadow = true;
-      buildingGroup.add(podium);
+        );
+        groupMats.push(podiumMat);
+        const podium = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(subW + 0.4, 0.34, d + 0.4)),
+          podiumMat,
+        );
+        podium.position.set(subCx, 0.17, blockCz);
+        podium.receiveShadow = true;
+        buildingGroup.add(podium);
 
-      // 2. 主体建筑（带程序化像素立面窗格）
-      const facadeTex = trackTex(createFacadeTexture(spec));
-      const bodyMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          map: facadeTex,
-          color: 0xffffff,
-          roughness: 0.85,
-          metalness: 0.06,
-        }),
-      );
-      const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w, h, d)), bodyMat);
-      body.position.set(cx, 0.36 + h * 0.5, cz);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      body.userData.buildingId = spec.id;
-      buildingGroup.add(body);
-      buildingMeshes.push(body);
+        // 2. 主体建筑（带程序化像素立面窗格）
+        const facadeTex = trackTex(createFacadeTexture(spec));
+        const bodyMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            map: facadeTex,
+            color: 0xffffff,
+            roughness: 0.85,
+            metalness: 0.06,
+          }),
+        );
+        groupMats.push(bodyMat);
+        const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(subW, h, d)), bodyMat);
+        body.position.set(subCx, 0.34 + h * 0.5, blockCz);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        body.userData.buildingId = spec.id;
+        buildingGroup.add(body);
+        buildingMeshes.push(body);
+        groupBox.expandByPoint(new THREE.Vector3(subCx - subW * 0.5, 0, blockCz - d * 0.5));
+        groupBox.expandByPoint(new THREE.Vector3(subCx + subW * 0.5, h + 1.0, blockCz + d * 0.5));
 
-      // 3. 挑檐屋顶与顶边轮廓
-      const roof = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(w + 0.85, 0.48, d + 0.85)),
-        trackMat(
+        // 3. 挑檐屋顶（深色都市屋面 + 细檐口，不再整面铺亮黄色）
+        const roofMat = trackMat(
           new THREE.MeshStandardMaterial({
             color: spec.roofColor,
-            roughness: 0.78,
+            roughness: 0.82,
+            metalness: 0.08,
+          }),
+        );
+        groupMats.push(roofMat);
+        const roof = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(subW + 0.65, 0.36, d + 0.65)),
+          roofMat,
+        );
+        roof.position.set(subCx, 0.34 + h + 0.18, blockCz);
+        roof.castShadow = true;
+        roof.receiveShadow = true;
+        roof.userData.buildingId = spec.id;
+        buildingGroup.add(roof);
+        buildingMeshes.push(roof);
+
+        // 屋顶楼梯间/设备间剪影，强化斜俯视微缩都市质感
+        const pentMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: spec.wallShade,
+            roughness: 0.88,
+            metalness: 0.06,
+          }),
+        );
+        groupMats.push(pentMat);
+        const pent = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(Math.min(subW * 0.42, 3.2), 0.72, Math.min(d * 0.42, 2.8))),
+          pentMat,
+        );
+        pent.position.set(subCx - subW * 0.16, 0.34 + h + 0.72, blockCz - d * 0.14);
+        pent.castShadow = true;
+        buildingGroup.add(pent);
+
+        // 4. 都市霓虹招牌发光条（强度随昼夜/雨天平滑变化）
+        const neonMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: spec.neonColor,
+            emissive: new THREE.Color(spec.neonColor),
+            emissiveIntensity: initialLighting.neonEmissiveIntensity,
+            roughness: 0.35,
             metalness: 0.1,
           }),
-        ),
-      );
-      roof.position.set(cx, 0.36 + h + 0.24, cz);
-      roof.castShadow = true;
-      roof.receiveShadow = true;
-      buildingGroup.add(roof);
+        );
+        neonMaterials.push(neonMat);
+        groupMats.push(neonMat);
+        const sign = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(Math.min(subW * 0.72, 4.8), 0.48, 0.2)),
+          neonMat,
+        );
+        sign.position.set(subCx, Math.min(h * 0.65, 3.4), blockCz + d * 0.5 + 0.12);
+        buildingGroup.add(sign);
+      }
 
-      const rim = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(w + 0.92, 0.14, d + 0.92)),
-        trackMat(
-          new THREE.MeshStandardMaterial({
-            color: spec.roofRim,
-            emissive: new THREE.Color(spec.roofRim),
-            emissiveIntensity: 0.3,
-            roughness: 0.5,
-          }),
-        ),
-      );
-      rim.position.set(cx, 0.36 + h + 0.52, cz);
-      buildingGroup.add(rim);
-
-      // 4. 都市霓虹招牌发光条（强度随昼夜/雨天平滑变化）
-      const neonMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: spec.neonColor,
-          emissive: new THREE.Color(spec.neonColor),
-          emissiveIntensity: initialLighting.neonEmissiveIntensity,
-          roughness: 0.35,
-          metalness: 0.1,
-        }),
-      );
-      neonMaterials.push(neonMat);
-      const sign = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(Math.min(w * 0.68, 6.2), 0.56, 0.22)),
-        neonMat,
-      );
-      sign.position.set(cx, Math.min(h * 0.68, 4.4), cz + d * 0.5 + 0.14);
-      buildingGroup.add(sign);
+      buildingFadeGroups.set(spec.id, {
+        id: spec.id,
+        box: groupBox,
+        materials: groupMats,
+        opacity: 1,
+      });
     }
 
     // 路灯与局部暖/青夜景光源（控制数量，兼顾观感与高帧率）
@@ -558,9 +602,11 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
     const lampBulbMats: THREE.MeshStandardMaterial[] = [];
     const poleGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.11, 3.6, 6));
     const poleMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.4 }),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65, metalness: 0.4 }),
     );
-    const bulbGeo = trackGeo(new THREE.SphereGeometry(0.22, 8, 8));
+    const bulbGeo = trackGeo(new THREE.SphereGeometry(0.24, 8, 8));
+    const poolGeo = trackGeo(new THREE.CircleGeometry(2.6, 20));
+    const poolMats: THREE.MeshBasicMaterial[] = [];
 
     lampsRef.current.forEach((lp, idx) => {
       const [lx, lz] = worldLogicToThreeXZ(lp.x, lp.y);
@@ -583,8 +629,22 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
       bulb.position.set(lx, 3.65, lz);
       lampGroup.add(bulb);
 
+      const poolMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: tint,
+          transparent: true,
+          opacity: Math.min(0.28, initialLighting.lampIntensity * 0.09),
+          depthWrite: false,
+        }),
+      );
+      poolMats.push(poolMat);
+      const pool = new THREE.Mesh(poolGeo, poolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(lx, 0.075, lz);
+      lampGroup.add(pool);
+
       if (idx < 4) {
-        const pt = new THREE.PointLight(tint, initialLighting.lampIntensity * 3.5, 18, 1.8);
+        const pt = new THREE.PointLight(tint, initialLighting.lampIntensity * 6.5, 22, 1.6);
         pt.position.set(lx, 3.4, lz);
         lampGroup.add(pt);
         lampLights.push(pt);
@@ -942,8 +1002,11 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
       for (let i = 0; i < lampBulbMats.length; i++) {
         lampBulbMats[i].emissiveIntensity = curLighting.lampIntensity;
       }
+      for (let i = 0; i < poolMats.length; i++) {
+        poolMats[i].opacity = Math.min(0.28, curLighting.lampIntensity * 0.09);
+      }
       for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i].intensity = curLighting.lampIntensity * 3.5;
+        lampLights[i].intensity = curLighting.lampIntensity * 6.5;
       }
 
       // 2. CameraRig 阻尼跟随 + 旋转/缩放/R 复位
@@ -963,19 +1026,51 @@ export const CityMap3D: React.FC<CityMap3DProps> = ({
         mesh.rotation.y = rig.yaw;
       });
 
-      // 3. P1 基础遮挡可读性检测（只驱动主角轮廓，不修改任何建筑材质）
+      // 3. P1 基础遮挡可读性检测（主角轮廓 + 紧贴镜头前景建筑无残留退让）
       occOrigin.copy(camera.position);
       occTarget.set(heroX, 1.0, heroZ);
       occDir.subVectors(occTarget, occOrigin);
       const camToHeroDist = occDir.length();
+      const blockingIds = new Set<string>();
       let occludedNow = false;
       if (camToHeroDist > 0.5 && buildingMeshes.length > 0) {
         occDir.divideScalar(camToHeroDist);
         occRaycaster.set(occOrigin, occDir);
         occRaycaster.far = camToHeroDist - 0.5;
         const hits = occRaycaster.intersectObjects(buildingMeshes, false);
-        occludedNow = hits.length > 0;
+        for (let i = 0; i < hits.length; i++) {
+          const bid = hits[i].object.userData.buildingId as string | undefined;
+          if (bid) blockingIds.add(bid);
+        }
+        occludedNow = blockingIds.size > 0;
       }
+      // 镜头紧贴/落入前景建筑上方视野区时亦做柔和退让，防止屋顶糊满视口
+      buildingFadeGroups.forEach((grp) => {
+        const nearCam =
+          camera.position.x >= grp.box.min.x - 3.0 &&
+          camera.position.x <= grp.box.max.x + 3.0 &&
+          camera.position.z >= grp.box.min.z - 3.0 &&
+          camera.position.z <= grp.box.max.z + 3.0 &&
+          camera.position.y <= grp.box.max.y + 8.0;
+        if (nearCam) blockingIds.add(grp.id);
+      });
+      buildingFadeGroups.forEach((grp) => {
+        const targetOp = blockingIds.has(grp.id) ? 0.22 : 1.0;
+        const step = dt / Math.max(0.05, OCC_CFG.revealTimeSec);
+        if (grp.opacity < targetOp) grp.opacity = Math.min(targetOp, grp.opacity + step);
+        else if (grp.opacity > targetOp) grp.opacity = Math.max(targetOp, grp.opacity - step);
+        const isFaded = grp.opacity < 0.99;
+        for (let i = 0; i < grp.materials.length; i++) {
+          const m = grp.materials[i];
+          if (m.opacity !== grp.opacity) m.opacity = grp.opacity;
+          if (m.transparent !== isFaded) {
+            m.transparent = isFaded;
+            m.depthWrite = !isFaded;
+            m.needsUpdate = true;
+          }
+        }
+      });
+
       const occAlpha = stepOcclusionState(occState, occludedNow, dt);
       heroSilhouetteMat.opacity = occAlpha * OCC_CFG.maxSilhouetteOpacity * 0.65;
       heroOccRingMat.opacity = occAlpha * OCC_CFG.maxSilhouetteOpacity;
