@@ -1022,7 +1022,10 @@
   "valuationBase": 15000,
   "reputationPerQuarter": -6,
   "heatPerQuarter": 10,
-  "trendTags": [],
+  "trendTags": [
+   "media",
+   "digital"
+  ],
   "isWashFriendly": false
  },
  {
@@ -1053,7 +1056,9 @@
   "valuationBase": 10000,
   "reputationPerQuarter": -5,
   "heatPerQuarter": 9,
-  "trendTags": [],
+  "trendTags": [
+   "black_finance"
+  ],
   "isWashFriendly": false
  },
  {
@@ -1085,7 +1090,10 @@
   "valuationBase": 80000,
   "reputationPerQuarter": -8,
   "heatPerQuarter": 13,
-  "trendTags": [],
+  "trendTags": [
+   "black_finance",
+   "underground"
+  ],
   "isWashFriendly": false
  },
  {
@@ -1115,7 +1123,10 @@
   "valuationBase": 12000,
   "reputationPerQuarter": -3,
   "heatPerQuarter": 5,
-  "trendTags": [],
+  "trendTags": [
+   "gray_traffic",
+   "digital"
+  ],
   "isWashFriendly": false
  },
  {
@@ -1144,7 +1155,10 @@
   "valuationBase": 60000,
   "reputationPerQuarter": -7,
   "heatPerQuarter": 11,
-  "trendTags": [],
+  "trendTags": [
+   "underground",
+   "black_finance"
+  ],
   "isWashFriendly": false,
   "upgradeToIds": [
    "online_gambling_platform"
@@ -1177,7 +1191,10 @@
   "valuationBase": 400000,
   "reputationPerQuarter": -12,
   "heatPerQuarter": 16,
-  "trendTags": [],
+  "trendTags": [
+   "underground",
+   "gray_traffic"
+  ],
   "isWashFriendly": false
  },
  {

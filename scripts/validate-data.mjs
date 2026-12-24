@@ -129,6 +129,14 @@ if (errors.length === 0) {
     }
   }
 
+  for (const ending of bundle.endings) {
+    for (const rId of ending.condition?.requiredRouteIds ?? []) {
+      if (!routeIds.has(rId)) {
+        errors.push(`[endings:${ending.id}] 无效 requiredRouteIds: ${rId}`);
+      }
+    }
+  }
+
   for (const ev of bundle.events) {
     if (ev.npcId && !npcIds.has(ev.npcId)) {
       errors.push(`[events:${ev.id}] 无效 npcId: ${ev.npcId}`);

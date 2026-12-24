@@ -25,6 +25,12 @@ function matchesEndingCondition(state: GameState, ending: EndingDef): boolean {
   ) {
     return false;
   }
+  if (
+    c.requiredRouteIds &&
+    !c.requiredRouteIds.some((id) => state.businesses.some((b) => b.routeId === id))
+  ) {
+    return false;
+  }
   return true;
 }
 

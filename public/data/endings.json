@@ -316,5 +316,55 @@
       "maxNetWorth": 600000,
       "priority": 20
     }
+  },
+  {
+    "id": "ending_mcn_mogul",
+    "title": "流量教父",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "你不再出镜，镜头里每个喊“家人们”的人都管你叫老板",
+    "epilogue": "从一个手机支架起号，到签下满城主播、把供应链和广告位都攥在手里，你亲手把流量做成了基础设施。退居幕后那天，热搜上挂着你旗下三个主播的名字，没有一个是你的。你看着后台数字笑，说这才对。",
+    "condition": {
+      "requiredRouteIds": [
+        "mcn_agency"
+      ],
+      "minNetWorth": 4000000,
+      "minReputation": 10,
+      "maxHeat": 60,
+      "priority": 74
+    }
+  },
+  {
+    "id": "ending_gambling_kingpin",
+    "title": "盘口庄家",
+    "tier": "special",
+    "triggerType": "retirement",
+    "subtitle": "后台胜率随你手指调，只有你自己从不押注",
+    "epilogue": "你搭的盘口在暗处转了几十年，自己却从不下注——你只收水钱。手下换了几拨，服务器搬了几次，专案组始终慢你半步。60 岁这年你关掉后台、拆分账目，成了没人说得清来路的“退休技术顾问”。",
+    "condition": {
+      "requiredRouteIds": [
+        "online_gambling_platform"
+      ],
+      "minNetWorth": 3000000,
+      "maxHeat": 90,
+      "priority": 72
+    }
+  },
+  {
+    "id": "ending_vocational_edu_tycoon",
+    "title": "职教校长",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "结业合影里你站在最后一排，背后是满墙的技能等级证",
+    "epilogue": "你把一个个夜校班开成了连锁校区，教材自己编、老师自己训，招生简章上写着“包教会上岗”。退休那天，从校区走出来的人里，有电工、育婴师，也有后来当了老板的。有人认出你要合影，你摆手说，站后排就行。",
+    "condition": {
+      "requiredRouteIds": [
+        "vocational_edu_group"
+      ],
+      "minNetWorth": 3000000,
+      "minReputation": 20,
+      "maxHeat": 40,
+      "priority": 68
+    }
   }
 ]
