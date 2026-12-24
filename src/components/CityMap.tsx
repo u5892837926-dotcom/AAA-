@@ -1,4 +1,5 @@
 import '../styles/district.css';
+import {stepUmbrella} from '../engine/umbrella';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CareerId,
@@ -238,6 +239,7 @@ export const CityMap: React.FC<CityMapProps> = ({
   });
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const umbrellaRef=useRef(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
@@ -656,6 +658,7 @@ export const CityMap: React.FC<CityMapProps> = ({
 
   // Main 60fps HD-2D Diorama Canvas + Camera + Physics + Zone Audio loop
   useEffect(() => {
+    if (enteredLocId || !district) umbrellaRef.current=0;
     if (!isMapActive || enteredLocId) return;
 
     let rafId = 0;
@@ -675,12 +678,14 @@ export const CityMap: React.FC<CityMapProps> = ({
       lastTime = now;
 
       const ws = worldStateRef.current;
+      const umbrella=umbrellaRef.current=district?stepUmbrella(umbrellaRef.current,ws.rainy,dtSec):0;
+      const posing=umbrella>0 && umbrella<1;
 
       // 1. Road vehicles & sidewalk walkers
       const tr = trafficRef.current;
       if (roadNet && tr.mapId === activeMapId) {
         const advancing=district?movingVehicles(roadNet,tr.vehicles,tr.walkers,heroPosRef.current):tr.vehicles;
-        stepAmbientTraffic(roadNet, advancing, tr.walkers, dtSec, district?speedScale*.7:speedScale);
+        stepAmbientTraffic(roadNet, advancing, posing?[]:tr.walkers, dtSec, district?speedScale*.7:speedScale);
         if (tr.police && ws.heat >= 40) {
           tr.police.progress += tr.police.speed * speedScale * dtSec;
           if (tr.police.progress >= tr.police.segLen) {
@@ -712,7 +717,7 @@ export const CityMap: React.FC<CityMapProps> = ({
       let heroMovingNow = false;
       let sprintingNow = false;
 
-      if (hasKeyInput) {
+      if (hasKeyInput&&!posing) {
         const mag = Math.hypot(moveX, moveY) || 1;
         const nx = moveX / mag;
         const ny = moveY / mag;
@@ -741,7 +746,7 @@ export const CityMap: React.FC<CityMapProps> = ({
             onSpendSprintRef.current?.();
           }
         }
-      } else if (heroWalkRef.current.active) {
+      } else if (heroWalkRef.current.active&&!posing) {
         const hw = heroWalkRef.current;
         const prevPos: Point2D = [heroPosRef.current.x, heroPosRef.current.y];
         hw.elapsedMs += dtSec * 1000;
@@ -904,7 +909,7 @@ export const CityMap: React.FC<CityMapProps> = ({
               locationOpenMap: ws.locationOpenMap,
               locationTrendSet: ws.locationTrendSet,
               locationBizStars: ws.locationBizStars,
-            });
+            },umbrella);
           }
         }
       }

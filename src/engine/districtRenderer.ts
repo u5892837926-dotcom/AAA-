@@ -362,7 +362,7 @@ function layersFor(ctx: CanvasRenderingContext2D, surface: HTMLCanvasElement) {
   g.setTransform(ctx.getTransform());
   return g;
 }
-export function renderDistrict(f: RpgRenderFrameInput) {
+export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
   const {
     ctx: g,
     dayPhase: phase,
@@ -372,7 +372,7 @@ export function renderDistrict(f: RpgRenderFrameInput) {
     roadNet: net,
   } = f;
   if (!net) return;
-  bindStreet(g, t, phase, wet, false);
+  bindStreet(g, t, phase, wet, false, umbrella);
   const light = { dawn: 0.32, day: 0, dusk: 0.68, night: 1 }[phase];
   const z = zoomHD;
   const u = (f.width / 2 - f.camTx) / z,
@@ -512,7 +512,7 @@ export function renderDistrict(f: RpgRenderFrameInput) {
       p.x,
       p.y,
       p.facingLeft,
-      w.pauseTimer <= 0,
+      w.pauseTimer <= 0 && (umbrella === 0 || umbrella === 1),
     );
   }
   const layer: Layer[] = [];

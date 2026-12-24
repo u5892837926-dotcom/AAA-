@@ -1,3 +1,4 @@
+import { stepUmbrella, umbrellaPose } from './engine/umbrella';
 import { drawCar, drawBike, drawRider, SEDAN, VAN } from './streetVehicles';
 import {
   arm,
@@ -914,49 +915,78 @@ const UMBRELLA_PALETTES = [
   ['#574261', '#7c628a', '#b69ec2'], // slate plum
   ['#88a2b5', '#b9d1e0', '#e6f3fa'], // clear vinyl
 ];
+let umbrellaProgress = 0;
 function drawUmbrella(paletteIdx: number, bob: number, isHero = false) {
+  if (umbrellaProgress <= 0) return;
   const [dark, mid, hi] = isHero
-    ? ['#222936', '#3a4659', '#7d92ad']
+    ? ['#1d2940', '#385373', '#8caaca']
     : UMBRELLA_PALETTES[paletteIdx % UMBRELLA_PALETTES.length];
-  const isClear = !isHero && paletteIdx % UMBRELLA_PALETTES.length === 5;
-  const cy = -38 + bob;
+  const {
+    handX: hx,
+    handY,
+    tipX: cx,
+    tipY,
+    radius: r,
+    depth,
+    fan,
+    draw,
+  } = umbrellaPose(umbrellaProgress);
+  const hy = handY + bob,
+    cy = tipY + bob;
   g.save();
-  // Wooden handle held in right hand extending up to canopy (clear of face)
-  rect(5, cy + 2, 1.6, 19, '#3d281f');
-  rect(4.5, cy + 19, 3.6, 1.6, '#5c3c2b');
-  // Subtle underside shadow directly beneath canopy
-  g.fillStyle = isClear ? 'rgba(20,28,42,0.22)' : 'rgba(14,16,26,0.52)';
+  g.globalAlpha = draw;
+  // A bent sleeve and curled fingers share the same grip as the shaft.
+  line(5, -18 + bob, 8, hy + 3, '#1c1b24', 4);
+  line(8, hy + 3, hx, hy, '#62453c', 3.6);
+  // Route the shaft along the temple, behind the near edge of the canopy.
+  const bendX = hx + 1.4 * fan,
+    bendY = hy + (cy - hy) * 0.62;
+  line(hx, hy + 4, bendX, bendY, '#231c25', 2);
+  line(bendX, bendY, cx, cy, '#231c25', 2);
+  line(hx, hy + 4, bendX, bendY, '#cab58c', 0.85);
+  line(bendX, bendY, cx, cy, '#ccb88f', 0.85);
+  rect(hx - 2.5, hy + 3, 3.4, 1.4, '#955d36');
+  rect(hx - 2, hy - 2, 4.6, 4.7, '#503126');
+  rect(hx - 1.5, hy - 1.5, 3.7, 3.2, '#ffcb8d');
+  rect(hx - 1.4, hy, 2.9, 0.75, '#bd7859');
+  g.translate(cx, cy);
+  if (!isHero && paletteIdx % UMBRELLA_PALETTES.length === 5)
+    g.globalAlpha *= 0.76;
+  // Five fabric gores pivot about the ferrule. The centre stays over the head
+  // even as the actor changes facing or the walking sprite bobs.
+  g.fillStyle = '#191525aa';
   g.beginPath();
-  g.ellipse(0, cy + 2, 13.5, 3.2, 0, 0, Math.PI * 2);
+  g.ellipse(0, depth, r * 0.96, 2 * fan, 0, 0, Math.PI * 2);
   g.fill();
-  // Dome canopy
-  g.globalAlpha = isClear ? 0.68 : 1;
-  g.fillStyle = dark;
-  g.beginPath();
-  g.ellipse(0, cy + 1, 14.5, 9.5, 0, Math.PI, Math.PI * 2);
-  g.closePath();
-  g.fill();
-  g.fillStyle = mid;
-  g.beginPath();
-  g.ellipse(-1, cy + 0.5, 11.5, 8.2, 0, Math.PI, Math.PI * 2);
-  g.closePath();
-  g.fill();
-  // Lit upper rib highlights
-  g.fillStyle = hi;
-  g.beginPath();
-  g.ellipse(-3.5, cy - 1.5, 6.2, 4.2, -0.25, Math.PI, Math.PI * 2);
-  g.closePath();
-  g.fill();
-  // Scalloped rib tips & top ferrule
-  g.strokeStyle = isClear ? '#d8eaf5aa' : '#181a2466';
-  g.lineWidth = 1;
-  for (const dx of [-8, -2.5, 3.5, 9]) {
+  const ribs = [-1, -0.64, -0.22, 0.22, 0.64, 1];
+  const colors = [dark, mid, hi, mid, dark];
+  for (let i = 0; i < 5; i++) {
+    const a = r * ribs[i],
+      b = r * ribs[i + 1];
     g.beginPath();
-    g.moveTo(0, cy - 8.5);
-    g.quadraticCurveTo(dx * 0.75, cy - 4, dx, cy + 1);
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(a * 0.91, depth * (1 - fan) * 0.5, a, depth);
+    g.quadraticCurveTo((a + b) * 0.5, depth - 1.6 * fan, b, depth);
+    g.quadraticCurveTo(b * 0.91, depth * (1 - fan) * 0.5, 0, 0);
+    g.fillStyle = colors[i];
+    g.fill();
+    g.strokeStyle = dark;
+    g.lineWidth = 0.55;
     g.stroke();
   }
-  rect(-0.8, cy - 10.5, 1.8, 2.5, '#d4c9b2');
+  rect(-0.8, -1.5, 1.6, 2.3, '#ebcd95');
+  if (fan < 0.1) rect(-r, depth * 0.59, 2 * r, 1.4, '#30283a');
+  if (rain && fan > 0.75) {
+    for (const side of [-1, 1]) {
+      const phase = (last * 0.0019 + paletteIdx * 0.227 + side * 0.31 + 1) % 1;
+      const fall = phase * phase;
+      g.globalAlpha = (1 - phase * 0.8) * fan;
+      const x = side * r - fall * 2.2,
+        y = depth + fall * 23;
+      rect(x - 0.5, y, 1, 1.6 + phase * 2.5, '#cbf4ff');
+      rect(x - 0.9, y + 1, 1.7, 0.75, '#ecffff');
+    }
+  }
   g.restore();
 }
 function drawPersonShadow(p: typeof player, step: number) {
@@ -1086,7 +1116,7 @@ function person(p: typeof player, umbrellaIdx = -1) {
       }
       g.drawImage(p.img, 0, 0, p.img.width, h * 0.75, -w / 2, -36 + bob, w, 27);
     }
-    if ('pause' in p && Number(p.pause) > 0) {
+    if ('pause' in p && Number(p.pause) > 0 && !umbrellaProgress) {
       const hand = Math.round(Math.sin(last * 0.007));
       rect(4, -18 + hand, 6, 8, '#242536');
       rect(5, -17 + hand, 4, 5, '#c0e5de');
@@ -1110,7 +1140,7 @@ function person(p: typeof player, umbrellaIdx = -1) {
         g.restore();
       }
     }
-    if (!inside && rain) {
+    if (!inside && umbrellaProgress > 0) {
       drawUmbrella(umbrellaIdx < 0 ? 0 : umbrellaIdx, bob, umbrellaIdx < 0);
     }
   }
@@ -1126,7 +1156,10 @@ let last = performance.now();
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
+  umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
+  const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
+  const down = (a: string, b: string) =>
+    Number(!posing && (keys.has(a) || keys.has(b)));
   const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
     dy = down('s', 'arrowdown') - down('w', 'arrowup');
   const oldX = player.x,
@@ -1562,6 +1595,7 @@ function enterDemo(e: KeyboardEvent) {
     return;
   if (inside ? player.y < 490 : player.y > 135) return;
   inside = !inside;
+  umbrellaProgress = 0;
   player.x = 0;
   player.y = inside ? 512 : 68;
   camera.x = inside ? roomFocus('x') : player.x;
@@ -1648,6 +1682,7 @@ function ride(dt: number) {
 function traffic(dt: number) {
   for (const p of walkers) {
     p.moving = false;
+    if (umbrellaProgress > 0 && umbrellaProgress < 1) continue;
     if (p.pause > 0) {
       p.pause -= dt;
       continue;
@@ -3316,7 +3351,7 @@ function chat() {
     rect(-10, 0, 20, 3, '#352a2955');
     if (img.naturalWidth) g.drawImage(img, -8, -PERSON, 17, PERSON);
     rect(6, -15 + nod * 2, 5, 3, '#d49f70');
-    if (rain) drawUmbrella(3 + i, nod * 0.5, false);
+    drawUmbrella(3 + i, nod * 0.5, false);
     g.restore();
   }
 }
@@ -3374,7 +3409,9 @@ export function bindStreet(
   phase: string,
   wet: boolean,
   indoor: boolean,
+  umbrella = 0,
 ) {
+  umbrellaProgress = umbrella;
   c = ctx.canvas;
   g = ctx;
   last = timeSec * 1000;
