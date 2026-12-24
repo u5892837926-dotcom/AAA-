@@ -60,7 +60,7 @@ function street(){
 }
 function draw(){
  g.setTransform(1,0,0,1,0,0);g.translate(c.width/2-camera.x-.36*camera.y,c.height/2-.62*camera.y)
- street();person(player);g.resetTransform();minimap()
+ street();person(player);g.resetTransform();minimap();hud()
 }
 function resize(){c.width=innerWidth;c.height=innerHeight;draw()}
 onresize=resize
@@ -104,4 +104,19 @@ function minimap(){
  for(const x of centers)rect(91+x*.09,23,4,4,'#eadccc')
  g.fillStyle='#ffcb58';g.beginPath();g.arc(93+player.x*.09,24+player.y*.09,4,0,7);g.fill()
  g.restore()
+}
+
+function hud(){
+ rect(24,24,296,40,'#191915bc')
+ textAt('上午  09:30',82,49,14);textAt('¥  3,200',182,49);textAt('创业者',268,49)
+ for(const x of [137,226])rect(x,35,1,18,'#ffffff55')
+ const x=c.width-42
+ rect(x-17,146,34,126,'#19191599')
+ g.strokeStyle='#fff3de';g.lineWidth=1.5
+ g.strokeRect(x-6,157,12,19);rect(x-2,172,4,1,'white')
+ g.strokeRect(x-9,203,18,12);g.strokeRect(x-4,199,8,4)
+ for(let i=0;i<3;i++)rect(x-8,245+i*5,16,1,'white')
+ g.shadowColor='#24160e';g.shadowBlur=5
+ textAt('WASD / 方向键移动     ·     E 进出山茶咖啡',c.width/2,c.height-30,13)
+ g.shadowBlur=0
 }
