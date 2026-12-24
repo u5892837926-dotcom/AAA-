@@ -1748,6 +1748,90 @@ function traffic(dt: number) {
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
+// Mirror the moving silhouette at its contact line. Ripples displace
+// narrow rows, and the short falloff keeps the road markings legible.
+const waterImage = document.createElement('canvas');
+waterImage.width = 190;
+waterImage.height = 88;
+const waterCtx = waterImage.getContext('2d')!;
+function reflectActor(
+  out: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  half: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const m = out.getTransform();
+  const px = m.e + x * m.a,
+    py = m.f + y * m.d;
+  if (
+    px < -half * m.a ||
+    px > out.canvas.width + half * m.a ||
+    py < -50 * m.d ||
+    py > out.canvas.height
+  )
+    return;
+  waterCtx.clearRect(0, 0, 190, 88);
+  waterCtx.save();
+  waterCtx.translate(95, 86);
+  paintSilhouette(waterCtx, () => draw(waterCtx));
+  waterCtx.restore();
+  const depth = half > 40 ? 66 : 50;
+  out.save();
+  out.imageSmoothingEnabled = true;
+  out.translate(x, y + 0.6);
+  out.scale(1, -0.49);
+  for (let row = 0; row < depth; row += 2) {
+    const ripple = Math.sin(row * 1.7 + y * 0.25 + last * 0.006);
+    const jitter = (0.42 + row * 0.022) * ripple;
+    out.globalAlpha = (1 - row / depth) ** 1.5 * (0.29 + 0.09 * ripple);
+    out.drawImage(
+      waterImage,
+      95 - half,
+      84 - row,
+      half * 2,
+      2,
+      -half + jitter,
+      -row - 2,
+      half * 2,
+      2.03,
+    );
+  }
+  out.restore();
+}
+function movingReflections() {
+  for (const [idx, p] of [player, ...walkers].entries()) {
+    if ('wait' in p && Number(p.wait) > 0) continue;
+    reflectActor(g, p.x + 0.36 * p.y, p.y * 0.62, 20, () =>
+      person({ ...p, x: 0, y: 0 }, idx - 1),
+    );
+  }
+  for (const { x, y, dir } of cars) {
+    reflectActor(g, x + 0.36 * y, 0.62 * y, 85, (ctx) => {
+      drawCar(ctx, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
+      if (period === 3) drawVehicleLights(0, 0, dir < 0, dir);
+    });
+  }
+  for (const bike of riders) {
+    reflectActor(g, bike.x + 0.36 * bike.y, 0.62 * bike.y, 36, (ctx) => {
+      ctx.scale(bike.dir, 1);
+      drawRider(ctx, bike.motor, bike.img, bike.distance, material.parked);
+    });
+  }
+}
+function nearbyNames() {
+  const heroX = player.x + 0.36 * player.y;
+  for (const p of walkers) {
+    if (p.wait > 0 || Math.hypot(player.x - p.x, player.y - p.y) >= 68)
+      continue;
+    const x = p.x + 0.36 * p.y;
+    const h = umbrellaProgress > 0 ? 77 : 63;
+    const y = Math.min(0.62 * p.y - h, 0.62 * player.y - h);
+    const u = Math.abs(x - heroX) < 25 ? x + (x < heroX ? -25 : 25) : x;
+    rect(u - 26, y, 52, 19, '#231812bb');
+    textAt(p.name, u, y + 14, 12);
+  }
+}
 function drawTraffic(lightMask?: CanvasRenderingContext2D) {
   type Layer = {
     y: number;
@@ -1833,17 +1917,12 @@ function outdoors() {
   if (rain) {
     drawWetGroundSheen(0.75);
     drawWetMirrorReflections();
+    movingReflections();
     drawRainRipples();
     rainCurtain(false);
   }
   drawTraffic();
-  for (const p of walkers)
-    if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
-      const x = p.x + 0.36 * p.y,
-        y = 0.62 * p.y;
-      rect(x - 26, y - 61, 52, 19, '#231812bb');
-      textAt(p.name, x, y - 47, 12);
-    }
+  nearbyNames();
 }
 
 function prop(
@@ -3150,6 +3229,7 @@ function renderLitOutdoors() {
   }
   g.restore();
   if (rain) {
+    movingReflections();
     drawRainRipples();
     rainCurtain(false);
   }
@@ -3221,13 +3301,7 @@ function renderLitOutdoors() {
   applyCamera(g);
 
   // Proximity NPC nameplates
-  for (const p of walkers)
-    if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
-      const x = p.x + 0.36 * p.y,
-        y = 0.62 * p.y;
-      rect(x - 26, y - 61, 52, 19, '#231812bb');
-      textAt(p.name, x, y - 47, 12);
-    }
+  nearbyNames();
 
   // 5. Upper-air emissive lights & consistent dual vehicle headlights/taillights
   g.save();
@@ -3460,6 +3534,7 @@ export const brush = {
   counter,
   noise,
   drawVehicleLights,
+  reflectActor,
   walkers,
   organicLobe,
   paintSilhouette,

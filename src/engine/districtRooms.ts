@@ -203,6 +203,23 @@ export function renderDistrictRoom(
     b.organicLobe(g, 432, 166, 172, 112, '#ffcb72', 0.44, 2, -0.6);
   g.restore();
 
+  if (tea) {
+    // A floor tea service on the mat leaves the route to the tea hotspot open.
+    for (const x of [88, 183]) {
+      ground(x, 249, 34, 38, '#412126');
+      ground(x + 2, 250, 30, 34, '#ae5030');
+      ground(x + 5, 253, 24, 28, '#ce8951');
+    }
+    box(126, 288, 51, 40, 4, '#4b251b', '#b88140', '#392224');
+    ground(129, 251, 45, 34, '#623626', 4);
+    for (let j = 0; j < 7; j++) ground(131, 252 + j * 5, 41, 1, '#a97443', 4);
+    for (const a of [231, 245, 259]) b.cup(a, 170);
+    b.ring(242, 154, 8, '#58271c', 4);
+    b.ring(242, 152, 6, '#b45224', 4);
+    b.ring(242, 146, 4, '#e6964b', 3);
+    line(235, 153, 228, 147, '#b95d34', 3);
+    b.ring(251, 153, 3, '#97402a', 1);
+  }
   const layers: { y: number; paint: () => void }[] = [];
   for (const item of room.furniture) {
     const { kind } = item,
@@ -268,6 +285,19 @@ export function renderDistrictRoom(
               b.ring(a, v - 38, 6, '#ab4a20', 5);
               line(a - 8, v - 50, a + 8, v - 39, '#fee2ac', 1);
               b.cup(a - 9, v - 24);
+              for (let k = 0; k < 9; k++) {
+                const rise = (t * 14 + k * 3 + j * 5) % 27;
+                g.save();
+                g.globalAlpha = (1 - rise / 27) * 0.48;
+                rect(
+                  a + Math.sin(rise * 0.31 + j + t * 3) * 3,
+                  v - 43 - rise,
+                  3,
+                  3,
+                  '#ffe7c4',
+                );
+                g.restore();
+              }
             }
           prop(4, u + w - 13, v + 2, 28, 30);
           prop(4, u + 6, v - 2, 28, 30);

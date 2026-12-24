@@ -1183,6 +1183,10 @@ export const CityMap: React.FC<CityMapProps> = ({
 
   return (
     <main className={`fullscreen-map-shell ${district?"district-hd":""}`}>
+      {district && !enteredLocId && <aside className="district-status">
+        {['经营','行动','事件','季结'][phaseIndex-1]}　·　精力 {state.stats.energy}/{effectiveEnergyMax}
+        {activeTrends.length>0&&<span>{activeTrends.map(({def,rem})=>def?.name+' · '+rem+'季').join('　')}</span>}
+      </aside>}
       {/* 精简浮动顶部状态条 */}
       <div className="map-top-pills">
         <div className="phase-steps">
@@ -1406,6 +1410,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                 <button
                   key={loc.id}
                   aria-label={loc.name}
+                  title={district?loc.name+' · '+(isOpenNow?'营业中':'已打烊'):undefined}
                   type="button"
                   className={`map-hotspot ${isNearThis ? 'current' : ''} ${hasTrend ? 'trending' : ''} ${isPoliceAlert ? 'heat-warn' : ''} ${isDangerAlert ? 'heat-danger' : ''} ${isDeliveryRainSurge ? 'rain-hot' : ''} ${!isOpenNow ? 'closed-night' : ''}`}
                   style={{ left: `${locProjX}${unit}`, top: `${locProjY}${unit}` }}

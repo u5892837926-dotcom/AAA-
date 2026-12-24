@@ -514,6 +514,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
                 className={`interior-hotspot-pill kind-${h.kind} ${isNear ? 'near' : ''}`}
                 style={marker(h.x,h.y)}
                 title={h.hint}
+                aria-label={h.label}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (Math.hypot(heroRef.current.x - h.x, heroRef.current.y - h.y) <= 11) {

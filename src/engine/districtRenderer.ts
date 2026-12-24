@@ -226,25 +226,25 @@ function fixture(kind: LampSurface) {
 }
 
 function road(g: CanvasRenderingContext2D, y: number) {
-  plane(m.asphalt, -900, y - 90, 5500, 180, 1.5);
-  ground(-900, y - 90, 5500, 180, '#8b806c44');
+  plane(m.asphalt, -900, y - 74, 5500, 148, 1.5);
+  ground(-900, y - 74, 5500, 148, '#8b806c44');
   for (let x = -900; x < 4400; x += 82) ground(x, y, 46, 3, '#e0bc74');
   for (const side of [-1, 1]) {
     for (let x = -900; x < 4400; x += 34)
-      ground(x, y + side * 94, 33, 8, '#c9b999cc');
-    ground(-900, y + side * 87, 5500, 4, '#e8ddc8bb');
+      ground(x, y + side * 78 - 4, 33, 8, '#c9b999cc');
+    ground(-900, y + side * 71, 5500, 4, '#e8ddc8bb');
   }
   for (const cross of [34, 68]) {
     const x = cross * 36;
     plane(m.asphalt, x - 76, y - 130, 152, 260, 1.5);
     for (const s of [-1, 1])
-      for (let j = 0; j < 9; j++)
-        ground(x + 110 * s - 32, y - 79 + j * 19, 64, 10, '#f7ebd098');
+      for (let j = 0; j < 8; j++)
+        ground(x + 110 * s - 32, y - 70 + j * 18, 64, 10, '#f7ebd098');
   }
   for (let x = 3; x < 99; x += 9) {
     const u = x * 36 + 0.36 * y;
     g.save();
-    g.translate(u, y * 0.62 - 31);
+    g.translate(u, y * 0.62 - 11);
     g.scale(1, 0.62);
     b.ring(0, 0, 14, '#272735');
     b.ring(0, 0, 11, '#948673');
@@ -447,6 +447,58 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
     }
     g.restore();
   }
+  // Keep the through routes clear between the plaza gardens and the arcades.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const py = 28 + i * 2.6;
+      const a = (51 + side * 5.7) * 36 + py * 15.84,
+        d = py * 27.28;
+      if (!visible(a, d, 136)) continue;
+      shade(a, d, 94, 14, 0.72);
+      if (i % 2) prop(0, a, d, 112, 127);
+      else b.planter(a, d, 82);
+      prop(3, a + side * 72, d + 12, 46, 26);
+    }
+    for (let i = 0; i < 6; i++) {
+      const py = 49 + i * 3;
+      const a = (51 + side * 4.5) * 36 + py * 15.84,
+        d = py * 27.28;
+      if (!visible(a, d, 182)) continue;
+      const cloth = signColors[i % 5];
+      g.save();
+      g.translate(a, d);
+      shade(0, 0, 87, 13, 0.76);
+      if (m.alleys.naturalWidth)
+        g.drawImage(
+          m.alleys,
+          ((i % 4) * m.alleys.width) / 4,
+          0,
+          m.alleys.width / 4,
+          m.alleys.height,
+          -58,
+          -170,
+          116,
+          170,
+        );
+      rect(-59, -96, 118, 23, cloth);
+      textAt(
+        ['桥南百货', '潮玩专柜', '日用小铺', '老字号', '新城服饰', '家用五金'][
+          i
+        ],
+        0,
+        -80,
+        13,
+      );
+      for (let k = 0; k < 12; k++)
+        rect(-60 + k * 10, -74, 10, 14, k % 2 ? cloth : '#eec78e');
+      if (i % 2) b.stall(-9, 2);
+      else {
+        b.cycle(0, 0, true);
+        prop(2, 29, 3, 38, 45);
+      }
+      g.restore();
+    }
+  }
   gateway(51, 33, '市中心广场');
   gateway(51, 57, '东桥商业街');
   // The back of a city block is cut away as the camera reaches its north pavement.
@@ -519,11 +571,18 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
   const act = layersFor(g, actors),
     shine = layersFor(g, lampShade);
   pavement();
-  const lit = shops.filter(
-    (s) =>
-      [36, 68].includes(Math.round(s.y / 27.28)) &&
-      Math.abs(s.x - u) < f.width / (2 * z) + 240,
-  );
+  // Position each lamp group from the kerb so its light texture and feet
+  // share the same paving/asphalt boundary on both rows of shops.
+  const lit = shops
+    .filter(
+      (s) =>
+        [36, 68].includes(Math.round(s.y / 27.28)) &&
+        Math.abs(s.x - u) < f.width / (2 * z) + 280,
+    )
+    .map((s) => {
+      const roadY = Math.round(s.y / 27.28) === 36 ? 42.5 : 73.5;
+      return { ...s, x: s.x + 34, y: (roadY * 44 - 74 - 211) * 0.62 };
+    });
   for (const s of shops) {
     const { x, y } = s;
     const open = !s.id || f.locationOpenMap.get(s.id) !== false;
@@ -581,6 +640,8 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
   for (const [i, p] of figures.entries()) {
     const x = p.x + p.y * 0.36,
       y = p.y * 0.62;
+    if (wet)
+      b.reflectActor(g, x, y, 20, () => b.person({ ...p, x: 0, y: 0 }, i - 1));
     layer.push({
       y,
       paint: () => {
@@ -633,6 +694,19 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
     const vertical = Math.abs(pos.angleDeg) === 90;
     const dir = pos.angleDeg === 180 || pos.angleDeg === -90 ? -1 : 1,
       van = car.kind === 'van';
+    const rider = i % 5 === 4 && car.kind !== 'police';
+    const distance = car.progress * 36;
+    if (wet)
+      b.reflectActor(g, x, y, rider ? 36 : 90, (ctx) => {
+        if (vertical) ctx.transform(0.36, 0.62, -0.64, 0.72, 0, 0);
+        if (rider) {
+          ctx.scale(dir, 1);
+          drawRider(ctx, i % 2 === 0, b.walkers[i % 8].img, distance, m.parked);
+        } else {
+          drawCar(ctx, van, dir, car.kind === 'police' ? 2 : i % 4, distance);
+          if (light) b.drawVehicleLights(0, 0, van, dir);
+        }
+      });
     layer.push({
       y,
       paint: () => {
@@ -640,11 +714,11 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
         act.translate(x, y);
         if (vertical) act.transform(0.36, 0.62, -0.64, 0.72, 0, 0);
         shade(0, -5, 94, 17, 0.86);
-        if (i % 5 === 4 && car.kind !== 'police') {
+        if (rider) {
           act.scale(dir, 1);
-          drawRider(act, i % 2 === 0, b.walkers[i % 8].img, t * 112, m.parked);
+          drawRider(act, i % 2 === 0, b.walkers[i % 8].img, distance, m.parked);
         } else {
-          drawCar(act, van, dir, car.kind === 'police' ? 2 : i % 4, t * 125);
+          drawCar(act, van, dir, car.kind === 'police' ? 2 : i % 4, distance);
           if (car.kind === 'police') {
             rect(-12, -58, 12, 6, '#e84237');
             rect(0, -58, 12, 6, '#4287ef');
