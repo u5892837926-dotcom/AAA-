@@ -432,39 +432,227 @@ const parkedCars: [screenX: number, paint: number, van: boolean][] = [
 ];
 const southStalls = [
   [-325, 376],
-  [327, 394],
+  [255, 394],
   [-710, 390],
 ];
+type ColBox = { x0: number; x1: number; y0: number; y1: number };
+type StreetProp = {
+  y: number;
+  col?: ColBox;
+  paint: () => void;
+};
+function toWorld(sx: number, sy: number): [number, number] {
+  const wy = sy / 0.62;
+  return [sx - 0.36 * wy, wy];
+}
+function buildStreetProps(): StreetProp[] {
+  const list: StreetProp[] = [];
+  const addScreen = (
+    sx: number,
+    sy: number,
+    halfW: number,
+    depthBack: number,
+    depthFront: number,
+    paint: () => void,
+  ) => {
+    const [wx, wy] = toWorld(sx, sy);
+    list.push({
+      y: wy,
+      col:
+        halfW > 0
+          ? {
+              x0: wx - halfW,
+              x1: wx + halfW,
+              y0: wy - depthBack,
+              y1: wy + depthFront,
+            }
+          : undefined,
+      paint,
+    });
+  };
+  for (const [i, x] of centers.entries()) {
+    // Street trees
+    if (i === 0 || i === 1) {
+      const tx = x - 173,
+        ty = 58;
+      list.push({
+        y: ty,
+        col: { x0: tx - 14, x1: tx + 14, y0: ty - 12, y1: ty + 5 },
+        paint: () => tree(tx, ty, 72),
+      });
+    }
+    if (i === 3) {
+      const tx = x + 213,
+        ty = 80;
+      list.push({
+        y: ty,
+        col: { x0: tx - 14, x1: tx + 14, y0: ty - 12, y1: ty + 5 },
+        paint: () => tree(tx, ty, 60),
+      });
+    }
+    if (i % 2) {
+      const tx = x + 99,
+        ty = 747;
+      list.push({
+        y: ty,
+        paint: () => tree(tx, ty, 66),
+      });
+    }
+    // Storefront potted plants
+    for (const dir of [-1, 1]) {
+      const u = x + dir * 103;
+      const pw = dir === 1 ? 50 : 43,
+        ph = dir === 1 ? 52 : 40;
+      addScreen(u, 15, pw * 0.34, 12, 4, () => {
+        shade(u, 13, 59, 10, 0.8);
+        prop(2, u, 15, pw, ph);
+      });
+    }
+    // Curbside stalls or benches
+    if (i === 0 || i === 3) {
+      addScreen(x - 30, 125, 29, 20, 5, () => stall(x - 30, 125));
+    } else {
+      const u = x - (x === 0 ? 49 : 82);
+      addScreen(u, 118, 22, 13, 4, () => {
+        shade(u - 5, 118, 37, 6, 0.88);
+        prop(3, u, 118, 46, 26);
+      });
+    }
+    // South sidewalk potted plants
+    if (i === 2 || i === 4) {
+      addScreen(x + 145, 408, 20, 12, 5, () => prop(2, x + 145, 408, 61, 61));
+    }
+    // Streetlamp pole
+    const lampX = x + 120;
+    addScreen(lampX, 127, 7, 8, 4, () => {
+      const top = LAMP_TOP;
+      shade(x + 112, 126, 23, 6, 0.72);
+      rect(lampX - 2, top + 4, 4, 104, '#354043');
+      rect(lampX - 5, 116, 10, 11, '#384242');
+      rect(lampX - 24, top + 1, 26, 3, '#333a40');
+      rect(lampX - 27, top + 4, 12, 11, '#584836');
+      rect(lampX - 25, top + 6, 8, 7, '#ffde91');
+      rect(lampX - 29, top, 16, 4, '#373433');
+    });
+    // Trash bin (world coordinates)
+    list.push({
+      y: 195,
+      col: { x0: x - 40, x1: x - 23, y0: 183, y1: 197 },
+      paint: () => {
+        box(x - 38, 195, 13, 10, 20, '#426659', '#90a58b');
+        rect(x + 34, 103, 9, 3, '#1c3738');
+      },
+    });
+    // Fire hydrant
+    if (i % 2 === 0) {
+      addScreen(x + 157, 127, 6, 7, 4, () => {
+        rect(x + 154, 114, 6, 13, '#b93926');
+        rect(x + 151, 117, 12, 4, '#98251f');
+        rect(x + 153, 111, 8, 3, '#f3763d');
+      });
+      // Utility pole (base y-sorted; overhead cables stay on static layer)
+      const a = x - 127;
+      addScreen(a + 4, 36, 7, 8, 4, () => {
+        rect(a, -210, 8, 246, '#645649');
+        rect(a, -210, 3, 246, '#917f68');
+        rect(a - 17, -199, 44, 5, '#423a37');
+        for (let j = 0; j < 3; j++) rect(a - 12 + j * 15, -207, 6, 9, '#465059');
+        for (let j = 0; j < 4; j++) rect(a, 3 + j * 7, 8, 4, '#f3b432');
+      });
+      // Storefront parked bikes (west side, clear of doorway corridor)
+      addScreen(x - 62, 39, 26, 11, 4, () => cycle(x - 62, 39, true));
+      addScreen(x - 120, 47, 25, 11, 4, () => cycle(x - 120, 47, false));
+    } else {
+      const pole = x + 109;
+      addScreen(pole + 3, 36, 6, 8, 4, () => {
+        rect(pole, -228, 6, 264, '#463733');
+        rect(pole, -228, 2, 264, '#bc8f60');
+        rect(pole - 17, -220, 41, 4, '#41352b');
+        for (let j = 0; j < 3; j++) rect(pole - 11 + 12 * j, -226, 5, 8, '#453d39');
+      });
+    }
+    // Storefront board, cartons, planter, bikes, and stalls
+    const label = ['花', '书', '茶', '包', '米'][i];
+    addScreen(x + 49, 28, 12, 10, 4, () => streetBoard(x + 49, 28, label));
+    addScreen(x + 71, 21, 10, 9, 4, () => carton(x + 71, 21, i));
+    addScreen(x + 87, 27, 10, 9, 4, () => carton(x + 87, 27, i + 1));
+    addScreen(x - 76, 16, 19, 12, 4, () => planter(x - 76, 16, 36));
+    addScreen(x + 132, 45, 26, 11, 4, () => cycle(x + 132, 45, i % 2 === 1));
+    if (i !== 2)
+      addScreen(x + 76, 51, 26, 11, 4, () => cycle(x + 76, 51, i % 2 === 0));
+    if (i % 2) {
+      addScreen(x - 76, 48, 29, 18, 5, () => stall(x - 76, 48));
+    } else {
+      addScreen(x - 145, 118, 10, 9, 4, () => carton(x - 145, 118, i + 1));
+      addScreen(x - 124, 117, 10, 9, 4, () => carton(x - 124, 117, i));
+      addScreen(x - 142, 103, 10, 9, 4, () => carton(x - 142, 103, i));
+    }
+    // Curbside planter (i===3 shifted clear of crosswalk at world x=180)
+    const px = i !== 3 ? x + 78 : x - 165;
+    addScreen(px, 122, 24, 13, 4, () => planter(px, 122, 47));
+    // South sidewalk parked bikes & planters
+    if (i === 1 || i === 4) {
+      const u = i === 4 ? x - 67 : x - 108;
+      for (const [j, dx] of [-28, 14, 56].entries()) {
+        const bx = u + dx,
+          by = 374 + j * 4;
+        addScreen(bx, by, 25, 11, 4, () => cycle(bx, by, j !== 1));
+      }
+      addScreen(u + 68, 404, 31, 13, 4, () => planter(u + 68, 404, 62));
+    }
+  }
+  // Parked cars & vans on south kerbside bays
+  for (const [screenX, paint, van] of parkedCars) {
+    const len = (van ? VAN : SEDAN).length;
+    const wx = screenX - 0.36 * PARKED_Y;
+    list.push({
+      y: PARKED_Y,
+      col: {
+        x0: wx - len / 2 - 2,
+        x1: wx + len / 2 + 2,
+        y0: PARKED_Y - 40,
+        y1: PARKED_Y + 4,
+      },
+      paint: () => {
+        g.save();
+        g.translate(screenX, 0.62 * PARKED_Y);
+        drawCar(g, van, 1, paint);
+        g.restore();
+      },
+    });
+  }
+  // South stalls and their adjacent cartons
+  for (const [sx, sy] of southStalls) {
+    addScreen(sx, sy, 29, 20, 5, () => stall(sx, sy));
+    for (let k = 0; k < 3; k++) {
+      const cx = sx + 35 + k * 19,
+        cy = sy - 3 + (k % 2) * 5;
+      addScreen(cx, cy, 10, 9, 4, () => carton(cx, cy, k));
+    }
+  }
+  return list;
+}
+const streetProps = buildStreetProps();
+function isOutdoorBlocked(px: number, py: number, padX = 9, padY = 5) {
+  for (const item of streetProps) {
+    const b = item.col;
+    if (
+      b &&
+      px + padX > b.x0 &&
+      px - padX < b.x1 &&
+      py + padY > b.y0 &&
+      py - padY < b.y1
+    )
+      return true;
+  }
+  return false;
+}
 function marketDetails() {
   for (const [i, x] of centers.entries()) {
     wallDetails(x, i);
-    streetBoard(x + 49, 28, ['花', '书', '茶', '包', '米'][i]);
-    carton(x + 71, 21, i);
-    carton(x + 87, 27, i + 1);
-    planter(x - 76, 16, 36);
-    cycle(x + 124, 45, i % 2 === 1);
-    if (i !== 2) cycle(x + 64, 51, i % 2 === 0);
-    if (i % 2) stall(x - 76, 48);
-    else {
-      carton(x - 145, 118, i + 1);
-      carton(x - 124, 117, i);
-      carton(x - 142, 103, i);
-    }
-    if (i !== 3) planter(x + 78, 122, 47);
-    else planter(x - 96, 122, 47);
-    if (i === 1 || i === 4) {
-      const u = i === 4 ? x - 67 : x - 108;
-      for (const [j, dx] of [-28, 14, 56].entries())
-        cycle(u + dx, 374 + j * 4, j !== 1);
-      planter(u + 68, 404, 62);
-    }
     if (i % 2 === 1) {
       const pole = x + 109;
-      rect(pole, -228, 6, 264, '#463733');
-      rect(pole, -228, 2, 264, '#bc8f60');
-      rect(pole - 17, -220, 41, 4, '#41352b');
       for (let j = 0; j < 3; j++) {
-        rect(pole - 11 + 12 * j, -226, 5, 8, '#453d39');
         g.strokeStyle = '#1f1b20db';
         g.lineWidth = j === 0 ? 2 : 1;
         g.beginPath();
@@ -474,9 +662,8 @@ function marketDetails() {
       }
     }
   }
-  // Offset parking bays leave the pedestrian crossing clear at screen x≈380.
-  // Only ground bay markings live on the static layer; parked vehicles and
-  // south stalls are y-sorted with moving traffic so riders never cross roofs.
+  // Only flat ground parking bay lines live on the static layer; parked cars
+  // and all street props are y-sorted with pedestrians in drawTraffic().
   for (const [x] of parkedCars) {
     g.save();
     g.translate(x, 0.62 * PARKED_Y);
@@ -573,14 +760,6 @@ function draw() {
     foreground();
   }
   lighting();
-  if (!inside && period !== 1) {
-    g.save();
-    g.globalAlpha = period === 3 ? 0.69 : 0.46;
-    for (const p of walkers) if (p.wait <= 0) person(p);
-    g.globalAlpha = 0.92;
-    person(player);
-    g.restore();
-  }
   g.resetTransform();
   focus();
   minimap();
@@ -602,11 +781,11 @@ const player = {
   stride: 0,
   moving: false,
   x: 0,
-  y: 120,
+  y: 128,
   img: sprite('hero/entrepreneur'),
   dir: 1,
 };
-const camera = { x: 0, y: 120 };
+const camera = { x: 0, y: 128 };
 const keys = new Set<string>();
 onkeydown = (e) => keys.add(e.key.toLowerCase());
 onkeyup = (e) => keys.delete(e.key.toLowerCase());
@@ -662,6 +841,27 @@ function person(p: typeof player) {
       rect(5, -17 + hand, 4, 5, '#c0e5de');
       rect(4, -12 + hand, 4, 3, '#ecb881');
     }
+    if (!inside && period !== 1) {
+      const light = localLightStrength(p.x, p.y);
+      if (light > 0.04) {
+        litCtx.clearRect(0, 0, 64, 64);
+        litCtx.save();
+        litCtx.translate(32, 54);
+        litCtx.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
+        litCtx.globalCompositeOperation = 'source-atop';
+        litCtx.fillStyle = '#ffd28a';
+        litCtx.fillRect(-32, -54, 64, 64);
+        litCtx.restore();
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        g.globalAlpha = Math.min(
+          0.38,
+          light * [0.35, 0, 0.55, 0.85][period],
+        );
+        g.drawImage(litScratch, -32, -54);
+        g.restore();
+      }
+    }
   }
   g.restore();
 }
@@ -696,8 +896,10 @@ function tick(now: number) {
     if (free(x, player.y)) player.x = x;
     if (free(player.x, y)) player.y = y;
   } else {
-    player.x = Math.max(-850, Math.min(850, player.x + dx * speed));
-    player.y = Math.max(10, Math.min(665, player.y + dy * speed));
+    const nx = Math.max(-850, Math.min(850, player.x + dx * speed));
+    const ny = Math.max(10, Math.min(665, player.y + dy * speed));
+    if (!isOutdoorBlocked(nx, player.y)) player.x = nx;
+    if (!isOutdoorBlocked(player.x, ny)) player.y = ny;
   }
   const distance = Math.hypot(player.x - oldX, player.y - oldY);
   player.moving = distance > 0;
@@ -1115,15 +1317,15 @@ const walkers = [
   const a = centers[i % 5],
     b = centers[(i + 2) % 5];
   const path = [
-    [a, 0],
-    [a, 115],
-    [b, 115],
-    [b, 0],
-    [b, 115],
-    [180, 115],
-    [180, 570],
-    [180, 115],
-    [a, 115],
+    [a, 10],
+    [a, 132],
+    [b, 132],
+    [b, 10],
+    [b, 132],
+    [180, 132],
+    [180, 558],
+    [180, 132],
+    [a, 132],
   ];
   const index = [1, 2, 2, 5, 6, 3, 1, 8][i];
   return {
@@ -1196,17 +1398,45 @@ function traffic(dt: number) {
       dy = y - p.y,
       d = Math.hypot(dx, dy);
     if (dx) p.dir = Math.sign(dx);
-    if (d <= dt * 66) {
-      p.x = x;
-      p.y = y;
+    const step = dt * 66;
+    if (d <= step) {
+      if (!isOutdoorBlocked(x, y, 8, 4)) {
+        p.x = x;
+        p.y = y;
+      }
       p.index = next;
-      if (!y) p.wait = 3;
+      if (y <= 10) p.wait = 3;
       if (next === 2 || next === 8) p.pause = 1.5 + noise(x) * 2;
     } else {
-      p.moving = true;
-      p.stride += dt * 66;
-      p.x += (dx * dt * 66) / d;
-      p.y += (dy * dt * 66) / d;
+      const vx = (dx / d) * step;
+      const vy = (dy / d) * step;
+      const nx = p.x + vx;
+      const ny = p.y + vy;
+      if (!isOutdoorBlocked(nx, ny, 8, 4)) {
+        p.x = nx;
+        p.y = ny;
+        p.moving = true;
+        p.stride += step;
+      } else {
+        // Steer cleanly around solid street props without ever clipping inside them.
+        const px = -vy;
+        const py = vx;
+        const candidates: [number, number][] = [
+          [nx, p.y],
+          [p.x, ny],
+          [p.x + px, p.y + py],
+          [p.x - px, p.y - py],
+        ];
+        for (const [cx, cy] of candidates) {
+          if (!isOutdoorBlocked(cx, cy, 8, 4)) {
+            p.x = cx;
+            p.y = cy;
+            p.moving = true;
+            p.stride += step;
+            break;
+          }
+        }
+      }
     }
   }
   ride(dt);
@@ -1221,6 +1451,10 @@ function traffic(dt: number) {
 }
 function drawTraffic() {
   const layers: { y: number; paint: () => void }[] = [];
+  for (const item of streetProps) {
+    layers.push({ y: item.y, paint: item.paint });
+  }
+  layers.push({ y: 375 / 0.62, paint: () => chat() });
   for (const p of [...walkers.filter((p) => p.wait <= 0), player]) {
     layers.push({ y: p.y, paint: () => person(p) });
   }
@@ -1250,33 +1484,11 @@ function drawTraffic() {
       },
     });
   }
-  for (const [screenX, paint, van] of parkedCars) {
-    layers.push({
-      y: PARKED_Y,
-      paint: () => {
-        g.save();
-        g.translate(screenX, 0.62 * PARKED_Y);
-        drawCar(g, van, 1, paint);
-        g.restore();
-      },
-    });
-  }
-  for (const [sx, sy] of southStalls) {
-    layers.push({
-      y: sy / 0.62,
-      paint: () => {
-        stall(sx, sy);
-        for (let k = 0; k < 3; k++)
-          carton(sx + 35 + k * 19, sy - 3 + (k % 2) * 5, k);
-      },
-    });
-  }
   layers.sort((a, b) => a.y - b.y);
   for (const layer of layers) layer.paint();
 }
 function outdoors() {
   paintBlock();
-  chat();
   drawTraffic();
   for (const p of walkers)
     if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
@@ -1320,23 +1532,7 @@ function tree(x: number, y: number, size: number) {
   prop(0, x + 0.36 * y, 0.62 * y, size * 1.85, size * 2);
 }
 function streetscape() {
-  for (const [i, x] of centers.entries()) {
-    if (i === 0 || i === 1) tree(x - 173, 58, 72);
-    if (i === 3) tree(x + 213, 80, 60);
-    for (const dir of [-1, 1]) {
-      const u = x + dir * 103;
-      shade(u, 13, 59, 10, 0.8);
-      prop(2, u, 15, dir === 1 ? 50 : 43, dir === 1 ? 52 : 40);
-    }
-    if (i === 0 || i === 3) stall(x - 30, 125);
-    else {
-      const u = x - (x === 0 ? 49 : 82);
-      shade(u - 5, 118, 37, 6, 0.88);
-      prop(3, u, 118, 46, 26);
-    }
-    if (i === 2 || i === 4) prop(2, x + 145, 408, 61, 61);
-    if (i % 2) tree(x + 99, 747, 66);
-  }
+  // Ground-level trees, stalls, benches and potted plants are y-sorted in streetProps.
 }
 const blurLayer = document.createElement('canvas');
 const blur = blurLayer.getContext('2d')!;
@@ -1508,32 +1704,12 @@ function stall(x: number, y: number) {
   }
 }
 function fixtures() {
+  // Overhead power cables and elevated shop vertical signs live on the static
+  // layer; ground-anchored poles, lamps, bins, hydrants and bikes live in streetProps.
   for (const [i, x] of centers.entries()) {
-    const u = x + 120,
-      top = LAMP_TOP;
-    rect(u - 2, top + 4, 4, 104, '#354043');
-    rect(u - 5, 116, 10, 11, '#384242');
-    rect(u - 24, top + 1, 26, 3, '#333a40');
-    rect(u - 27, top + 4, 12, 11, '#584836');
-    rect(u - 25, top + 6, 8, 7, '#ffde91');
-    rect(u - 29, top, 16, 4, '#373433');
-    box(x - 38, 195, 13, 10, 20, '#426659', '#90a58b');
-    rect(x + 34, 103, 9, 3, '#1c3738');
-    if (i % 2 === 0) {
-      rect(x + 154, 114, 6, 13, '#b93926');
-      rect(x + 151, 117, 12, 4, '#98251f');
-      rect(x + 153, 111, 8, 3, '#f3763d');
-    }
-    if (i % 2 === 0) cycle(x - 48, 39, true);
-    if (i % 2 === 0) cycle(x - 108, 47, false);
-
     if (i % 2 === 0) {
       const a = x - 127;
-      rect(a, -210, 8, 246, '#645649');
-      rect(a, -210, 3, 246, '#917f68');
-      rect(a - 17, -199, 44, 5, '#423a37');
       for (let j = 0; j < 3; j++) {
-        rect(a - 12 + j * 15, -207, 6, 9, '#465059');
         g.strokeStyle = '#292637cb';
         g.lineWidth = j === 1 ? 2 : 1.3;
         g.beginPath();
@@ -1541,7 +1717,6 @@ function fixtures() {
         g.quadraticCurveTo(a + 350, -84 + j * 15, a + 720, -196 + j * 9);
         g.stroke();
       }
-      for (let j = 0; j < 4; j++) rect(a, 3 + j * 7, 8, 4, '#f3b432');
     }
     rect(x + 113, -111, 49, 5, '#372a28');
     rect(x + 113, -48, 49, 4, '#372a28');
@@ -1756,6 +1931,46 @@ function headlightBeam(x: number, y: number, dir: number) {
   g.fill();
   g.restore();
 }
+const litScratch = document.createElement('canvas');
+litScratch.width = 64;
+litScratch.height = 64;
+const litCtx = litScratch.getContext('2d')!;
+function localLightStrength(wx: number, wy: number) {
+  const sx = wx + 0.36 * wy;
+  const sy = 0.62 * wy;
+  let strength = 0;
+  const addPool = (lx: number, ly: number, r: number, peak: number) => {
+    const d = Math.hypot((sx - lx) * 0.85, (sy - ly) * 1.35);
+    if (d < r) {
+      const f = 1 - d / r;
+      strength = Math.max(strength, peak * f * f);
+    }
+  };
+  for (const [i, x] of centers.entries()) {
+    // Storefront doorway spill
+    addPool(x, 12, 62, 0.58);
+    // Streetlamp ground pool
+    addPool(x + 111, 126, 42, 0.52);
+    // Lit sidewalk stalls
+    if (i === 0 || i === 3) addPool(x - 30, 125, 34, 0.42);
+    if (i % 2) addPool(x - 76, 48, 34, 0.42);
+  }
+  for (const [sx0, sy0] of southStalls) addPool(sx0, sy0, 34, 0.42);
+  // Car headlight cones
+  for (const car of cars) {
+    const hx =
+      car.x +
+      car.y * 0.36 +
+      car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 4);
+    const hy = car.y * 0.62 - 18;
+    const ahead = (sx - hx) * car.dir;
+    if (ahead > -4 && ahead < 58 && Math.abs(sy - hy) < 22) {
+      const f = Math.max(0, 1 - ahead / 58) * (1 - Math.abs(sy - hy) / 22);
+      strength = Math.max(strength, 0.62 * f);
+    }
+  }
+  return strength;
+}
 function lighting() {
   g.save();
   g.globalCompositeOperation = 'multiply';
@@ -1823,7 +2038,6 @@ function lighting() {
       headlightBeam(hx, hy + 2, car.dir);
       halo(hx, hy, 10, '#fff3b5d4', 0.68);
     }
-    halo(player.x + player.y * 0.36, player.y * 0.62 - 15, 12, '#ffe0ba38');
   }
   if (rain) {
     g.globalCompositeOperation = 'screen';
@@ -1843,7 +2057,7 @@ function lighting() {
   g.restore();
 }
 function chat() {
-  for (const [i, x] of [-510, -481].entries()) {
+  for (const [i, x] of [-462, -432].entries()) {
     const y = 375;
     g.save();
     g.translate(x, y);
