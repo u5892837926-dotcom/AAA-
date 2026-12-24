@@ -63,7 +63,7 @@ const material = {
   wood: load('tex3d/ground/wood_floor'),
   rug: load('tex3d/props/room_rug'),
   foliage: load('tex3d/props/plant_fg'),
-  parked: load('tex3d/props/ebike_parked'),
+  parked: load('sprites/vehicles/ebike'),
   sedan: load('sprites/vehicles/sedan'),
   van: load('sprites/vehicles/van'),
   tile: load('tex3d/walls/facade_bianli'),
@@ -123,7 +123,14 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
   g.fillRect(-1, -1, 2, 2);
   g.restore();
 }
-const heights = [321, 212, 319, 212, 324];
+// Screen-space dimensions at the locked 1:1 camera. Measure upright
+// heights separately from foreshortened top surfaces and ground shadows.
+const PERSON = 36;
+const FLOOR = 3 * PERSON;
+const heights = [3, 2, 3, 2, 3].map((n) => n * FLOOR);
+const SEDAN = { length: 146, height: 43 };
+const VAN = { length: 156, height: 46 };
+const LAMP_TOP = 127 - 3 * PERSON;
 function backdrop() {
   for (let row = 0; row < 2; row++) {
     for (let j = -10; j <= 10; j++) {
@@ -177,7 +184,7 @@ function shop(x: number, i: number) {
     g.clip();
     // Keep the walking scale independent of the awning and lintel height.
     const u = left + dx;
-    g.drawImage(img, sx, 580, sw, 164, u, -103, w + 10, 45);
+    g.drawImage(img, sx, 580, sw, 164, u, -FLOOR, w + 10, FLOOR - 58);
     g.drawImage(img, sx, 744, sw, 260, u, -58, w + 10, 54);
     g.drawImage(img, sx, 1004, sw, 20, u, -4, w + 10, 4);
     if (i > 0 && i < 4) {
@@ -185,11 +192,11 @@ function shop(x: number, i: number) {
       g.drawImage(img, signX, 584, 441, 89, x - 103, -104, 206, 28);
     }
     const sy = h > 300 ? 0 : 305;
-    g.drawImage(img, sx, sy, sw, 580 - sy, left, -h, w, h - 103);
+    g.drawImage(img, sx, sy, sw, 580 - sy, left, -h, w, h - FLOOR);
     g.restore();
   }
   if (i === 0 || i === 4) {
-    rect(left, -103, w, 31, accents[i]);
+    rect(left, -FLOOR, w, 36, accents[i]);
     rect(left, -101, w, 2, '#e7d499');
     textAt(shops[i], x, -80, 20);
   }
@@ -316,10 +323,10 @@ function person(p: typeof player) {
   g.fill();
   g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
-    const w = (36 * p.img.width) / p.img.height;
+    const w = (PERSON * p.img.width) / p.img.height;
     const h = p.img.height,
       bob = Math.abs(step) === 2 ? 1 : 0;
-    if (!p.moving) g.drawImage(p.img, -w / 2, -36, w, 36);
+    if (!p.moving) g.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
     else {
       for (const side of [-1, 1]) {
         g.save();
@@ -447,15 +454,15 @@ function hud() {
 
 let inside = false;
 const furniture = [
-  [-340, 80, 220, 60, 90],
-  [-345, 170, 280, 54, 40],
-  [130, 75, 160, 54, 100],
+  [-310, 80, 156, 28, 46],
+  [-300, 170, 189, 30, 23],
+  [150, 75, 120, 26, 46],
   ...[-235, 214].flatMap((x) => [
-    [x - 53, 380, 106, 88, 32],
-    [x - 99, 357, 36, 42, 22],
-    [x + 65, 357, 36, 42, 22],
+    [x - 24, 356, 48, 40, 18],
+    [x - 55, 349, 24, 24, 10],
+    [x + 31, 349, 24, 24, 10],
   ]),
-  [104, 514, 204, 56, 30],
+  [163, 510, 86, 32, 12],
 ];
 const roomView = document.createElement('canvas');
 function cafeShell() {
@@ -522,18 +529,18 @@ function cafeShell() {
     }
     g.restore();
   }
-  prop(2, -330, 74, 90, 109);
-  prop(2, 393, 77, 78, 95);
+  prop(2, -330, 74, 49, 61);
+  prop(2, 393, 77, 46, 54);
 }
 function room() {
   cafeShell();
   function item([x, y, w, d, h]: number[], i: number) {
     const u = x + 0.36 * y,
       v = 0.62 * y;
-    shade(u + w / 2 - 15, v - 3, w * 0.87, d * 0.29, 0.94);
+    shade(u + w / 2 - d * 0.17, v - 3, w * 0.81, d * 0.36, 0.89);
     if (i === 0 || i === 2) {
       // Low book cabinets leave the menu and the top of the window visible.
-      const height = h * 0.6;
+      const height = h;
       box(x, y, w, d, height, '#4b2820', '#aa683b', '#331f19');
       plane(material.wood, x, y - d, w, d, 1.1, height);
       if (material.cafe.naturalWidth)
@@ -548,38 +555,38 @@ function room() {
           w,
           height,
         );
-      prop(2, u + w - 15, v - height, 44, 46);
-      for (let j = 0; j < 3; j++) cup(u + 31 + j * 19, v - height - 5);
+      prop(2, u + w - 15, v - height - 3, 22, 25);
+      for (let j = 0; j < 3; j++) cup(u + 16 + j * 12, v - height - 4);
     } else if (i === 1) {
       box(x, y, w, d, h, '#794226', '#986343', '#341c14');
       tile(material.wood, u, v - h, w, h, 1);
-      plane(material.wood, x - 4, y - d, w + 8, d, 1.5, h + 3);
-      rect(u - 4, v - h - 4, w + 8, 4, '#e7a366');
-      if (material.cafe.naturalWidth)
-        g.drawImage(material.cafe, 13, 213, 462, 225, -271, -9, 111, 61);
-      counter();
-    } else if (h === 32) {
-      prop(5, u + w / 2 - 13, v + 6, 110, 112);
+      plane(material.wood, x - 3, y - d, w + 6, d, 1, h);
+      rect(u - 3, v - h, w + 6, 2, '#e7a366');
+      counter(u, v - h, w);
+    } else if (i === 3 || i === 6) {
+      // Front tabletop edge is 18px above the feet. The rest of this
+      // sprite shows depth, cups and the vase above the tabletop.
+      prop(5, u + w / 2 - d * 0.18, v, 49, 51);
     } else if (i === 9) {
-      prop(4, u + w / 2 - 6, v + 7, w, 92);
+      prop(4, u + w / 2 - d * 0.18, v, w, 37);
     } else {
-      prop(4, u + w / 2 - 6, v + 4, 51, 47);
+      prop(4, u + w / 2 - d * 0.18, v, 26, 31);
     }
     if (i === 4 || i === 8 || i === 9) {
       const img = walkers[i === 9 ? 1 : i === 4 ? 4 : 0].img;
-      const u = x + 0.36 * y + (i === 9 ? 72 : 12),
-        v = 0.62 * y - h - 5;
+      const u = x + 0.36 * y + w / 2 - d * 0.18,
+        v = 0.62 * y - h - 2;
       if (img.naturalWidth)
         g.drawImage(
           img,
           0,
           0,
           img.width,
-          img.height * 0.8,
-          u - 9,
-          v - 26,
-          18,
-          28,
+          img.height * 0.75,
+          u - 8,
+          v - 24,
+          16,
+          26,
         );
       for (const d of [-5, 2]) {
         rect(u + d, v, 5, 8, '#353949');
@@ -595,13 +602,13 @@ function room() {
     if (f[1] >= player.y) item(f, i);
   });
   for (const x of [-165, 138]) {
-    rect(x, -194, 2, 90, '#453629');
+    rect(x, -194, 2, 96, '#453629');
     g.fillStyle = '#87432a';
     g.beginPath();
-    g.arc(x, -85, 29, Math.PI, 2 * Math.PI);
+    g.arc(x, -85, 14, Math.PI, 2 * Math.PI);
     g.fill();
-    rect(x - 24, -86, 48, 6, '#ffd166');
-    rect(x - 13, -84, 26, 6, '#ffffc3');
+    rect(x - 12, -86, 24, 3, '#ffd166');
+    rect(x - 6, -84, 12, 4, '#ffffc3');
     halo(x, -79, 67, '#ffae437f');
     const glow = g.createRadialGradient(x, -85, 1, x, -85, 152);
     glow.addColorStop(0, '#fff7ae85');
@@ -615,9 +622,9 @@ function room() {
     const x = 22 + i * 58;
     halo(x, -145, 61, '#fc86304f');
   }
-  prop(2, -179, 370, 96, 122);
-  prop(2, 550, 364, 104, 136);
-  prop(2, 436, 359, 65, 71);
+  prop(2, -179, 370, 51, 63);
+  prop(2, 550, 364, 53, 66);
+  prop(2, 436, 359, 39, 43);
   halo(155, 342, 69, '#ffc8727c', 0.32);
   halo(315, -164, 172, '#ffb85248');
 }
@@ -711,19 +718,35 @@ function traffic(dt: number) {
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
+// Stretch body panels between wheels, keeping the original round tyres.
+function vehicleSprite(dir: number) {
+  const car = dir > 0,
+    img = car ? material.sedan : material.van;
+  if (!img.naturalWidth) return;
+  const { length, height } = car ? SEDAN : VAN;
+  const src = car ? [2, 79, 110, 121, 161, 196, 285] : [2, 103, 185, 285];
+  const dst = car ? [0, 27, 59, 63, 94, 115, length] : [0, 32, 124, length];
+  shade(0, 0, length * 0.64, 13, 0.92);
+  for (let k = 0; k < src.length - 1; k++) {
+    g.drawImage(
+      img,
+      src[k],
+      2,
+      src[k + 1] - src[k],
+      img.height - 4,
+      dst[k] - length / 2,
+      -height,
+      dst[k + 1] - dst[k],
+      height,
+    );
+  }
+}
 function vehicles() {
   for (const { x, y, dir } of cars) {
     g.save();
     g.translate(x + 0.36 * y, 0.62 * y);
     g.scale(dir, 1);
-    shade(4, 0, 80, 15, 0.92);
-    stamp(
-      dir > 0 ? material.sedan : material.van,
-      -54,
-      dir > 0 ? -45 : -58,
-      108,
-      dir > 0 ? 49 : 62,
-    );
+    vehicleSprite(dir);
     g.restore();
   }
 }
@@ -751,12 +774,12 @@ function prop(
   height: number,
 ) {
   const [sx, sy, sw, sh] = [
-    [0, 0, 517, 527],
-    [530, 35, 472, 500],
+    [0, 7, 517, 512],
+    [530, 45, 472, 479],
     [1028, 0, 508, 533],
-    [16, 628, 475, 343],
-    [513, 588, 510, 365],
-    [1096, 555, 367, 441],
+    [16, 641, 475, 320],
+    [513, 598, 510, 350],
+    [1096, 566, 367, 416],
   ][index];
   if (material.props.naturalWidth)
     g.drawImage(
@@ -773,11 +796,11 @@ function prop(
 }
 function tree(x: number, y: number, size: number) {
   shade(x + 0.36 * y, 0.62 * y, 1.22 * size, 0.36 * size, 0.9);
-  prop(0, x + 0.36 * y, 0.62 * y, size * 1.97, size * 2.18);
+  prop(0, x + 0.36 * y, 0.62 * y, size * 1.85, size * 2);
 }
 function streetscape() {
   for (const [i, x] of centers.entries()) {
-    if (i !== 2 && i !== 4) tree(x - 173, 58, i === 3 ? 57 : 76);
+    if (i !== 2 && i !== 4) tree(x - 173, 58, i === 3 ? 60 : 72);
     for (const dir of [-1, 1]) {
       const u = x + dir * 103;
       shade(u, 13, 59, 10, 0.8);
@@ -786,11 +809,11 @@ function streetscape() {
     if (i === 0 || i === 3) stall(x - 30, 125);
     else {
       const u = x - (x === 0 ? 49 : 82);
-      shade(u - 8, 121, 73, 10, 0.88);
-      prop(3, u, 118, 80, 45);
+      shade(u - 5, 118, 37, 6, 0.88);
+      prop(3, u, 118, 46, 26);
     }
     if (i === 2 || i === 4) prop(2, x + 145, 394, 79, 71);
-    if (i % 2) tree(x + 99, 747, 71);
+    if (i % 2) tree(x + 99, 747, 66);
   }
 }
 const blurLayer = document.createElement('canvas');
@@ -921,47 +944,49 @@ function paving() {
 function cycle(x: number, y: number, motor: boolean) {
   g.save();
   g.translate(x, y);
-  rect(-21, 0, 49, 3, '#463d3966');
-  for (const u of [-14, 14]) {
-    ring(u, -7, 7, '#282e32', 3);
-    ring(u, -7, 5, '#bba88c', 1);
-  }
-  const paint = motor ? '#bd4532' : '#317586';
-  line(-14, -7, -5, -18, paint);
-  line(-5, -18, 0, -7, paint);
-  line(-14, -7, 0, -7, paint);
-  line(0, -7, 10, -19, paint);
-  line(14, -7, 9, -23, '#333741');
-  rect(5, -24, 8, 3, '#34323d');
-  rect(-11, -20, 10, 3, '#352c2a');
+  shade(0, 0, 26, 4, 0.72);
   if (motor) {
-    rect(-16, -16, 18, 8, paint);
-    rect(-17, -20, 15, 4, '#2e2d35');
-    rect(9, -19, 7, 7, '#ffc364');
-  } else rect(12, -22, 9, 6, '#95704b');
+    if (material.parked.naturalWidth)
+      g.drawImage(material.parked, 2, 2, 273, 196, -20, -27, 40, 27);
+  } else {
+    for (const u of [-12, 12]) {
+      ring(u, -7, 6, '#232833', 2);
+      ring(u, -7, 4, '#bba88c', 1);
+    }
+    const paint = '#317586';
+    line(-12, -7, -5, -16, paint);
+    line(-5, -16, 0, -7, paint);
+    line(-12, -7, 0, -7, paint);
+    line(0, -7, 9, -17, paint);
+    line(12, -7, 8, -21, '#333741');
+    rect(5, -22, 7, 2, '#34323d');
+    rect(-10, -18, 9, 3, '#352c2a');
+    rect(10, -20, 8, 5, '#95704b');
+  }
   g.restore();
 }
 function stall(x: number, y: number) {
-  shade(x - 6, y, 70, 12, 0.83);
-  prop(1, x, y, 87, 90);
+  shade(x - 4, y, 43, 8, 0.83);
+  prop(1, x, y, 65, 59);
 }
 function fixtures() {
   for (const [i, x] of centers.entries()) {
-    const u = x + 120;
-    rect(u - 3, 28, 6, 99, '#354043');
-    rect(u - 7, 112, 14, 15, '#384242');
-    rect(u - 24, 25, 28, 4, '#333a40');
-    rect(u - 29, 29, 15, 13, '#584836');
-    rect(u - 27, 31, 11, 9, '#ffde91');
-    rect(u - 31, 24, 19, 4, '#373433');
-    box(x - 38, 195, 18, 18, 27, '#426659', '#90a58b');
-    rect(x + 34, 99, 12, 5, '#1c3738');
+    const u = x + 120,
+      top = LAMP_TOP;
+    rect(u - 2, top + 4, 4, 104, '#354043');
+    rect(u - 5, 116, 10, 11, '#384242');
+    rect(u - 24, top + 1, 26, 3, '#333a40');
+    rect(u - 27, top + 4, 12, 11, '#584836');
+    rect(u - 25, top + 6, 8, 7, '#ffde91');
+    rect(u - 29, top, 16, 4, '#373433');
+    box(x - 38, 195, 13, 10, 20, '#426659', '#90a58b');
+    rect(x + 34, 103, 9, 3, '#1c3738');
     if (i % 2 === 0) {
-      rect(x + 153, 108, 9, 19, '#b93926');
-      rect(x + 149, 114, 17, 6, '#98251f');
-      rect(x + 152, 106, 11, 4, '#f3763d');
+      rect(x + 154, 114, 6, 13, '#b93926');
+      rect(x + 151, 117, 12, 4, '#98251f');
+      rect(x + 153, 111, 8, 3, '#f3763d');
     }
-    if (i !== 1) stamp(material.parked, x - 74, 3, 48, 36);
+    if (i !== 1) cycle(x - 55, 39, true);
     if (i !== 3) cycle(x - 104, 47, i % 2 !== 0);
     if (i === 1) stall(x + 82, 369);
     else {
@@ -1121,7 +1146,7 @@ function contactShadows() {
     line(x + 121, 126, x + 12, 167, '#19132266', 4);
     shade(x - 29, 30, 82, 9, 0.43);
     shade(x + 37, 123, 20, 9, 0.72);
-    if (i === 0 || i === 3) shade(x - 54, 129, 97, 15, 0.83);
+    if (i === 0 || i === 3) shade(x - 48, 128, 53, 9, 0.83);
     for (let k = 0; k < 140; k++) {
       const a = noise(k + i) * Math.PI * 2,
         d = noise(i + k + 99);
@@ -1233,15 +1258,17 @@ function lighting() {
     for (const [i, x] of centers.entries()) {
       halo(x + 157, -74, 49, '#ff862fa6');
       rect(x + 147, -106, 20, 63, '#ffad5399');
-      halo(x + 99, 35, 54, '#ff9e35bd');
-      rect(x + 93, 31, 11, 9, '#fff8b4');
+      halo(x + 99, LAMP_TOP + 9, 54, '#ff9e35bd');
+      rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
       halo(x + 111, 128, 88, '#ffbb5879', 0.42);
-      if (i === 1) halo(x + 82, 332, 89, '#ff96328a');
-      if (i === 3 || i === 0) halo(x - 30, 87, 59, '#ff96328a');
+      if (i === 1) halo(x + 82, 343, 89, '#ff96328a');
+      if (i === 3 || i === 0) halo(x - 30, 99, 59, '#ff96328a');
     }
     for (const car of cars)
       halo(
-        car.x + car.y * 0.36 + car.dir * 58,
+        car.x +
+          car.y * 0.36 +
+          car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 + 4),
         car.y * 0.62,
         58,
         '#fff1aca8',
@@ -1275,32 +1302,36 @@ function chat() {
     g.scale(i ? -1 : 1, 1);
     const nod = Math.round(Math.sin(last * 0.004 + i * 3));
     rect(-10, 0, 20, 3, '#352a2955');
-    if (img.naturalWidth) g.drawImage(img, -8, -36 + nod, 17, 36 - nod);
+    if (img.naturalWidth) g.drawImage(img, -8, -PERSON, 17, PERSON);
     rect(6, -15 + nod * 2, 5, 3, '#d49f70');
     g.restore();
   }
 }
 function cup(x: number, y: number) {
-  rect(x - 8, y, 17, 3, '#65322677');
-  rect(x - 5, y - 8, 10, 9, '#fff0cf');
-  rect(x - 4, y - 8, 8, 2, '#643125');
-  ring(x + 6, y - 4, 3, '#ffdfa1', 1);
-  rect(x - 3, y - 14, 2, 4, '#fffbdb99');
+  rect(x - 4, y, 9, 1, '#65322677');
+  rect(x - 3, y - 5, 6, 5, '#fff0cf');
+  rect(x - 2, y - 5, 4, 1, '#643125');
+  ring(x + 3, y - 3, 1.5, '#ffdfa1', 1);
 }
-function counter() {
-  for (let i = 0; i < 3; i++) cup(-245 + i * 23, 57);
+function counter(u: number, v: number, w: number) {
+  g.save();
+  g.translate(u, v);
+  if (material.cafe.naturalWidth)
+    g.drawImage(material.cafe, 13, 213, 462, 225, 8, -33, 53, 26);
+  for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
   for (let i = 0; i < 4; i++) {
-    const x = -155 + i * 10;
-    rect(x, 24, 8, 21, '#733c25');
-    rect(x + 1, 27, 6, 9, '#f7d28d');
-    rect(x + 2, 19, 4, 6, '#523225');
+    const x = 75 + i * 7;
+    rect(x, -17, 5, 12, '#733c25');
+    rect(x + 1, -15, 3, 6, '#f7d28d');
+    rect(x + 1, -20, 3, 4, '#523225');
   }
-  for (let i = 0; i < 10; i++) rect(-276 + i * 27, 71, 2, 31, '#58332788');
-  rect(-194, 76, 90, 22, '#512e26');
-  textAt('请 在 此 取 餐', -149, 92, 12);
-  rect(-39, 29, 28, 22, '#4a3328');
-  rect(-36, 31, 22, 16, '#344a48');
-  textAt('¥', -25, 45, 12);
+  for (let i = 0; i < w; i += 20) rect(i, 3, 1, 19, '#58332788');
+  rect(55, 4, 76, 16, '#512e26');
+  textAt('请 在 此 取 餐', 93, 17, 12);
+  rect(w - 29, -22, 19, 15, '#4a3328');
+  rect(w - 27, -20, 15, 11, '#344a48');
+  textAt('¥', w - 19, -10, 10);
+  g.restore();
 }
 document.fonts
   .load('12px "Fusion Pixel 12px Proportional zh_hans"')
