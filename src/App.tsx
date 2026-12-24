@@ -69,7 +69,12 @@ import {
   saveSettings,
   type DifficultyLevel,
   type GameSettings,
+  type RenderMode,
 } from './engine/settings';
+import {
+  persistCity3DFlag,
+  resolveInitialRenderMode,
+} from './engine/hd2d/renderMode';
 import {
   clearAllSavesAsync,
   importWebLocalStorageToDesktop,
@@ -152,7 +157,13 @@ export function App() {
     seq: number;
   } | null>(null);
 
-  const [settings, setSettings] = useState<GameSettings>(() => loadSettings());
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    const base = loadSettings();
+    return {
+      ...base,
+      renderMode: resolveInitialRenderMode(base.renderMode),
+    };
+  });
   const [showSettings, setShowSettings] = useState(false);
   const [saveModalMode, setSaveModalMode] = useState<'save' | 'load' | null>(null);
   const [savesDirPath, setSavesDirPath] = useState<string | null>(null);
@@ -369,6 +380,7 @@ export function App() {
   const handleUpdateSettings = (next: GameSettings) => {
     setSettings(next);
     saveSettings(next);
+    persistCity3DFlag(next.renderMode);
   };
 
   const toggleAudioQuick = () => {
@@ -670,6 +682,11 @@ export function App() {
                 state={gameState}
                 config={config}
                 animationSpeed={settings.animationSpeed}
+                renderMode={settings.renderMode}
+                onChangeRenderMode={(nextMode: RenderMode) => {
+                  handleUpdateSettings({ ...settings, renderMode: nextMode });
+                }}
+                onRenderFallbackNotice={(msg: string) => showToast(msg)}
                 isMapActive={playingView === 'map' && !activeMinigame && !activeConfrontation}
                 focusLocationRequest={focusLocationReq}
                 onSwitchMap={(mapId: MapId) => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CareerId,
   GameConfigBundle,
@@ -31,6 +31,13 @@ import {
 import { renderRpgWorld } from '../engine/rpgCanvasRenderer';
 import { projectWorldPoint, unprojectScreenPoint } from '../engine/perspective';
 import {
+  getCity3DCameraYaw,
+  isCity3DProjectionActive,
+  unprojectWithBridge,
+} from '../engine/hd2d/cameraBridge';
+import { screenInputToWorldDir } from '../engine/hd2d/cameraRig';
+import { isMapSupportedFor3D } from '../engine/hd2d/renderMode';
+import {
   buildMapNpcEntities,
   computeCameraTransform,
   findNearestInteractable,
@@ -40,7 +47,7 @@ import {
   type HeroFacingDir,
   type NearbyInteractable,
 } from '../engine/rpgWorld';
-import { type AnimationSpeed } from '../engine/settings';
+import { type AnimationSpeed, type RenderMode } from '../engine/settings';
 import { getEffectiveEnergyMax } from '../engine/stressEngine';
 import { getWealthStage, isRainyQuarter } from '../engine/visualMeta';
 import {
@@ -59,10 +66,16 @@ import {
 } from './MapIcons';
 import { MinimapClockWidget } from './MinimapClockWidget';
 
+/** 懒加载 3D 视口，保证经典 2D 首屏不加载 vendor-three */
+const LazyCityMap3D = React.lazy(() => import('./CityMap3D'));
+
 interface CityMapProps {
   state: GameState;
   config: GameConfigBundle;
   animationSpeed: AnimationSpeed;
+  renderMode?: RenderMode;
+  onChangeRenderMode?: (mode: RenderMode) => void;
+  onRenderFallbackNotice?: (msg: string) => void;
   isMapActive: boolean;
   isRightOverlayOpen?: boolean;
   onSwitchMap: (mapId: MapId) => void;
@@ -142,6 +155,9 @@ export const CityMap: React.FC<CityMapProps> = ({
   state,
   config,
   animationSpeed,
+  renderMode = '2d',
+  onChangeRenderMode,
+  onRenderFallbackNotice,
   isMapActive,
   isRightOverlayOpen = false,
   onSwitchMap,
@@ -214,6 +230,7 @@ export const CityMap: React.FC<CityMapProps> = ({
   const [hoveredLocId, setHoveredLocId] = useState<string | null>(null);
   const pendingCrossEnterLocIdRef = useRef<string | null>(null);
   const [zoom, setZoom] = useState<number>(1.0);
+  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [heroHudLocName, setHeroHudLocName] = useState<string>(currentLocation?.name ?? '');
   const [minimapHeroPos, setMinimapHeroPos] = useState<{ x: number; y: number }>(() => {
@@ -596,6 +613,32 @@ export const CityMap: React.FC<CityMapProps> = ({
     triggerNearbyInteraction,
   ]);
 
+  const is3DSupportedOnMap = isMapSupportedFor3D(activeMapId);
+  const is3DActive =
+    renderMode === '3d' && is3DSupportedOnMap && !webglUnavailable && !enteredLocId;
+
+  const handleWebGLUnavailable = useCallback(
+    (reason: string) => {
+      setWebglUnavailable(true);
+      onRenderFallbackNotice?.(reason);
+    },
+    [onRenderFallbackNotice],
+  );
+
+  // 切回经典 2D 时清理可能残留的隐藏样式与相机初始化标记，确保 2D 零回归
+  useEffect(() => {
+    if (!is3DActive) {
+      cameraRef.current.initialized = false;
+      const overlay = overlayRef.current;
+      if (overlay) {
+        const items = overlay.querySelectorAll<HTMLElement>('[data-hd2d-wx]');
+        for (let i = 0; i < items.length; i++) {
+          items[i].style.visibility = '';
+        }
+      }
+    }
+  }, [is3DActive]);
+
   const speedScale =
     animationSpeed === 'fast' ? 1.5 : animationSpeed === 'slow' ? 0.72 : 1.0;
 
@@ -698,9 +741,8 @@ export const CityMap: React.FC<CityMapProps> = ({
       let sprintingNow = false;
 
       if (hasKeyInput) {
-        const mag = Math.hypot(moveX, moveY) || 1;
-        const nx = moveX / mag;
-        const ny = moveY / mag;
+        const yawRad = isCity3DProjectionActive() ? getCity3DCameraYaw() : 0;
+        const [nx, ny] = screenInputToWorldDir(moveX, moveY, yawRad);
         sprintingNow = keys.has('shift') && ws.stamina > 5;
         const walkSpeedPct = 13.5 * (sprintingNow ? 1.65 : 1) * speedScale;
         const nextPt = trySlideMoveHero(
@@ -807,88 +849,95 @@ export const CityMap: React.FC<CityMapProps> = ({
         }
       }
 
-      // 4. Camera follow & HiDPI HD-2D Canvas render
+      // 4. Camera follow & HiDPI HD-2D Canvas render (2D mode only; 3D mode renders in LazyCityMap3D)
       const vp = viewportRef.current;
       const canvas = canvasRef.current;
       if (vp && canvas) {
         const W = vp.clientWidth;
         const H = vp.clientHeight;
         if (W > 0 && H > 0) {
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
-          const targetPxW = Math.round(W * dpr);
-          const targetPxH = Math.round(H * dpr);
-          if (canvas.width !== targetPxW || canvas.height !== targetPxH) {
-            canvas.width = targetPxW;
-            canvas.height = targetPxH;
-          }
-
-          const heroProj = projectWorldPoint(heroPosRef.current.x, heroPosRef.current.y);
-          const targetCam = computeCameraTransform(
-            W,
-            H,
-            heroProj,
-            ws.zoom,
-          );
-          if (!cameraRef.current.initialized) {
-            cameraRef.current = {
-              tx: targetCam.tx,
-              ty: targetCam.ty,
-              scale: targetCam.scale,
-              initialized: true,
-            };
+          if (is3DActive) {
+            cameraRef.current = { tx: 0, ty: 0, scale: 1, initialized: true };
+            if (overlayRef.current) {
+              overlayRef.current.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+            }
           } else {
-            const blend = 1 - Math.exp(-10 * dtSec);
-            cameraRef.current.tx += (targetCam.tx - cameraRef.current.tx) * blend;
-            cameraRef.current.ty += (targetCam.ty - cameraRef.current.ty) * blend;
-            cameraRef.current.scale += (targetCam.scale - cameraRef.current.scale) * blend;
-          }
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const targetPxW = Math.round(W * dpr);
+            const targetPxH = Math.round(H * dpr);
+            if (canvas.width !== targetPxW || canvas.height !== targetPxH) {
+              canvas.width = targetPxW;
+              canvas.height = targetPxH;
+            }
 
-          if (overlayRef.current) {
-            overlayRef.current.style.transform = `translate3d(${cameraRef.current.tx.toFixed(2)}px, ${cameraRef.current.ty.toFixed(2)}px, 0) scale(${cameraRef.current.scale.toFixed(4)})`;
-          }
+            const heroProj = projectWorldPoint(heroPosRef.current.x, heroPosRef.current.y);
+            const targetCam = computeCameraTransform(
+              W,
+              H,
+              heroProj,
+              ws.zoom,
+            );
+            if (!cameraRef.current.initialized) {
+              cameraRef.current = {
+                tx: targetCam.tx,
+                ty: targetCam.ty,
+                scale: targetCam.scale,
+                initialized: true,
+              };
+            } else {
+              const blend = 1 - Math.exp(-10 * dtSec);
+              cameraRef.current.tx += (targetCam.tx - cameraRef.current.tx) * blend;
+              cameraRef.current.ty += (targetCam.ty - cameraRef.current.ty) * blend;
+              cameraRef.current.scale += (targetCam.scale - cameraRef.current.scale) * blend;
+            }
 
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            renderRpgWorld({
-              ctx,
-              width: W,
-              height: H,
-              camTx: cameraRef.current.tx,
-              camTy: cameraRef.current.ty,
-              scale: cameraRef.current.scale,
-              timeSec,
-              mapId: activeMapId,
-              quarter: ws.quarter,
-              dayPhase: ws.dayPhase,
-              rainy: ws.rainy,
-              roadNet,
-              vehicles: tr.vehicles,
-              walkers: tr.walkers,
-              policeCar: tr.police,
-              showPolicePatrol: ws.heat >= 40,
-              parkedCopPoint: ws.parkedCopPoint,
-              worldNpcs: ws.worldNpcs,
-              trashNodes: ws.visibleTrashNodes,
-              hero: {
-                x: heroPosRef.current.x,
-                y: heroPosRef.current.y,
-                facing: heroPosRef.current.facing,
-                isMoving: heroMovingNow,
-                sprinting: sprintingNow,
-                wealthTier: ws.wealthTier,
-                accentColor: ws.heroAccentColor,
-                originId: ws.heroOriginId,
-              },
-              walkPathPoints: heroWalkRef.current.active ? heroWalkRef.current.points : [],
-              walkDestPoint: heroWalkRef.current.active ? heroWalkRef.current.destPoint : null,
-              thiefZones: ws.thiefZones,
-              nearby: nearNow,
-              streetLamps: STREET_LAMPS_BY_MAP[activeMapId],
-              locationOpenMap: ws.locationOpenMap,
-              locationTrendSet: ws.locationTrendSet,
-              locationBizStars: ws.locationBizStars,
-            });
+            if (overlayRef.current) {
+              overlayRef.current.style.transform = `translate3d(${cameraRef.current.tx.toFixed(2)}px, ${cameraRef.current.ty.toFixed(2)}px, 0) scale(${cameraRef.current.scale.toFixed(4)})`;
+            }
+
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              renderRpgWorld({
+                ctx,
+                width: W,
+                height: H,
+                camTx: cameraRef.current.tx,
+                camTy: cameraRef.current.ty,
+                scale: cameraRef.current.scale,
+                timeSec,
+                mapId: activeMapId,
+                quarter: ws.quarter,
+                dayPhase: ws.dayPhase,
+                rainy: ws.rainy,
+                roadNet,
+                vehicles: tr.vehicles,
+                walkers: tr.walkers,
+                policeCar: tr.police,
+                showPolicePatrol: ws.heat >= 40,
+                parkedCopPoint: ws.parkedCopPoint,
+                worldNpcs: ws.worldNpcs,
+                trashNodes: ws.visibleTrashNodes,
+                hero: {
+                  x: heroPosRef.current.x,
+                  y: heroPosRef.current.y,
+                  facing: heroPosRef.current.facing,
+                  isMoving: heroMovingNow,
+                  sprinting: sprintingNow,
+                  wealthTier: ws.wealthTier,
+                  accentColor: ws.heroAccentColor,
+                  originId: ws.heroOriginId,
+                },
+                walkPathPoints: heroWalkRef.current.active ? heroWalkRef.current.points : [],
+                walkDestPoint: heroWalkRef.current.active ? heroWalkRef.current.destPoint : null,
+                thiefZones: ws.thiefZones,
+                nearby: nearNow,
+                streetLamps: STREET_LAMPS_BY_MAP[activeMapId],
+                locationOpenMap: ws.locationOpenMap,
+                locationTrendSet: ws.locationTrendSet,
+                locationBizStars: ws.locationBizStars,
+              });
+            }
           }
         }
       }
@@ -898,7 +947,7 @@ export const CityMap: React.FC<CityMapProps> = ({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [isMapActive, enteredLocId, activeMapId, roadNet, speedScale]);
+  }, [isMapActive, enteredLocId, activeMapId, roadNet, speedScale, is3DActive]);
 
   const startAutoWalkTo = (
     targetPt: Point2D,
@@ -998,6 +1047,9 @@ export const CityMap: React.FC<CityMapProps> = ({
     const worldY = (localY - cam.ty) / Math.max(0.5, cam.scale);
     const screenPctX = clamp((worldX / Math.max(1, rect.width)) * 100, 0, 100);
     const screenPctY = clamp((worldY / Math.max(1, rect.height)) * 100, 0, 100);
+    if (is3DActive && !unprojectWithBridge(screenPctX, screenPctY)) {
+      return;
+    }
     const [pctX, pctY] = unprojectScreenPoint(screenPctX, screenPctY);
 
     const clickedNpc = worldNpcs.find((w) => distPct([pctX, pctY], [w.x, w.y]) <= 4.2);
@@ -1020,7 +1072,7 @@ export const CityMap: React.FC<CityMapProps> = ({
   };
 
   const handleViewportWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.ctrlKey) return;
+    if (e.ctrlKey || is3DActive) return;
     const delta = e.deltaY < 0 ? 0.12 : -0.12;
     setZoom((prev) => Number(clamp(prev + delta, 0.75, 1.5).toFixed(2)));
   };
@@ -1307,8 +1359,33 @@ export const CityMap: React.FC<CityMapProps> = ({
           onClick={handleViewportClick}
           onWheel={handleViewportWheel}
         >
-          {/* Layer 1: HD-2D 2.5D Diorama Canvas */}
-          <canvas ref={canvasRef} className="rpg-world-canvas" />
+          {/* Layer 1: HD-2D 2.5D Diorama Canvas（经典 2D 默认；3D 激活时隐藏并随时可回退） */}
+          <canvas
+            ref={canvasRef}
+            className="rpg-world-canvas"
+            style={is3DActive ? { display: 'none' } : undefined}
+          />
+
+          {/* Layer 1.5: 懒加载 3D 倾斜俯视层（仅产业区 P1；不阻塞经典 2D 首屏） */}
+          {is3DActive && (
+            <Suspense fallback={null}>
+              <LazyCityMap3D
+                mapId={activeMapId}
+                heroPosRef={heroPosRef}
+                heroAccentColor={heroAccentColor}
+                worldNpcs={worldNpcs}
+                locations={mapLocations}
+                roadNet={roadNet}
+                streetLamps={STREET_LAMPS_BY_MAP[activeMapId]}
+                dayPhase={timeInfo.phase}
+                quarter={ageInfo.quarter}
+                rainy={rainy}
+                inputEnabled={isMapActive && !openLocId && !openNpcId}
+                overlayRef={overlayRef}
+                onWebGLUnavailable={handleWebGLUnavailable}
+              />
+            </Suspense>
+          )}
 
           {/* Layer 2: Synchronized 60fps DOM Interactive Hotspots & Proximity Bubble */}
           <div ref={overlayRef} className="rpg-world-overlay">
@@ -1319,6 +1396,8 @@ export const CityMap: React.FC<CityMapProps> = ({
                 key={node.id}
                 type="button"
                 className="map-trash-node"
+                data-hd2d-wx={node.x}
+                data-hd2d-wy={node.y}
                 style={{ left: `${px}%`, top: `${py}%`, opacity: 0.01, width: 28, height: 24 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1341,6 +1420,8 @@ export const CityMap: React.FC<CityMapProps> = ({
                 key={wn.npc.id}
                 type="button"
                 className="rpg-npc-hitbox"
+                data-hd2d-wx={wn.x}
+                data-hd2d-wy={wn.y}
                 style={{ left: `${px}%`, top: `${py}%` }}
                 title={`点击前往与「${wn.npc.name}」交谈`}
                 onClick={(e) => {
@@ -1385,6 +1466,8 @@ export const CityMap: React.FC<CityMapProps> = ({
                   key={loc.id}
                   type="button"
                   className={`map-hotspot ${isNearThis ? 'current' : ''} ${hasTrend ? 'trending' : ''} ${isPoliceAlert ? 'heat-warn' : ''} ${isDangerAlert ? 'heat-danger' : ''} ${isDeliveryRainSurge ? 'rain-hot' : ''} ${!isOpenNow ? 'closed-night' : ''}`}
+                  data-hd2d-wx={loc.x}
+                  data-hd2d-wy={loc.y}
                   style={{ left: `${locProjX}%`, top: `${locProjY}%` }}
                   onMouseEnter={() => {
                     setHoveredLocId(loc.id);
@@ -1467,6 +1550,8 @@ export const CityMap: React.FC<CityMapProps> = ({
               <button
                 type="button"
                 className="rpg-e-bubble"
+                data-hd2d-wx={nearby.x}
+                data-hd2d-wy={nearby.y}
                 style={{ left: `${nearX}%`, top: `${nearY}%` }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1568,8 +1653,32 @@ export const CityMap: React.FC<CityMapProps> = ({
                 {isMoving ? '（步行中...）' : ''}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>
-                WASD/点击走 · E互动 · 滚轮缩放
+                {is3DActive
+                  ? 'WASD/点击走 · 左键拖拽转角 · 滚轮缩放 · R 复位 · E互动'
+                  : 'WASD/点击走 · E互动 · 滚轮缩放'}
               </span>
+              {onChangeRenderMode && (
+                <button
+                  type="button"
+                  data-testid="toggle-render-mode"
+                  className={`pixel-btn ${is3DActive ? 'cyan' : ''}`}
+                  style={{ padding: '4px 8px', fontSize: 11 }}
+                  disabled={webglUnavailable}
+                  onClick={() => {
+                    pixelAudio.play('click');
+                    onChangeRenderMode(renderMode === '3d' ? '2d' : '3d');
+                  }}
+                  title="切换主地图 3D / 经典 2D 渲染（默认 2D；支持 ?render=3d / ?city2d=1）"
+                >
+                  {webglUnavailable
+                    ? '🎥 2D（无WebGL回退）'
+                    : renderMode === '3d'
+                      ? is3DSupportedOnMap
+                        ? '🎥 3D 视角：开'
+                        : '🎥 3D（生活区2D兜底）'
+                      : '🎥 3D 视角：关（2D）'}
+                </button>
+              )}
               <button
                 className="pixel-btn"
                 style={{ padding: '4px 7px', fontSize: 11 }}
@@ -1577,17 +1686,18 @@ export const CityMap: React.FC<CityMapProps> = ({
               >
                 ⇄ {activeMapId === 'business' ? '生活区' : '产业区'}
               </button>
-              {[0.75, 1.0, 1.25, 1.5].map((z) => (
-                <button
-                  key={z}
-                  className={`pixel-btn ${Math.abs(zoom - z) < 0.06 ? 'primary' : ''}`}
-                  style={{ padding: '4px 5px', fontSize: 11 }}
-                  onClick={() => setZoom(z)}
-                  title="地图缩放倍数 (0.75x ~ 1.5x)"
-                >
-                  {z}x
-                </button>
-              ))}
+              {!is3DActive &&
+                [0.75, 1.0, 1.25, 1.5].map((z) => (
+                  <button
+                    key={z}
+                    className={`pixel-btn ${Math.abs(zoom - z) < 0.06 ? 'primary' : ''}`}
+                    style={{ padding: '4px 5px', fontSize: 11 }}
+                    onClick={() => setZoom(z)}
+                    title="地图缩放倍数 (0.75x ~ 1.5x)"
+                  >
+                    {z}x
+                  </button>
+                ))}
               {config.interiors?.some((r) => r.id === currentLocation.id) && (
                 <button
                   className="pixel-btn cyan"

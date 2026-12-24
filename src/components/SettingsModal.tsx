@@ -5,6 +5,7 @@ import {
   type AnimationSpeed,
   type DifficultyLevel,
   type GameSettings,
+  type RenderMode,
 } from '../engine/settings';
 
 interface SettingsModalProps {
@@ -32,6 +33,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const setDifficulty = (difficulty: DifficultyLevel) => {
     pixelAudio.play('click');
     onUpdateSettings({ ...settings, difficulty });
+  };
+
+  const setRenderMode = (renderMode: RenderMode) => {
+    pixelAudio.play('click');
+    onUpdateSettings({ ...settings, renderMode });
   };
 
   return (
@@ -80,6 +86,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             >
               {settings.ambientEnabled ? '🌧️ 已开启' : '🔇 已关闭'}
             </button>
+          </div>
+        </div>
+
+        <div className="pixel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ fontWeight: 700, color: 'var(--neon-cyan)' }}>
+            地图渲染视角（经典 2D / HD-2D 3D 实验）
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+            默认采用经典 2D；开启 3D 视角后产业区启用倾斜俯视相机（左键拖拽旋转、滚轮缩放、R 复位），生活区与室内场景自动回退经典 2D，随时可一键切回
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {(
+              [
+                ['2d', '🗺️ 经典 2D（默认）'],
+                ['3d', '🎥 3D 视角（P1 产业区）'],
+              ] as Array<[RenderMode, string]>
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                className={`pixel-btn ${settings.renderMode === val ? 'primary' : ''}`}
+                onClick={() => setRenderMode(val)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
