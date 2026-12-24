@@ -1,5 +1,5 @@
-const c = document.querySelector('canvas')!,
-  g = c.getContext('2d')!;
+const c = document.querySelector('canvas')!;
+let g = c.getContext('2d')!;
 const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
 const centers = shops.map((_, i) => (i - 2) * 360);
 const accents = ['#547760', '#395367', '#934839', '#c58338', '#386860'];
@@ -113,8 +113,10 @@ function street() {
   for (let y of [218, 496]) ground(-2400, y, 4800, 6, '#fff2d1');
   for (let x = -1600; x < 1600; x += 84) ground(x, 358, 48, 4, '#e5bf78');
   for (let y = 234; y < 490; y += 24) ground(132, y, 96, 13, '#eee5cf');
+  paving();
   centers.forEach(shop);
   streetscape();
+  fixtures();
 }
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -441,7 +443,7 @@ function vehicles() {
   }
 }
 function outdoors() {
-  street();
+  paintBlock();
   const people = [...walkers.filter((p) => p.wait <= 0), player];
   for (const p of people) if (p.y < 260) person(p);
   vehicles();
@@ -532,6 +534,97 @@ function focus() {
   tint.addColorStop(1, '#34190844');
   g.fillStyle = tint;
   g.fillRect(0, 0, w, h);
+}
+// Cache world-space scenery separately from people, traffic and camera effects.
+const block=document.createElement('canvas')
+function paintBlock(){
+ if(!block.width||block.height!==1900){
+ block.width=4000;block.height=1900
+ const screen=g
+ g=block.getContext('2d')!
+ g.translate(2000,850)
+ street()
+ g=screen
+ }
+ rect(-4000,-2000,8000,4000,'#858e63')
+ g.drawImage(block,-2000,-850)
+}
+function noise(i:number){
+ const v=Math.sin(i*74.371+3.24)*9452
+ return v-Math.floor(v)
+}
+function line(x:number,y:number,u:number,v:number,color:string,width=2){
+ g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
+}
+function ring(x:number,y:number,r:number,color:string,width=2){
+ g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.arc(x,y,r,0,7);g.stroke()
+}
+function paving(){
+ for(let i=0;i<6000;i++){
+ const y=noise(i)*720
+ ground(noise(i+70)*2300-1150,y,1+noise(i+9)*5,2,i%2?'#2a23302b':'#fff1ce36')
+ }
+ for(let y=234;y<490;y+=24)for(let i=0;i<23;i++)
+ ground(132+noise(y+i)*93,y+noise(i+y*3)*12,1+noise(i)*6,2,'#676665aa')
+ for(const x of centers){
+ g.save();g.translate(x-32,194);g.scale(1,.62)
+ ring(0,0,16,'#373d41',4);ring(0,0,13,'#999180')
+ for(let v=-8;v<=8;v+=4)rect(-9,v,18,2,'#414445')
+ g.restore()
+ for(const y of [208,503]){
+ for(let k=0;k<10;k++)ground(x-180+k*36,y,34,9,'#b8ad98')
+ for(let k=0;k<10;k++)ground(x+26+k*3,y,2,9,'#484441')
+ }
+ }
+}
+function cycle(x:number,y:number,motor:boolean){
+ g.save();g.translate(x,y)
+ rect(-21,0,49,3,'#463d3966')
+ for(const u of [-14,14]){ring(u,-7,7,'#282e32',3);ring(u,-7,5,'#bba88c',1)}
+ const paint=motor?'#bd4532':'#317586'
+ line(-14,-7,-5,-18,paint);line(-5,-18,0,-7,paint);line(-14,-7,0,-7,paint)
+ line(0,-7,10,-19,paint);line(14,-7,9,-23,'#333741')
+ rect(5,-24,8,3,'#34323d');rect(-11,-20,10,3,'#352c2a')
+ if(motor){rect(-16,-16,18,8,paint);rect(-17,-20,15,4,'#2e2d35');rect(9,-19,7,7,'#ffc364')}
+ else rect(12,-22,9,6,'#95704b')
+ g.restore()
+}
+function stall(x:number,y:number){
+ g.save();g.translate(x,y)
+ rect(-48,-4,110,9,'#442d2855')
+ for(const u of [-34,34]){ring(u,-6,6,'#30353c',4);rect(u,-63,3,51,'#644031')}
+ rect(-43,-33,88,23,'#a64232');rect(-46,-34,93,5,'#ffd89a')
+ textAt('鲜 榨 果 汁',0,-14,12)
+ for(let i=0;i<22;i++)rect(-38+(i%11)*7,-41+Math.floor(i/11)*5,6,5,['#f6b128','#98af48','#ee6d32'][i%3])
+ for(let i=0;i<10;i++){rect(-51+i*10,-70,10,15,i%2?'#d55339':'#ffe7af');rect(-51+i*10,-56,10,5,i%2?'#91392c':'#dfb881')}
+ g.restore()
+}
+function fixtures(){
+ for(const [i,x] of centers.entries()){
+ const u=x+120
+ rect(u-3,28,6,99,'#354043');rect(u-7,112,14,15,'#384242')
+ rect(u-24,25,28,4,'#333a40');rect(u-29,29,15,13,'#584836');rect(u-27,31,11,9,'#ffde91')
+ rect(u-31,24,19,4,'#373433')
+ box(x-38,195,18,18,27,'#426659','#90a58b');rect(x+34,99,12,5,'#1c3738')
+ rect(x+153,108,9,19,'#b93926');rect(x+149,114,17,6,'#98251f');rect(x+152,106,11,4,'#f3763d')
+ cycle(x-55,40,i%2===0);cycle(x-104,47,i%2!==0)
+ if(i%2)stall(x+82,369)
+ else {cycle(x+27,364,true);cycle(x+80,359,false)}
+ if(i%2===0){
+ const a=x-127
+ rect(a,-210,8,246,'#645649');rect(a,-210,3,246,'#917f68')
+ rect(a-17,-199,44,5,'#423a37')
+ for(let j=0;j<3;j++){
+ rect(a-12+j*15,-207,6,9,'#465059')
+ g.strokeStyle='#292637cb';g.lineWidth=j===1?2:1.3
+ g.beginPath();g.moveTo(a,-196+j*9);g.quadraticCurveTo(a+350,-84+j*15,a+720,-196+j*9);g.stroke()
+ }
+ for(let j=0;j<4;j++)rect(a,3+j*7,8,4,'#f3b432')
+ }
+ rect(x+132,-111,30,5,'#513328');rect(x+145,-108,24,67,'#54322c')
+ rect(x+147,-106,20,63,'#ffd996')
+ ;[...['花房','书局','咖啡','面包','商店'][i]].forEach((t,j)=>textAt(t,x+157,-82+j*23,16,'#923627'))
+ }
 }
 resize();
 requestAnimationFrame(tick);
