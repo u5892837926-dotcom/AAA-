@@ -21,6 +21,7 @@ import {
   getTgMonitoringStatus,
   GRAY_BLACK_ITEM_IDS,
   inquireContact,
+  isPxxEligibleItem,
   RARE_PXX_ITEM_IDS,
   runTgRecruitOrSettle,
   sendContactGift,
@@ -59,6 +60,14 @@ describe('Task 3 Smartphone UI Engine (5 Apps)', () => {
   const config = loadFullDiskConfig();
 
   it('① 拼夕夕：每日随机上架 8-12 件，绝不含灰黑道具，稀有低概率，价格±20%，限购1-3，售罄即无，次日到货', () => {
+    const walkieTalkie = config.items.find((i) => i.id === 'walkie_talkie')!;
+    const capMask = config.items.find((i) => i.id === 'cap_mask')!;
+    expect(GRAY_BLACK_ITEM_IDS.has('walkie_talkie')).toBe(true);
+    expect(isPxxEligibleItem(walkieTalkie)).toBe(false);
+    expect(GRAY_BLACK_ITEM_IDS.has('cap_mask')).toBe(false);
+    expect(isPxxEligibleItem(capMask)).toBe(true);
+    expect(config.items.filter(isPxxEligibleItem).length).toBeGreaterThanOrEqual(12);
+
     let rareTotal = 0;
     let totalSlots = 0;
     for (let seed = 1; seed <= 30; seed += 1) {
@@ -67,6 +76,7 @@ describe('Task 3 Smartphone UI Engine (5 Apps)', () => {
       expect(shelf.length).toBeLessThanOrEqual(12);
       for (const entry of shelf) {
         expect(GRAY_BLACK_ITEM_IDS.has(entry.itemId)).toBe(false);
+        expect(entry.itemId).not.toBe('walkie_talkie');
         expect(entry.discountPct).toBeGreaterThanOrEqual(-20);
         expect(entry.discountPct).toBeLessThanOrEqual(20);
         expect(entry.maxLimit).toBeGreaterThanOrEqual(1);
@@ -195,7 +205,8 @@ describe('Task 3 Smartphone UI Engine (5 Apps)', () => {
     state = unlocked.state;
     expect(state.phoneState!.tgUnlocked).toBe(true);
 
-    // 黑市道具包含灰黑道具，下单产生涉敏证据并提升热度
+    // 黑市道具包含灰黑道具（含对讲机），下单产生涉敏证据并提升热度
+    expect(state.phoneState!.tgBlackMarketItems.some((x) => x.itemId === 'walkie_talkie')).toBe(true);
     const bmItem = state.phoneState!.tgBlackMarketItems[0];
     expect(GRAY_BLACK_ITEM_IDS.has(bmItem.itemId)).toBe(true);
     const bmRes = buyTgBlackMarketItem(state, config, bmItem.itemId);

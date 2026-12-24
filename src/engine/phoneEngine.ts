@@ -29,6 +29,7 @@ export const GRAY_BLACK_ITEM_IDS = new Set<string>([
   'fake_id',
   'signal_jammer',
   'pos_machine',
+  'walkie_talkie',
 ]);
 
 /** 稀有高价道具：在拼夕夕刷新权重低，避免玩家随时买齐 */
