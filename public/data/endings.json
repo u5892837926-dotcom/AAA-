@@ -531,5 +531,90 @@
       "maxHeat": 40,
       "priority": 57
     }
+  },
+  {
+    "id": "ending_corporate_boardroom",
+    "title": "董事会里最后关灯的人",
+    "tier": "legendary",
+    "triggerType": "retirement",
+    "subtitle": "从写周报的工位，到能改周报模板的那把椅子",
+    "epilogue": "你从一张工位走到一间办公室，靠的不是站队，是每一次别人撂挑子的时候你把摊子接了过来。后来的年轻人管你叫“老板”，你更习惯他们叫你原来那个工号。退休那天，你最后一次关掉会议室的灯，玻璃里映出的是当年那个抱着电脑挤地铁的自己。",
+    "condition": {
+      "requiredRouteIds": [
+        "corporate_manager"
+      ],
+      "minNetWorth": 5000000,
+      "minReputation": 20,
+      "maxHeat": 50,
+      "priority": 77
+    }
+  },
+  {
+    "id": "ending_snack_shop_owner",
+    "title": "这条街的深夜食堂",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "拆迁公告换了三轮，你灶上的火一直没灭",
+    "epilogue": "从城中村巷口那间六张桌的小店，到每个夜班司机都认得的招牌，你把一碗面做了十几年。房租涨过、检查来过、隔壁换过八家店，你的灶火一直没灭。退休那天你没关灯，系上围裙在灶前站到打烊，最后一桌客人说：明天还来。",
+    "condition": {
+      "requiredRouteIds": [
+        "snack_shop"
+      ],
+      "minNetWorth": 1200000,
+      "minReputation": 15,
+      "maxHeat": 40,
+      "priority": 55
+    }
+  },
+  {
+    "id": "ending_gaming_studio_boss",
+    "title": "整层楼的键盘声",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "你不打游戏很多年，但每一台机器都认识你",
+    "epilogue": "你从两台放在出租屋茶几上的电脑起家，把这些年封过的号、熬过的夜，一点点熬成了一间站得住的搬砖工作室。后来它搬进了写字楼，键盘声从一间屋变成了一层楼。退休那天，你把账号密码本交给徒弟，说了一句：号可以封，手艺封不掉。",
+    "condition": {
+      "requiredRouteIds": [
+        "gaming_studio"
+      ],
+      "minNetWorth": 1500000,
+      "minReputation": 10,
+      "maxHeat": 55,
+      "priority": 54
+    }
+  },
+  {
+    "id": "ending_emotional_streamer_host",
+    "title": "连麦到天亮的人",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "你听了太多别人的故事，直到有人问你自己的",
+    "epilogue": "你靠一张会说话的嘴和一套拿捏情绪的剧本，在凌晨的直播间里熬成了很多人的“树洞”。流量会散，榜单会换人，可你慢慢发现，真正留住人的不是剧本，是你真的在听。退休那天，你最后一次关麦，窗外天刚亮，手机里还躺着几个没说完的故事。",
+    "condition": {
+      "requiredRouteIds": [
+        "emotional_streamer"
+      ],
+      "minNetWorth": 1500000,
+      "minReputation": 12,
+      "maxHeat": 50,
+      "priority": 52
+    }
+  },
+  {
+    "id": "ending_esports_hotel_keeper",
+    "title": "网吧永远亮着的那盏灯",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "包间换了几代机器，门口那台冰箱一直没换",
+    "epilogue": "你的网吧从巷子里十台机，开到学校旁边一整层楼。有人在这里通宵上分，有人在这里躲过雨、等到天亮，也有人成了后来的电竞选手，回来合影时说“第一把好键鼠是在你这儿摸的”。退休那天你没急着关机，按老规矩把灯留到最后一秒。",
+    "condition": {
+      "requiredRouteIds": [
+        "esports_hotel"
+      ],
+      "minNetWorth": 2000000,
+      "minReputation": 12,
+      "maxHeat": 50,
+      "priority": 53
+    }
   }
 ]

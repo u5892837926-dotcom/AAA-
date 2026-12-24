@@ -6644,7 +6644,7 @@
  {
   "id": "evt_smuggling_seized_aftermath",
   "title": "被扣的那柜货",
-  "description": "上个月那柜“换牌子”的货还是被海关整柜扣了。标哥电话里的声音压得很低：“单子在我这，你打算怎么捞？捞不出来，下一个被请去喝茶的就不一定是谁了。”",
+  "description": "上个月那柜“换牌子”的货还是被海关整柜扣了。彪哥电话里的声音压得很低：“单子在我这，你打算怎么捞？捞不出来，下一个被请去喝茶的就不一定是谁了。”",
   "npcId": "brother_biao",
   "category": "route",
   "tags": [
@@ -6719,6 +6719,474 @@
      "heatDelta": -3,
      "reputationDelta": -4,
      "stressDelta": 10
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_snack_shop_midnight_bowl",
+  "title": "凌晨三点的那碗面",
+  "description": "城中村街口贴出了清租通知，房东陈姐在微信里问你续不续租。几个刚下夜班的老熟客照旧推门进来，坐在老位置上问：“你们搬走了，我们上哪儿吃这口热乎的？”",
+  "npcId": "landlord",
+  "category": "route",
+  "tags": [
+   "snack_shop",
+   "route",
+   "food"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "snack_shop"
+   ],
+   "minTurn": 6
+  },
+  "choices": [
+   {
+    "id": "renew_lease",
+    "label": "续租三年，跟老街一起扛（-¥30000）",
+    "costCash": 30000,
+    "require": {
+     "minCash": 30000
+    },
+    "outcome": {
+     "summary": "你在合同上签了字，门口那几张小桌一张没少。老熟客们听说了，晚上来得更勤了，说这条街拆到哪年，这口面就吃到哪年。",
+     "cashDelta": -30000,
+     "reputationDelta": 4,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "move_mall",
+    "label": "搬去新商圈开大店（-¥20000）",
+    "costCash": 20000,
+    "outcome": {
+     "summary": "新店亮堂了，租金和装修把积蓄掏空了大半，可新客人不认你的招牌，头一个月账本上的数字一天比一天难看。",
+     "cashDelta": -20000,
+     "skillsDelta": {
+      "management": 1
+     },
+     "reputationDelta": 1,
+     "stressDelta": 5
+    }
+   },
+   {
+    "id": "meal_kit",
+    "label": "把招牌做成料包往外卖",
+    "hint": "依赖厨艺/魅力判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "cooking",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把熬汤炒料的火候拆成克数和分钟，装进真空袋挂上外卖平台。老客说跟店里一个味儿，订单从城中村一路卖到了隔壁市。",
+      "cashDelta": 12000,
+      "reputationDelta": 3,
+      "skillsDelta": {
+       "marketing": 1
+      },
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "第一批料包没几天就涨袋返潮，差评刷了一屏。你赔了钱，把剩下的货一箱箱拉回店里，自己慢慢吃完。",
+      "cashDelta": -8000,
+      "reputationDelta": -2,
+      "stressDelta": 5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_corp_manager_org_shuffle",
+  "title": "裁员名单上的自己",
+  "description": "月底复盘会前，HR 的会议室灯亮到半夜。跟你同一年进公司的老同事发来消息：新来的总监要“优化”中层，名单上有你，也有他刚交上去的辞职信。",
+  "npcId": "manager_zhou",
+  "category": "route",
+  "tags": [
+   "corporate_manager",
+   "route",
+   "workplace"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "corporate_manager"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "turnaround_plan",
+    "label": "连夜做一版能打的降本方案（体力-12）",
+    "outcome": {
+     "summary": "你把部门三年的账翻了个底朝天，做出三十页方案。第二天会上新总监只问了一句“这上面写的都能兑现吗”，然后把笔放下了。",
+     "staminaDelta": -12,
+     "cashDelta": 8000,
+     "reputationDelta": 3,
+     "skillsDelta": {
+      "management": 2
+     },
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "side_with_director",
+    "label": "站新总监这边，接掉别人的摊子（-¥8000）",
+    "costCash": 8000,
+    "outcome": {
+     "summary": "你请新人吃了几顿饭，把态表了，也把别人的活儿接了过来。位置是坐稳了，可原来一起吃饭的那些人，路过你工位都不再抬头。",
+     "cashDelta": -8000,
+     "reputationDelta": -2,
+     "skillsDelta": {
+      "negotiation": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "straight_talk",
+    "label": "直接找总监摊牌谈条件",
+    "hint": "依赖管理/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "management",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把手里两个项目的数据往桌上一摆，话说明白：要么升一级，要么把摊子交出去。总监沉默了半天，给你批了新的编制。",
+      "cashDelta": 15000,
+      "reputationDelta": 4,
+      "skillsDelta": {
+       "management": 1
+      },
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "总监笑着听完，第二天就把你手里的一半业务划给了别人。你成了部门里那个“知道自己要走了”的人。",
+      "cashDelta": -6000,
+      "reputationDelta": -4,
+      "stressDelta": 7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_gaming_studio_ban_wave",
+  "title": "一夜封了两千个号",
+  "description": "平台半夜更新风控，工作室里养的一批代练号被封了大半，申诉通道排到几万号。几个兼职的大学生蹲在电脑前刷结果，房东又在群里催这个月的网费。",
+  "npcId": "old_hai",
+  "category": "route",
+  "tags": [
+   "gaming_studio",
+   "route",
+   "online"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "gaming_studio"
+   ],
+   "minTurn": 6
+  },
+  "choices": [
+   {
+    "id": "manual_grind",
+    "label": "全员手动搬砖，先保住交付（体力-10）",
+    "outcome": {
+     "summary": "你把订单排成表，带着几个小伙子轮班上线，一个号一个号地肝。交付勉强赶上，人熬得眼睛通红，好在客户那边没退单。",
+     "staminaDelta": -10,
+     "cashDelta": -4000,
+     "reputationDelta": 2,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "buy_accounts",
+    "label": "买一批新号顶上（-¥12000，热度+3）",
+    "costCash": 12000,
+    "outcome": {
+     "summary": "新号当天就开工了，可号商那边来路不明，没过多久平台又顺着交易的线摸了过来。",
+     "cashDelta": -12000,
+     "heatDelta": 3,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "appeal_channel",
+    "label": "找渠道走申诉解封",
+    "hint": "依赖谈判/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "negotiation",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你托人递了材料，把工作室的订单记录和实名信息整理成一份说明，平台那边的客服经理还真给了个“特殊复核”的入口，解封了一多半。",
+      "cashDelta": 6000,
+      "reputationDelta": 2,
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "所谓渠道收了定金就没了下文，号没解封，电话也打不通了。你把这笔钱记在账本最后一页，当学费。",
+      "cashDelta": -10000,
+      "heatDelta": 4,
+      "stressDelta": 6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_mcn_agency_top_anchor_split",
+  "title": "头部主播要单飞",
+  "description": "你签下的第一个百万粉主播合约快到期，另一家机构开了天价挖人。她在直播里哭花了妆，说“想自己开个工作室”。法务把合同推到你面前：八百万违约金那条，是执行，还是拿来谈？",
+  "npcId": "sister_hong",
+  "category": "route",
+  "tags": [
+   "mcn_agency",
+   "route",
+   "contract"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "mcn_agency"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "sue_anchor",
+    "label": "走法务硬追违约金（-¥10000 律师费）",
+    "costCash": 10000,
+    "outcome": {
+     "summary": "律师函第二天就送出去了。违约金一分没少要，可圈里很快传开“这家公司翻脸不认人”，剩下的主播开始偷偷打听解约条款。",
+     "cashDelta": -10000,
+     "reputationDelta": -3,
+     "skillsDelta": {
+      "finance": 1
+     },
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "new_studio_deal",
+    "label": "重签分成，给她开个人工作室（-¥20000）",
+    "costCash": 20000,
+    "outcome": {
+     "summary": "你和她在会议室谈到凌晨，最后定了个新方案：公司占股三成，工作室挂她自己的名字。她第二天开播，第一时间替公司说了好话。",
+     "cashDelta": -20000,
+     "reputationDelta": 3,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "bench_and_push_new",
+    "label": "雪藏她，把流量灌给新人",
+    "hint": "依赖营销/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "marketing",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "你把推荐位和投流全砸在几个新人身上，半个月还真捧出一个接棒的新面孔，流水稳住了。",
+      "cashDelta": 15000,
+      "reputationDelta": 1,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "新人没接住流量，数据一天比一天难看；被雪藏的那位转头在隔壁机构开了播，带走了一半老粉，热搜上还挂着你的名字。",
+      "cashDelta": -25000,
+      "reputationDelta": -7,
+      "heatDelta": 2,
+      "stressDelta": 7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_emotional_streamer_big_gifter",
+  "title": "榜一大哥要见真人",
+  "description": "凌晨一点，连着刷了半个月“嘉年华”的榜一大哥私信你，想见面吃个饭，不然“就去别的主播那儿”。公会的人在群里提醒：他上周刚在另一个直播间闹过，说被“剧本”骗了感情。",
+  "npcId": "street_customer",
+  "category": "route",
+  "tags": [
+   "emotional_streamer",
+   "route",
+   "streaming"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "emotional_streamer"
+   ],
+   "minTurn": 6
+  },
+  "choices": [
+   {
+    "id": "public_dinner",
+    "label": "约在人来人往的餐厅见面（-¥2000）",
+    "costCash": 2000,
+    "outcome": {
+     "summary": "你挑了个开在商场里的餐厅，叫上运营坐隔壁桌。饭吃完，大哥握了握手说“真人比镜头里有意思”，第二天又按时来了直播间。",
+     "cashDelta": -2000,
+     "reputationDelta": 3,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "refund_block",
+    "label": "把打赏原路退回，拉黑（-¥15000）",
+    "costCash": 15000,
+    "require": {
+     "minCash": 15000
+    },
+    "outcome": {
+     "summary": "你把账一笔笔对上，原路退了回去，顺手点了拉黑。公会嫌你丢了棵摇钱树，可你的直播间从那以后清净多了。",
+     "cashDelta": -15000,
+     "reputationDelta": 4,
+     "heatDelta": -1,
+     "stressDelta": 2
+    }
+   },
+   {
+    "id": "keep_script",
+    "label": "先按剧本吊着，稳住这波流水",
+    "hint": "依赖口才/魅力判定",
+    "probability": {
+     "base": 0.4,
+     "skillBonus": {
+      "skill": "eloquence",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "charm",
+      "factor": 0.005
+     },
+     "success": {
+      "summary": "你半真半假地聊了几天，既没答应也没拒绝，大哥心情舒坦，礼物照旧没停。",
+      "cashDelta": 25000,
+      "reputationDelta": 1,
+      "stressDelta": 3
+     },
+     "failure": {
+      "summary": "大哥翻脸把你俩的聊天截图发到了同行群里，配文“又是剧本”。一晚上，直播间涌进几千个看热闹的人，你的名字挂上了同城热搜。",
+      "cashDelta": -8000,
+      "heatDelta": 5,
+      "reputationDelta": -7,
+      "stressDelta": 8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_esports_hotel_power_cut",
+  "title": "台风夜，整层楼跳了闸",
+  "description": "台风过境，配电箱一声闷响，包间里五十多台机器同时黑屏。正打到晋级赛的客人拍着桌子要退全款，隔壁网吧的赵公子在门口探头：“我这儿有空机位，今晚七折。”",
+  "npcId": "rival",
+  "category": "route",
+  "tags": [
+   "esports_hotel",
+   "route",
+   "venue"
+  ],
+  "weight": 10,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "esports_hotel"
+   ],
+   "minTurn": 8
+  },
+  "choices": [
+   {
+    "id": "free_rewards",
+    "label": "当场全免单，再发三天免费券（-¥12000）",
+    "costCash": 12000,
+    "outcome": {
+     "summary": "你拿出手电按桌登记，当场退钱、发券。骂声慢慢停了下来，有人把这一晚发到本地论坛：“老板够意思，电来了还来。”",
+     "cashDelta": -12000,
+     "reputationDelta": 4,
+     "stressDelta": 3
+    }
+   },
+   {
+    "id": "generator",
+    "label": "抬出发电机，柴油加满（-¥18000）",
+    "costCash": 18000,
+    "outcome": {
+     "summary": "发电机轰隆隆响了一整夜，烟味呛得人直咳，可屏幕一台台亮了起来，晋级赛没耽误。客人们说，这钱花得值。",
+     "cashDelta": -18000,
+     "reputationDelta": 2,
+     "skillsDelta": {
+      "management": 1
+     },
+     "stressDelta": 4
+    }
+   },
+   {
+    "id": "electrician",
+    "label": "打电话找老街坊电工连夜抢修",
+    "hint": "依赖手艺/幸运判定",
+    "probability": {
+     "base": 0.45,
+     "skillBonus": {
+      "skill": "craft",
+      "factor": 0.1
+     },
+     "statBonus": {
+      "stat": "luck",
+      "factor": 0.004
+     },
+     "success": {
+      "summary": "楼下修电器的老周拎着工具包蹚水过来，半小时换了根烧断的保险丝。灯亮的那一刻，包间里居然有人鼓掌。",
+      "cashDelta": -4000,
+      "reputationDelta": 3,
+      "stressDelta": 2
+     },
+     "failure": {
+      "summary": "雨太大，师傅半路折了回去。你硬扛到天亮才修好，退了半层楼的房费，口碑也跟着熄了火。",
+      "cashDelta": -20000,
+      "reputationDelta": -4,
+      "stressDelta": 7
+     }
     }
    }
   ]
