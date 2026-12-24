@@ -190,5 +190,389 @@
         "staminaDelta": 6
       }
     ]
+  },
+  {
+    "id": "cbd_bookkeeper",
+    "name": "CBD 代理记账兼职",
+    "locationIds": ["cbd_office"],
+    "description": "帮写字楼里的初创小公司整理季末凭证、报税对账，账目越稳顾问费越体面。",
+    "requirements": {
+      "minSkills": { "finance": 1 }
+    },
+    "basePay": 4800,
+    "scaling": {
+      "type": "skill",
+      "key": "finance",
+      "perPointMultiplier": 0.25
+    },
+    "energyCost": 1,
+    "staminaCost": 7,
+    "stressDelta": 3,
+    "events": [
+      {
+        "id": "bookkeeper_tax_save",
+        "probability": 0.25,
+        "summary": "顺手帮老板合规省下一笔税费，对方爽快塞了绩效红包，还夸你专业靠谱！",
+        "cashDelta": 2200,
+        "reputationDelta": 3,
+        "skillsDelta": { "finance": 1 }
+      },
+      {
+        "id": "bookkeeper_audit_rush",
+        "probability": 0.16,
+        "summary": "客户临截账丢来一摞乱票据要求连夜平账，熬得头昏脑胀。",
+        "stressDelta": 4,
+        "staminaDelta": -6
+      }
+    ]
+  },
+  {
+    "id": "cbd_code_freelance",
+    "name": "外包写代码接单",
+    "locationIds": ["cbd_office", "university_town"],
+    "description": "替写字楼创业团队或高校实验室赶工小程序与数据脚本，技术越硬、单价涨得越快。",
+    "requirements": {
+      "minSkills": { "coding": 1 }
+    },
+    "basePay": 5200,
+    "scaling": {
+      "type": "skill",
+      "key": "coding",
+      "perPointMultiplier": 0.3
+    },
+    "energyCost": 1,
+    "staminaCost": 9,
+    "stressDelta": 5,
+    "events": [
+      {
+        "id": "code_clean_delivery",
+        "probability": 0.24,
+        "summary": "零 Bug 提前交付上线，甲方把你拉进核心外包群，还额外结了加急奖金！",
+        "cashDelta": 2800,
+        "skillsDelta": { "coding": 1 },
+        "setFlags": ["freelance_dev_rep"]
+      },
+      {
+        "id": "code_scope_creep",
+        "probability": 0.18,
+        "summary": "甲方临上线连改五版需求，通宵返工差点把键盘敲碎。",
+        "stressDelta": 5,
+        "staminaDelta": -8
+      }
+    ]
+  },
+  {
+    "id": "commercial_chef_sub",
+    "name": "商业街帮厨代班",
+    "locationIds": ["commercial_street"],
+    "description": "高峰饭点替商业街网红馆子顶灶掌勺，火候稳、出菜快，老食客满意就给回头单。",
+    "requirements": {
+      "minSkills": { "cooking": 1 }
+    },
+    "basePay": 3800,
+    "scaling": {
+      "type": "skill",
+      "key": "cooking",
+      "perPointMultiplier": 0.3
+    },
+    "energyCost": 1,
+    "staminaCost": 11,
+    "stressDelta": 3,
+    "events": [
+      {
+        "id": "chef_signature_dish",
+        "probability": 0.26,
+        "summary": "你颠出的一锅招牌小炒让探店博主竖起大拇指，店长当场发了业绩奖金！",
+        "cashDelta": 1800,
+        "reputationDelta": 2,
+        "skillsDelta": { "cooking": 1 }
+      },
+      {
+        "id": "chef_oil_burn",
+        "probability": 0.15,
+        "summary": "晚市爆单手忙脚乱，热油溅到手背烫起水泡，咬牙顶完了全班。",
+        "staminaDelta": -8,
+        "stressDelta": 2
+      }
+    ]
+  },
+  {
+    "id": "commercial_promo_host",
+    "name": "商业街快闪推广",
+    "locationIds": ["commercial_street", "city_plaza"],
+    "description": "帮潮牌快闪店和广场商演策划裂变引流、控场暖场，懂营销的话提成比底薪还香。",
+    "requirements": {
+      "minSkills": { "marketing": 1 }
+    },
+    "basePay": 4000,
+    "scaling": {
+      "type": "skill",
+      "key": "marketing",
+      "perPointMultiplier": 0.25
+    },
+    "energyCost": 1,
+    "staminaCost": 9,
+    "stressDelta": 2,
+    "events": [
+      {
+        "id": "promo_viral_crowd",
+        "probability": 0.25,
+        "summary": "你临时改了互动抽奖话术，现场排起百米长队，品牌方额外结了引流提成！",
+        "cashDelta": 2000,
+        "reputationDelta": 3,
+        "statsDelta": { "charm": 1 }
+      },
+      {
+        "id": "promo_rain_cancel",
+        "probability": 0.16,
+        "summary": "突降阵雨冲散了露天客流，忙活半天只拿到保底工钱。",
+        "cashDelta": -500,
+        "stressDelta": 2
+      }
+    ]
+  },
+  {
+    "id": "industrial_repair_tech",
+    "name": "工业园设备精修",
+    "locationIds": ["industrial_park"],
+    "description": "钻进铁皮厂房抢修数控机台、焊接旧主板和调试模具，纯靠手上硬手艺吃饭。",
+    "requirements": {
+      "minSkills": { "craft": 1 }
+    },
+    "basePay": 4600,
+    "scaling": {
+      "type": "skill",
+      "key": "craft",
+      "perPointMultiplier": 0.32
+    },
+    "energyCost": 1,
+    "staminaCost": 11,
+    "stressDelta": 3,
+    "events": [
+      {
+        "id": "repair_saved_line",
+        "probability": 0.26,
+        "summary": "半小时定位出卡死产线的电路故障，厂长如释重负塞了厚厚一叠加班费！",
+        "cashDelta": 2400,
+        "reputationDelta": 2,
+        "skillsDelta": { "craft": 1 }
+      },
+      {
+        "id": "repair_spare_part",
+        "probability": 0.15,
+        "summary": "拆机时崩坏了一枚精密卡扣，自掏腰包赔了配件钱。",
+        "cashDelta": -700,
+        "stressDelta": 3
+      }
+    ]
+  },
+  {
+    "id": "industrial_shift_lead",
+    "name": "厂区临时班组督导",
+    "locationIds": ["industrial_park"],
+    "description": "旺季赶货替老板管三十号流水线临时工，排班、质检、压损耗，考验带队管理功底。",
+    "requirements": {
+      "minSkills": { "management": 1 }
+    },
+    "basePay": 4800,
+    "scaling": {
+      "type": "skill",
+      "key": "management",
+      "perPointMultiplier": 0.25
+    },
+    "energyCost": 1,
+    "staminaCost": 10,
+    "stressDelta": 4,
+    "events": [
+      {
+        "id": "shift_ahead_schedule",
+        "probability": 0.24,
+        "summary": "你重新排了工序节拍，整批急单提前半天交货，老板赏了一笔管理奖金！",
+        "cashDelta": 2200,
+        "reputationDelta": 2,
+        "skillsDelta": { "management": 1 }
+      },
+      {
+        "id": "shift_worker_dispute",
+        "probability": 0.17,
+        "summary": "计件工因单价起争执差点停线，你磨破嘴皮才安抚下来，心力交瘁。",
+        "stressDelta": 4,
+        "staminaDelta": -6
+      }
+    ]
+  },
+  {
+    "id": "hospital_escort",
+    "name": "医院专业陪诊员",
+    "locationIds": ["hospital"],
+    "description": "帮外地患者和独居老人跑挂号、取报告、与医生高效沟通流程，口碑稳妥还暖心。",
+    "requirements": {
+      "minSkills": { "eloquence": 1 }
+    },
+    "basePay": 3600,
+    "scaling": {
+      "type": "skill",
+      "key": "eloquence",
+      "perPointMultiplier": 0.22
+    },
+    "energyCost": 1,
+    "staminaCost": 8,
+    "stressDelta": 1,
+    "events": [
+      {
+        "id": "escort_grateful_family",
+        "probability": 0.28,
+        "summary": "顺利帮老人抢到专家号并整理好用药清单，家属感动得非塞来感谢费和好评口碑！",
+        "cashDelta": 1200,
+        "reputationDelta": 4,
+        "stressDelta": -2
+      },
+      {
+        "id": "escort_long_queue",
+        "probability": 0.16,
+        "summary": "影像科排队排到傍晚，站得双腿发酸才把全部单据办妥。",
+        "staminaDelta": -7,
+        "stressDelta": 2
+      }
+    ]
+  },
+  {
+    "id": "stadium_sparring_coach",
+    "name": "体育场陪练助教",
+    "locationIds": ["stadium"],
+    "description": "在灯光球场和搏击角带业余学员练散打、防身术与体能间歇，边赚课时费边解压。",
+    "requirements": {
+      "minSkills": { "combat": 1 }
+    },
+    "basePay": 4200,
+    "scaling": {
+      "type": "skill",
+      "key": "combat",
+      "perPointMultiplier": 0.28
+    },
+    "energyCost": 1,
+    "staminaCost": 13,
+    "stressDelta": -4,
+    "events": [
+      {
+        "id": "coach_private_pack",
+        "probability": 0.25,
+        "summary": "实战教学干净利落，几位学员当场合买了一轮加练课，还顺手练强了身板！",
+        "cashDelta": 2000,
+        "statsDelta": { "physique": 1 },
+        "skillsDelta": { "combat": 1 }
+      },
+      {
+        "id": "coach_sprain",
+        "probability": 0.15,
+        "summary": "陪练拆招时脚踝微微扭了一下，冰敷半天消耗了不少体力。",
+        "staminaDelta": -10
+      }
+    ]
+  },
+  {
+    "id": "dock_cargo_broker",
+    "name": "码头清关议价协调",
+    "locationIds": ["dock_suburb"],
+    "description": "替货代和中小船东去码头跟车队、仓管砍滞港费与装卸价，嘴皮和谈判手腕值千金。",
+    "requirements": {
+      "minSkills": { "negotiation": 1 }
+    },
+    "basePay": 5400,
+    "scaling": {
+      "type": "skill",
+      "key": "negotiation",
+      "perPointMultiplier": 0.28
+    },
+    "energyCost": 1,
+    "staminaCost": 10,
+    "stressDelta": 4,
+    "events": [
+      {
+        "id": "dock_fee_cut",
+        "probability": 0.24,
+        "summary": "三言两语谈下整柜滞港费减免，货主按省下的比例分你一笔丰厚佣金！",
+        "cashDelta": 2800,
+        "reputationDelta": 2,
+        "skillsDelta": { "negotiation": 1 }
+      },
+      {
+        "id": "dock_gray_crate",
+        "probability": 0.16,
+        "summary": "这批混装货里夹了报关单模糊的箱子，虽勉强放行却惹来巡查多盯了两眼。",
+        "heatDelta": 3,
+        "stressDelta": 3
+      }
+    ]
+  },
+  {
+    "id": "training_assistant",
+    "name": "培训中心夜校助教",
+    "locationIds": ["training_center"],
+    "description": "在培训中心晚班带实操答疑、批改作业和组织模拟考，既赚课时费也能反哺自身视野。",
+    "requirements": {
+      "minSkills": { "eloquence": 1 }
+    },
+    "basePay": 4000,
+    "scaling": {
+      "type": "skill",
+      "key": "eloquence",
+      "perPointMultiplier": 0.25
+    },
+    "energyCost": 1,
+    "staminaCost": 7,
+    "stressDelta": 2,
+    "events": [
+      {
+        "id": "training_star_class",
+        "probability": 0.26,
+        "summary": "你带的夜校班结业通关率全中心第一，校长发了优秀助教奖还给你引荐了企业客户！",
+        "cashDelta": 1600,
+        "reputationDelta": 3,
+        "skillsDelta": { "eloquence": 1 }
+      },
+      {
+        "id": "training_extra_qa",
+        "probability": 0.16,
+        "summary": "下课被一群焦虑学员围着追问到深夜十一点，嗓子都哑了。",
+        "staminaDelta": -6,
+        "stressDelta": 3
+      }
+    ]
+  },
+  {
+    "id": "mystery_shopper",
+    "name": "商业暗访神秘顾客",
+    "locationIds": ["commercial_street", "old_town"],
+    "description": "伪装成普通食客和挑剔买家，暗访连锁门店漏洞与老城区当铺报价，凭评估报告拿保密酬劳。",
+    "requirements": {
+      "minSkills": { "disguise": 1 }
+    },
+    "basePay": 4600,
+    "scaling": {
+      "type": "skill",
+      "key": "disguise",
+      "perPointMultiplier": 0.28
+    },
+    "energyCost": 1,
+    "staminaCost": 8,
+    "stressDelta": 3,
+    "events": [
+      {
+        "id": "mystery_deep_report",
+        "probability": 0.25,
+        "summary": "你装作外行套出两处隐蔽短斤少两猫腻，委托方如获至宝追加了双倍保密费！",
+        "cashDelta": 2200,
+        "skillsDelta": { "disguise": 1 },
+        "setFlags": ["mystery_shopper_trusted"]
+      },
+      {
+        "id": "mystery_near_cover_blown",
+        "probability": 0.16,
+        "summary": "偷拍价目表时闪光灯忘了关，险些穿帮被店长盯上盘问了半天。",
+        "heatDelta": 2,
+        "stressDelta": 4
+      }
+    ]
   }
 ]
