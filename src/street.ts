@@ -436,9 +436,11 @@ const southStalls = [
   [-710, 390],
 ];
 type ColBox = { x0: number; x1: number; y0: number; y1: number };
+type Occluder = { sx: number; sy: number; halfW: number; h: number };
 type StreetProp = {
   y: number;
   col?: ColBox;
+  occlude?: Occluder;
   paint: () => void;
 };
 function toWorld(sx: number, sy: number): [number, number] {
@@ -454,6 +456,7 @@ function buildStreetProps(): StreetProp[] {
     depthBack: number,
     depthFront: number,
     paint: () => void,
+    shadowH = 0,
   ) => {
     const [wx, wy] = toWorld(sx, sy);
     list.push({
@@ -467,6 +470,7 @@ function buildStreetProps(): StreetProp[] {
               y1: wy + depthFront,
             }
           : undefined,
+      occlude: shadowH > 0 ? { sx, sy, halfW, h: shadowH } : undefined,
       paint,
     });
   };
@@ -503,20 +507,36 @@ function buildStreetProps(): StreetProp[] {
       const u = x + dir * 103;
       const pw = dir === 1 ? 50 : 43,
         ph = dir === 1 ? 52 : 40;
-      addScreen(u, 15, pw * 0.34, 12, 4, () => {
-        shade(u, 13, 59, 10, 0.8);
-        prop(2, u, 15, pw, ph);
-      });
+      addScreen(
+        u,
+        15,
+        pw * 0.34,
+        12,
+        4,
+        () => {
+          shade(u, 13, 59, 10, 0.8);
+          prop(2, u, 15, pw, ph);
+        },
+        36,
+      );
     }
     // Curbside stalls or benches
     if (i === 0 || i === 3) {
-      addScreen(x - 30, 125, 29, 20, 5, () => stall(x - 30, 125));
+      addScreen(x - 30, 125, 29, 20, 5, () => stall(x - 30, 125), 48);
     } else {
       const u = x - (x === 0 ? 49 : 82);
-      addScreen(u, 118, 22, 13, 4, () => {
-        shade(u - 5, 118, 37, 6, 0.88);
-        prop(3, u, 118, 46, 26);
-      });
+      addScreen(
+        u,
+        118,
+        22,
+        13,
+        4,
+        () => {
+          shade(u - 5, 118, 37, 6, 0.88);
+          prop(3, u, 118, 46, 26);
+        },
+        24,
+      );
     }
     // South sidewalk potted plants
     if (i === 2 || i === 4) {
@@ -524,20 +544,29 @@ function buildStreetProps(): StreetProp[] {
     }
     // Streetlamp pole
     const lampX = x + 120;
-    addScreen(lampX, 127, 7, 8, 4, () => {
-      const top = LAMP_TOP;
-      shade(x + 112, 126, 23, 6, 0.72);
-      rect(lampX - 2, top + 4, 4, 104, '#354043');
-      rect(lampX - 5, 116, 10, 11, '#384242');
-      rect(lampX - 24, top + 1, 26, 3, '#333a40');
-      rect(lampX - 27, top + 4, 12, 11, '#584836');
-      rect(lampX - 25, top + 6, 8, 7, '#ffde91');
-      rect(lampX - 29, top, 16, 4, '#373433');
-    });
+    addScreen(
+      lampX,
+      127,
+      7,
+      8,
+      4,
+      () => {
+        const top = LAMP_TOP;
+        shade(x + 112, 126, 23, 6, 0.72);
+        rect(lampX - 2, top + 4, 4, 104, '#354043');
+        rect(lampX - 5, 116, 10, 11, '#384242');
+        rect(lampX - 24, top + 1, 26, 3, '#333a40');
+        rect(lampX - 27, top + 4, 12, 11, '#584836');
+        rect(lampX - 25, top + 6, 8, 7, '#ffde91');
+        rect(lampX - 29, top, 16, 4, '#373433');
+      },
+      38,
+    );
     // Trash bin (world coordinates)
     list.push({
       y: 195,
       col: { x0: x - 40, x1: x - 23, y0: 183, y1: 197 },
+      occlude: { sx: x - 31 + 0.36 * 195, sy: 0.62 * 195, halfW: 9, h: 20 },
       paint: () => {
         box(x - 38, 195, 13, 10, 20, '#426659', '#90a58b');
         rect(x + 34, 103, 9, 3, '#1c3738');
@@ -545,51 +574,101 @@ function buildStreetProps(): StreetProp[] {
     });
     // Fire hydrant
     if (i % 2 === 0) {
-      addScreen(x + 157, 127, 6, 7, 4, () => {
-        rect(x + 154, 114, 6, 13, '#b93926');
-        rect(x + 151, 117, 12, 4, '#98251f');
-        rect(x + 153, 111, 8, 3, '#f3763d');
-      });
+      addScreen(
+        x + 157,
+        127,
+        6,
+        7,
+        4,
+        () => {
+          rect(x + 154, 114, 6, 13, '#b93926');
+          rect(x + 151, 117, 12, 4, '#98251f');
+          rect(x + 153, 111, 8, 3, '#f3763d');
+        },
+        16,
+      );
       // Utility pole (base y-sorted; overhead cables stay on static layer)
       const a = x - 127;
-      addScreen(a + 4, 36, 7, 8, 4, () => {
-        rect(a, -210, 8, 246, '#645649');
-        rect(a, -210, 3, 246, '#917f68');
-        rect(a - 17, -199, 44, 5, '#423a37');
-        for (let j = 0; j < 3; j++) rect(a - 12 + j * 15, -207, 6, 9, '#465059');
-        for (let j = 0; j < 4; j++) rect(a, 3 + j * 7, 8, 4, '#f3b432');
-      });
+      addScreen(
+        a + 4,
+        36,
+        7,
+        8,
+        4,
+        () => {
+          rect(a, -210, 8, 246, '#645649');
+          rect(a, -210, 3, 246, '#917f68');
+          rect(a - 17, -199, 44, 5, '#423a37');
+          for (let j = 0; j < 3; j++)
+            rect(a - 12 + j * 15, -207, 6, 9, '#465059');
+          for (let j = 0; j < 4; j++) rect(a, 3 + j * 7, 8, 4, '#f3b432');
+        },
+        44,
+      );
       // Storefront parked bikes (west side, clear of doorway corridor)
-      addScreen(x - 62, 39, 26, 11, 4, () => cycle(x - 62, 39, true));
-      addScreen(x - 120, 47, 25, 11, 4, () => cycle(x - 120, 47, false));
+      addScreen(x - 62, 39, 26, 11, 4, () => cycle(x - 62, 39, true), 28);
+      addScreen(x - 120, 47, 25, 11, 4, () => cycle(x - 120, 47, false), 26);
     } else {
       const pole = x + 109;
-      addScreen(pole + 3, 36, 6, 8, 4, () => {
-        rect(pole, -228, 6, 264, '#463733');
-        rect(pole, -228, 2, 264, '#bc8f60');
-        rect(pole - 17, -220, 41, 4, '#41352b');
-        for (let j = 0; j < 3; j++) rect(pole - 11 + 12 * j, -226, 5, 8, '#453d39');
-      });
+      addScreen(
+        pole + 3,
+        36,
+        6,
+        8,
+        4,
+        () => {
+          rect(pole, -228, 6, 264, '#463733');
+          rect(pole, -228, 2, 264, '#bc8f60');
+          rect(pole - 17, -220, 41, 4, '#41352b');
+          for (let j = 0; j < 3; j++)
+            rect(pole - 11 + 12 * j, -226, 5, 8, '#453d39');
+        },
+        44,
+      );
     }
     // Storefront board, cartons, planter, bikes, and stalls
     const label = ['花', '书', '茶', '包', '米'][i];
-    addScreen(x + 49, 28, 12, 10, 4, () => streetBoard(x + 49, 28, label));
-    addScreen(x + 71, 21, 10, 9, 4, () => carton(x + 71, 21, i));
-    addScreen(x + 87, 27, 10, 9, 4, () => carton(x + 87, 27, i + 1));
-    addScreen(x - 76, 16, 19, 12, 4, () => planter(x - 76, 16, 36));
-    addScreen(x + 132, 45, 26, 11, 4, () => cycle(x + 132, 45, i % 2 === 1));
+    addScreen(
+      x + 49,
+      28,
+      12,
+      10,
+      4,
+      () => streetBoard(x + 49, 28, label),
+      30,
+    );
+    addScreen(x + 71, 21, 10, 9, 4, () => carton(x + 71, 21, i), 18);
+    addScreen(x + 87, 27, 10, 9, 4, () => carton(x + 87, 27, i + 1), 18);
+    addScreen(x - 76, 16, 19, 12, 4, () => planter(x - 76, 16, 36), 28);
+    addScreen(
+      x + 132,
+      45,
+      26,
+      11,
+      4,
+      () => cycle(x + 132, 45, i % 2 === 1),
+      28,
+    );
     if (i !== 2)
-      addScreen(x + 76, 51, 26, 11, 4, () => cycle(x + 76, 51, i % 2 === 0));
+      addScreen(
+        x + 76,
+        51,
+        26,
+        11,
+        4,
+        () => cycle(x + 76, 51, i % 2 === 0),
+        26,
+      );
     if (i % 2) {
-      addScreen(x - 76, 48, 29, 18, 5, () => stall(x - 76, 48));
+      addScreen(x - 76, 48, 29, 18, 5, () => stall(x - 76, 48), 50);
     } else {
-      addScreen(x - 145, 118, 10, 9, 4, () => carton(x - 145, 118, i + 1));
-      addScreen(x - 124, 117, 10, 9, 4, () => carton(x - 124, 117, i));
-      addScreen(x - 142, 103, 10, 9, 4, () => carton(x - 142, 103, i));
+      addScreen(x - 145, 118, 10, 9, 4, () => carton(x - 145, 118, i + 1), 18);
+      addScreen(x - 124, 117, 10, 9, 4, () => carton(x - 124, 117, i), 18);
+      addScreen(x - 142, 103, 10, 9, 4, () => carton(x - 142, 103, i), 18);
     }
     // Curbside planter (i===3 shifted clear of crosswalk at world x=180)
     const px = i !== 3 ? x + 78 : x - 165;
-    addScreen(px, 122, 24, 13, 4, () => planter(px, 122, 47));
+    addScreen(px, 122, 24, 13, 4, () => planter(px, 122, 47), 28);
     // South sidewalk parked bikes & planters
     if (i === 1 || i === 4) {
       const u = i === 4 ? x - 67 : x - 108;
@@ -742,8 +821,8 @@ function festoons(lit: boolean) {
     }
   }
 }
-function draw() {
-  g.setTransform(
+function applyCamera(ctx: CanvasRenderingContext2D) {
+  ctx.setTransform(
     WORLD_SCALE,
     0,
     0,
@@ -751,15 +830,21 @@ function draw() {
     c.width / 2 - WORLD_SCALE * (camera.x + 0.36 * camera.y),
     c.height / 2 - WORLD_SCALE * 0.62 * camera.y,
   );
+}
+function draw() {
+  applyCamera(g);
 
   if (inside) {
     if (block.height !== 1900) paintBlock();
     room();
-  } else {
+    lighting();
+  } else if (period === 1) {
     outdoors();
     foreground();
+    lighting();
+  } else {
+    renderLitOutdoors();
   }
-  lighting();
   g.resetTransform();
   focus();
   minimap();
@@ -1908,35 +1993,253 @@ function bakeLights() {
   }
   bctx.restore();
 }
-function groundPool(
+const groundLightLayer = document.createElement('canvas');
+const glCtx = groundLightLayer.getContext('2d')!;
+const actorLayer = document.createElement('canvas');
+const actorCtx = actorLayer.getContext('2d')!;
+const tintLayer = document.createElement('canvas');
+const tintCtx = tintLayer.getContext('2d')!;
+function ensureScreenLayers() {
+  for (const canvas of [groundLightLayer, actorLayer, tintLayer]) {
+    if (canvas.width !== c.width || canvas.height !== c.height) {
+      canvas.width = c.width;
+      canvas.height = c.height;
+    }
+  }
+}
+function organicLobe(
+  ctx: CanvasRenderingContext2D,
   sx: number,
   sy: number,
   rx: number,
   ry: number,
   color: string,
   alpha: number,
-  shear = 0.28,
+  seed: number,
+  shear = 0.24,
 ) {
-  // Perspective-aligned, elongated, soft-edged light reflection directly
-  // beneath a light source, tapering smoothly with distance across the paving.
-  g.save();
-  g.translate(sx, sy);
-  g.transform(1, 0, shear, 1, 0, 0);
-  g.scale(rx, ry);
+  // Irregular feathered light patch with perturbed organic boundary (no smooth
+  // oval sticker look) and steep distance falloff anchored right at the source.
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.transform(1, 0, shear, 1, 0, 0);
+  ctx.beginPath();
+  const steps = 28;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wob =
+      1 +
+      0.16 * Math.sin(2 * a + seed) +
+      0.11 * Math.cos(3 * a - seed * 1.4) +
+      0.07 * Math.sin(5 * a + seed * 2.3) +
+      0.04 * Math.cos(7 * a + seed * 0.9);
+    const px = Math.cos(a) * rx * wob;
+    const py = Math.sin(a) * ry * wob;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.scale(rx, ry);
   const base = color.slice(0, 7);
   const at = (factor: number) =>
     base +
     Math.round(Math.max(0, Math.min(1, alpha * factor)) * 255)
       .toString(16)
       .padStart(2, '0');
-  const grad = g.createRadialGradient(0, -0.34, 0.02, 0, 0.08, 1);
+  const grad = ctx.createRadialGradient(0, -0.35, 0.02, 0, 0, 1.12);
   grad.addColorStop(0, at(1));
-  grad.addColorStop(0.26, at(0.56));
-  grad.addColorStop(0.56, at(0.2));
-  grad.addColorStop(0.82, at(0.05));
+  grad.addColorStop(0.24, at(0.62));
+  grad.addColorStop(0.52, at(0.24));
+  grad.addColorStop(0.8, at(0.06));
   grad.addColorStop(1, base + '00');
-  g.fillStyle = grad;
-  g.fillRect(-1.1, -1.1, 2.2, 2.2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+}
+function anchoredGroundPool(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  rx: number,
+  ry: number,
+  seed: number,
+  strength = 1,
+  shear = 0.24,
+) {
+  // 3-tier intensity stratification: broad soft amber outer edge, mid warm
+  // glow, and tight bright core right underneath the light source.
+  organicLobe(ctx, sx, sy, rx, ry, '#e5862c', 0.45 * strength, seed, shear);
+  organicLobe(
+    ctx,
+    sx - rx * 0.04,
+    sy - ry * 0.14,
+    rx * 0.68,
+    ry * 0.64,
+    '#ffad47',
+    0.62 * strength,
+    seed + 3.1,
+    shear * 0.85,
+  );
+  organicLobe(
+    ctx,
+    sx,
+    sy - ry * 0.26,
+    rx * 0.38,
+    ry * 0.36,
+    '#ffe094',
+    0.72 * strength,
+    seed + 6.4,
+    shear * 0.7,
+  );
+}
+type ShadowQuad = {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  x3: number;
+  y3: number;
+  alpha: number;
+};
+function collectOcclusionShadows(): ShadowQuad[] {
+  const quads: ShadowQuad[] = [];
+  const pushFromLight = (
+    lx: number,
+    ly: number,
+    maxDist: number,
+    minY: number,
+    maxY: number,
+    forwardOnly: boolean,
+  ) => {
+    for (const item of streetProps) {
+      const o = item.occlude;
+      if (!o || o.sy < minY || o.sy > maxY) continue;
+      const vx = o.sx - lx;
+      const vy = o.sy - ly;
+      const d = Math.hypot(vx, vy);
+      if (d < 4 || d > maxDist) continue;
+      if (forwardOnly && vy < 4) continue;
+      const nx = vx / d;
+      const ny = forwardOnly ? Math.max(0.45, vy / d) : vy / d;
+      const norm = Math.hypot(nx, ny);
+      const ux = nx / norm;
+      const uy = ny / norm;
+      const len = Math.min(36, o.h * 0.72 * (1 - d / (maxDist * 1.3)));
+      if (len < 4) continue;
+      const bw = Math.max(6, o.halfW * 0.96);
+      const spread = bw * 1.28;
+      // Tangent perpendicular to the light ray in screen space (flattened for ground)
+      const bx0 = o.sx - bw;
+      const by0 = o.sy;
+      const bx1 = o.sx + bw;
+      const by1 = o.sy;
+      const dx = ux * len;
+      const dy = uy * len * 0.62;
+      quads.push({
+        x0: bx0,
+        y0: by0,
+        x1: bx1,
+        y1: by1,
+        x2: o.sx + dx + spread,
+        y2: o.sy + dy,
+        x3: o.sx + dx - spread,
+        y3: o.sy + dy,
+        alpha: Math.min(0.95, 0.66 + 0.3 * (1 - d / maxDist)),
+      });
+    }
+  };
+  for (const x of centers) {
+    // Shop doorway/window light casts forward shadows behind doorway props
+    pushFromLight(x, -4, 118, 10, 56, true);
+    // Streetlamp casts localized shadows behind adjacent curbside planters/poles/bins
+    pushFromLight(x + 99, 124, 52, 102, 134, false);
+  }
+  return quads;
+}
+function paintGroundLightBuffer(shadows: ShadowQuad[]) {
+  glCtx.save();
+  glCtx.setTransform(1, 0, 0, 1, 0, 0);
+  glCtx.clearRect(0, 0, groundLightLayer.width, groundLightLayer.height);
+  applyCamera(glCtx);
+  for (const [i, x] of centers.entries()) {
+    // Tightly anchored shopfront pools directly beneath glowing doors & windows
+    anchoredGroundPool(glCtx, x + 2, 16, 62, 20, i * 2.1 + 0.5, 0.95, 0.24);
+    anchoredGroundPool(glCtx, x - 46, 13, 26, 13, i * 2.1 + 4.2, 0.55, 0.22);
+    anchoredGroundPool(glCtx, x + 48, 13, 26, 13, i * 2.1 + 7.7, 0.55, 0.22);
+    // Tight streetlamp pool anchored directly beneath the lamp head (on curb)
+    anchoredGroundPool(
+      glCtx,
+      x + 99,
+      126,
+      30,
+      13,
+      i * 3.3 + 1.8,
+      rain ? 1.05 : 0.85,
+      0.22,
+    );
+    // Tight localized pools directly beneath lit stalls
+    if (i === 0 || i === 3)
+      anchoredGroundPool(glCtx, x - 30, 127, 26, 10, i + 11.2, 0.65, 0.22);
+    if (i % 2)
+      anchoredGroundPool(glCtx, x - 76, 50, 26, 10, i + 14.6, 0.65, 0.22);
+    // Very faint localized bounce directly at vertical & side sign bases
+    organicLobe(glCtx, x + 157, 8, 14, 10, '#ff9c3c', 0.22, i + 19.1, 0.2);
+    organicLobe(glCtx, x - 108, 8, 14, 10, '#ff9848', 0.18, i + 21.7, 0.2);
+  }
+  for (const [idx, [sx, sy]] of southStalls.entries()) {
+    anchoredGroundPool(glCtx, sx, sy + 2, 26, 10, idx + 25.3, 0.62, 0.22);
+  }
+  if (rain) {
+    // Subtle rain-wet elongation (still anchored near sources, never drifting far)
+    for (const [i, x] of centers.entries()) {
+      organicLobe(glCtx, x + 6, 30, 68, 28, '#ff9d3b', 0.34, i + 30.1, 0.28);
+      organicLobe(glCtx, x + 102, 138, 28, 22, '#ff9e3d', 0.32, i + 34.5, 0.28);
+    }
+  }
+  // Carve out occlusion shadows behind doorway/curbside props so blocked areas
+  // lose direct light instead of glowing through solid objects.
+  glCtx.globalCompositeOperation = 'destination-out';
+  glCtx.filter = 'blur(2px)';
+  for (const q of shadows) {
+    glCtx.fillStyle = `rgba(0,0,0,${q.alpha.toFixed(2)})`;
+    glCtx.beginPath();
+    glCtx.moveTo(q.x0, q.y0);
+    glCtx.lineTo(q.x1, q.y1);
+    glCtx.lineTo(q.x2, q.y2);
+    glCtx.lineTo(q.x3, q.y3);
+    glCtx.closePath();
+    glCtx.fill();
+  }
+  glCtx.restore();
+}
+function paintCastShadows(shadows: ShadowQuad[], alphaScale: number) {
+  g.save();
+  for (const q of shadows) {
+    const mx0 = (q.x0 + q.x1) * 0.5;
+    const my0 = (q.y0 + q.y1) * 0.5;
+    const mx1 = (q.x2 + q.x3) * 0.5;
+    const my1 = (q.y2 + q.y3) * 0.5;
+    const grad = g.createLinearGradient(mx0, my0, mx1, my1);
+    grad.addColorStop(
+      0,
+      `rgba(5, 7, 16, ${(0.72 * q.alpha * alphaScale).toFixed(2)})`,
+    );
+    grad.addColorStop(
+      0.55,
+      `rgba(5, 7, 16, ${(0.34 * q.alpha * alphaScale).toFixed(2)})`,
+    );
+    grad.addColorStop(1, 'rgba(6, 8, 18, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(q.x0, q.y0);
+    g.lineTo(q.x1, q.y1);
+    g.lineTo(q.x2, q.y2);
+    g.lineTo(q.x3, q.y3);
+    g.closePath();
+    g.fill();
+  }
   g.restore();
 }
 const wetScratch = document.createElement('canvas');
@@ -1944,93 +2247,317 @@ wetScratch.width = 280;
 wetScratch.height = 96;
 const wetCtx = wetScratch.getContext('2d')!;
 function drawWetMirrorReflections() {
-  // In rain mode, project softly blurred, distance-fading mirror reflections
-  // directly below each glowing shopfront (anchored to the doorway threshold,
-  // never as disconnected blobs in the middle of the pavement).
   for (const x of centers) {
     wetCtx.clearRect(0, 0, wetScratch.width, wetScratch.height);
     wetCtx.save();
     wetCtx.translate(140, 2);
-    wetCtx.transform(1, 0, 0.3, -0.45, 0, 0);
+    wetCtx.transform(1, 0, 0.28, -0.38, 0, 0);
     const sx = x + 900;
     wetCtx.drawImage(
       emissionBlur,
-      Math.max(0, sx - 130),
+      Math.max(0, sx - 120),
       152,
-      260,
+      240,
       180,
-      -130,
+      -120,
       -180,
-      260,
+      240,
       180,
     );
     wetCtx.restore();
-    // Fade smoothly away from the doorway threshold and feather left/right edges.
     wetCtx.save();
     wetCtx.globalCompositeOperation = 'destination-in';
-    const fadeY = wetCtx.createLinearGradient(0, 0, 0, 78);
-    fadeY.addColorStop(0, 'rgba(255,255,255,0.65)');
-    fadeY.addColorStop(0.45, 'rgba(255,255,255,0.28)');
+    const fadeY = wetCtx.createLinearGradient(0, 0, 0, 56);
+    fadeY.addColorStop(0, 'rgba(255,255,255,0.6)');
+    fadeY.addColorStop(0.5, 'rgba(255,255,255,0.22)');
     fadeY.addColorStop(1, 'rgba(255,255,255,0)');
     wetCtx.fillStyle = fadeY;
     wetCtx.fillRect(0, 0, wetScratch.width, wetScratch.height);
     const fadeX = wetCtx.createLinearGradient(0, 0, wetScratch.width, 0);
     fadeX.addColorStop(0, 'rgba(255,255,255,0)');
-    fadeX.addColorStop(0.18, 'rgba(255,255,255,1)');
-    fadeX.addColorStop(0.82, 'rgba(255,255,255,1)');
+    fadeX.addColorStop(0.2, 'rgba(255,255,255,1)');
+    fadeX.addColorStop(0.8, 'rgba(255,255,255,1)');
     fadeX.addColorStop(1, 'rgba(255,255,255,0)');
     wetCtx.fillStyle = fadeX;
     wetCtx.fillRect(0, 0, wetScratch.width, wetScratch.height);
     wetCtx.restore();
     g.save();
     g.globalCompositeOperation = 'screen';
-    g.globalAlpha = 0.58;
+    g.globalAlpha = 0.5;
     g.drawImage(wetScratch, x - 140, 2);
     g.restore();
   }
 }
-function nightWindows() {
-  g.drawImage(emission, -900, -332);
-  for (const [i, x] of centers.entries()) {
-    halo(x, -74, 38, '#ffa14548', 0.48);
-    halo(x + 18, -166, 18, '#ffbe4345');
-    if (i === 2) halo(x + 25, -271, 20, '#ffab5338');
-    // Elongated soft perspective light pools anchored directly below each
-    // glowing doorway & shop window, tapering smoothly with distance.
-    groundPool(x + 10, 32, 82, 44, '#ff9a36', 0.44, 0.3);
-    groundPool(x + 4, 15, 48, 19, '#ffd27a', 0.38, 0.24);
-    groundPool(x - 52, 24, 36, 26, '#ff8e30', 0.24, 0.28);
-    groundPool(x + 58, 24, 36, 26, '#ff8e30', 0.24, 0.28);
-    // Subtle downward spill at the base of vertical & side shop lightboxes
-    groundPool(x + 157, 14, 16, 16, '#ffa142', 0.11, 0.26);
-    groundPool(x - 108, 14, 16, 16, '#ff9848', 0.11, 0.26);
-  }
-}
-function stallLight(x: number, y: number) {
+function stallUpperLight(x: number, y: number) {
   rect(x - 24, y - 42, 50, 2, '#ffd079b0');
   for (const dx of [-21, 0, 21]) {
     rect(x + dx - 1, y - 41, 3, 3, '#fff8cf');
     halo(x + dx, y - 39, 5, '#ffba37bf');
   }
-  halo(x, y - 26, 20, '#ffa94178', 0.56);
-  groundPool(x + 4, y + 6, 36, 16, '#ffa941', 0.26, 0.28);
+  halo(x, y - 26, 18, '#ffa94170', 0.56);
 }
-function headlightBeam(x: number, y: number, dir: number) {
+function headlightBeam(
+  x: number,
+  y: number,
+  dir: number,
+  length = 54,
+  alpha = 1,
+) {
   g.save();
   g.translate(x, y);
   g.scale(dir, 1);
-  const grad = g.createLinearGradient(0, 0, 56, 0);
-  grad.addColorStop(0, '#fff3b88c');
-  grad.addColorStop(0.45, '#ffe08a38');
+  const grad = g.createLinearGradient(0, 0, length, 0);
+  const a0 = Math.round(0x88 * alpha)
+    .toString(16)
+    .padStart(2, '0');
+  const a1 = Math.round(0x34 * alpha)
+    .toString(16)
+    .padStart(2, '0');
+  grad.addColorStop(0, '#fff3b8' + a0);
+  grad.addColorStop(0.45, '#ffe08a' + a1);
   grad.addColorStop(1, '#ffd06a00');
   g.fillStyle = grad;
   g.beginPath();
-  g.moveTo(0, -4);
-  g.lineTo(56, -15);
-  g.lineTo(56, 17);
-  g.lineTo(0, 5);
+  g.moveTo(0, -3);
+  g.lineTo(length, -11);
+  g.lineTo(length, 12);
+  g.lineTo(0, 3.5);
   g.closePath();
   g.fill();
+  g.restore();
+}
+// Unified dual-headlight, dual-beam and dual-red-taillight renderer matching
+// drawCar()'s exact 3D projection for both moving and parked vehicles.
+const CAR_DEPTH = 38;
+const CAR_DX = 0.36 * CAR_DEPTH;
+const CAR_DY = 0.62 * CAR_DEPTH;
+function drawVehicleLights(
+  cx: number,
+  cy: number,
+  van: boolean,
+  dir: number,
+  parked = false,
+  behindBody = false,
+) {
+  const len = (van ? VAN : SEDAN).length;
+  const w = len - CAR_DX;
+  const lampPos = (lx: number, ly: number, t: number): [number, number] => [
+    cx + CAR_DX / 2 + dir * (lx - w / 2) - t * CAR_DX,
+    cy + ly - t * CAR_DY,
+  ];
+  const headY = van ? -16.5 : -15.5;
+  const tailY = van ? -15 : -17.5;
+  const beamLen = parked ? 36 : 56;
+  const beamAlpha = parked ? 0.66 : 0.92;
+  // When facing left (dir < 0), the front grille faces the viewer (both
+  // headlights in front) while the far taillight is occluded behind the body.
+  // When facing right (dir > 0), the rear tailgate faces the viewer (both
+  // taillights in front) while the far headlight sits at the far front corner.
+  if (behindBody) {
+    if (dir < 0) {
+      // Far taillight behind the rear corner casts a red glow onto the road behind
+      const [tx, ty] = lampPos(-2, tailY, 0.84);
+      halo(tx + 4, ty, parked ? 7 : 9, '#ff301cd0', 0.78);
+      halo(tx + 9, ty + 11, 12, '#ff261458', 0.45);
+    } else {
+      // Far headlight on far-front corner shines its second beam cleanly ahead
+      const [hx, hy] = lampPos(w + 1, headY, 0.8);
+      headlightBeam(hx, hy + 1.5, dir, beamLen, beamAlpha);
+      halo(hx, hy, parked ? 7.5 : 9, '#fff3b8cc', 0.72);
+      rect(hx - 2, hy - 1.5, 4, 3, '#fffce0');
+    }
+    return;
+  }
+  const frontTs = dir < 0 ? [0.16, 0.84] : [0.16];
+  for (const t of frontTs) {
+    const [hx, hy] = lampPos(w, headY, t);
+    headlightBeam(hx, hy + 1.5, dir, beamLen, beamAlpha);
+    halo(hx, hy, parked ? 7.5 : 9, '#fff3b8cc', 0.72);
+    rect(hx - 2, hy - 1.5, 4, 3, '#fffce0');
+  }
+  const rearTs = dir > 0 ? [0.16, 0.84] : [0.16];
+  for (const t of rearTs) {
+    const [tx, ty] = lampPos(0, tailY, t);
+    halo(tx, ty, parked ? 6.5 : 8, '#ff301cd0', 0.78);
+    rect(tx - 2, ty - 1.5, 4, 3, '#ff6848');
+    halo(tx - dir * 7, ty + 11, 10, '#ff261448', 0.45);
+  }
+}
+function renderLitOutdoors() {
+  ensureScreenLayers();
+  const periodTint = ['#c0c8e5', '#fff9f0', '#ef996e', '#46588e'][period];
+  const periodAlpha = [0.43, 0, 0.74, 1][period];
+  const shadows = collectOcclusionShadows();
+
+  // 1. Draw static street & buildings and apply ambient period multiply.
+  paintBlock();
+  g.save();
+  g.globalCompositeOperation = 'multiply';
+  rect(-3000, -2000, 6000, 4000, periodTint);
+  if (rain) rect(-3000, -2000, 6000, 4000, '#a5b5d8');
+  if (!rain && period === 2) sunlight();
+  g.restore();
+
+  // 2. Glowing building facades (windows & shop signs) on static layer.
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = periodAlpha;
+  g.drawImage(emission, -900, -332);
+  for (const [i, x] of centers.entries()) {
+    halo(x, -74, 32, '#ffa14542', 0.48);
+    halo(x + 18, -166, 16, '#ffbe4340');
+    if (i === 2) halo(x + 25, -271, 18, '#ffab5334');
+  }
+  g.restore();
+
+  // 3. Irregular, stone-fused ground light pools with prop occlusion shadows
+  // carved out BEFORE actors/props are composited on top.
+  paintGroundLightBuffer(shadows);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'color-dodge';
+  g.globalAlpha = 0.6 * periodAlpha;
+  g.drawImage(groundLightLayer, 0, 0);
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = 0.28 * periodAlpha;
+  g.drawImage(groundLightLayer, 0, 0);
+  g.restore();
+  applyCamera(g);
+  if (rain) {
+    g.save();
+    g.globalAlpha = periodAlpha;
+    drawWetMirrorReflections();
+    g.restore();
+  }
+  paintCastShadows(shadows, periodAlpha);
+
+  // 3b. Far-side vehicle lamps (behind car bodies so opaque bodywork occludes them cleanly)
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = periodAlpha;
+  for (const car of cars) {
+    drawVehicleLights(
+      car.x + 0.36 * car.y,
+      0.62 * car.y,
+      car.dir < 0,
+      car.dir,
+      false,
+      true,
+    );
+  }
+  for (const [screenX, , van] of parkedCars) {
+    drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true, true);
+  }
+  g.restore();
+
+  // 4. Render all y-sorted props, parked/moving vehicles, riders, walkers,
+  // player and foreground foliage onto actorLayer, darken with exact same
+  // ambient multiply (preserving transparency), then composite over ground.
+  actorCtx.save();
+  actorCtx.setTransform(1, 0, 0, 1, 0, 0);
+  actorCtx.clearRect(0, 0, actorLayer.width, actorLayer.height);
+  applyCamera(actorCtx);
+  const screenCtx = g;
+  g = actorCtx;
+  drawTraffic();
+  foreground();
+  g = screenCtx;
+  actorCtx.restore();
+
+  tintCtx.save();
+  tintCtx.setTransform(1, 0, 0, 1, 0, 0);
+  tintCtx.clearRect(0, 0, tintLayer.width, tintLayer.height);
+  tintCtx.globalCompositeOperation = 'source-over';
+  tintCtx.drawImage(actorLayer, 0, 0);
+  tintCtx.globalCompositeOperation = 'source-in';
+  tintCtx.fillStyle = periodTint;
+  tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
+  if (rain) {
+    tintCtx.globalCompositeOperation = 'multiply';
+    tintCtx.fillStyle = '#a5b5d8';
+    tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
+  }
+  tintCtx.restore();
+
+  actorCtx.save();
+  actorCtx.setTransform(1, 0, 0, 1, 0, 0);
+  actorCtx.globalCompositeOperation = 'multiply';
+  actorCtx.drawImage(tintLayer, 0, 0);
+  actorCtx.restore();
+
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(actorLayer, 0, 0);
+  g.restore();
+  applyCamera(g);
+
+  // Proximity NPC nameplates
+  for (const p of walkers)
+    if (p.wait <= 0 && Math.hypot(player.x - p.x, player.y - p.y) < 68) {
+      const x = p.x + 0.36 * p.y,
+        y = 0.62 * p.y;
+      rect(x - 26, y - 61, 52, 19, '#231812bb');
+      textAt(p.name, x, y - 47, 12);
+    }
+
+  // 5. Upper-air emissive lights & consistent dual vehicle headlights/taillights
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = periodAlpha;
+  festoons(true);
+  for (const [i, x] of alleys.entries()) {
+    const h = [-142, -113, -127, -92][i];
+    halo(x - 13, h, 12, '#ff9f3790');
+    halo(x - 13, h, 4, '#ffda91d8');
+  }
+  for (const [x, y] of lanterns) {
+    halo(x, y + 10, 10, '#ff6017b0');
+    halo(x, y + 10, 4, '#ffb737d8');
+  }
+  for (const [i, x] of centers.entries()) {
+    halo(x + 157, -74, 13, '#ff862fa8');
+    rect(x + 147, -106, 20, 63, '#ffad5388');
+    halo(x + 99, LAMP_TOP + 9, 12, '#ff9e35d0');
+    rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
+    if (i === 0 || i === 3) stallUpperLight(x - 30, 125);
+    if (i % 2) stallUpperLight(x - 76, 48);
+    halo(x - 110, -54, 9, '#ff943c55');
+    rect(x - 122, -73, 22, 42, '#ffb46458');
+  }
+  for (const [x, y] of southStalls) stallUpperLight(x, y);
+  // Moving vehicles: dual headlights + dual beams + dual red taillights
+  for (const car of cars) {
+    drawVehicleLights(
+      car.x + 0.36 * car.y,
+      0.62 * car.y,
+      car.dir < 0,
+      car.dir,
+      false,
+    );
+  }
+  // Parked vehicles: consistent dual headlights + dual beams + dual red taillights
+  for (const [screenX, , van] of parkedCars) {
+    drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true);
+  }
+  // Moving e-bikes & bicycles: headlight + subtle beam + red taillight
+  for (const bike of riders) {
+    const u = bike.x + 0.36 * bike.y,
+      v = 0.62 * bike.y;
+    headlightBeam(u + 21 * bike.dir, v - 21, bike.dir, 28, 0.55);
+    halo(u + 21 * bike.dir, v - 22, 6, '#ffe799c8');
+    rect(u + 19 * bike.dir - 1, v - 23, 3, 2, '#fff4c4');
+    halo(u - 23 * bike.dir, v - 18, 5, '#fd3420b8');
+    rect(u - 24 * bike.dir - 1, v - 19, 3, 2, '#ff6848');
+  }
+  if (rain) {
+    g.globalAlpha = 0.55;
+    g.resetTransform();
+    for (let i = 0; i < 460; i++) {
+      const y = (noise(i + 8) * c.height + last * 0.54) % c.height;
+      const x = noise(i) * c.width - y * 0.1;
+      line(x, y, x - 1, y + 9, '#d7efff96', 1);
+    }
+  }
   g.restore();
 }
 const litScratch = document.createElement('canvas');
@@ -2089,70 +2616,13 @@ function lighting() {
     g.restore();
     return;
   }
-  rect(
-    -3000,
-    -2000,
-    6000,
-    4000,
-    ['#c0c8e5', '#fff9f0', '#ef996e', '#46588e'][period],
-  );
+  // Daytime (period === 1) outdoor lighting
+  rect(-3000, -2000, 6000, 4000, '#fff9f0');
   if (rain) rect(-3000, -2000, 6000, 4000, '#a5b5d8');
-  if (!rain && (period === 1 || period === 2)) sunlight();
-  if (period !== 1) {
-    g.globalCompositeOperation = 'screen';
-    g.globalAlpha = [0.43, 0, 0.74, 1][period];
-    nightWindows();
-    festoons(true);
-    for (const [i, x] of alleys.entries()) {
-      const h = [-142, -113, -127, -92][i];
-      halo(x - 13, h, 13, '#ff9f3790');
-      halo(x - 13, h, 4, '#ffda91d8');
-    }
-    for (const [x, y] of lanterns) {
-      halo(x, y + 10, 11, '#ff6017b0');
-      halo(x, y + 10, 4, '#ffb737d8');
-    }
-    for (const [i, x] of centers.entries()) {
-      halo(x + 157, -74, 14, '#ff862fa8');
-      rect(x + 147, -106, 20, 63, '#ffad5388');
-      halo(x + 99, LAMP_TOP + 9, 13, '#ff9e35d0');
-      rect(x + 95, LAMP_TOP + 6, 8, 7, '#fff8b4');
-      // Soft elongated warm pool directly under the streetlamp head, stretching
-      // along ground perspective onto the kerb and dark asphalt edge.
-      groundPool(x + 101, 128, 36, 17, '#ffd27a', 0.42, 0.3);
-      groundPool(x + 106, 150, 28, 36, '#ff9b38', 0.24, 0.32);
-      if (i === 0 || i === 3) stallLight(x - 30, 125);
-      if (i % 2) stallLight(x - 76, 48);
-      halo(x - 110, -54, 10, '#ff943c55');
-      rect(x - 122, -73, 22, 42, '#ffb46458');
-    }
-    if (rain) drawWetMirrorReflections();
-    for (const [x, y] of southStalls) stallLight(x, y);
-    for (const bike of riders) {
-      const u = bike.x + 0.36 * bike.y,
-        v = 0.62 * bike.y;
-      halo(u + 21 * bike.dir, v - 22, 6, '#ffe799c8');
-      rect(u + 19 * bike.dir - 1, v - 23, 3, 2, '#fff4c4');
-      halo(u - 23 * bike.dir, v - 18, 4, '#fd41299a');
-    }
-    for (const car of cars) {
-      const hx =
-        car.x +
-        car.y * 0.36 +
-        car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 4);
-      const hy = car.y * 0.62 - 20;
-      headlightBeam(hx, hy + 2, car.dir);
-      halo(hx, hy, 10, '#fff3b5d4', 0.68);
-    }
-  }
+  if (!rain) sunlight();
   if (rain) {
     g.globalCompositeOperation = 'screen';
     g.globalAlpha = 0.55;
-    for (const x of centers) {
-      // Wet rain sheen: stretched soft reflections along ground perspective, no dashes.
-      groundPool(x + 110, 176, 34, 62, '#ffaa48', 0.28, 0.34);
-      groundPool(x + 10, 48, 82, 52, '#ffa240', 0.22, 0.3);
-    }
     g.resetTransform();
     for (let i = 0; i < 460; i++) {
       const y = (noise(i + 8) * c.height + last * 0.54) % c.height;
