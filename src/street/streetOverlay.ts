@@ -5,19 +5,25 @@ import {
   DONGQIAO_SHOP_PROFILES,
   PERIOD_LABELS,
   advanceStreetQuarter,
+  chooseStreetLiuBranch,
   chooseStreetWangBranch,
+  clearStreetLiuUnread,
   clearStreetWangUnread,
   clockMinutesFromPeriod,
   executeStreetShopAction,
+  getLiuArcOverview,
   getStreetHudSummary,
   getStreetShopActions,
   getWangArcOverview,
   periodFromClockMinutes,
   persistStreetState,
   resetStreetSession,
+  sendStreetLiuGift,
   sendStreetWangGift,
 } from '../engine/streetSession';
 import { hasInventoryItem } from '../engine/inventoryEngine';
+import { LIU_DEPUTY_COST, LIU_POACH_COST } from '../engine/liuArcEngine';
+import type { NpcArcOverview } from '../engine/npcArcCore';
 import { WANG_PARTNER_COST, WANG_POACH_COST } from '../engine/wangArcEngine';
 import type {
   StreetRuntimeController,
@@ -235,9 +241,21 @@ export class StreetOverlay {
 
   private openDrawer(next: DrawerMode): void {
     this.drawer = next;
-    if (next.kind === 'phone' && this.state.wangArc?.unreadNotice) {
-      this.state = clearStreetWangUnread(this.state);
-      void persistStreetState(this.state);
+    if (next.kind === 'phone') {
+      let updated = this.state;
+      let changed = false;
+      if (updated.wangArc?.unreadNotice) {
+        updated = clearStreetWangUnread(updated);
+        changed = true;
+      }
+      if (updated.liuArc?.unreadNotice) {
+        updated = clearStreetLiuUnread(updated);
+        changed = true;
+      }
+      if (changed) {
+        this.state = updated;
+        void persistStreetState(this.state);
+      }
     }
     this.controller.setInputLocked(next.kind !== 'none');
     this.renderDock();
@@ -312,8 +330,12 @@ export class StreetOverlay {
   private renderDock(): void {
     this.dock.replaceChildren();
     const wangOverview = getWangArcOverview(this.state, this.config);
+    const liuOverview = getLiuArcOverview(this.state, this.config);
     const hasPhoneAlert =
-      Boolean(wangOverview.unreadNotice) || wangOverview.stage === 'opportunity_ready';
+      Boolean(wangOverview.unreadNotice) ||
+      wangOverview.stage === 'opportunity_ready' ||
+      Boolean(liuOverview.unreadNotice) ||
+      liuOverview.stage === 'opportunity_ready';
     const items: Array<{ kind: 'phone' | 'career' | 'menu'; glyph: string; key: string; title: string }> = [
       { kind: 'phone', glyph: '📱', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '手机与熟人 (P)' },
       { kind: 'career', glyph: '💼', key: 'J', title: '职业与状态 (J)' },
@@ -457,38 +479,48 @@ export class StreetOverlay {
     this.drawerEl.append(body);
   }
 
-  private renderPhoneDrawer(): void {
-    const hud = getStreetHudSummary(this.state, this.config);
-    const wang = getWangArcOverview(this.state, this.config);
-    this.drawerEl.append(this.createDrawerHeader('随身手机', `当季风口 · ${hud.activeTrendText}`));
-
-    const body = el('div', 'dq-drawer-body');
-
-    const wangCard = el('div', 'dq-card');
-    const wangRow = el('div', 'dq-card-row');
-    wangRow.append(
-      el('strong', undefined, '王婶 · 夜市摊主前辈'),
+  private renderNpcArcCard(
+    overview: NpcArcOverview<string, string>,
+    opts: {
+      highlightStages: string[];
+      opportunityQuote: string;
+      blockedText: string;
+      onSendGift: () => void;
+      branches: Array<{
+        title: string;
+        detail: string;
+        cost: string;
+        risk?: boolean;
+        disabled: boolean;
+        onChoose: () => void;
+      }>;
+    },
+  ): HTMLDivElement {
+    const card = el('div', 'dq-card');
+    const row = el('div', 'dq-card-row');
+    row.append(
+      el('strong', undefined, overview.npcTitle),
       el(
         'span',
-        `dq-tag ${wang.wangBlocked ? 'terra' : wang.stage === 'opportunity_ready' || wang.stage === 'resolved_partner' ? 'gold' : 'sage'}`,
-        `${wang.npcStatusLabel} · ♥${wang.favorability}`,
+        `dq-tag ${overview.blocked ? 'terra' : opts.highlightStages.includes(overview.stage) ? 'gold' : 'sage'}`,
+        `${overview.npcStatusLabel} · ♥${overview.favorability}`,
       ),
     );
-    wangCard.append(
-      wangRow,
-      el('div', 'dq-action-detail', `阶段：${wang.stageLabel}（${wang.favorLabel}）`),
-      el('div', 'dq-action-detail', wang.unlockHint),
+    card.append(
+      row,
+      el('div', 'dq-action-detail', `阶段：${overview.stageLabel}（${overview.favorLabel}）`),
+      el('div', 'dq-action-detail', overview.unlockHint),
     );
 
-    if (wang.activeEffects.length > 0) {
+    if (overview.activeEffects.length > 0) {
       const effTags = el('div', 'dq-tags');
-      for (const eff of wang.activeEffects) {
-        effTags.append(el('span', `dq-tag ${wang.wangBlocked ? 'terra' : 'sage'}`, eff));
+      for (const eff of overview.activeEffects) {
+        effTags.append(el('span', `dq-tag ${overview.blocked ? 'terra' : 'sage'}`, eff));
       }
-      wangCard.append(effTags);
+      card.append(effTags);
     }
 
-    if (wang.stage === 'acquainted') {
+    if (overview.stage === 'acquainted') {
       const hasTea = hasInventoryItem(this.state, 'tea_gift_box');
       const giftBtn = el(
         'button',
@@ -497,81 +529,145 @@ export class StreetOverlay {
       );
       giftBtn.type = 'button';
       giftBtn.disabled = !hasTea && this.state.cash < 300;
-      giftBtn.addEventListener('click', () => {
-        const res = sendStreetWangGift(this.state, this.config);
-        if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-        else this.showToast(res.message);
-      });
-      wangCard.append(giftBtn);
-    } else if (wang.stage === 'opportunity_ready') {
-      wangCard.append(
-        el(
-          'div',
-          'dq-quote',
-          '王婶发来语音：「这几季看你做事踏实。东桥街晚上空出个双拼档口，咱俩要不要搭个伙？怎么选都行，你给个准话。」',
-        ),
-      );
-      const branches: Array<{
-        id: 'partner' | 'decline' | 'poach';
-        title: string;
-        detail: string;
-        cost: string;
-        disabled: boolean;
-      }> = [
-        {
-          id: 'partner',
-          title: '合伙共营夜宵档口',
-          detail: '每季自动结分红 + 日和面包联名备料+30% + 南风花房急送+25% + 半价暖胃面。',
-          cost: `-¥${WANG_PARTNER_COST.toLocaleString('zh-CN')}`,
-          disabled: this.state.cash < WANG_PARTNER_COST,
-        },
-        {
-          id: 'decline',
-          title: '体面婉拒，自立走正道',
-          detail: '保留好关系，获赠手艺+1 + 东桥街零工永久+15% + 书局进修8折 + 下季引荐补贴。',
-          cost: '免费',
-          disabled: false,
-        },
-        {
-          id: 'poach',
-          title: '借熟客与货源自己单干',
-          detail: '开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%（2季）。',
-          cost: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
-          disabled: this.state.cash < WANG_POACH_COST,
-        },
-      ];
-      for (const b of branches) {
+      giftBtn.addEventListener('click', opts.onSendGift);
+      card.append(giftBtn);
+    } else if (overview.stage === 'opportunity_ready') {
+      card.append(el('div', 'dq-quote', opts.opportunityQuote));
+      for (const b of opts.branches) {
         const bBtn = el('button', 'dq-action-btn');
         bBtn.type = 'button';
         bBtn.disabled = b.disabled;
         const bTop = el('div', 'dq-action-top');
         bTop.append(
           el('strong', undefined, b.title),
-          el('span', `dq-tag ${b.id === 'poach' ? 'terra' : 'gold'}`, b.cost),
+          el('span', `dq-tag ${b.risk ? 'terra' : 'gold'}`, b.cost),
         );
         bBtn.append(bTop, el('div', 'dq-action-detail', b.detail));
-        bBtn.addEventListener('click', () => {
-          const res = chooseStreetWangBranch(this.state, this.config, b.id);
-          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-          else this.showToast(res.message);
-        });
-        wangCard.append(bBtn);
+        bBtn.addEventListener('click', b.onChoose);
+        card.append(bBtn);
       }
-    } else if (wang.wangBlocked) {
-      wangCard.append(
-        el('div', 'dq-action-detail', '王婶已拉黑你的联系方式，送礼与问候均被退回。'),
-      );
+    } else if (overview.blocked) {
+      card.append(el('div', 'dq-action-detail', opts.blockedText));
     }
 
-    if (wang.memoryNotes.length > 0) {
-      wangCard.append(el('div', 'dq-hud-label', '长期记忆'));
+    if (overview.memoryNotes.length > 0) {
+      card.append(el('div', 'dq-hud-label', '长期记忆'));
       const memList = el('div', 'dq-memory-list');
-      for (const note of wang.memoryNotes.slice(0, 6)) {
+      for (const note of overview.memoryNotes.slice(0, 6)) {
         memList.append(el('div', 'dq-memory-item', note));
       }
-      wangCard.append(memList);
+      card.append(memList);
     }
-    body.append(wangCard);
+    return card;
+  }
+
+  private renderPhoneDrawer(): void {
+    const hud = getStreetHudSummary(this.state, this.config);
+    const wang = getWangArcOverview(this.state, this.config);
+    const liu = getLiuArcOverview(this.state, this.config);
+    this.drawerEl.append(this.createDrawerHeader('随身手机', `当季风口 · ${hud.activeTrendText}`));
+
+    const body = el('div', 'dq-drawer-body');
+
+    body.append(
+      this.renderNpcArcCard(wang, {
+        highlightStages: ['opportunity_ready', 'resolved_partner'],
+        opportunityQuote:
+          '王婶发来语音：「这几季看你做事踏实。东桥街晚上空出个双拼档口，咱俩要不要搭个伙？怎么选都行，你给个准话。」',
+        blockedText: '王婶已拉黑你的联系方式，送礼与问候均被退回。',
+        onSendGift: () => {
+          const res = sendStreetWangGift(this.state, this.config);
+          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+          else this.showToast(res.message);
+        },
+        branches: [
+          {
+            title: '合伙共营夜宵档口',
+            detail: '每季自动结分红 + 日和面包联名备料+30% + 南风花房急送+25% + 半价暖胃面。',
+            cost: `-¥${WANG_PARTNER_COST.toLocaleString('zh-CN')}`,
+            disabled: this.state.cash < WANG_PARTNER_COST,
+            onChoose: () => {
+              const res = chooseStreetWangBranch(this.state, this.config, 'partner');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+          {
+            title: '体面婉拒，自立走正道',
+            detail: '保留好关系，获赠手艺+1 + 东桥街零工永久+15% + 书局进修8折 + 下季引荐补贴。',
+            cost: '免费',
+            disabled: false,
+            onChoose: () => {
+              const res = chooseStreetWangBranch(this.state, this.config, 'decline');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+          {
+            title: '借熟客与货源自己单干',
+            detail: '开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%（2季）。',
+            cost: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
+            risk: true,
+            disabled: this.state.cash < WANG_POACH_COST,
+            onChoose: () => {
+              const res = chooseStreetWangBranch(this.state, this.config, 'poach');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+        ],
+      }),
+    );
+
+    body.append(
+      this.renderNpcArcCard(liu, {
+        highlightStages: ['opportunity_ready', 'resolved_deputy'],
+        opportunityQuote:
+          '刘站长发来语音：「东桥片区单量涨得猛，站里缺个信得过的副手。你打算跟我坐班管片区，还是继续自由跑单？」',
+        blockedText: '刘站长已将你列入站点黑名单，送礼与正规派单均已切断。',
+        onSendGift: () => {
+          const res = sendStreetLiuGift(this.state, this.config);
+          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+          else this.showToast(res.message);
+        },
+        branches: [
+          {
+            title: '就任东桥片区副站长',
+            detail: '每季自动抽成 + 获配/升级改装电动车 + 副站高优调度+35% + 咖啡外带+20%。',
+            cost: `-¥${LIU_DEPUTY_COST.toLocaleString('zh-CN')}`,
+            disabled: this.state.cash < LIU_DEPUTY_COST,
+            onChoose: () => {
+              const res = chooseStreetLiuBranch(this.state, this.config, 'deputy');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+          {
+            title: '保持自由挂靠跑单',
+            detail: '保留好关系，获驾驶+1 + 跑腿急送+20% + 青禾补给85折 + 派单讨教半价。',
+            cost: '免费',
+            disabled: false,
+            onChoose: () => {
+              const res = chooseStreetLiuBranch(this.state, this.config, 'freelance');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+          {
+            title: '建私单群抢熟客线路',
+            detail: '解锁私单急送 1.45×，但正规跑腿永久封杀、刘站长拉黑、遭遇2季清查罚损。',
+            cost: `-¥${LIU_POACH_COST.toLocaleString('zh-CN')}`,
+            risk: true,
+            disabled: this.state.cash < LIU_POACH_COST,
+            onChoose: () => {
+              const res = chooseStreetLiuBranch(this.state, this.config, 'poach_route');
+              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+              else this.showToast(res.message);
+            },
+          },
+        ],
+      }),
+    );
 
     const dayuCard = el('div', 'dq-card');
     const row = el('div', 'dq-card-row');

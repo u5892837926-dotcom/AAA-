@@ -59,6 +59,7 @@ export function migrateSaveState(raw: GameState, config?: GameConfigBundle): Gam
     partTimeIncomeThisTurn: raw.partTimeIncomeThisTurn ?? 0,
     npcFavorability: raw.npcFavorability ?? {},
     ...(raw.wangArc ? { wangArc: raw.wangArc } : {}),
+    ...(raw.liuArc ? { liuArc: raw.liuArc } : {}),
     skills: {
       ...raw.skills,
       craft: raw.skills.craft ?? 0,

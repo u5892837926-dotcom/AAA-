@@ -819,6 +819,19 @@ export interface PhoneState {
   contactInquireTurns: Record<string, number>;
 }
 
+export interface NpcArcBaseState<TBranch extends string = string> {
+  stage: string;
+  workShiftsCount: number;
+  metTurn?: number;
+  opportunityTurn?: number;
+  decisionTurn?: number;
+  branch?: TBranch;
+  quartersSinceDecision: number;
+  followupMilestoneDone?: boolean;
+  unreadNotice?: string | null;
+  memoryNotes: string[];
+}
+
 export type WangArcStage =
   | 'unmet'
   | 'acquainted'
@@ -829,19 +842,26 @@ export type WangArcStage =
 
 export type WangArcBranch = 'partner' | 'decline' | 'poach';
 
-export interface WangArcState {
+export interface WangArcState extends NpcArcBaseState<WangArcBranch> {
   stage: WangArcStage;
-  workShiftsCount: number;
-  metTurn?: number;
-  opportunityTurn?: number;
-  decisionTurn?: number;
-  branch?: WangArcBranch;
-  quartersSinceDecision: number;
   totalDividendsEarned: number;
   rivalPenaltyCount: number;
-  followupMilestoneDone?: boolean;
-  unreadNotice?: string | null;
-  memoryNotes: string[];
+}
+
+export type LiuArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_deputy'
+  | 'resolved_freelance'
+  | 'resolved_poach_route';
+
+export type LiuArcBranch = 'deputy' | 'freelance' | 'poach_route';
+
+export interface LiuArcState extends NpcArcBaseState<LiuArcBranch> {
+  stage: LiuArcStage;
+  totalCommissionsEarned: number;
+  crackdownPenaltyCount: number;
 }
 
 export interface GameState {
@@ -859,6 +879,7 @@ export interface GameState {
   npcVisitedTurns?: Record<string, number>;
   npcFavorability?: Record<string, number>;
   wangArc?: WangArcState;
+  liuArc?: LiuArcState;
   interiorEventTurns?: Record<string, number>;
   leisureVisitedTurns?: Record<string, number>;
   legalReputation?: number; // 0..100 lawful career口碑 score

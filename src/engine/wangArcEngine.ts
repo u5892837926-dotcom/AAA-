@@ -6,10 +6,21 @@ import type {
   WangArcState,
 } from '../types/game';
 import { startBusinessRoute } from './businessEngine';
-import { clamp, formatMoney, getAgeAndQuarter } from './formatters';
-import { hasInventoryItem } from './inventoryEngine';
-import { getNpcFavorability, getNpcFavorabilityTier } from './npcEngine';
-import { sendContactGift } from './phoneEngine';
+import { clamp, formatMoney } from './formatters';
+import {
+  type NpcArcOverview,
+  addArcFlag,
+  appendArcLog,
+  buildNpcArcOverview,
+  clearArcUnreadNotice,
+  normalizeArcBase,
+  pushArcMemory,
+  recordArcWorkProgress,
+  sendArcPhoneGift,
+  setArcNpcFavor,
+  tryUnlockArcOpportunity,
+} from './npcArcCore';
+import { getNpcFavorability } from './npcEngine';
 import { applyStressDelta } from './stressEngine';
 
 export const WANG_NPC_ID = 'auntie_wang';
@@ -42,94 +53,23 @@ export interface WangArcResult {
   state: GameState;
 }
 
-export interface WangArcOverview {
-  stage: WangArcStage;
-  stageLabel: string;
-  npcStatusLabel: string;
-  branch?: WangArcBranch;
-  favorability: number;
-  favorLabel: string;
-  favorColor: string;
-  workShiftsCount: number;
-  requiredShifts: number;
-  requiredFavor: number;
-  unlockHint: string;
-  unreadNotice: string | null;
+export interface WangArcOverview extends NpcArcOverview<WangArcStage, WangArcBranch> {
   totalDividendsEarned: number;
-  quartersSinceDecision: number;
   rivalPenaltyCount: number;
   wangBlocked: boolean;
-  activeEffects: string[];
-  memoryNotes: string[];
 }
 
-function appendLog(
-  state: GameState,
-  kind: 'info' | 'income' | 'risk' | 'event' | 'ending',
-  text: string,
-): GameState {
-  const { label } = getAgeAndQuarter(state.turn, state.maxTurns);
-  return {
-    ...state,
-    logs: [
-      {
-        id: `log_${state.turn}_${state.logs.length}_${Math.random().toString(36).slice(2, 6)}`,
-        turn: state.turn,
-        ageLabel: label,
-        phase: state.phase,
-        kind,
-        text,
-      },
-      ...state.logs,
-    ].slice(0, 140),
-  };
-}
-
-function addFlag(flags: string[], flag: string): string[] {
-  return flags.includes(flag) ? flags : [...flags, flag];
-}
-
-function pushMemory(notes: string[], note: string): string[] {
-  const trimmed = notes.filter((n) => n !== note);
-  return [note, ...trimmed].slice(0, 12);
-}
-
-function setWangFavor(state: GameState, nextFavor: number): GameState {
-  return {
-    ...state,
-    npcFavorability: {
-      ...(state.npcFavorability ?? {}),
-      [WANG_NPC_ID]: clamp(Math.round(nextFavor), 0, 100),
-    },
-  };
-}
+const getRawWangArc = (state: GameState): WangArcState | undefined => state.wangArc;
+const setWangArc = (state: GameState, wangArc: WangArcState): GameState => ({ ...state, wangArc });
 
 export function ensureWangArc(state: GameState): WangArcState {
   const existing = state.wangArc;
-  if (!existing) {
-    return {
-      stage: 'unmet',
-      workShiftsCount: 0,
-      quartersSinceDecision: 0,
-      totalDividendsEarned: 0,
-      rivalPenaltyCount: 0,
-      unreadNotice: null,
-      memoryNotes: [],
-    };
-  }
+  const base = normalizeArcBase<WangArcBranch>(existing, 'unmet');
   return {
-    stage: existing.stage ?? 'unmet',
-    workShiftsCount: existing.workShiftsCount ?? 0,
-    metTurn: existing.metTurn,
-    opportunityTurn: existing.opportunityTurn,
-    decisionTurn: existing.decisionTurn,
-    branch: existing.branch,
-    quartersSinceDecision: existing.quartersSinceDecision ?? 0,
-    totalDividendsEarned: existing.totalDividendsEarned ?? 0,
-    rivalPenaltyCount: existing.rivalPenaltyCount ?? 0,
-    followupMilestoneDone: existing.followupMilestoneDone,
-    unreadNotice: existing.unreadNotice ?? null,
-    memoryNotes: Array.isArray(existing.memoryNotes) ? existing.memoryNotes : [],
+    ...base,
+    stage: (base.stage as WangArcStage) ?? 'unmet',
+    totalDividendsEarned: existing?.totalDividendsEarned ?? 0,
+    rivalPenaltyCount: existing?.rivalPenaltyCount ?? 0,
   };
 }
 
@@ -185,61 +125,19 @@ export function recordStreetWorkForWangArc(
   _config: GameConfigBundle,
   workLabel: string,
 ): { state: GameState; notice: string | null } {
-  const arc = ensureWangArc(state);
-  const nextShifts = arc.workShiftsCount + 1;
-
-  if (arc.stage === 'unmet') {
-    const curFav = getNpcFavorability(state, WANG_NPC_ID);
-    const note = `第 ${state.turn} 季：在东桥街${workLabel}时结识王婶，她夸你踏实肯吃苦。`;
-    const notice = '王婶加了你的联系方式：夸你踏实肯干，招呼你去日和面包旁喝碗热汤。';
-    let next = setWangFavor(state, Math.max(curFav, 30));
-    next = {
-      ...next,
-      flags: addFlag(next.flags, 'wang_met'),
-      wangArc: {
-        ...arc,
-        stage: 'acquainted',
-        workShiftsCount: nextShifts,
-        metTurn: state.turn,
-        unreadNotice: notice,
-        memoryNotes: pushMemory(arc.memoryNotes, note),
-      },
-    };
-    next = appendLog(next, 'event', `【结识王婶】${note}`);
-    return { state: next, notice };
-  }
-
-  if (arc.stage === 'acquainted') {
-    const nextFav = clamp(getNpcFavorability(state, WANG_NPC_ID) + 5, 0, 100);
-    const memoryNotes =
-      nextShifts === WANG_REQUIRED_SHIFTS
-        ? pushMemory(
-            arc.memoryNotes,
-            `第 ${state.turn} 季：又来${workLabel}，王婶记住你是个勤快熟手，好感升至 ${nextFav}。`,
-          )
-        : arc.memoryNotes;
-    let next = setWangFavor(state, nextFav);
-    next = {
-      ...next,
-      wangArc: {
-        ...arc,
-        workShiftsCount: nextShifts,
-        memoryNotes,
-      },
-    };
-    return { state: next, notice: null };
-  }
-
-  return {
-    state: {
-      ...state,
-      wangArc: {
-        ...arc,
-        workShiftsCount: nextShifts,
-      },
-    },
-    notice: null,
-  };
+  return recordArcWorkProgress<WangArcState>(state, workLabel, {
+    npcId: WANG_NPC_ID,
+    metFlag: 'wang_met',
+    initialFavor: 30,
+    favorGain: 5,
+    requiredShifts: WANG_REQUIRED_SHIFTS,
+    metNote: (turn, label) => `第 ${turn} 季：在东桥街${label}时结识王婶，她夸你踏实肯吃苦。`,
+    metNotice: '王婶加了你的联系方式：夸你踏实肯干，招呼你去日和面包旁喝碗热汤。',
+    milestoneNote: (turn, label, nextFav) =>
+      `第 ${turn} 季：又来${label}，王婶记住你是个勤快熟手，好感升至 ${nextFav}。`,
+    getArc: ensureWangArc,
+    setArc: setWangArc,
+  });
 }
 
 export function interactWithWang(
@@ -269,7 +167,7 @@ export function interactWithWang(
     const nextFav = clamp(getNpcFavorability(state, WANG_NPC_ID) + 16, 0, 100);
     const craftUp = (state.skills.craft ?? 0) === 0;
     const note = `第 ${state.turn} 季：帮王婶切菜备料试菜，她塞了 ¥900 红包，好感升至 ${nextFav}。`;
-    let next = setWangFavor(state, nextFav);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, nextFav);
     next = {
       ...next,
       cash: next.cash + pay,
@@ -287,10 +185,10 @@ export function interactWithWang(
       },
       wangArc: {
         ...arc,
-        memoryNotes: pushMemory(arc.memoryNotes, note),
+        memoryNotes: pushArcMemory(arc.memoryNotes, note),
       },
     };
-    next = appendLog(
+    next = appendArcLog(
       next,
       'income',
       `帮王婶备料试菜赚到 ${formatMoney(pay)}，好感 +16${craftUp ? '，顺带入门手艺 Lv.1' : ''}。`,
@@ -318,7 +216,7 @@ export function interactWithWang(
       return { ok: false, message: `需 ${formatMoney(cost)}`, state };
     }
     const nextFav = clamp(getNpcFavorability(state, WANG_NPC_ID) + 8, 0, 100);
-    let next = setWangFavor(state, nextFav);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, nextFav);
     next = {
       ...next,
       cash: next.cash - cost,
@@ -329,14 +227,14 @@ export function interactWithWang(
       },
       wangArc: {
         ...arc,
-        memoryNotes: pushMemory(
+        memoryNotes: pushArcMemory(
           arc.memoryNotes,
           `第 ${state.turn} 季：请自己吃了碗王婶热汤面，聊了会儿街面生意。`,
         ),
       },
     };
     next = applyStressDelta(next, config, -5);
-    next = appendLog(next, 'info', '在日和面包旁吃了碗王婶热汤面（-¥300），体力 +16、压力 -5、好感 +8。');
+    next = appendArcLog(next, 'info', '在日和面包旁吃了碗王婶热汤面（-¥300），体力 +16、压力 -5、好感 +8。');
     return { ok: true, message: '热面暖胃：体力 +16 · 压力 -5 · 好感 +8', state: next };
   }
 
@@ -352,7 +250,7 @@ export function interactWithWang(
       return { ok: false, message: `需 ${formatMoney(cost)}`, state };
     }
     const nextFav = clamp(getNpcFavorability(state, WANG_NPC_ID) + 4, 0, 100);
-    let next = setWangFavor(state, nextFav);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, nextFav);
     next = {
       ...next,
       cash: next.cash - cost,
@@ -363,7 +261,7 @@ export function interactWithWang(
       },
     };
     next = applyStressDelta(next, config, -8);
-    next = appendLog(next, 'info', '享用王婶合伙人半价暖胃面（-¥150），体力 +22、压力 -8、好感 +4。');
+    next = appendArcLog(next, 'info', '享用王婶合伙人半价暖胃面（-¥150），体力 +22、压力 -8、好感 +4。');
     return { ok: true, message: '合伙人半价暖胃面：体力 +22 · 压力 -8 · 好感 +4', state: next };
   }
 
@@ -378,7 +276,7 @@ export function interactWithWang(
       ? config.trends.find((t) => t.id === state.activeTrends[0].trendId)
       : undefined;
     const nextFav = clamp(getNpcFavorability(state, WANG_NPC_ID) + 3, 0, 100);
-    let next = setWangFavor(state, nextFav);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, nextFav);
     next = {
       ...next,
       npcVisitedTurns: { ...visited, auntie_wang_tip: state.turn },
@@ -388,7 +286,7 @@ export function interactWithWang(
       },
     };
     const trendName = activeTrend?.name ?? '街市稳健';
-    next = appendLog(next, 'info', `王婶点拨当季风口【${trendName}】，声望 +2、好感 +3。`);
+    next = appendArcLog(next, 'info', `王婶点拨当季风口【${trendName}】，声望 +2、好感 +3。`);
     return {
       ok: true,
       message: `风口情报：【${trendName}】 · 声望 +2 · 好感 +3`,
@@ -437,7 +335,7 @@ export function interactWithWang(
       },
     };
     next = applyStressDelta(next, config, 3);
-    next = appendLog(
+    next = appendArcLog(
       next,
       'income',
       `自营夜市摊低价抢客促销（净赚 ${formatMoney(revenue - promoCost)}），摊位口碑 +8、估值 +¥1,800。`,
@@ -456,29 +354,14 @@ export function sendGiftToWangViaPhone(
   state: GameState,
   config: GameConfigBundle,
 ): WangArcResult {
-  const arc = ensureWangArc(state);
-  if (arc.stage === 'resolved_poach') {
-    return { ok: false, message: '王婶已拉黑你的消息，送礼被退回。', state };
-  }
-  const hasTea = hasInventoryItem(state, 'tea_gift_box');
-  const mode = hasTea ? 'tea_gift_box' : 'redpacket';
-  const res = sendContactGift(state, config, WANG_NPC_ID, mode);
-  if (!res.ok) {
-    return res;
-  }
-  const giftLabel = hasTea ? '茶叶礼盒' : '¥300 红包';
-  const note = `第 ${state.turn} 季：通过手机给王婶送去${giftLabel}，关系更近了一步。`;
-  return {
-    ok: true,
-    message: res.message,
-    state: {
-      ...res.state,
-      wangArc: {
-        ...ensureWangArc(res.state),
-        memoryNotes: pushMemory(arc.memoryNotes, note),
-      },
-    },
-  };
+  return sendArcPhoneGift<WangArcState>(state, config, {
+    npcId: WANG_NPC_ID,
+    blockedMessage: '王婶已拉黑你的消息，送礼被退回。',
+    isBlocked: (arc) => arc.stage === 'resolved_poach',
+    note: (turn, giftLabel) => `第 ${turn} 季：通过手机给王婶送去${giftLabel}，关系更近了一步。`,
+    getArc: ensureWangArc,
+    setArc: setWangArc,
+  });
 }
 
 export function chooseWangOpportunityBranch(
@@ -503,11 +386,11 @@ export function chooseWangOpportunityBranch(
     }
     const note = `第 ${state.turn} 季：出资 ¥2,000 与王婶合伙共营东桥夜宵档口，成为长期伙伴。`;
     const notice = '与王婶正式合伙！每季自动结分红，日和面包与南风花房解锁联名互动。';
-    let next = setWangFavor(state, curFav + 22);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, curFav + 22);
     next = {
       ...next,
       cash: next.cash - WANG_PARTNER_COST,
-      flags: addFlag(next.flags, 'wang_branch_partner'),
+      flags: addArcFlag(next.flags, 'wang_branch_partner'),
       stats: {
         ...next.stats,
         reputation: clamp(next.stats.reputation + 6, -100, 100),
@@ -520,10 +403,10 @@ export function chooseWangOpportunityBranch(
         quartersSinceDecision: 0,
         followupMilestoneDone: false,
         unreadNotice: notice,
-        memoryNotes: pushMemory(arc.memoryNotes, note),
+        memoryNotes: pushArcMemory(arc.memoryNotes, note),
       },
     };
-    next = appendLog(next, 'event', `【王婶合伙】${note}`);
+    next = appendArcLog(next, 'event', `【王婶合伙】${note}`);
     return { ok: true, message: notice, state: next };
   }
 
@@ -531,10 +414,10 @@ export function chooseWangOpportunityBranch(
     const nextCraft = clamp((state.skills.craft ?? 0) + 1, 0, 10);
     const note = `第 ${state.turn} 季：体面婉拒合伙，王婶尊重你的选择并送上手艺笔记（手艺+1）。`;
     const notice = '王婶尊重你的选择：手艺+1，东桥街零工收益永久+15%，东桥书局进修8折。';
-    let next = setWangFavor(state, curFav + 6);
+    let next = setArcNpcFavor(state, WANG_NPC_ID, curFav + 6);
     next = {
       ...next,
-      flags: addFlag(next.flags, 'wang_branch_decline'),
+      flags: addArcFlag(next.flags, 'wang_branch_decline'),
       skills: { ...next.skills, craft: nextCraft },
       stats: {
         ...next.stats,
@@ -548,14 +431,13 @@ export function chooseWangOpportunityBranch(
         quartersSinceDecision: 0,
         followupMilestoneDone: false,
         unreadNotice: notice,
-        memoryNotes: pushMemory(arc.memoryNotes, note),
+        memoryNotes: pushArcMemory(arc.memoryNotes, note),
       },
     };
-    next = appendLog(next, 'event', `【体面婉拒】${note}`);
+    next = appendArcLog(next, 'event', `【体面婉拒】${note}`);
     return { ok: true, message: notice, state: next };
   }
 
-  // branch === 'poach': reuse businessEngine.startBusinessRoute to launch real stall_snack business
   if (state.cash < WANG_POACH_COST) {
     return {
       ok: false,
@@ -571,11 +453,11 @@ export function chooseWangOpportunityBranch(
 
   const note = `第 ${state.turn} 季：借王婶的熟客和货源另起夜市摊单干，王婶当场翻脸拉黑你。`;
   const notice = '你借王婶客源单干开了夜市摊！王婶已拉黑你，青禾商店临时涨价 15%（持续 2 季）。';
-  let next = setWangFavor(bizRes.state, curFav - 50);
+  let next = setArcNpcFavor(bizRes.state, WANG_NPC_ID, curFav - 50);
   next = {
     ...next,
     phase: origPhase,
-    flags: addFlag(next.flags, 'wang_branch_poach'),
+    flags: addArcFlag(next.flags, 'wang_branch_poach'),
     stats: {
       ...next.stats,
       reputation: clamp(next.stats.reputation - 10, -100, 100),
@@ -589,11 +471,11 @@ export function chooseWangOpportunityBranch(
       quartersSinceDecision: 0,
       followupMilestoneDone: false,
       unreadNotice: notice,
-      memoryNotes: pushMemory(arc.memoryNotes, note),
+      memoryNotes: pushArcMemory(arc.memoryNotes, note),
     },
   };
   next = applyStressDelta(next, config, 6);
-  next = appendLog(next, 'risk', `【反目单干】${note}`);
+  next = appendArcLog(next, 'risk', `【反目单干】${note}`);
   return { ok: true, message: notice, state: next };
 }
 
@@ -604,31 +486,19 @@ export function evaluateWangArcOnQuarterAdvance(
   const arc = ensureWangArc(state);
 
   if (arc.stage === 'acquainted') {
-    const fav = getNpcFavorability(state, WANG_NPC_ID);
-    const metTurn = arc.metTurn ?? 1;
-    if (
-      arc.workShiftsCount >= WANG_REQUIRED_SHIFTS &&
-      fav >= WANG_REQUIRED_FAVOR &&
-      state.turn >= metTurn + 1
-    ) {
-      const notice =
-        '【重要机会】王婶发来消息：邀你合伙盘下东桥街夜宵双拼档口！打开手机或去日和面包回应。';
-      const note = `第 ${state.turn} 季：王婶认可你的口碑与手脚，正式提出夜宵档口合作邀约。`;
-      let next: GameState = {
-        ...state,
-        flags: addFlag(state.flags, 'wang_opportunity_unlocked'),
-        wangArc: {
-          ...arc,
-          stage: 'opportunity_ready',
-          opportunityTurn: state.turn,
-          unreadNotice: notice,
-          memoryNotes: pushMemory(arc.memoryNotes, note),
-        },
-      };
-      next = appendLog(next, 'event', notice);
-      return { state: next, notice };
-    }
-    return { state, notice: null };
+    return tryUnlockArcOpportunity<WangArcState>(state, {
+      npcId: WANG_NPC_ID,
+      requiredShifts: WANG_REQUIRED_SHIFTS,
+      requiredFavor: WANG_REQUIRED_FAVOR,
+      opportunityFlag: 'wang_opportunity_unlocked',
+      opportunityStage: 'opportunity_ready',
+      opportunityNotice:
+        '【重要机会】王婶发来消息：邀你合伙盘下东桥街夜宵双拼档口！打开手机或去日和面包回应。',
+      opportunityNote: (turn) =>
+        `第 ${turn} 季：王婶认可你的口碑与手脚，正式提出夜宵档口合作邀约。`,
+      getArc: ensureWangArc,
+      setArc: setWangArc,
+    });
   }
 
   if (arc.stage === 'resolved_partner') {
@@ -664,11 +534,11 @@ export function evaluateWangArcOnQuarterAdvance(
         followupMilestoneDone: arc.followupMilestoneDone || hitMilestone,
         unreadNotice: notice,
         memoryNotes: milestoneNote
-          ? pushMemory(arc.memoryNotes, milestoneNote)
+          ? pushArcMemory(arc.memoryNotes, milestoneNote)
           : arc.memoryNotes,
       },
     };
-    next = appendLog(next, 'income', `【合伙分红】${notice}`);
+    next = appendArcLog(next, 'income', `【合伙分红】${notice}`);
     return { state: next, notice };
   }
 
@@ -695,10 +565,10 @@ export function evaluateWangArcOnQuarterAdvance(
           totalDividendsEarned: arc.totalDividendsEarned + referralBonus,
           followupMilestoneDone: true,
           unreadNotice: notice,
-          memoryNotes: pushMemory(arc.memoryNotes, note),
+          memoryNotes: pushArcMemory(arc.memoryNotes, note),
         },
       };
-      next = appendLog(next, 'income', `【王婶引荐】${notice}`);
+      next = appendArcLog(next, 'income', `【王婶引荐】${notice}`);
       return { state: next, notice };
     }
     return {
@@ -737,12 +607,12 @@ export function evaluateWangArcOnQuarterAdvance(
         rivalPenaltyCount: arc.rivalPenaltyCount + (applyPenalty ? 1 : 0),
         followupMilestoneDone: arc.followupMilestoneDone || hitMilestone,
         unreadNotice: notice ?? arc.unreadNotice,
-        memoryNotes: note ? pushMemory(arc.memoryNotes, note) : arc.memoryNotes,
+        memoryNotes: note ? pushArcMemory(arc.memoryNotes, note) : arc.memoryNotes,
       },
     };
     if (applyPenalty) {
       next = applyStressDelta(next, _config, 4);
-      next = appendLog(next, 'risk', `【反目代价】${notice}`);
+      next = appendArcLog(next, 'risk', `【反目代价】${notice}`);
     }
     return { state: next, notice };
   }
@@ -751,14 +621,7 @@ export function evaluateWangArcOnQuarterAdvance(
 }
 
 export function clearWangUnreadNotice(state: GameState): GameState {
-  if (!state.wangArc?.unreadNotice) return state;
-  return {
-    ...state,
-    wangArc: {
-      ...state.wangArc,
-      unreadNotice: null,
-    },
-  };
+  return clearArcUnreadNotice(state, getRawWangArc, setWangArc);
 }
 
 export function getWangArcOverview(
@@ -767,7 +630,6 @@ export function getWangArcOverview(
 ): WangArcOverview {
   const arc = ensureWangArc(state);
   const fav = getNpcFavorability(state, WANG_NPC_ID);
-  const tier = getNpcFavorabilityTier(fav);
   const mods = getWangShopModifiers(state);
 
   const stageMeta: Record<WangArcStage, { stageLabel: string; npcStatusLabel: string }> = {
@@ -795,7 +657,7 @@ export function getWangArcOverview(
     unlockHint =
       left > 0
         ? `已单干第 ${arc.quartersSinceDecision} 季 · 街坊抵制还剩 ${left} 季`
-        : `已熬过抵制期，独立经营自营夜市摊（与王婶永久陌路）`;
+        : '已熬过抵制期，独立经营自营夜市摊（与王婶永久陌路）';
   }
 
   const activeEffects: string[] = [];
@@ -815,24 +677,25 @@ export function getWangArcOverview(
     }
   }
 
-  return {
+  const base = buildNpcArcOverview(state, {
+    npcId: WANG_NPC_ID,
+    npcTitle: '王婶 · 夜市摊主前辈',
+    arc,
     stage: arc.stage,
-    stageLabel: stageMeta[arc.stage].stageLabel,
-    npcStatusLabel: stageMeta[arc.stage].npcStatusLabel,
-    branch: arc.branch,
-    favorability: fav,
-    favorLabel: tier.label,
-    favorColor: tier.color,
-    workShiftsCount: arc.workShiftsCount,
+    stageMeta,
     requiredShifts: WANG_REQUIRED_SHIFTS,
     requiredFavor: WANG_REQUIRED_FAVOR,
     unlockHint,
-    unreadNotice: arc.unreadNotice ?? null,
+    totalEarned: arc.totalDividendsEarned,
+    penaltyCount: arc.rivalPenaltyCount,
+    blocked: mods.wangBlocked,
+    activeEffects,
+  });
+
+  return {
+    ...base,
     totalDividendsEarned: arc.totalDividendsEarned,
-    quartersSinceDecision: arc.quartersSinceDecision,
     rivalPenaltyCount: arc.rivalPenaltyCount,
     wangBlocked: mods.wangBlocked,
-    activeEffects,
-    memoryNotes: arc.memoryNotes,
   };
 }
