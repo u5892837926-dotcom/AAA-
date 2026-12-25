@@ -23,8 +23,10 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
 };
@@ -57,7 +59,7 @@ function registerAppProtocol() {
   protocol.handle('app', (request) => {
     const url = new URL(request.url);
     let relPath = decodeURIComponent(url.pathname || '/');
-    if (relPath === '/' || relPath === '') relPath = '/index.html';
+    if (relPath === '/' || relPath === '') relPath = '/street.html';
     const safeRel = relPath.replace(/^\/+/, '');
     const targetPath = path.resolve(distDir, safeRel);
 
@@ -79,16 +81,16 @@ function registerAppProtocol() {
   });
 }
 
-function createWindow(isSmokeTest) {
+function createWindow(isSmokeTest, useLegacy) {
   const win = new BrowserWindow({
     width: 1460,
     height: 920,
     minWidth: 1180,
     minHeight: 740,
     show: !isSmokeTest,
-    backgroundColor: '#090b12',
+    backgroundColor: '#332921',
     autoHideMenuBar: true,
-    title: '搞钱人生 · 像素都市生存 SLG',
+    title: '搞钱人生 · 东桥街',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -101,13 +103,15 @@ function createWindow(isSmokeTest) {
   if (devUrl) {
     win.loadURL(devUrl);
   } else {
-    win.loadURL('app://local/index.html');
+    const entryPage = useLegacy ? 'index.html' : 'street.html';
+    win.loadURL(`app://local/${entryPage}`);
   }
   return win;
 }
 
 app.whenReady().then(() => {
   const isSmokeTest = process.argv.includes('--smoke-test');
+  const useLegacy = process.argv.includes('--legacy');
   const savesDir = resolveSavesDir();
   registerAppProtocol();
 
@@ -146,7 +150,7 @@ app.whenReady().then(() => {
     return true;
   });
 
-  const win = createWindow(isSmokeTest);
+  const win = createWindow(isSmokeTest, useLegacy);
 
   if (isSmokeTest) {
     win.webContents.on('did-fail-load', (_e, code, desc) => {
@@ -155,17 +159,57 @@ app.whenReady().then(() => {
     });
     win.webContents.on('did-finish-load', async () => {
       try {
-        await new Promise((r) => setTimeout(r, 800));
+        if (useLegacy) {
+          await new Promise((r) => setTimeout(r, 800));
+          const res = await win.webContents.executeJavaScript(`
+            (() => {
+              const text = document.body.innerText;
+              const hasTitle = text.includes('搞钱人生') && text.includes('新游戏');
+              const hasDesktopApi = Boolean(window.desktopApi && window.desktopApi.isDesktop);
+              return { mode: 'legacy', hasTitle, hasDesktopApi, titleLen: text.length };
+            })()
+          `);
+          console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));
+          app.exit(res.hasTitle && res.hasDesktopApi ? 0 : 1);
+          return;
+        }
+
         const res = await win.webContents.executeJavaScript(`
-          (() => {
-            const text = document.body.innerText;
-            const hasTitle = text.includes('搞钱人生') && text.includes('新游戏');
-            const hasDesktopApi = Boolean(window.desktopApi && window.desktopApi.isDesktop);
-            return { hasTitle, hasDesktopApi, titleLen: text.length };
+          (async () => {
+            const deadline = Date.now() + 6000;
+            let last = {
+              hasCanvas: false,
+              hasHud: false,
+              hasCashText: false,
+              hasDesktopApi: false,
+              loadError: false,
+            };
+            while (Date.now() < deadline) {
+              const text = document.body.innerText || '';
+              last = {
+                hasCanvas: Boolean(document.querySelector('canvas')),
+                hasHud: Boolean(document.querySelector('.dq-hud-bar')),
+                hasCashText: text.includes('现金'),
+                hasDesktopApi: Boolean(window.desktopApi && window.desktopApi.isDesktop),
+                loadError: text.includes('东桥街状态加载失败'),
+              };
+              if (last.loadError) break;
+              if (last.hasCanvas && last.hasHud && last.hasCashText && last.hasDesktopApi) {
+                return { mode: 'street', ...last };
+              }
+              await new Promise((r) => setTimeout(r, 200));
+            }
+            return { mode: 'street', ...last };
           })()
         `);
+        const ok =
+          res.hasCanvas &&
+          res.hasHud &&
+          res.hasCashText &&
+          res.hasDesktopApi &&
+          !res.loadError;
         console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));
-        app.exit(res.hasTitle && res.hasDesktopApi ? 0 : 1);
+        app.exit(ok ? 0 : 1);
       } catch (err) {
         console.error('SMOKE_ERR:', err);
         app.exit(1);
@@ -175,7 +219,7 @@ app.whenReady().then(() => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow(false);
+      createWindow(false, useLegacy);
     }
   });
 });
