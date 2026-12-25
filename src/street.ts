@@ -11,6 +11,11 @@ import {
   poleY,
   resetLampCache,
 } from './streetLamp';
+import {
+  registerStreetController,
+  resolveStreetProximity,
+  type StreetWorldSnapshot,
+} from './street/streetBridge';
 // The standalone demo installs its input and loop explicitly. React supplies
 // its own canvas, clock and controls for the district and indoor views.
 let c = document.createElement('canvas');
@@ -883,7 +888,7 @@ function draw() {
   g.resetTransform();
   focus();
   minimap();
-  hud();
+  if (!hudDelegated) hud();
 }
 function resize() {
   c.width = innerWidth;
@@ -906,7 +911,46 @@ const player = {
 };
 const camera = { x: 0, y: 128 };
 const keys = new Set<string>();
-
+let inputLocked = false;
+let hudDelegated = false;
+let lastNotifyTime = 0;
+let lastDiscreteKey = '';
+const interactListeners = new Set<(snap: StreetWorldSnapshot) => void>();
+const changeListeners = new Set<(snap: StreetWorldSnapshot) => void>();
+function getWorldSnapshot(): StreetWorldSnapshot {
+  const prox = resolveStreetProximity(player.x, player.y, inside);
+  return {
+    x: player.x,
+    y: player.y,
+    inside,
+    period,
+    rain,
+    ...prox,
+  };
+}
+function emitStateChange(force = false) {
+  const snap = getWorldSnapshot();
+  const discreteKey = `${snap.inside}|${snap.period}|${snap.rain}|${snap.nearestShopId ?? ''}|${snap.canEnterCafe}|${snap.canExitCafe}|${snap.nearCafeBar}`;
+  const now = performance.now();
+  if (!force && discreteKey === lastDiscreteKey && now - lastNotifyTime < 120) {
+    return;
+  }
+  lastDiscreteKey = discreteKey;
+  lastNotifyTime = now;
+  for (const listener of changeListeners) listener(snap);
+}
+function toggleInsideCafeDoor(): boolean {
+  if (Math.abs(player.x) > 52) return false;
+  if (inside ? player.y < 490 : player.y > 135) return false;
+  inside = !inside;
+  umbrellaProgress = 0;
+  player.x = 0;
+  player.y = inside ? 512 : 68;
+  camera.x = inside ? roomFocus('x') : player.x;
+  camera.y = inside ? roomFocus('y') : player.y;
+  emitStateChange(true);
+  return true;
+}
 const UMBRELLA_PALETTES = [
   ['#2d4361', '#48688c', '#88abc7'], // deep navy
   ['#8f3834', '#ba544a', '#e68f7e'], // muted crimson
@@ -1159,7 +1203,7 @@ function tick(now: number) {
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
   const down = (a: string, b: string) =>
-    Number(!posing && (keys.has(a) || keys.has(b)));
+    Number(!inputLocked && !posing && (keys.has(a) || keys.has(b)));
   const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
     dy = down('s', 'arrowdown') - down('w', 'arrowup');
   const oldX = player.x,
@@ -1193,6 +1237,7 @@ function tick(now: number) {
       ((inside ? roomFocus(axis) : player[axis]) - camera[axis]) *
       (1 - Math.exp(-9 * dt));
   if (!inside) traffic(dt);
+  emitStateChange(false);
   draw();
   requestAnimationFrame(tick);
 }
@@ -1591,15 +1636,12 @@ function room() {
   halo(315, -164, 172, '#ffb85248');
 }
 function enterDemo(e: KeyboardEvent) {
-  if (e.repeat || e.key.toLowerCase() !== 'e' || Math.abs(player.x) > 52)
-    return;
-  if (inside ? player.y < 490 : player.y > 135) return;
-  inside = !inside;
-  umbrellaProgress = 0;
-  player.x = 0;
-  player.y = inside ? 512 : 68;
-  camera.x = inside ? roomFocus('x') : player.x;
-  camera.y = inside ? roomFocus('y') : player.y;
+  if (inputLocked || e.repeat || e.key.toLowerCase() !== 'e') return;
+  if (toggleInsideCafeDoor()) return;
+  const snap = getWorldSnapshot();
+  if (snap.nearestShopId !== null) {
+    for (const listener of interactListeners) listener(snap);
+  }
 }
 
 const walkers = [
@@ -2158,9 +2200,15 @@ function fixtures() {
 let period = 1,
   rain = false;
 function demoWeather(e: KeyboardEvent) {
-  if (e.repeat) return;
-  if (/^[1-4]$/.test(e.key)) period = Number(e.key) - 1;
-  if (e.key.toLowerCase() === 'r') rain = !rain;
+  if (inputLocked || e.repeat) return;
+  if (/^[1-4]$/.test(e.key)) {
+    period = Number(e.key) - 1;
+    emitStateChange(true);
+  }
+  if (e.key.toLowerCase() === 'r') {
+    rain = !rain;
+    emitStateChange(true);
+  }
 }
 function halo(x: number, y: number, r: number, color: string, ratio = 1) {
   g.save();
@@ -3459,12 +3507,61 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
   c = canvas;
   g = c.getContext('2d')!;
   onresize = resize;
-  onkeydown = (e) => keys.add(e.key.toLowerCase());
+  onkeydown = (e) => {
+    if (inputLocked) return;
+    keys.add(e.key.toLowerCase());
+  };
   onkeyup = (e) => keys.delete(e.key.toLowerCase());
   onblur = () => keys.clear();
   addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', enterDemo);
   addEventListener('keydown', demoWeather);
+  registerStreetController({
+    getSnapshot: getWorldSnapshot,
+    setInputLocked(locked) {
+      inputLocked = locked;
+      if (locked) keys.clear();
+    },
+    setHudDelegated(delegated) {
+      hudDelegated = delegated;
+    },
+    setPeriod(nextPeriod) {
+      const clamped = Math.max(0, Math.min(3, Math.round(nextPeriod)));
+      if (clamped !== period) {
+        period = clamped;
+        emitStateChange(true);
+      }
+    },
+    setRain(nextRain) {
+      if (nextRain !== rain) {
+        rain = nextRain;
+        emitStateChange(true);
+      }
+    },
+    toggleInsideCafe() {
+      if (toggleInsideCafeDoor()) return inside;
+      inside = !inside;
+      umbrellaProgress = 0;
+      player.x = 0;
+      player.y = inside ? 512 : 68;
+      camera.x = inside ? roomFocus('x') : player.x;
+      camera.y = inside ? roomFocus('y') : player.y;
+      emitStateChange(true);
+      return inside;
+    },
+    onInteract(listener) {
+      interactListeners.add(listener);
+      return () => {
+        interactListeners.delete(listener);
+      };
+    },
+    onStateChange(listener) {
+      changeListeners.add(listener);
+      return () => {
+        changeListeners.delete(listener);
+      };
+    },
+  });
   document.fonts
     .load('12px "Fusion Pixel 12px Proportional zh_hans"')
     .then(() => (block.height = 0));
