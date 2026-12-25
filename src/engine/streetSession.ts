@@ -41,7 +41,20 @@ import {
   recordStreetWorkForWangArc,
   sendGiftToWangViaPhone,
 } from './wangArcEngine';
-import type { WangArcBranch } from '../types/game';
+import {
+  LIU_DEPUTY_COST,
+  LIU_POACH_COST,
+  chooseLiuOpportunityBranch,
+  clearLiuUnreadNotice,
+  ensureLiuArc,
+  evaluateLiuArcOnQuarterAdvance,
+  getLiuArcOverview,
+  getLiuShopModifiers,
+  interactWithLiu,
+  recordStreetWorkForLiuArc,
+  sendGiftToLiuViaPhone,
+} from './liuArcEngine';
+import type { LiuArcBranch, WangArcBranch } from '../types/game';
 
 export const STREET_SAVE_SLOT: SaveSlot = 'auto';
 export const PERIOD_CLOCK_MINUTES = [375, 720, 1100, 1290] as const;
@@ -274,12 +287,23 @@ export function getStreetShopActions(
   const cs = getCareerState(state);
   const wangArc = ensureWangArc(state);
   const wangMods = getWangShopModifiers(state);
+  const liuArc = ensureLiuArc(state);
+  const liuMods = getLiuShopModifiers(state);
   const visited = state.npcVisitedTurns ?? {};
   const ptTag = wangMods.partTimePayMultiplier > 1 ? '王婶推荐 +15%' : undefined;
   const storeTag = wangMods.storePriceMultiplier > 1 ? '街坊抵制加价 +15%' : undefined;
+  const supplyDiscountTag = liuMods.storeSupplyDiscount < 1 ? '站点补给 85折' : undefined;
+  const combinedSupplyTag =
+    [storeTag, supplyDiscountTag].filter(Boolean).join(' · ') || undefined;
+  const supplyMult = wangMods.storePriceMultiplier * liuMods.storeSupplyDiscount;
 
   switch (shopId) {
-    case 'camellia_cafe':
+    case 'camellia_cafe': {
+      const cafePayMult = wangMods.partTimePayMultiplier * liuMods.cafeExpressMultiplier;
+      const cafeBonusTag =
+        [ptTag, liuMods.cafeExpressMultiplier > 1 ? '站点外带 +20%' : undefined]
+          .filter(Boolean)
+          .join(' · ') || undefined;
       return [
         getPartTimeView(
           state,
@@ -288,8 +312,8 @@ export function getStreetShopActions(
           'cafe_parttime',
           '吧台打零工',
           '协助山茶咖啡备杯打包与收拾桌台，零门槛现结工钱。',
-          wangMods.partTimePayMultiplier,
-          ptTag,
+          cafePayMult,
+          cafeBonusTag,
         ),
         getItemBuyView(
           state,
@@ -310,6 +334,7 @@ export function getStreetShopActions(
           disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
         },
       ];
+    }
 
     case 'qinghe_store':
       return [
@@ -330,8 +355,8 @@ export function getStreetShopActions(
           'store_buy_energy',
           '买魔爪功能饮料',
           '赶单必备提神水（随身包饮用 +1 精力）。',
-          wangMods.storePriceMultiplier,
-          storeTag,
+          supplyMult,
+          combinedSupplyTag,
         ),
         getItemBuyView(
           state,
@@ -340,8 +365,8 @@ export function getStreetShopActions(
           'store_buy_med',
           '买外伤急救药包',
           '备着防擦伤磕碰（使用恢复体力 +18）。',
-          wangMods.storePriceMultiplier,
-          storeTag,
+          supplyMult,
+          combinedSupplyTag,
         ),
         getItemBuyView(
           state,
@@ -349,7 +374,7 @@ export function getStreetShopActions(
           'tea_gift_box',
           'store_buy_tea',
           '买茶叶礼盒',
-          '体面街坊伴手礼，走亲访友或送给王婶/大宇都能用得上。',
+          '体面街坊伴手礼，走亲访友或送给王婶/刘站长/大宇都能用得上。',
           wangMods.storePriceMultiplier,
           storeTag,
         ),
@@ -545,9 +570,148 @@ export function getStreetShopActions(
       const delivProg = cs.careers.delivery;
       const delivUnlocked = delivProg.unlocked;
       const delivActive = cs.activeCareer === 'delivery';
-      const delivBonusText =
-        wangMods.deliveryPayMultiplier > 1 ? ' · 王婶联名急送 +25%' : '';
+      const delivBonusNotes = [
+        wangMods.deliveryPayMultiplier > 1 ? '王婶联名急送 +25%' : undefined,
+        liuMods.deliveryPayMultiplier > 1 ? '自由挂靠 +20%' : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const delivBonusText = delivBonusNotes ? ` · ${delivBonusNotes}` : '';
+      const delivMult = wangMods.deliveryPayMultiplier * liuMods.deliveryPayMultiplier;
+
+      const liuActions: StreetShopActionView[] = [];
+      if (liuArc.stage === 'acquainted') {
+        const drillDone = (visited['liu_route_drill'] ?? -1) === state.turn;
+        const dispDone = (visited['station_master_liu'] ?? -1) === state.turn;
+        liuActions.push(
+          {
+            id: 'liu_route_drill',
+            label: '跟刘站长摸路线熟路',
+            detail: '跟着熟悉东桥街近道与高峰单规律（每季 1 次）。',
+            costTag: '-1 精力 · -8 体力',
+            rewardTag: '+¥850 · 好感+16',
+            kind: 'work',
+            disabled: drillDone || state.stats.energy < 1,
+            disabledReason: drillDone ? '本季已跟车' : state.stats.energy < 1 ? '精力不足' : undefined,
+          },
+          {
+            id: 'liu_dispatch',
+            label: '向刘站长讨教派单近道',
+            detail: '老站长亲授抄近道与避差评门道（每季 1 次）。',
+            costTag: `-${formatMoney(liuMods.dispatchCost)}`,
+            rewardTag: '驾驶+1 · 体力+8 · 好感+8',
+            kind: 'study',
+            disabled: dispDone || state.cash < liuMods.dispatchCost,
+            disabledReason: dispDone
+              ? '本季已讨教'
+              : state.cash < liuMods.dispatchCost
+                ? `需 ${formatMoney(liuMods.dispatchCost)}`
+                : undefined,
+          },
+        );
+      } else if (liuArc.stage === 'opportunity_ready') {
+        liuActions.push(
+          {
+            id: 'liu_branch_deputy',
+            label: '【站点抉择】就任东桥片区副站长',
+            detail: '每季自动抽成 + 获配/升级改装电动车 + 站内高优调度+35% + 咖啡外带+20%。',
+            costTag: `-¥${LIU_DEPUTY_COST.toLocaleString('zh-CN')}`,
+            rewardTag: '长期抽成 · 电动车配车',
+            kind: 'career',
+            disabled: state.cash < LIU_DEPUTY_COST,
+            disabledReason: state.cash < LIU_DEPUTY_COST ? `需 ${formatMoney(LIU_DEPUTY_COST)}` : undefined,
+          },
+          {
+            id: 'liu_branch_freelance',
+            label: '【站点抉择】保持自由挂靠跑单',
+            detail: '免费保留好关系，获驾驶+1、跑腿+20%、青禾补给85折、派单讨教半价。',
+            costTag: '免费',
+            rewardTag: '驾驶+1 · 跑腿+20%',
+            kind: 'career',
+            disabled: false,
+          },
+          {
+            id: 'liu_branch_poach',
+            label: '【站点抉择】建私单群抢熟客线路',
+            detail: '解锁高收益高风险私单急送 1.45×，但正规跑腿永久封杀、遭遇站点清查。',
+            costTag: `-¥${LIU_POACH_COST.toLocaleString('zh-CN')}`,
+            rewardTag: '私单 1.45× · 封杀代价',
+            kind: 'career',
+            disabled: state.cash < LIU_POACH_COST,
+            disabledReason: state.cash < LIU_POACH_COST ? `需 ${formatMoney(LIU_POACH_COST)}` : undefined,
+          },
+        );
+      } else if (liuArc.stage === 'resolved_deputy') {
+        const restDone = (visited['liu_station_rest'] ?? -1) === state.turn;
+        liuActions.push(
+          {
+            id: 'liu_deputy_dispatch',
+            label: '副站高优调度派送',
+            detail: '调用站点高优单池（未解锁外卖员将自动开通），实发薪资 +35%。',
+            costTag: '-1 精力 · -12 体力',
+            rewardTag: '高优 +35% · +25 XP',
+            kind: 'work',
+            disabled: state.stats.energy < 1,
+            disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+          },
+          {
+            id: 'liu_station_rest',
+            label: '站内快充休整间',
+            detail: '副站长专属休息区，补满精神少花冤枉钱（每季 1 次）。',
+            costTag: '-¥120',
+            rewardTag: '体力+24 · 压力-6 · 好感+4',
+            kind: 'rest',
+            disabled: restDone || state.cash < 120,
+            disabledReason: restDone ? '本季已休整' : state.cash < 120 ? '需 ¥120' : undefined,
+          },
+        );
+      } else if (liuArc.stage === 'resolved_freelance') {
+        const tipDone = (visited['liu_peak_tip'] ?? -1) === state.turn;
+        const dispDone = (visited['station_master_liu'] ?? -1) === state.turn;
+        liuActions.push(
+          {
+            id: 'liu_peak_tip',
+            label: '免费领高峰时段预测',
+            detail: '金牌外援待遇，刘站长免费分享当季高峰行情（每季 1 次）。',
+            costTag: '免费',
+            rewardTag: '声望+2 · 好感+3',
+            kind: 'study',
+            disabled: tipDone,
+            disabledReason: tipDone ? '本季已领取' : undefined,
+          },
+          {
+            id: 'liu_dispatch',
+            label: '半价讨教派单近道',
+            detail: '自由挂靠专属半价讨教（每季 1 次）。',
+            costTag: `-${formatMoney(liuMods.dispatchCost)}`,
+            rewardTag: '驾驶+1 · 体力+8 · 好感+8',
+            kind: 'study',
+            disabled: dispDone || state.cash < liuMods.dispatchCost,
+            disabledReason: dispDone
+              ? '本季已讨教'
+              : state.cash < liuMods.dispatchCost
+                ? `需 ${formatMoney(liuMods.dispatchCost)}`
+                : undefined,
+          },
+        );
+      } else if (liuArc.stage === 'resolved_poach_route') {
+        const driving = state.skills.driving ?? 0;
+        const privPay = Math.round(3200 * 1.45 * (1 + driving * 0.08));
+        liuActions.push({
+          id: 'liu_private_run',
+          label: '跑一趟东桥私单急送',
+          detail: '绕开平台直接接熟客私单，收益高但抬升热度与压力。',
+          costTag: '-1 精力 · -14 体力',
+          rewardTag: `预计 +${formatMoney(privPay)} · 热度+4`,
+          kind: 'work',
+          disabled: state.stats.energy < 1,
+          disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+        });
+      }
+
+      const deliveryBlocked = liuMods.platformDeliveryBlocked;
       return [
+        ...liuActions,
         {
           id: 'florist_unlock_delivery',
           label: delivUnlocked
@@ -576,21 +740,25 @@ export function getStreetShopActions(
         {
           id: 'florist_delivery_run',
           label: '接一趟东桥街跑腿派送',
-          detail: delivActive
-            ? `调用「城市外卖员」职业系统派送鲜花/低档区急单（Lv.${delivProg.level} · 经验 ${delivProg.xp}/100${delivBonusText}）。`
-            : '需先注册并激活「城市外卖员」职业资格。',
+          detail: deliveryBlocked
+            ? '已被刘站长站点封杀，正规平台派单不可用。'
+            : delivActive
+              ? `调用「城市外卖员」职业系统派送鲜花/低档区急单（Lv.${delivProg.level} · 经验 ${delivProg.xp}/100${delivBonusText}）。`
+              : '需先注册并激活「城市外卖员」职业资格。',
           costTag: '-1 精力 · -12 体力',
           rewardTag:
-            wangMods.deliveryPayMultiplier > 1
-              ? '联名急送 +25% · +25 XP'
+            delivMult > 1
+              ? `实发 ×${delivMult.toFixed(2)} · +25 XP`
               : '实发薪资 · +25 职业XP',
           kind: 'work',
-          disabled: !delivActive || state.stats.energy < 1,
-          disabledReason: !delivActive
-            ? '需先激活城市外卖员'
-            : state.stats.energy < 1
-              ? '精力不足'
-              : undefined,
+          disabled: deliveryBlocked || !delivActive || state.stats.energy < 1,
+          disabledReason: deliveryBlocked
+            ? '已被刘站长站点封杀'
+            : !delivActive
+              ? '需先激活城市外卖员'
+              : state.stats.energy < 1
+                ? '精力不足'
+                : undefined,
         },
         getItemBuyView(
           state,
@@ -621,6 +789,7 @@ export function executeStreetShopAction(
   const rng = getRngFromState(state);
   const prevCash = state.cash;
   const wangMods = getWangShopModifiers(state);
+  const liuMods = getLiuShopModifiers(state);
   const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => ({
     ok: res.ok,
     message: res.message,
@@ -632,6 +801,7 @@ export function executeStreetShopAction(
     res: { ok: boolean; message: string; state: GameState },
     jobLabel: string,
     extraMult: number,
+    liuHook?: { enabled: boolean; favorGain?: number },
   ): StreetActionResult => {
     if (!res.ok) return finish(res);
     let next = res.state;
@@ -653,29 +823,50 @@ export function executeStreetShopAction(
     }
     const arcRes = recordStreetWorkForWangArc(next, config, jobLabel);
     next = arcRes.state;
-    const msg = `${res.message}${extraNote}${arcRes.notice ? ` · ${arcRes.notice}` : ''}`;
+    const notices: string[] = [];
+    if (arcRes.notice) notices.push(arcRes.notice);
+    if (liuHook?.enabled) {
+      const liuRes = recordStreetWorkForLiuArc(next, config, jobLabel, liuHook.favorGain ?? 5);
+      next = liuRes.state;
+      if (liuRes.notice) notices.push(liuRes.notice);
+    }
+    const noticeSuffix = notices.length > 0 ? ` · ${notices.join(' · ')}` : '';
+    const msg = `${res.message}${extraNote}${noticeSuffix}`;
     return finish({ ok: true, message: msg, state: next });
   };
 
-  const buyWithStoreMarkup = (itemId: string): StreetActionResult => {
+  const buyWithStoreMarkup = (
+    itemId: string,
+    applySupplyDiscount = false,
+  ): StreetActionResult => {
     const def = config.items.find((i) => i.id === itemId);
     if (!def) return finish({ ok: false, message: '商品不存在', state });
-    const mult = wangMods.storePriceMultiplier;
+    const mult =
+      wangMods.storePriceMultiplier * (applySupplyDiscount ? liuMods.storeSupplyDiscount : 1);
     const finalPrice = Math.round(def.price * mult);
-    const surcharge = finalPrice - def.price;
+    const priceDiff = finalPrice - def.price;
     if (state.cash < finalPrice) {
       return finish({
         ok: false,
-        message: `现金不足（需 ${formatMoney(finalPrice)}${surcharge > 0 ? '，含抵制加价 +15%' : ''}）`,
+        message: `现金不足（需 ${formatMoney(finalPrice)}${priceDiff > 0 ? '，含抵制加价 +15%' : priceDiff < 0 ? '，已享补给折扣' : ''}）`,
         state,
       });
     }
-    const res = buyShopItem(state, config, itemId);
-    if (!res.ok || surcharge <= 0) return finish(res);
+    const funded = priceDiff < 0 ? { ...state, cash: state.cash + (-priceDiff) } : state;
+    const res = buyShopItem(funded, config, itemId);
+    if (!res.ok) return finish({ ...res, state });
+    if (priceDiff === 0) return finish(res);
+    if (priceDiff > 0) {
+      return finish({
+        ok: true,
+        message: `${res.message}（街坊抵制加价 +${formatMoney(priceDiff)}）`,
+        state: { ...res.state, cash: res.state.cash - priceDiff },
+      });
+    }
     return finish({
       ok: true,
-      message: `${res.message}（街坊抵制加价 +${formatMoney(surcharge)}）`,
-      state: { ...res.state, cash: res.state.cash - surcharge },
+      message: `${res.message}（站点补给省 ${formatMoney(-priceDiff)}）`,
+      state: res.state,
     });
   };
 
@@ -714,7 +905,8 @@ export function executeStreetShopAction(
       return applyWorkBonusAndArc(
         performPartTimeJob(state, config, 'night_helper', rng),
         '吧台零工',
-        wangMods.partTimePayMultiplier,
+        wangMods.partTimePayMultiplier * liuMods.cafeExpressMultiplier,
+        { enabled: true, favorGain: 5 },
       );
     }
     if (actionId === 'cafe_coffee') {
@@ -733,11 +925,12 @@ export function executeStreetShopAction(
         performPartTimeJob(state, config, 'village_porter', rng),
         '卸货理货',
         wangMods.partTimePayMultiplier,
+        { enabled: true, favorGain: 5 },
       );
     }
-    if (actionId === 'store_buy_energy') return buyWithStoreMarkup('energy_drink');
-    if (actionId === 'store_buy_med') return buyWithStoreMarkup('medicine_kit');
-    if (actionId === 'store_buy_tea') return buyWithStoreMarkup('tea_gift_box');
+    if (actionId === 'store_buy_energy') return buyWithStoreMarkup('energy_drink', true);
+    if (actionId === 'store_buy_med') return buyWithStoreMarkup('medicine_kit', true);
+    if (actionId === 'store_buy_tea') return buyWithStoreMarkup('tea_gift_box', false);
   }
 
   if (shopId === 'rihe_bakery') {
@@ -794,6 +987,33 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'nanfeng_florist') {
+    if (actionId === 'liu_route_drill') {
+      return finish(interactWithLiu(state, config, 'liu_route_drill', rng));
+    }
+    if (actionId === 'liu_dispatch') {
+      return finish(interactWithLiu(state, config, 'liu_dispatch', rng));
+    }
+    if (actionId === 'liu_deputy_dispatch') {
+      return finish(interactWithLiu(state, config, 'liu_deputy_dispatch', rng));
+    }
+    if (actionId === 'liu_station_rest') {
+      return finish(interactWithLiu(state, config, 'liu_station_rest', rng));
+    }
+    if (actionId === 'liu_peak_tip') {
+      return finish(interactWithLiu(state, config, 'liu_peak_tip', rng));
+    }
+    if (actionId === 'liu_private_run') {
+      return finish(interactWithLiu(state, config, 'liu_private_run', rng));
+    }
+    if (actionId === 'liu_branch_deputy') {
+      return finish(chooseLiuOpportunityBranch(state, config, 'deputy'));
+    }
+    if (actionId === 'liu_branch_freelance') {
+      return finish(chooseLiuOpportunityBranch(state, config, 'freelance'));
+    }
+    if (actionId === 'liu_branch_poach') {
+      return finish(chooseLiuOpportunityBranch(state, config, 'poach_route'));
+    }
     if (actionId === 'florist_unlock_delivery') {
       const cs = getCareerState(state);
       if (cs.careers.delivery.unlocked) {
@@ -802,10 +1022,18 @@ export function executeStreetShopAction(
       return finish(unlockCareer(state, config, 'delivery', 'delivery_hub'));
     }
     if (actionId === 'florist_delivery_run') {
+      if (liuMods.platformDeliveryBlocked) {
+        return finish({
+          ok: false,
+          message: '已被刘站长站点封杀，正规平台派单不可用。',
+          state,
+        });
+      }
       return applyWorkBonusAndArc(
         executeDeliveryWork(state, config, 'low_residence', rng),
         '鲜花急送',
-        wangMods.deliveryPayMultiplier,
+        wangMods.deliveryPayMultiplier * liuMods.deliveryPayMultiplier,
+        { enabled: true, favorGain: 8 },
       );
     }
     if (actionId === 'florist_buy_tea') {
@@ -845,7 +1073,41 @@ export function sendStreetWangGift(
   };
 }
 
-export { clearWangUnreadNotice as clearStreetWangUnread, getWangArcOverview };
+export {
+  clearWangUnreadNotice as clearStreetWangUnread,
+  clearLiuUnreadNotice as clearStreetLiuUnread,
+  getWangArcOverview,
+  getLiuArcOverview,
+};
+
+export function chooseStreetLiuBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: LiuArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseLiuOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetLiuGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToLiuViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export interface StreetQuarterAdvanceResult {
   state: GameState;
@@ -899,9 +1161,11 @@ export function advanceStreetQuarter(
 
   const nextRaw = startNextQuarter(settled, config, getRngFromState(settled), false);
   const wangRes = evaluateWangArcOnQuarterAdvance(nextRaw, config);
-  const next = wangRes.state;
+  const liuRes = evaluateLiuArcOnQuarterAdvance(wangRes.state, config);
+  const next = liuRes.state;
   const { label } = getAgeAndQuarter(next.turn, next.maxTurns);
-  const combinedEventNote = [eventNote, wangRes.notice].filter(Boolean).join(' ｜ ') || null;
+  const combinedEventNote =
+    [eventNote, wangRes.notice, liuRes.notice].filter(Boolean).join(' ｜ ') || null;
   return {
     state: next,
     summary: `已进入 ${label}，精力已回满。`,
