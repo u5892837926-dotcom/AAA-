@@ -74,15 +74,23 @@
   position: relative;
 }
 
-.dq-cash-float {
+.dq-cash-float-host {
   position: absolute;
   right: 0;
   top: 22px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.dq-cash-float {
+  position: absolute;
+  right: 0;
+  top: 0;
   font-size: 13px;
   font-weight: bold;
   text-shadow: 0 1px 4px #140f0b;
   pointer-events: none;
-  animation: dq-float-up 1.25s ease-out forwards;
+  animation: dq-float-up 1.15s ease-out forwards;
 }
 
 .dq-cash-float.pos {

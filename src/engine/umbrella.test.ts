@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { stepUmbrella, umbrellaPose } from './umbrella';
+import {
+  createStaggeredUmbrella,
+  stepStaggeredUmbrella,
+  stepUmbrella,
+  umbrellaPose,
+} from './umbrella';
 
 describe('umbrella actions', () => {
   it('draws from the hip, lifts the folded umbrella and centres the open canopy', () => {
@@ -18,5 +23,42 @@ describe('umbrella actions', () => {
     expect(stepUmbrella(half, false, 0.01)).toBeCloseTo(0.484375);
     expect(stepUmbrella(half, false, 0.35)).toBe(0);
     expect(stepUmbrella(half, true, 0.5)).toBe(1);
+  });
+
+  it('staggers opening and folding delays independently across NPCs', () => {
+    let a = createStaggeredUmbrella(false);
+    let b = createStaggeredUmbrella(false);
+
+    a = stepStaggeredUmbrella(a, true, 0.25, () => 0.1);
+    b = stepStaggeredUmbrella(b, true, 0.25, () => 0.9);
+    expect(a.progress).toBeGreaterThan(0);
+    expect(b.progress).toBe(0);
+
+    a = stepStaggeredUmbrella(a, true, 1.0, () => 0.1);
+    b = stepStaggeredUmbrella(b, true, 1.0, () => 0.9);
+    expect(a.progress).toBe(1);
+    expect(b.progress).toBeGreaterThan(0);
+    expect(b.progress).toBeLessThan(1);
+
+    // Finish opening b, then rain stops with staggered fold delays
+    b = stepStaggeredUmbrella(b, true, 1.0, () => 0.9);
+    expect(b.progress).toBe(1);
+    a = stepStaggeredUmbrella(a, false, 0.3, () => 0.05);
+    b = stepStaggeredUmbrella(b, false, 0.3, () => 0.8);
+    expect(a.progress).toBeLessThan(1);
+    expect(b.progress).toBe(1);
+  });
+
+  it('reverses mid-gesture without delay when weather flips again', () => {
+    let s = createStaggeredUmbrella(false);
+    s = stepStaggeredUmbrella(s, true, 0.53, () => 0.1);
+    const before = s.progress;
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(1);
+
+    s = stepStaggeredUmbrella(s, false, 0.05, () => 1.5);
+    expect(s.delay).toBe(0);
+    expect(s.progress).toBeLessThan(before);
+    expect(s.progress).toBeGreaterThan(0);
   });
 });

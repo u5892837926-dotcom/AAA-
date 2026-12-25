@@ -4,6 +4,56 @@ export function stepUmbrella(progress: number, wet: boolean, dt: number) {
   const next = progress + (wet ? 1 / 0.86 : -1 / 0.64) * Math.max(0, dt);
   return Math.min(1, Math.max(0, next));
 }
+
+export interface StaggeredUmbrellaState {
+  progress: number;
+  delay: number;
+  targetWet: boolean;
+}
+
+export function createStaggeredUmbrella(wet = false): StaggeredUmbrellaState {
+  return {
+    progress: wet ? 1 : 0,
+    delay: 0,
+    targetWet: wet,
+  };
+}
+
+export function stepStaggeredUmbrella(
+  state: StaggeredUmbrellaState,
+  wet: boolean,
+  dt: number,
+  pickDelay: () => number,
+): StaggeredUmbrellaState {
+  const safeDt = Math.max(0, dt);
+  let { progress, delay, targetWet } = state;
+
+  if (wet !== targetWet) {
+    const atRest = (wet && progress === 0) || (!wet && progress === 1);
+    delay = atRest ? Math.max(0, pickDelay()) : 0;
+    targetWet = wet;
+  }
+
+  if (delay > 0) {
+    const remainingDelay = delay - safeDt;
+    if (remainingDelay > 0) {
+      return { progress, delay: remainingDelay, targetWet };
+    }
+    const leftoverDt = -remainingDelay;
+    return {
+      progress: stepUmbrella(progress, targetWet, leftoverDt),
+      delay: 0,
+      targetWet,
+    };
+  }
+
+  return {
+    progress: stepUmbrella(progress, targetWet, safeDt),
+    delay: 0,
+    targetWet,
+  };
+}
+
 function smooth(t: number, a: number, b: number) {
   const s = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return s * s * (3 - 2 * s);

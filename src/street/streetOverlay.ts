@@ -47,10 +47,17 @@ export class StreetOverlay {
   private saveStatusText = '已就绪';
   private toastText: string | null = null;
   private toastTimer: number | null = null;
-  private lastCashDelta: { delta: number; seq: number } | null = null;
-  private cashDeltaSeq = 0;
-
   private readonly hudBar: HTMLDivElement;
+  private readonly hudAgeEl: HTMLSpanElement;
+  private readonly hudPeriodEl: HTMLSpanElement;
+  private readonly hudCashEl: HTMLSpanElement;
+  private readonly cashFloatHost: HTMLDivElement;
+  private readonly hudCareerLabelEl: HTMLSpanElement;
+  private readonly hudCareerNameEl: HTMLSpanElement;
+  private readonly hudApEl: HTMLSpanElement;
+  private readonly hudStamEl: HTMLSpanElement;
+  private readonly hudStamFillEl: HTMLDivElement;
+  private readonly saveBadgeEl: HTMLSpanElement;
   private readonly dock: HTMLDivElement;
   private readonly promptBtn: HTMLButtonElement;
   private readonly hintEl: HTMLDivElement;
@@ -78,6 +85,45 @@ export class StreetOverlay {
     this.snapshot = this.controller.getSnapshot();
 
     this.hudBar = el('div', 'dq-hud-bar');
+    const segTime = el('div', 'dq-hud-seg');
+    this.hudAgeEl = el('span', 'dq-hud-label');
+    this.hudPeriodEl = el('span', 'dq-hud-value');
+    segTime.append(this.hudAgeEl, this.hudPeriodEl);
+
+    const segCash = el('div', 'dq-hud-seg dq-cash-wrap');
+    this.hudCashEl = el('span', 'dq-hud-value gold');
+    this.cashFloatHost = el('div', 'dq-cash-float-host');
+    segCash.append(el('span', 'dq-hud-label', '现金'), this.hudCashEl, this.cashFloatHost);
+
+    const segCareer = el('div', 'dq-hud-seg');
+    this.hudCareerLabelEl = el('span', 'dq-hud-label');
+    this.hudCareerNameEl = el('span', 'dq-hud-value');
+    segCareer.append(this.hudCareerLabelEl, this.hudCareerNameEl);
+
+    const segVitals = el('div', 'dq-hud-seg');
+    const rowAp = el('div', 'dq-micro-row');
+    this.hudApEl = el('span', 'dq-hud-label');
+    rowAp.append(this.hudApEl);
+    const stamTrack = el('div', 'dq-micro-track');
+    this.hudStamFillEl = el('div', 'dq-micro-fill');
+    stamTrack.append(this.hudStamFillEl);
+    const rowStam = el('div', 'dq-micro-row');
+    this.hudStamEl = el('span', 'dq-hud-label');
+    rowStam.append(this.hudStamEl, stamTrack);
+    segVitals.append(rowAp, rowStam);
+
+    this.saveBadgeEl = el('span', 'dq-save-badge', this.saveStatusText);
+    this.hudBar.append(
+      segTime,
+      el('div', 'dq-hud-sep'),
+      segCash,
+      el('div', 'dq-hud-sep'),
+      segCareer,
+      el('div', 'dq-hud-sep'),
+      segVitals,
+      this.saveBadgeEl,
+    );
+
     this.dock = el('div', 'dq-dock');
     this.promptBtn = el('button', 'dq-prompt-pill dq-hidden');
     this.promptBtn.type = 'button';
@@ -155,11 +201,30 @@ export class StreetOverlay {
 
   destroy(): void {
     for (const u of this.unsubs) u();
+    this.cashFloatHost.replaceChildren();
     this.controller.setHudDelegated(false);
     this.controller.setInputLocked(false);
     if (this.toastTimer !== null) {
       window.clearTimeout(this.toastTimer);
     }
+  }
+
+  private spawnCashFloat(delta: number): void {
+    const floatEl = el(
+      'span',
+      `dq-cash-float ${delta > 0 ? 'pos' : 'neg'}`,
+      `${delta > 0 ? '+' : ''}${formatMoney(delta)}`,
+    );
+    let removed = false;
+    const cleanup = () => {
+      if (removed) return;
+      removed = true;
+      window.clearTimeout(fallbackTimer);
+      floatEl.remove();
+    };
+    const fallbackTimer = window.setTimeout(cleanup, 1400);
+    floatEl.addEventListener('animationend', cleanup, { once: true });
+    this.cashFloatHost.append(floatEl);
   }
 
   private openDrawer(next: DrawerMode): void {
@@ -196,8 +261,7 @@ export class StreetOverlay {
   private applyNewState(nextState: GameState, toastMsg: string, cashDelta = 0): void {
     this.state = nextState;
     if (cashDelta !== 0) {
-      this.cashDeltaSeq += 1;
-      this.lastCashDelta = { delta: cashDelta, seq: this.cashDeltaSeq };
+      this.spawnCashFloat(cashDelta);
     }
     this.saveStatusText = '保存中';
     this.renderAll();
@@ -223,61 +287,16 @@ export class StreetOverlay {
     const hud = getStreetHudSummary(this.state, this.config);
     const periodLabel = PERIOD_LABELS[Math.max(0, Math.min(3, this.snapshot.period))];
 
-    this.hudBar.replaceChildren();
-
-    const segTime = el('div', 'dq-hud-seg');
-    segTime.append(
-      el('span', 'dq-hud-label', hud.ageLabel),
-      el('span', 'dq-hud-value', periodLabel),
-    );
-
-    const segCash = el('div', 'dq-hud-seg dq-cash-wrap');
-    segCash.append(
-      el('span', 'dq-hud-label', '现金'),
-      el('span', 'dq-hud-value gold', hud.cashText),
-    );
-    if (this.lastCashDelta && this.lastCashDelta.delta !== 0) {
-      const floatEl = el(
-        'span',
-        `dq-cash-float ${this.lastCashDelta.delta > 0 ? 'pos' : 'neg'}`,
-        `${this.lastCashDelta.delta > 0 ? '+' : ''}${formatMoney(this.lastCashDelta.delta)}`,
-      );
-      floatEl.dataset.seq = String(this.lastCashDelta.seq);
-      segCash.append(floatEl);
-    }
-
-    const segCareer = el('div', 'dq-hud-seg');
-    segCareer.append(
-      el('span', 'dq-hud-label', `职业 · Lv.${hud.careerLevel}`),
-      el('span', 'dq-hud-value', hud.careerLabel),
-    );
-
-    const segVitals = el('div', 'dq-hud-seg');
-    const rowAp = el('div', 'dq-micro-row');
-    rowAp.append(
-      el('span', 'dq-hud-label', `精力 ${hud.energy}/${hud.energyMax}`),
-    );
-    const stamTrack = el('div', 'dq-micro-track');
-    const stamFill = el('div', 'dq-micro-fill');
-    stamFill.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
-    stamFill.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
-    stamTrack.append(stamFill);
-    const rowStam = el('div', 'dq-micro-row');
-    rowStam.append(el('span', 'dq-hud-label', `体力 ${hud.stamina}`), stamTrack);
-    segVitals.append(rowAp, rowStam);
-
-    const saveBadge = el('span', 'dq-save-badge', this.saveStatusText);
-
-    this.hudBar.append(
-      segTime,
-      el('div', 'dq-hud-sep'),
-      segCash,
-      el('div', 'dq-hud-sep'),
-      segCareer,
-      el('div', 'dq-hud-sep'),
-      segVitals,
-      saveBadge,
-    );
+    this.hudAgeEl.textContent = hud.ageLabel;
+    this.hudPeriodEl.textContent = periodLabel;
+    this.hudCashEl.textContent = hud.cashText;
+    this.hudCareerLabelEl.textContent = `职业 · Lv.${hud.careerLevel}`;
+    this.hudCareerNameEl.textContent = hud.careerLabel;
+    this.hudApEl.textContent = `精力 ${hud.energy}/${hud.energyMax}`;
+    this.hudStamEl.textContent = `体力 ${hud.stamina}`;
+    this.hudStamFillEl.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
+    this.hudStamFillEl.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
+    this.saveBadgeEl.textContent = this.saveStatusText;
   }
 
   private renderDock(): void {
@@ -561,7 +580,7 @@ export class StreetOverlay {
     resetBtn.addEventListener('click', () => {
       void resetStreetSession(this.config).then((fresh) => {
         this.state = fresh;
-        this.lastCashDelta = null;
+        this.cashFloatHost.replaceChildren();
         this.controller.setPeriod(periodFromClockMinutes(fresh.clockMinutes));
         this.saveStatusText = '已重开';
         this.renderAll();
