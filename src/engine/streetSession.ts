@@ -28,6 +28,20 @@ import {
   performPartTimeJob,
 } from './parttimeEngine';
 import { loadGameAsync, saveGameAsync, type SaveSlot } from './storage';
+import {
+  WANG_PARTNER_COST,
+  WANG_POACH_COST,
+  chooseWangOpportunityBranch,
+  clearWangUnreadNotice,
+  ensureWangArc,
+  evaluateWangArcOnQuarterAdvance,
+  getWangArcOverview,
+  getWangShopModifiers,
+  interactWithWang,
+  recordStreetWorkForWangArc,
+  sendGiftToWangViaPhone,
+} from './wangArcEngine';
+import type { WangArcBranch } from '../types/game';
 
 export const STREET_SAVE_SLOT: SaveSlot = 'auto';
 export const PERIOD_CLOCK_MINUTES = [375, 720, 1100, 1290] as const;
@@ -150,6 +164,8 @@ function getPartTimeView(
   actionId: string,
   label: string,
   detail: string,
+  extraMultiplier = 1,
+  bonusTag?: string,
 ): StreetShopActionView {
   const job = config.parttime.find((p) => p.id === jobId);
   if (!job) {
@@ -163,11 +179,11 @@ function getPartTimeView(
     };
   }
   const chk = checkPartTimeRequirements(state, config, job);
-  const pay = calculatePartTimePay(state, job, config);
+  const pay = Math.round(calculatePartTimePay(state, job, config) * extraMultiplier);
   return {
     id: actionId,
     label,
-    detail,
+    detail: bonusTag ? `${detail}（${bonusTag}）` : detail,
     costTag: `-${job.energyCost} 精力 · -${job.staminaCost} 体力`,
     rewardTag: `预计 +${formatMoney(pay)}`,
     kind: 'work',
@@ -183,6 +199,8 @@ function getItemBuyView(
   actionId: string,
   label: string,
   detail: string,
+  priceMultiplier = 1,
+  priceTag?: string,
 ): StreetShopActionView {
   const item = config.items.find((i) => i.id === itemId);
   if (!item) {
@@ -195,17 +213,22 @@ function getItemBuyView(
       disabledReason: '商品不存在',
     };
   }
+  const effectivePrice = Math.round(item.price * priceMultiplier);
   const alreadyOwned = !item.stackable && hasInventoryItem(state, itemId);
-  const notEnough = state.cash < item.price;
+  const notEnough = state.cash < effectivePrice;
   return {
     id: actionId,
     label,
-    detail,
-    costTag: `-${formatMoney(item.price)}`,
+    detail: priceTag ? `${detail}（${priceTag}）` : detail,
+    costTag: `-${formatMoney(effectivePrice)}`,
     rewardTag: `收入背包`,
     kind: 'shop',
     disabled: alreadyOwned || notEnough,
-    disabledReason: alreadyOwned ? '已持有' : notEnough ? `需 ${formatMoney(item.price)}` : undefined,
+    disabledReason: alreadyOwned
+      ? '已持有'
+      : notEnough
+        ? `需 ${formatMoney(effectivePrice)}`
+        : undefined,
   };
 }
 
@@ -216,18 +239,19 @@ function getStudyView(
   actionId: string,
   label: string,
   detail: string,
+  costDiscount = 1,
 ): StreetShopActionView {
   const def = config.skills.find((s) => s.id === skillId);
   const curr = state.skills[skillId] ?? 0;
   const maxLvl = def?.maxLevel ?? 10;
-  const cost = getSkillTrainingCost(curr);
+  const cost = Math.round(getSkillTrainingCost(curr) * costDiscount);
   const isMax = curr >= maxLvl;
   const noEnergy = state.stats.energy < 1;
   const noCash = state.cash < cost;
   return {
     id: actionId,
     label,
-    detail: `${detail}（当前 Lv.${curr}/${maxLvl}）`,
+    detail: `${detail}（当前 Lv.${curr}/${maxLvl}${costDiscount < 1 ? ' · 王婶引荐 8折' : ''}）`,
     costTag: `-${formatMoney(cost)} · -1 精力`,
     rewardTag: `${def?.name ?? skillId} +1`,
     kind: 'study',
@@ -248,6 +272,11 @@ export function getStreetShopActions(
   shopId: StreetShopId,
 ): StreetShopActionView[] {
   const cs = getCareerState(state);
+  const wangArc = ensureWangArc(state);
+  const wangMods = getWangShopModifiers(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const ptTag = wangMods.partTimePayMultiplier > 1 ? '王婶推荐 +15%' : undefined;
+  const storeTag = wangMods.storePriceMultiplier > 1 ? '街坊抵制加价 +15%' : undefined;
 
   switch (shopId) {
     case 'camellia_cafe':
@@ -259,6 +288,8 @@ export function getStreetShopActions(
           'cafe_parttime',
           '吧台打零工',
           '协助山茶咖啡备杯打包与收拾桌台，零门槛现结工钱。',
+          wangMods.partTimePayMultiplier,
+          ptTag,
         ),
         getItemBuyView(
           state,
@@ -289,6 +320,8 @@ export function getStreetShopActions(
           'store_porter',
           '帮店里卸货理货',
           '零门槛日结散工，帮青禾商店搬货上柜。',
+          wangMods.partTimePayMultiplier,
+          ptTag,
         ),
         getItemBuyView(
           state,
@@ -297,6 +330,8 @@ export function getStreetShopActions(
           'store_buy_energy',
           '买魔爪功能饮料',
           '赶单必备提神水（随身包饮用 +1 精力）。',
+          wangMods.storePriceMultiplier,
+          storeTag,
         ),
         getItemBuyView(
           state,
@@ -305,6 +340,8 @@ export function getStreetShopActions(
           'store_buy_med',
           '买外伤急救药包',
           '备着防擦伤磕碰（使用恢复体力 +18）。',
+          wangMods.storePriceMultiplier,
+          storeTag,
         ),
         getItemBuyView(
           state,
@@ -312,14 +349,143 @@ export function getStreetShopActions(
           'tea_gift_box',
           'store_buy_tea',
           '买茶叶礼盒',
-          '体面街坊伴手礼，走亲访友或联系老同学大宇都能用得上。',
+          '体面街坊伴手礼，走亲访友或送给王婶/大宇都能用得上。',
+          wangMods.storePriceMultiplier,
+          storeTag,
         ),
       ];
 
     case 'rihe_bakery': {
       const cookUnlocked = cs.careers.night_cook.unlocked;
       const cookActive = cs.activeCareer === 'night_cook';
+      const extra: StreetShopActionView[] = [];
+
+      if (wangArc.stage === 'acquainted') {
+        const prepDone = (visited['auntie_wang_prep'] ?? -1) === state.turn;
+        const soupDone = (visited['auntie_wang'] ?? -1) === state.turn;
+        extra.push(
+          {
+            id: 'wang_help_prep',
+            label: '帮王婶备料试菜',
+            detail: '搭把手切菜调汤，快速拉近与王婶的交情（每季 1 次）。',
+            costTag: '-1 精力 · -8 体力',
+            rewardTag: '+¥900 · 好感+16',
+            kind: 'work',
+            disabled: prepDone || state.stats.energy < 1,
+            disabledReason: prepDone ? '本季已备料' : state.stats.energy < 1 ? '精力不足' : undefined,
+          },
+          {
+            id: 'wang_supper',
+            label: '吃碗王婶热汤面',
+            detail: '夜市老手艺暖胃汤面（每季 1 次）。',
+            costTag: '-¥300',
+            rewardTag: '体力+16 · 压力-5 · 好感+8',
+            kind: 'rest',
+            disabled: soupDone || state.cash < 300,
+            disabledReason: soupDone ? '本季已吃过' : state.cash < 300 ? '需 ¥300' : undefined,
+          },
+        );
+      } else if (wangArc.stage === 'opportunity_ready') {
+        extra.push(
+          {
+            id: 'wang_branch_partner',
+            label: '【合作抉择】合伙共营夜宵档口',
+            detail: '出资与王婶合伙，解锁每季自动分红、联名急送+25%、半价暖胃面。',
+            costTag: `-¥${WANG_PARTNER_COST.toLocaleString('zh-CN')}`,
+            rewardTag: '长期分红 · 好感+22',
+            kind: 'career',
+            disabled: state.cash < WANG_PARTNER_COST,
+            disabledReason: state.cash < WANG_PARTNER_COST ? `需 ${formatMoney(WANG_PARTNER_COST)}` : undefined,
+          },
+          {
+            id: 'wang_branch_decline',
+            label: '【合作抉择】体面婉拒，自立走正道',
+            detail: '零成本保留好交情，获赠手艺+1、全街零工永久+15%、书局进修8折。',
+            costTag: '免费',
+            rewardTag: '手艺+1 · 零工+15%',
+            kind: 'career',
+            disabled: false,
+          },
+          {
+            id: 'wang_branch_poach',
+            label: '【合作抉择】借熟客与货源自己单干',
+            detail: '直接开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%。',
+            costTag: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
+            rewardTag: '拥有夜市摊 · 反目代价',
+            kind: 'career',
+            disabled: state.cash < WANG_POACH_COST,
+            disabledReason: state.cash < WANG_POACH_COST ? `需 ${formatMoney(WANG_POACH_COST)}` : undefined,
+          },
+        );
+      } else if (wangArc.stage === 'resolved_partner') {
+        const soupDone = (visited['auntie_wang'] ?? -1) === state.turn;
+        extra.push(
+          getPartTimeView(
+            state,
+            config,
+            'night_helper',
+            'bakery_partner_shift',
+            '合伙档口备料（联名）',
+            '与王婶联名出品，效率更高、现结溢价 30%。',
+            wangMods.partnerPrepMultiplier,
+            '合伙加成 +30%',
+          ),
+          {
+            id: 'wang_partner_supper',
+            label: '王婶合伙人半价暖胃面',
+            detail: '自己人专属福利，恢复体力更多（每季 1 次）。',
+            costTag: '-¥150',
+            rewardTag: '体力+22 · 压力-8 · 好感+4',
+            kind: 'rest',
+            disabled: soupDone || state.cash < 150,
+            disabledReason: soupDone ? '本季已享用' : state.cash < 150 ? '需 ¥150' : undefined,
+          },
+        );
+      } else if (wangArc.stage === 'resolved_decline') {
+        const tipDone = (visited['auntie_wang_tip'] ?? -1) === state.turn;
+        const soupDone = (visited['auntie_wang'] ?? -1) === state.turn;
+        extra.push(
+          {
+            id: 'wang_market_tip',
+            label: '向王婶请教街面风口',
+            detail: '独立前辈不藏私，免费点拨当季市场行情（每季 1 次）。',
+            costTag: '免费',
+            rewardTag: '声望+2 · 好感+3',
+            kind: 'study',
+            disabled: tipDone,
+            disabledReason: tipDone ? '本季已请教' : undefined,
+          },
+          {
+            id: 'wang_supper',
+            label: '吃碗王婶热汤面',
+            detail: '老熟人照旧有热面吃（每季 1 次）。',
+            costTag: '-¥300',
+            rewardTag: '体力+16 · 压力-5 · 好感+8',
+            kind: 'rest',
+            disabled: soupDone || state.cash < 300,
+            disabledReason: soupDone ? '本季已吃过' : state.cash < 300 ? '需 ¥300' : undefined,
+          },
+        );
+      } else if (wangArc.stage === 'resolved_poach') {
+        extra.push({
+          id: 'wang_poach_promo',
+          label: '自营夜市摊街面促销',
+          detail: '低价抢客提升名下 stall_snack 口碑与估值（王婶已拒绝往来）。',
+          costTag: '-¥600 · -1 精力',
+          rewardTag: '净赚+¥500 · 口碑+8 · 估值+¥1,800',
+          kind: 'work',
+          disabled: state.stats.energy < 1 || state.cash < 600,
+          disabledReason:
+            state.stats.energy < 1
+              ? '精力不足'
+              : state.cash < 600
+                ? '需 ¥600'
+                : undefined,
+        });
+      }
+
       return [
+        ...extra,
         getPartTimeView(
           state,
           config,
@@ -327,6 +493,8 @@ export function getStreetShopActions(
           'bakery_helper',
           '后厨帮工打包',
           '帮忙打包刚出炉的吐司点心，零门槛现结并概率涨手艺。',
+          wangMods.partTimePayMultiplier,
+          ptTag,
         ),
         {
           id: 'bakery_unlock_cook',
@@ -360,6 +528,7 @@ export function getStreetShopActions(
           'books_study_eloquence',
           '研读口才与交际',
           '在静读角精读说话之道，提升谈单与谈判底气。',
+          wangMods.bookStudyDiscount,
         ),
         getStudyView(
           state,
@@ -368,6 +537,7 @@ export function getStreetShopActions(
           'books_study_finance',
           '翻阅理财与账务',
           '学习账目与成本控制，为开店做生意打底子。',
+          wangMods.bookStudyDiscount,
         ),
       ];
 
@@ -375,6 +545,8 @@ export function getStreetShopActions(
       const delivProg = cs.careers.delivery;
       const delivUnlocked = delivProg.unlocked;
       const delivActive = cs.activeCareer === 'delivery';
+      const delivBonusText =
+        wangMods.deliveryPayMultiplier > 1 ? ' · 王婶联名急送 +25%' : '';
       return [
         {
           id: 'florist_unlock_delivery',
@@ -405,10 +577,13 @@ export function getStreetShopActions(
           id: 'florist_delivery_run',
           label: '接一趟东桥街跑腿派送',
           detail: delivActive
-            ? `调用「城市外卖员」职业系统派送鲜花/低档区急单（Lv.${delivProg.level} · 经验 ${delivProg.xp}/100）。`
+            ? `调用「城市外卖员」职业系统派送鲜花/低档区急单（Lv.${delivProg.level} · 经验 ${delivProg.xp}/100${delivBonusText}）。`
             : '需先注册并激活「城市外卖员」职业资格。',
           costTag: '-1 精力 · -12 体力',
-          rewardTag: `实发薪资 · +25 职业XP`,
+          rewardTag:
+            wangMods.deliveryPayMultiplier > 1
+              ? '联名急送 +25% · +25 XP'
+              : '实发薪资 · +25 职业XP',
           kind: 'work',
           disabled: !delivActive || state.stats.energy < 1,
           disabledReason: !delivActive
@@ -445,6 +620,7 @@ export function executeStreetShopAction(
 ): StreetActionResult {
   const rng = getRngFromState(state);
   const prevCash = state.cash;
+  const wangMods = getWangShopModifiers(state);
   const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => ({
     ok: res.ok,
     message: res.message,
@@ -452,9 +628,94 @@ export function executeStreetShopAction(
     state: res.state,
   });
 
+  const applyWorkBonusAndArc = (
+    res: { ok: boolean; message: string; state: GameState },
+    jobLabel: string,
+    extraMult: number,
+  ): StreetActionResult => {
+    if (!res.ok) return finish(res);
+    let next = res.state;
+    let extraNote = '';
+    if (extraMult > 1) {
+      const baseEarned = Math.max(0, next.cash - prevCash);
+      const bonus = Math.round(baseEarned * (extraMult - 1));
+      if (bonus > 0) {
+        next = {
+          ...next,
+          cash: next.cash + bonus,
+          statsSummary: {
+            ...next.statsSummary,
+            totalEarned: next.statsSummary.totalEarned + bonus,
+          },
+        };
+        extraNote = `（含加成 +${formatMoney(bonus)}）`;
+      }
+    }
+    const arcRes = recordStreetWorkForWangArc(next, config, jobLabel);
+    next = arcRes.state;
+    const msg = `${res.message}${extraNote}${arcRes.notice ? ` · ${arcRes.notice}` : ''}`;
+    return finish({ ok: true, message: msg, state: next });
+  };
+
+  const buyWithStoreMarkup = (itemId: string): StreetActionResult => {
+    const def = config.items.find((i) => i.id === itemId);
+    if (!def) return finish({ ok: false, message: '商品不存在', state });
+    const mult = wangMods.storePriceMultiplier;
+    const finalPrice = Math.round(def.price * mult);
+    const surcharge = finalPrice - def.price;
+    if (state.cash < finalPrice) {
+      return finish({
+        ok: false,
+        message: `现金不足（需 ${formatMoney(finalPrice)}${surcharge > 0 ? '，含抵制加价 +15%' : ''}）`,
+        state,
+      });
+    }
+    const res = buyShopItem(state, config, itemId);
+    if (!res.ok || surcharge <= 0) return finish(res);
+    return finish({
+      ok: true,
+      message: `${res.message}（街坊抵制加价 +${formatMoney(surcharge)}）`,
+      state: { ...res.state, cash: res.state.cash - surcharge },
+    });
+  };
+
+  const studyWithDiscount = (skillId: SkillKey): StreetActionResult => {
+    const curr = state.skills[skillId] ?? 0;
+    const fullCost = getSkillTrainingCost(curr);
+    const discountedCost = Math.round(fullCost * wangMods.bookStudyDiscount);
+    const rebate = fullCost - discountedCost;
+    if (rebate <= 0) {
+      return finish(
+        performQuarterlyAction(ensureActionPhase(state), config, 'study_skill', rng, {
+          skillId,
+        }),
+      );
+    }
+    if (state.cash < discountedCost) {
+      return finish({
+        ok: false,
+        message: `进修费用不足（折后需 ${formatMoney(discountedCost)}）`,
+        state,
+      });
+    }
+    // Temporarily lend rebate so performQuarterlyAction's affordability check matches discounted price
+    const funded = { ...ensureActionPhase(state), cash: state.cash + rebate };
+    const res = performQuarterlyAction(funded, config, 'study_skill', rng, { skillId });
+    if (!res.ok) return finish({ ...res, state });
+    return finish({
+      ok: true,
+      message: `${res.message}（王婶引荐 8折省 ${formatMoney(rebate)}）`,
+      state: res.state,
+    });
+  };
+
   if (shopId === 'camellia_cafe') {
     if (actionId === 'cafe_parttime') {
-      return finish(performPartTimeJob(state, config, 'night_helper', rng));
+      return applyWorkBonusAndArc(
+        performPartTimeJob(state, config, 'night_helper', rng),
+        '吧台零工',
+        wangMods.partTimePayMultiplier,
+      );
     }
     if (actionId === 'cafe_coffee') {
       return finish(buyShopItem(state, config, 'coffee'));
@@ -468,22 +729,55 @@ export function executeStreetShopAction(
 
   if (shopId === 'qinghe_store') {
     if (actionId === 'store_porter') {
-      return finish(performPartTimeJob(state, config, 'village_porter', rng));
+      return applyWorkBonusAndArc(
+        performPartTimeJob(state, config, 'village_porter', rng),
+        '卸货理货',
+        wangMods.partTimePayMultiplier,
+      );
     }
-    if (actionId === 'store_buy_energy') {
-      return finish(buyShopItem(state, config, 'energy_drink'));
-    }
-    if (actionId === 'store_buy_med') {
-      return finish(buyShopItem(state, config, 'medicine_kit'));
-    }
-    if (actionId === 'store_buy_tea') {
-      return finish(buyShopItem(state, config, 'tea_gift_box'));
-    }
+    if (actionId === 'store_buy_energy') return buyWithStoreMarkup('energy_drink');
+    if (actionId === 'store_buy_med') return buyWithStoreMarkup('medicine_kit');
+    if (actionId === 'store_buy_tea') return buyWithStoreMarkup('tea_gift_box');
   }
 
   if (shopId === 'rihe_bakery') {
+    if (actionId === 'wang_help_prep') {
+      return finish(interactWithWang(state, config, 'wang_help_prep'));
+    }
+    if (actionId === 'wang_supper') {
+      return finish(interactWithWang(state, config, 'wang_supper'));
+    }
+    if (actionId === 'wang_partner_supper') {
+      return finish(interactWithWang(state, config, 'wang_partner_supper'));
+    }
+    if (actionId === 'wang_market_tip') {
+      return finish(interactWithWang(state, config, 'wang_market_tip'));
+    }
+    if (actionId === 'wang_poach_promo') {
+      return finish(interactWithWang(state, config, 'wang_poach_promo'));
+    }
+    if (actionId === 'wang_branch_partner') {
+      return finish(chooseWangOpportunityBranch(state, config, 'partner'));
+    }
+    if (actionId === 'wang_branch_decline') {
+      return finish(chooseWangOpportunityBranch(state, config, 'decline'));
+    }
+    if (actionId === 'wang_branch_poach') {
+      return finish(chooseWangOpportunityBranch(state, config, 'poach'));
+    }
+    if (actionId === 'bakery_partner_shift') {
+      return applyWorkBonusAndArc(
+        performPartTimeJob(state, config, 'night_helper', rng),
+        '合伙备料',
+        wangMods.partnerPrepMultiplier,
+      );
+    }
     if (actionId === 'bakery_helper') {
-      return finish(performPartTimeJob(state, config, 'night_helper', rng));
+      return applyWorkBonusAndArc(
+        performPartTimeJob(state, config, 'night_helper', rng),
+        '后厨帮工',
+        wangMods.partTimePayMultiplier,
+      );
     }
     if (actionId === 'bakery_unlock_cook') {
       const cs = getCareerState(state);
@@ -495,20 +789,8 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'dongqiao_books') {
-    if (actionId === 'books_study_eloquence') {
-      return finish(
-        performQuarterlyAction(ensureActionPhase(state), config, 'study_skill', rng, {
-          skillId: 'eloquence',
-        }),
-      );
-    }
-    if (actionId === 'books_study_finance') {
-      return finish(
-        performQuarterlyAction(ensureActionPhase(state), config, 'study_skill', rng, {
-          skillId: 'finance',
-        }),
-      );
-    }
+    if (actionId === 'books_study_eloquence') return studyWithDiscount('eloquence');
+    if (actionId === 'books_study_finance') return studyWithDiscount('finance');
   }
 
   if (shopId === 'nanfeng_florist') {
@@ -520,7 +802,11 @@ export function executeStreetShopAction(
       return finish(unlockCareer(state, config, 'delivery', 'delivery_hub'));
     }
     if (actionId === 'florist_delivery_run') {
-      return finish(executeDeliveryWork(state, config, 'low_residence', rng));
+      return applyWorkBonusAndArc(
+        executeDeliveryWork(state, config, 'low_residence', rng),
+        '鲜花急送',
+        wangMods.deliveryPayMultiplier,
+      );
     }
     if (actionId === 'florist_buy_tea') {
       return finish(buyShopItem(state, config, 'tea_gift_box'));
@@ -529,6 +815,37 @@ export function executeStreetShopAction(
 
   return { ok: false, message: '未知的店铺互动项', cashDelta: 0, state };
 }
+
+export function chooseStreetWangBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: WangArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseWangOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetWangGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToWangViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export { clearWangUnreadNotice as clearStreetWangUnread, getWangArcOverview };
 
 export interface StreetQuarterAdvanceResult {
   state: GameState;
@@ -549,14 +866,18 @@ export function advanceStreetQuarter(
   if (settled.phase === 'event' && settled.currentEventId) {
     const evt = config.events.find((e) => e.id === settled.currentEventId);
     if (evt) {
-      const eligibleChoice =
-        evt.choices.find((ch) => checkChoiceRequirement(settled, ch, config).ok) ??
+      const eligibleChoices = evt.choices.filter(
+        (ch) => checkChoiceRequirement(settled, ch, config).ok,
+      );
+      const preferredChoice =
+        eligibleChoices.find((ch) => (ch.costCash ?? 0) === 0 && (ch.outcome?.cashDelta ?? 0) >= 0) ??
+        eligibleChoices.sort((a, b) => (a.costCash ?? 0) - (b.costCash ?? 0))[0] ??
         evt.choices[0];
-      if (eligibleChoice) {
+      if (preferredChoice) {
         const resolved = resolveEventChoice(
           settled,
           config,
-          eligibleChoice.id,
+          preferredChoice.id,
           getRngFromState(settled),
         );
         if (resolved.ok) {
@@ -576,12 +897,15 @@ export function advanceStreetQuarter(
     };
   }
 
-  const next = startNextQuarter(settled, config, getRngFromState(settled), false);
+  const nextRaw = startNextQuarter(settled, config, getRngFromState(settled), false);
+  const wangRes = evaluateWangArcOnQuarterAdvance(nextRaw, config);
+  const next = wangRes.state;
   const { label } = getAgeAndQuarter(next.turn, next.maxTurns);
+  const combinedEventNote = [eventNote, wangRes.notice].filter(Boolean).join(' ｜ ') || null;
   return {
     state: next,
     summary: `已进入 ${label}，精力已回满。`,
-    eventNote,
+    eventNote: combinedEventNote,
     cashDelta: next.cash - prevCash,
   };
 }

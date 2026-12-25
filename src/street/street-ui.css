@@ -148,6 +148,7 @@
 }
 
 .dq-dock-btn {
+  position: relative;
   width: 34px;
   height: 36px;
   display: flex;
@@ -169,6 +170,17 @@
   background: rgba(255, 203, 88, 0.16);
   border-color: var(--dq-border-strong);
   color: var(--dq-gold);
+}
+
+.dq-dock-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--dq-terra);
+  border: 1px solid #fff5d8;
+  border-radius: 50%;
 }
 
 .dq-dock-glyph {
@@ -439,6 +451,23 @@
 .dq-log-item.risk {
   border-left-color: var(--dq-terra);
   color: #ffe0d6;
+}
+
+.dq-memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.dq-memory-item {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dq-ink-dim);
+  padding: 3px 6px;
+  border-left: 2px solid var(--dq-gold);
+  background: rgba(20, 18, 15, 0.52);
 }
 
 .dq-toast {

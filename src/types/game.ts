@@ -819,6 +819,31 @@ export interface PhoneState {
   contactInquireTurns: Record<string, number>;
 }
 
+export type WangArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_decline'
+  | 'resolved_poach';
+
+export type WangArcBranch = 'partner' | 'decline' | 'poach';
+
+export interface WangArcState {
+  stage: WangArcStage;
+  workShiftsCount: number;
+  metTurn?: number;
+  opportunityTurn?: number;
+  decisionTurn?: number;
+  branch?: WangArcBranch;
+  quartersSinceDecision: number;
+  totalDividendsEarned: number;
+  rivalPenaltyCount: number;
+  followupMilestoneDone?: boolean;
+  unreadNotice?: string | null;
+  memoryNotes: string[];
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -833,6 +858,7 @@ export interface GameState {
   mapLocations?: Record<MapId, string>;
   npcVisitedTurns?: Record<string, number>;
   npcFavorability?: Record<string, number>;
+  wangArc?: WangArcState;
   interiorEventTurns?: Record<string, number>;
   leisureVisitedTurns?: Record<string, number>;
   legalReputation?: number; // 0..100 lawful career口碑 score

@@ -5,14 +5,20 @@ import {
   DONGQIAO_SHOP_PROFILES,
   PERIOD_LABELS,
   advanceStreetQuarter,
+  chooseStreetWangBranch,
+  clearStreetWangUnread,
   clockMinutesFromPeriod,
   executeStreetShopAction,
   getStreetHudSummary,
   getStreetShopActions,
+  getWangArcOverview,
   periodFromClockMinutes,
   persistStreetState,
   resetStreetSession,
+  sendStreetWangGift,
 } from '../engine/streetSession';
+import { hasInventoryItem } from '../engine/inventoryEngine';
+import { WANG_PARTNER_COST, WANG_POACH_COST } from '../engine/wangArcEngine';
 import type {
   StreetRuntimeController,
   StreetShopId,
@@ -229,6 +235,10 @@ export class StreetOverlay {
 
   private openDrawer(next: DrawerMode): void {
     this.drawer = next;
+    if (next.kind === 'phone' && this.state.wangArc?.unreadNotice) {
+      this.state = clearStreetWangUnread(this.state);
+      void persistStreetState(this.state);
+    }
     this.controller.setInputLocked(next.kind !== 'none');
     this.renderDock();
     this.renderDrawer();
@@ -301,8 +311,11 @@ export class StreetOverlay {
 
   private renderDock(): void {
     this.dock.replaceChildren();
+    const wangOverview = getWangArcOverview(this.state, this.config);
+    const hasPhoneAlert =
+      Boolean(wangOverview.unreadNotice) || wangOverview.stage === 'opportunity_ready';
     const items: Array<{ kind: 'phone' | 'career' | 'menu'; glyph: string; key: string; title: string }> = [
-      { kind: 'phone', glyph: '📱', key: 'P', title: '手机与熟人 (P)' },
+      { kind: 'phone', glyph: '📱', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '手机与熟人 (P)' },
       { kind: 'career', glyph: '💼', key: 'J', title: '职业与状态 (J)' },
       { kind: 'menu', glyph: '☰', key: 'M', title: '存档与推进 (M)' },
     ];
@@ -315,6 +328,9 @@ export class StreetOverlay {
         el('span', 'dq-dock-glyph', item.glyph),
         el('span', 'dq-dock-key', item.key),
       );
+      if (item.kind === 'phone' && hasPhoneAlert) {
+        btn.append(el('span', 'dq-dock-badge'));
+      }
       btn.addEventListener('click', () => {
         this.openDrawer(this.drawer.kind === item.kind ? { kind: 'none' } : { kind: item.kind });
       });
@@ -443,9 +459,119 @@ export class StreetOverlay {
 
   private renderPhoneDrawer(): void {
     const hud = getStreetHudSummary(this.state, this.config);
+    const wang = getWangArcOverview(this.state, this.config);
     this.drawerEl.append(this.createDrawerHeader('随身手机', `当季风口 · ${hud.activeTrendText}`));
 
     const body = el('div', 'dq-drawer-body');
+
+    const wangCard = el('div', 'dq-card');
+    const wangRow = el('div', 'dq-card-row');
+    wangRow.append(
+      el('strong', undefined, '王婶 · 夜市摊主前辈'),
+      el(
+        'span',
+        `dq-tag ${wang.wangBlocked ? 'terra' : wang.stage === 'opportunity_ready' || wang.stage === 'resolved_partner' ? 'gold' : 'sage'}`,
+        `${wang.npcStatusLabel} · ♥${wang.favorability}`,
+      ),
+    );
+    wangCard.append(
+      wangRow,
+      el('div', 'dq-action-detail', `阶段：${wang.stageLabel}（${wang.favorLabel}）`),
+      el('div', 'dq-action-detail', wang.unlockHint),
+    );
+
+    if (wang.activeEffects.length > 0) {
+      const effTags = el('div', 'dq-tags');
+      for (const eff of wang.activeEffects) {
+        effTags.append(el('span', `dq-tag ${wang.wangBlocked ? 'terra' : 'sage'}`, eff));
+      }
+      wangCard.append(effTags);
+    }
+
+    if (wang.stage === 'acquainted') {
+      const hasTea = hasInventoryItem(this.state, 'tea_gift_box');
+      const giftBtn = el(
+        'button',
+        'dq-primary-btn',
+        hasTea ? '🎁 送出茶叶礼盒（好感 +9）' : '🎁 发 ¥300 红包问候（好感 +5）',
+      );
+      giftBtn.type = 'button';
+      giftBtn.disabled = !hasTea && this.state.cash < 300;
+      giftBtn.addEventListener('click', () => {
+        const res = sendStreetWangGift(this.state, this.config);
+        if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+        else this.showToast(res.message);
+      });
+      wangCard.append(giftBtn);
+    } else if (wang.stage === 'opportunity_ready') {
+      wangCard.append(
+        el(
+          'div',
+          'dq-quote',
+          '王婶发来语音：「这几季看你做事踏实。东桥街晚上空出个双拼档口，咱俩要不要搭个伙？怎么选都行，你给个准话。」',
+        ),
+      );
+      const branches: Array<{
+        id: 'partner' | 'decline' | 'poach';
+        title: string;
+        detail: string;
+        cost: string;
+        disabled: boolean;
+      }> = [
+        {
+          id: 'partner',
+          title: '合伙共营夜宵档口',
+          detail: '每季自动结分红 + 日和面包联名备料+30% + 南风花房急送+25% + 半价暖胃面。',
+          cost: `-¥${WANG_PARTNER_COST.toLocaleString('zh-CN')}`,
+          disabled: this.state.cash < WANG_PARTNER_COST,
+        },
+        {
+          id: 'decline',
+          title: '体面婉拒，自立走正道',
+          detail: '保留好关系，获赠手艺+1 + 东桥街零工永久+15% + 书局进修8折 + 下季引荐补贴。',
+          cost: '免费',
+          disabled: false,
+        },
+        {
+          id: 'poach',
+          title: '借熟客与货源自己单干',
+          detail: '开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%（2季）。',
+          cost: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
+          disabled: this.state.cash < WANG_POACH_COST,
+        },
+      ];
+      for (const b of branches) {
+        const bBtn = el('button', 'dq-action-btn');
+        bBtn.type = 'button';
+        bBtn.disabled = b.disabled;
+        const bTop = el('div', 'dq-action-top');
+        bTop.append(
+          el('strong', undefined, b.title),
+          el('span', `dq-tag ${b.id === 'poach' ? 'terra' : 'gold'}`, b.cost),
+        );
+        bBtn.append(bTop, el('div', 'dq-action-detail', b.detail));
+        bBtn.addEventListener('click', () => {
+          const res = chooseStreetWangBranch(this.state, this.config, b.id);
+          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
+          else this.showToast(res.message);
+        });
+        wangCard.append(bBtn);
+      }
+    } else if (wang.wangBlocked) {
+      wangCard.append(
+        el('div', 'dq-action-detail', '王婶已拉黑你的联系方式，送礼与问候均被退回。'),
+      );
+    }
+
+    if (wang.memoryNotes.length > 0) {
+      wangCard.append(el('div', 'dq-hud-label', '长期记忆'));
+      const memList = el('div', 'dq-memory-list');
+      for (const note of wang.memoryNotes.slice(0, 6)) {
+        memList.append(el('div', 'dq-memory-item', note));
+      }
+      wangCard.append(memList);
+    }
+    body.append(wangCard);
 
     const dayuCard = el('div', 'dq-card');
     const row = el('div', 'dq-card-row');
@@ -455,11 +581,7 @@ export class StreetOverlay {
     );
     dayuCard.append(
       row,
-      el(
-        'div',
-        'dq-action-detail',
-        '大宇已接入共享好感度数据。完整的主动消息、三选一回复（含性格驱动抽象选项）与长期记忆将在第三优先级上线。',
-      ),
+      el('div', 'dq-action-detail', '大宇已接入共享好感度数据，后续可扩展独立手机长线。'),
     );
     body.append(dayuCard);
 
@@ -528,6 +650,27 @@ export class StreetOverlay {
         ),
       );
       body.append(card);
+    }
+
+    if (this.state.businesses.length > 0) {
+      body.append(el('div', 'dq-drawer-sub', '名下产业'));
+      for (const biz of this.state.businesses) {
+        const bCard = el('div', 'dq-card');
+        const bRow = el('div', 'dq-card-row');
+        bRow.append(
+          el('strong', undefined, biz.name),
+          el('span', 'dq-tag gold', `估值 ${formatMoney(biz.valuation)}`),
+        );
+        bCard.append(
+          bRow,
+          el(
+            'div',
+            'dq-action-detail',
+            `口碑 ${biz.wordOfMouth} · 上季营收 ${formatMoney(biz.lastQuarterRevenue)} · 净利 ${formatMoney(biz.lastQuarterNet)}`,
+          ),
+        );
+        body.append(bCard);
+      }
     }
 
     if (hud.recentLogs.length > 0) {
