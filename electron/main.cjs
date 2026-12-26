@@ -2,6 +2,12 @@ const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Keep the original packaged Chromium profile (including fallback saves) across the rename.
+if (app.isPackaged) {
+  const legacyProfile = path.join(app.getPath('appData'), '搞钱人生');
+  if (fs.existsSync(legacyProfile)) app.setPath('userData', legacyProfile);
+}
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -90,7 +96,7 @@ function createWindow(isSmokeTest, useLegacy) {
     show: !isSmokeTest,
     backgroundColor: '#332921',
     autoHideMenuBar: true,
-    title: '搞钱人生 · 东桥街',
+    title: '东桥街',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -169,7 +175,7 @@ app.whenReady().then(() => {
           const res = await win.webContents.executeJavaScript(`
             (() => {
               const text = document.body.innerText;
-              const hasTitle = text.includes('搞钱人生') && text.includes('新游戏');
+              const hasTitle = text.includes('东桥街') && text.includes('新游戏');
               const hasDesktopApi = Boolean(window.desktopApi && window.desktopApi.isDesktop);
               return { mode: 'legacy', hasTitle, hasDesktopApi, titleLen: text.length };
             })()

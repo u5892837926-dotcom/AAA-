@@ -429,7 +429,7 @@ export function App() {
       <div className="app-shell loading-shell">
         <div className="pixel-panel loading-card">
           <div className="panel-heading">
-            <span>《搞钱人生》 · 城市载入中</span>
+            <span>《东桥街》 · 城市载入中</span>
             <span className="tag legal">LOADING</span>
           </div>
           <div className="loading-runner-stage">

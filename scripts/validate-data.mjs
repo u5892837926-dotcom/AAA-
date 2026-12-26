@@ -176,7 +176,7 @@ if (errors.length === 0) {
   }
 }
 
-console.log('=== 《搞钱人生》JSON 配置校验报告 ===');
+console.log('=== 《东桥街》JSON 配置校验报告 ===');
 for (const file of requiredFiles) {
   const key = file.replace('.json', '');
   const count = Array.isArray(bundle[key]) ? bundle[key].length : bundle[key] ? 1 : 0;

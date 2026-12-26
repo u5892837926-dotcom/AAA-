@@ -80,7 +80,7 @@ const deterministicWinRng = {
   pickWeighted: <T,>(items: T[]) => items[0] ?? null,
 };
 
-describe('搞钱人生 v4 核心引擎与全系统验证', () => {
+describe('东桥街 v4 核心引擎与全系统验证', () => {
   const config = loadDiskConfig();
 
   it('所有外部 JSON 配置（双地图 20 地点、9 职业、18 道具、6 兼职、11 技能）交叉引用无错误', () => {

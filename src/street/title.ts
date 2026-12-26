@@ -23,7 +23,7 @@ export function title(
   const menu = el('section', 'title-screen'),
     nav = el('nav'),
     logo = el('div', 'logo');
-  logo.append(el('small', '', '东 桥 街　 /　 D O N G Q I A O'), el('strong', '', '搞钱人生'));
+  logo.append(el('small', '', '东 桥 街　 /　 D O N G Q I A O'), el('strong', '', '东桥街'));
   menu.append(logo, nav);
   root.replaceChildren(menu);
   menu.addEventListener('click', () => pixelAudio.play('button'));
