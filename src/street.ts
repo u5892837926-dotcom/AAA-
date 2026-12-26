@@ -1032,10 +1032,14 @@ const interactListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 const changeListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 function getWorldSnapshot(): StreetWorldSnapshot {
   const prox = resolveStreetProximity(player.x, player.y, inside);
+  const nearby = sandbox && !inside && !prox.nearestShopId
+    ? walkers.findIndex((p,i) => i < 5 && p.wait <= 0 && Math.hypot(player.x-p.x,player.y-p.y)<48)
+    : -1;
   return {
     x: player.x,
     y: player.y,
     inside,
+    speakerShop: STREET_SHOP_CENTERS[nearby]?.id,
     minute:sandbox?Math.floor(minute):undefined,
     room:inside?'camellia_cafe':undefined,
     period,
@@ -1866,7 +1870,7 @@ function enterDemo(e: KeyboardEvent) {
   if (inputLocked || e.repeat || e.key.toLowerCase() !== 'e') return;
   if (toggleInsideCafeDoor()) return;
   const snap = getWorldSnapshot();
-  if (snap.nearestShopId !== null) {
+  if (snap.nearestShopId !== null || snap.speakerShop) {
     for (const listener of interactListeners) listener(snap);
   }
 }

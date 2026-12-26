@@ -1,3 +1,4 @@
+import { conversation } from './conversation';
 import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
 import { getRngFromState } from '../engine/gameLoop';
@@ -55,7 +56,7 @@ import type { StreetRuntimeController, StreetShopId, StreetWorldSnapshot } from 
 import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
   | { kind: 'none' }
-  | { kind: 'shop'; shopId: StreetShopId }
+  | { kind: 'shop' | 'talk'; shopId: StreetShopId }
   | { kind: 'phone' | 'tasks' | 'event' | 'report' }
   | { kind: 'career' | 'map' | 'bag' | 'log' }
   | { kind: 'menu' };
@@ -83,6 +84,7 @@ export class StreetOverlay {
   private readonly dock: HTMLDivElement;
   private readonly promptBtn: HTMLButtonElement;
   private readonly hintEl: HTMLDivElement;
+  private speech?: ReturnType<typeof conversation>;
   private readonly drawerEl: HTMLDivElement;
   private readonly toastEl: HTMLDivElement;
   private readonly unsubs: Array<() => void> = [];
@@ -148,7 +150,7 @@ export class StreetOverlay {
   ) {
     this.root = root;
     root.classList.toggle('side', !!controller.side);
-    root.classList.toggle('sandbox',!!controller.sandbox);
+    root.classList.toggle('sandbox', !!controller.sandbox);
     this.config = config;
     this.controller = controller;
     this.state = initialState;
@@ -178,7 +180,7 @@ export class StreetOverlay {
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-modal', 'true');
     this.overlay.append(this.panel);
-    this.overlay.onclick = e => {
+    this.overlay.onclick = (e) => {
       if (e.target === this.overlay && this.drawer.kind === 'bag') this.openDrawer({ kind: 'none' });
     };
 
@@ -271,7 +273,8 @@ export class StreetOverlay {
 
     this.unsubs.push(
       this.controller.onInteract((snap) => {
-        if (snap.nearestShopId) {
+        if (snap.speakerShop) this.openDrawer({ kind: 'talk', shopId: snap.speakerShop });
+        else if (snap.nearestShopId) {
           this.openDrawer({ kind: 'shop', shopId: snap.nearestShopId });
         }
       }),
@@ -281,6 +284,15 @@ export class StreetOverlay {
       if (e.repeat || this.racing || document.querySelector('.dq-guide[open]')) return;
       if (this.mandatory || e.ctrlKey || e.metaKey || e.altKey) return;
       if (this.controller.side?.talking() || e.defaultPrevented) return;
+      if (
+        (this.drawer.kind === 'shop' || this.drawer.kind === 'talk') &&
+        e.code === 'Space' &&
+        !(e.target instanceof HTMLButtonElement)
+      ) {
+        e.preventDefault();
+        this.speech?.section.querySelector('button')?.click();
+        return;
+      }
       const raw = e.key.toLowerCase();
       const key = this.controller.side
         ? ((
@@ -379,6 +391,7 @@ export class StreetOverlay {
       this.phonePage = { app: 'lock' };
     }
     if (next.kind !== 'none') this.toastEl.classList.add('dq-hidden');
+    this.speech = undefined;
     this.drawer = next;
     this.renderAll();
   }
@@ -467,7 +480,8 @@ export class StreetOverlay {
       this.controller.toggleInsideCafe();
       return;
     }
-    if (this.snapshot.nearestShopId) {
+    if (this.snapshot.speakerShop) this.openDrawer({ kind: 'talk', shopId: this.snapshot.speakerShop });
+    else if (this.snapshot.nearestShopId) {
       this.openDrawer({ kind: 'shop', shopId: this.snapshot.nearestShopId });
     }
   }
@@ -627,6 +641,8 @@ export class StreetOverlay {
       label = '进入山茶咖啡';
     } else if (this.snapshot.nearCafeBar) {
       label = '与山茶咖啡吧台互动';
+    } else if (this.snapshot.speakerShop) {
+      label = '与街坊交谈';
     } else if (this.snapshot.nearestShopName) {
       const id = this.snapshot.nearestShopId;
       const who =
@@ -649,18 +665,27 @@ export class StreetOverlay {
 
   private renderDrawer(): void {
     const kind = this.drawer.kind;
-    const modal = kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
+    const modal =
+      kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
     this.controller.setInputLocked(kind !== 'none');
-    this.overlay.classList.toggle('off', !modal);
-    this.overlay.inert = !modal;
-    for (const node of [this.dock, this.tracker, this.promptBtn]) node.inert = modal;
+    const dialogue = kind === 'shop' || kind === 'talk';
+    this.drawerEl.classList.toggle('conversation', dialogue);
+    this.drawerEl.classList.toggle('brief-talk', kind === 'talk');
+    if (dialogue) this.overlay.replaceChildren(this.drawerEl);
+    else if (this.drawerEl.parentElement === this.overlay) {
+      this.root.append(this.drawerEl);
+      this.overlay.replaceChildren(this.panel);
+    }
+    this.overlay.classList.toggle('off', !(dialogue || modal));
+    this.overlay.inert = !(dialogue || modal);
+    for (const node of [this.dock, this.tracker, this.promptBtn]) node.inert = modal || dialogue;
     this.drawerEl.classList.toggle('dq-hidden', modal || kind === 'none');
     this.drawerEl.classList.toggle('travel-map', kind === 'map');
     this.drawerEl.replaceChildren();
     if (!modal) {
-      if (this.drawer.kind === 'map' || this.drawer.kind === 'log')
-        this.renderExtra(this.drawer.kind);
-      else if (this.drawer.kind === 'shop') this.renderShopDrawer(this.drawer.shopId);
+      if (this.drawer.kind === 'map' || this.drawer.kind === 'log') this.renderExtra(this.drawer.kind);
+      else if (this.drawer.kind === 'shop' || this.drawer.kind === 'talk')
+        this.renderShopDrawer(this.drawer.shopId);
       else if (kind === 'career') this.renderCareerDrawer();
       else if (kind === 'menu') this.renderMenuDrawer();
       return;
@@ -670,11 +695,14 @@ export class StreetOverlay {
     this.panel.replaceChildren();
     this.panel.setAttribute(
       'aria-label',
-      { bag: '随身背包', phone: '随身手机', tasks: '任务簿', event: '季度事件', report: '季度结算' }[kind],
+      { bag: '随身背包', phone: '随身手机', tasks: '任务簿', event: '季度事件', report: '季度结算' }[
+        kind
+      ],
     );
     if (kind === 'bag') {
       backpack(this.panel, this.state, this.config, close, (id, name) =>
-        this.action(useInventoryItem(this.state, this.config, id), '使用' + name));
+        this.action(useInventoryItem(this.state, this.config, id), '使用' + name),
+      );
     } else if (kind === 'tasks') {
       taskPanel(this.panel, goals(this.state, this.config), this.tab, this.pinned, {
         close,
@@ -752,7 +780,15 @@ export class StreetOverlay {
     );
 
     const body = el('div', 'dq-drawer-body');
-    if (!this.controller.side) body.append(el('div', 'dq-quote', profile.keeperNote));
+    this.speech = conversation(
+      this.state,
+      this.config,
+      shopId,
+      this.speech?.position() ?? 0,
+      this.controller.side?.history,
+    );
+    this.drawerEl.append(this.speech.section);
+    if (this.drawer.kind === 'talk') return;
 
     const metaRow = el('div', 'dq-tags');
     metaRow.append(
@@ -773,6 +809,7 @@ export class StreetOverlay {
 
       const top = el('div', 'dq-action-top');
       top.append(el('strong', undefined, act.label));
+      top.prepend(icon(act.kind === 'shop' ? 'bag' : act.kind === 'work' ? 'career' : 'messages'));
       if (act.rewardTag) {
         top.append(el('span', `dq-tag ${act.kind === 'work' ? 'sage' : 'gold'}`, act.rewardTag));
       }
@@ -865,7 +902,6 @@ export class StreetOverlay {
         body.append(el('div', 'dq-card', t));
       return;
     }
-
   }
 
   private racing = false;
@@ -938,13 +974,25 @@ export class StreetOverlay {
     const dialog = el('dialog', 'dq-guide');
     dialog.append(
       el('h2', '', '第一单 · 南风花房'),
-      el('p', '', this.controller.sandbox?'沿人行道向左走两家店，在南风花房门前按 E 注册接单。':'沿街向左走两家店，到南风花房按 E 进店。向右走到柜台，再按 E。'),
+      el(
+        'p',
+        '',
+        this.controller.sandbox
+          ? '沿人行道向左走两家店，在南风花房门前按 E 注册接单。'
+          : '沿街向左走两家店，到南风花房按 E 进店。向右走到柜台，再按 E。',
+      ),
       el(
         'p',
         '',
         '交 300 元装备押金注册城市外卖员，选电动车派送。W / S 换道，空格冲刺。每单需要 1 点精力。',
       ),
-      el('p', '', this.controller.sandbox?'WASD 移动 · E 互动 · 3 地图 · 4 背包 · H 重看指引。':'向左走到出口按 E 离店。3 地图 · 4 背包 · H 重看指引。'),
+      el(
+        'p',
+        '',
+        this.controller.sandbox
+          ? 'WASD 移动 · E 互动 · 3 地图 · 4 背包 · H 重看指引。'
+          : '向左走到出口按 E 离店。3 地图 · 4 背包 · H 重看指引。',
+      ),
       button('dq-outline', '跳过', () => dialog.close()),
       button('dq-primary-btn', '追踪第一单', () => {
         this.pinned = 'delivery';

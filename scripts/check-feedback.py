@@ -95,6 +95,7 @@ with sync_playwright() as pw:
             break
         tick(20)
         wait(900)
+    tick(20)
     shot('paid')
     choose('确认结算')
     order=state()

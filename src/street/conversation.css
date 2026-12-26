@@ -1,0 +1,109 @@
+#street-ui .dq-overlay:has(.conversation, .dq-report) {
+  backdrop-filter: blur(9px);
+  background: #10131a99;
+}
+#street-ui .conversation {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(990px, 93vw / var(--scale));
+  height: min(660px, 86vh / var(--scale));
+  max-height: none;
+  background: linear-gradient(130deg, #332d29, #171c25 60%);
+  border: 1px solid #ae8860;
+  border-radius: 10px;
+  color: #fff0db;
+}
+#street-ui .conversation.brief-talk {
+  width: min(470px, 90vw / var(--scale));
+  grid-template-columns: 1fr;
+}
+.conversation .dq-drawer-head {
+  grid-column: 1/-1;
+  background: #13171db5;
+  border-bottom: 1px solid #d8b27257;
+  padding: 18px 24px;
+}
+.conversation .speaker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: radial-gradient(ellipse at 50% 30%, #af76495c, transparent 70%);
+  padding: 20px;
+  overflow: auto;
+}
+.speaker img {
+  width: 100%;
+  height: 54%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 10px 6px #1513116b);
+}
+.speaker strong {
+  font-size: 1.45em;
+  margin-right: 12px;
+}
+.speaker span {
+  color: #f4cf8d;
+}
+.speaker p {
+  font-size: 1.15em;
+  line-height: 1.6;
+  min-height: 3.2em;
+  margin: 0.25em;
+  text-align: center;
+}
+#street-ui .speaker button {
+  background: transparent;
+  color: #fed199;
+  padding: 8px 18px;
+  border: 1px solid #d8b27257;
+}
+.conversation .dq-drawer-body {
+  justify-content: safe center;
+  padding: 22px;
+  gap: 10px;
+  background: #0f15204a;
+}
+#street-ui .conversation .dq-action-btn {
+  border: 1px solid #dcba8347;
+  border-left: 3px solid #c0945a;
+  background: linear-gradient(100deg, #393637, #292b30);
+  padding: 14px 18px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+#street-ui .conversation button:not(:disabled):hover {
+  background: #634c31;
+  border-color: #ffd698;
+}
+.conversation .dq-action-top {
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+}
+.conversation .dq-action-top svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #eac08a;
+  stroke-width: 2;
+}
+.conversation .dq-action-top .dq-tag {
+  margin-left: auto;
+}
+@media (max-width: 680px) {
+  .conversation .speaker {
+    padding: 8px;
+    gap: 5px;
+  }
+  .conversation .dq-drawer-body {
+    padding: 8px;
+  }
+  .speaker img {
+    max-height: 30%;
+  }
+}

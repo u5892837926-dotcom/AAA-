@@ -4,7 +4,7 @@
 }
 #street-ui .dq-bag {
   width: min(1080px, 92vw / var(--scale));
-  height: 76dvh;
+  height: min(76dvh, 90dvh / var(--scale));
   align-self: end;
   padding: clamp(16px, 3vw, 44px);
   background: linear-gradient(140deg, #302b29fa, #131b22fc);

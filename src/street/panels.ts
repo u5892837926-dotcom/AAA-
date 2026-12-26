@@ -1,3 +1,4 @@
+import { rollCash } from '../components/settlement';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { checkChoiceRequirement, getChoiceSuccessRate } from '../engine/eventEngine';
 import { getNpcFavorability } from '../engine/npcEngine';
@@ -138,7 +139,12 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
   panel.append(heading('季度结算', dateLabel(o.turn) + '　/　东桥街'), body);
   const balance = el('div', 'dq-line dq-cash');
   const amount = el('div');
-  amount.append(el('small', '', '期末现金'), el('strong', '', formatMoney(s.cash)));
+  const cash = el('strong');
+  amount.append(el('small', '', '期末现金'), cash);
+  const grade = el('div', 'quarter-grade');
+  grade.append(el('em', '', net > 0 ? '盈' : net < 0 ? '亏' : '平'), el('small', '', '现金收支'));
+  balance.append(grade);
+  rollCash(cash, s.cash);
   balance.append(amount, el('b', '', '本季净变化　' + signed(net)));
   body.append(balance);
   const line = (name: string, value: string, cls = '') => {

@@ -1,0 +1,93 @@
+#street-ui .dq-panel.dq-report,
+.ride-stage .ride-receipt,
+.minigame-backdrop .minigame-modal:has(.minigame-report-card) {
+  background: linear-gradient(135deg, #343231f7, #151b25fa 70%);
+  border: 1px solid #c9a77388 !important;
+  box-shadow: 0 22px 90px #07080799;
+  border-radius: 10px;
+  width: min(780px, 90vw);
+  box-sizing: border-box;
+  color: #f9ebd3;
+}
+#street-ui .dq-panel.dq-report {
+  width: min(810px, 92vw / var(--scale));
+}
+.dq-report .quarter-grade {
+  display: grid;
+  justify-items: center;
+  flex: none;
+}
+.quarter-grade em,
+.ride-stage .ride-grade,
+.minigame-report-card .minigame-grade-badge {
+  font:
+    bold 76px/1.2 Georgia,
+    serif;
+  color: #ffc878;
+  text-shadow: 0 3px 24px #fbb95938;
+  height: auto;
+  background: none;
+  border: 0;
+}
+.minigame-backdrop:has(.minigame-report-card) {
+  backdrop-filter: blur(9px);
+}
+.minigame-report-card .settlement-lines,
+.minigame-report-card .minigame-report-stats {
+  display: grid;
+  margin: 16px auto;
+  gap: 6px;
+  width: min(420px, 95%);
+}
+.minigame-report-card .settlement-lines span,
+.minigame-report-card .minigame-report-stats span {
+  display: flex;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid #ffc4782e;
+  padding: 6px 14px;
+  background: transparent;
+  color: #eddabe;
+  font-size: 16px;
+}
+.minigame-report-card button,
+.dq-report .dq-confirm button {
+  background: #ebbb76;
+  color: #251d13;
+  border: none;
+  border-radius: 4px;
+  font-weight: bold;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #street-ui:not(.reduce) .quarter-grade em,
+  .ride-grade,
+  .minigame-grade-badge {
+    animation: grade-arrive 0.48s both;
+  }
+  .settlement-lines span,
+  .minigame-report-stats span,
+  #street-ui:not(.reduce) .dq-results > * {
+    animation: row-arrive 0.3s both;
+  }
+  :is(.settlement-lines, .minigame-report-stats, .dq-results) > :nth-child(2) {
+    animation-delay: 0.1s !important;
+  }
+  :is(.settlement-lines, .minigame-report-stats, .dq-results) > :nth-child(3) {
+    animation-delay: 0.2s !important;
+  }
+  :is(.settlement-lines, .minigame-report-stats, .dq-results) > :nth-child(n + 4) {
+    animation-delay: 0.3s !important;
+  }
+}
+@keyframes grade-arrive {
+  from {
+    opacity: 0;
+    transform: scale(1.55) rotate(-9deg);
+  }
+}
+@keyframes row-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

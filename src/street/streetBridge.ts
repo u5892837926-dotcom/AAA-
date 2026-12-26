@@ -39,6 +39,7 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
   period: number;
   rain: boolean;
   room?: StreetShopId;
+  speakerShop?: StreetShopId;
   minute?: number;
 }
 

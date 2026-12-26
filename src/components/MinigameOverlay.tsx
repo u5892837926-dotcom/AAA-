@@ -1,3 +1,4 @@
+import {rollCash} from './settlement';
 import { createRoad, type Traffic } from './deliveryRoad';
 import './deliveryRoad.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -9,6 +10,12 @@ import {
   type MinigamePlayOutcome,
   type MinigameSettlementReport,
 } from '../engine/minigameEngine';
+
+function CashTotal({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => rollCash(ref.current!, value), [value]);
+  return <span ref={ref}>{formatMoney(value)}</span>;
+}
 
 interface MinigameOverlayProps {
   launch: MinigameLaunchSpec;
@@ -541,11 +548,12 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
             <div className="ride-grade">{report.grade}</div>
             <h2>{report.headline}</h2>
             <p>{report.skipped ? '已跳过骑行 · B 档 ×1.0' : report.subline}</p>
-            <div className="ride-pay">{formatMoney(report.cashDelta)}</div>
-            <p>
-              职业经验 +{report.xpGained}　口碑 {report.legalReputationDelta > 0 ? '+' : ''}
-              {report.legalReputationDelta}　热度 +{report.heatDelta}
-            </p>
+            <div className="ride-pay"><CashTotal value={report.cashDelta}/></div>
+            <div className="settlement-lines">
+              <span>职业经验 <b>+{report.xpGained}</b></span>
+              <span>口碑 <b>{report.legalReputationDelta > 0 ? '+' : ''}{report.legalReputationDelta}</b></span>
+              <span>热度 <b>+{report.heatDelta}</b></span>
+            </div>
             <button onClick={onCloseReport}>确认结算并返回</button>
           </section>
         ) : (
@@ -658,7 +666,7 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
             </p>
             <div className="minigame-report-stats">
               {report.cashDelta !== 0 && (
-                <span className="tag legal">现金 {report.cashDelta > 0 ? `+${formatMoney(report.cashDelta)}` : formatMoney(report.cashDelta)}</span>
+                <span className="tag legal">现金 <CashTotal value={report.cashDelta}/></span>
               )}
               {report.legalReputationDelta !== 0 && (
                 <span className="tag cyan">

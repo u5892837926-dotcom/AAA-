@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     assert cash() == initial - 10
     tick(14)
     press('4')
-    assert '背包' in p.locator('.dq-drawer').inner_text()
+    assert '背包' in p.locator('.dq-bag').inner_text()
     press('Escape')
     p.reload()
     wait(470)
