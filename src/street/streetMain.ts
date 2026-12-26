@@ -1,4 +1,5 @@
 import './street-ui.css';
+import './street-panels.css';
 import { startStreetDemo } from '../street';
 import { loadGameConfig } from '../engine/dataLoader';
 import { loadOrCreateStreetSession } from '../engine/streetSession';

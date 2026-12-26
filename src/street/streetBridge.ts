@@ -41,6 +41,7 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
 }
 
 export interface StreetRuntimeController {
+  markShop(id?: StreetShopId): void;
   getSnapshot(): StreetWorldSnapshot;
   setInputLocked(locked: boolean): void;
   setHudDelegated(delegated: boolean): void;

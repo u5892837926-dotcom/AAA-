@@ -1,3 +1,4 @@
+import { playStreetQuarter } from '../../tests/playStreetQuarter';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,7 +6,6 @@ import type { GameConfigBundle, GameState } from '../types/game';
 import { getNpcFavorability } from './npcEngine';
 import { migrateSaveState } from './storage';
 import {
-  advanceStreetQuarter,
   chooseStreetWangBranch,
   executeStreetShopAction,
   getStreetShopActions,
@@ -92,7 +92,7 @@ async function reachOpportunityReady(config: GameConfigBundle): Promise<GameStat
   expect(getNpcFavorability(state, WANG_NPC_ID)).toBeGreaterThanOrEqual(45);
 
   // Advance quarter to unlock cross-quarter opportunity
-  const adv = advanceStreetQuarter(state, config);
+  const adv = playStreetQuarter(state, config);
   expect(ensureWangArc(adv.state).stage).toBe('opportunity_ready');
   expect(adv.state.flags).toContain('wang_opportunity_unlocked');
   expect(ensureWangArc(adv.state).unreadNotice).toBeTruthy();
@@ -133,12 +133,12 @@ describe('wangArcEngine multi-quarter loop', () => {
     expect(bakeryActions.some((a) => a.id === 'wang_partner_supper')).toBe(true);
 
     // Quarter 1 dividend
-    const q1 = advanceStreetQuarter(chosen.state, config);
+    const q1 = playStreetQuarter(chosen.state, config);
     expect(ensureWangArc(q1.state).quartersSinceDecision).toBe(1);
     expect(ensureWangArc(q1.state).totalDividendsEarned).toBeGreaterThanOrEqual(1800);
 
     // Quarter 2 dividend milestone upgrade
-    const q2 = advanceStreetQuarter(q1.state, config);
+    const q2 = playStreetQuarter(q1.state, config);
     expect(ensureWangArc(q2.state).quartersSinceDecision).toBe(2);
     expect(ensureWangArc(q2.state).followupMilestoneDone).toBe(true);
     expect(ensureWangArc(q2.state).totalDividendsEarned).toBeGreaterThanOrEqual(4400);
@@ -175,7 +175,7 @@ describe('wangArcEngine multi-quarter loop', () => {
     expect(tip.ok).toBe(true);
 
     // Q1 referral bonus
-    const q1 = advanceStreetQuarter(tip.state, config);
+    const q1 = playStreetQuarter(tip.state, config);
     expect(ensureWangArc(q1.state).followupMilestoneDone).toBe(true);
     expect(ensureWangArc(q1.state).totalDividendsEarned).toBe(1200);
 
@@ -217,11 +217,11 @@ describe('wangArcEngine multi-quarter loop', () => {
     expect(stallAfter.valuation).toBeGreaterThan(stallBefore.valuation);
 
     // Advance 2 quarters: rival boycott penalties apply, then markup expires while Wang stays blocked
-    const q1 = advanceStreetQuarter(promo.state, config);
+    const q1 = playStreetQuarter(promo.state, config);
     expect(ensureWangArc(q1.state).rivalPenaltyCount).toBe(1);
     expect(getWangShopModifiers(q1.state).storePriceMultiplier).toBe(1.15);
 
-    const q2 = advanceStreetQuarter(q1.state, config);
+    const q2 = playStreetQuarter(q1.state, config);
     expect(ensureWangArc(q2.state).rivalPenaltyCount).toBe(2);
     expect(getWangShopModifiers(q2.state).storePriceMultiplier).toBe(1.0);
     expect(getWangShopModifiers(q2.state).wangBlocked).toBe(true);

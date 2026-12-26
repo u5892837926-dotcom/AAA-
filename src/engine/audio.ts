@@ -14,6 +14,8 @@ export type PixelSfxType =
 
 class PixelAudioEngine {
   private ctx: AudioContext | null = null;
+  private effectsVolume = 1;
+  private ambientVolume = 1;
   private sfxEnabled = true;
   private ambientEnabled = true;
   private isRainy = false;
@@ -55,6 +57,12 @@ class PixelAudioEngine {
     if (this.ambientEnabled && !this.ambientStarted) {
       this.startAmbientInternal(ctx);
     }
+  }
+
+  public setLevels(effects: number, ambient: number) {
+    this.effectsVolume = effects;
+    this.ambientVolume = ambient;
+    this.syncAmbient();
   }
 
   public setConfig(opts: {
@@ -135,7 +143,7 @@ class PixelAudioEngine {
     if (this.ambientGain) {
       const now = ctx.currentTime;
       try {
-        this.ambientGain.gain.setTargetAtTime(this.ambientEnabled ? 1 : 0, now, 0.25);
+        this.ambientGain.gain.setTargetAtTime(this.ambientEnabled ? this.ambientVolume : 0, now, 0.25);
       } catch {
         // ignore
       }
@@ -147,7 +155,7 @@ class PixelAudioEngine {
     this.ambientStarted = true;
     try {
       const master = ctx.createGain();
-      master.gain.value = this.ambientEnabled ? 1 : 0;
+      master.gain.value = this.ambientEnabled ? this.ambientVolume : 0;
       master.connect(ctx.destination);
       this.ambientGain = master;
 
@@ -229,7 +237,8 @@ class PixelAudioEngine {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime + (opts.delaySec ?? 0);
-    const peak = opts.gain ?? 0.08;
+    if (!this.effectsVolume) return;
+    const peak = (opts.gain ?? 0.08) * this.effectsVolume;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = opts.type ?? 'square';

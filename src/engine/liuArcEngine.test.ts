@@ -1,3 +1,4 @@
+import { playStreetQuarter } from '../../tests/playStreetQuarter';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +16,6 @@ import {
 import { getNpcFavorability } from './npcEngine';
 import { migrateSaveState } from './storage';
 import {
-  advanceStreetQuarter,
   chooseStreetLiuBranch,
   chooseStreetWangBranch,
   clearStreetLiuUnread,
@@ -97,7 +97,7 @@ async function reachLiuOpportunityReady(config: GameConfigBundle): Promise<GameS
   expect(getNpcFavorability(state, LIU_NPC_ID)).toBeGreaterThanOrEqual(45);
 
   // Advance quarter to unlock cross-quarter opportunity
-  const adv = advanceStreetQuarter(state, config);
+  const adv = playStreetQuarter(state, config);
   expect(ensureLiuArc(adv.state).stage).toBe('opportunity_ready');
   expect(adv.state.flags).toContain('liu_opportunity_unlocked');
   expect(ensureLiuArc(adv.state).unreadNotice).toBeTruthy();
@@ -154,11 +154,11 @@ describe('liuArcEngine multi-quarter loop (reusing npcArcCore)', () => {
 
     // Q1 & Q2 commissions + Q2 milestone
     const repBeforeQ1 = rest.state.stats.reputation;
-    const q1 = advanceStreetQuarter(rest.state, config);
+    const q1 = playStreetQuarter(rest.state, config);
     expect(ensureLiuArc(q1.state).quartersSinceDecision).toBe(1);
     expect(ensureLiuArc(q1.state).totalCommissionsEarned).toBeGreaterThanOrEqual(1600);
 
-    const q2 = advanceStreetQuarter(q1.state, config);
+    const q2 = playStreetQuarter(q1.state, config);
     expect(ensureLiuArc(q2.state).quartersSinceDecision).toBe(2);
     expect(ensureLiuArc(q2.state).followupMilestoneDone).toBe(true);
     expect(ensureLiuArc(q2.state).totalCommissionsEarned).toBeGreaterThanOrEqual(4000);
@@ -216,7 +216,7 @@ describe('liuArcEngine multi-quarter loop (reusing npcArcCore)', () => {
     expect(tip.ok).toBe(true);
 
     // Q1 referral bonus
-    const q1 = advanceStreetQuarter(tip.state, config);
+    const q1 = playStreetQuarter(tip.state, config);
     expect(ensureLiuArc(q1.state).followupMilestoneDone).toBe(true);
     expect(ensureLiuArc(q1.state).totalCommissionsEarned).toBe(1100);
 
@@ -261,12 +261,12 @@ describe('liuArcEngine multi-quarter loop (reusing npcArcCore)', () => {
     expect(priv.state.stats.heat).toBe(heatBeforeRun + 4);
 
     // 2 quarters of crackdown penalties; stays permanently blacklisted after
-    const q1 = advanceStreetQuarter(priv.state, config);
+    const q1 = playStreetQuarter(priv.state, config);
     expect(ensureLiuArc(q1.state).crackdownPenaltyCount).toBe(1);
-    const q2 = advanceStreetQuarter(q1.state, config);
+    const q2 = playStreetQuarter(q1.state, config);
     expect(ensureLiuArc(q2.state).crackdownPenaltyCount).toBe(2);
     expect(ensureLiuArc(q2.state).followupMilestoneDone).toBe(true);
-    const q3 = advanceStreetQuarter(q2.state, config);
+    const q3 = playStreetQuarter(q2.state, config);
     expect(ensureLiuArc(q3.state).crackdownPenaltyCount).toBe(2);
     expect(getLiuShopModifiers(q3.state).platformDeliveryBlocked).toBe(true);
 
@@ -293,7 +293,7 @@ describe('liuArcEngine multi-quarter loop (reusing npcArcCore)', () => {
     const prep = executeStreetShopAction(state, config, 'rihe_bakery', 'wang_help_prep');
     expect(prep.ok).toBe(true);
     state = prep.state;
-    const adv = advanceStreetQuarter(state, config);
+    const adv = playStreetQuarter(state, config);
     state = adv.state;
     expect(ensureWangArc(state).stage).toBe('opportunity_ready');
     expect(ensureLiuArc(state).stage).toBe('opportunity_ready');
@@ -315,7 +315,7 @@ describe('liuArcEngine multi-quarter loop (reusing npcArcCore)', () => {
     expect(delivAction.rewardTag).toContain('×1.50');
 
     // Advance one quarter: both arcs settle independently
-    const q1 = advanceStreetQuarter(bothChosen.state, config);
+    const q1 = playStreetQuarter(bothChosen.state, config);
     expect(ensureWangArc(q1.state).quartersSinceDecision).toBe(1);
     expect(ensureWangArc(q1.state).totalDividendsEarned).toBeGreaterThanOrEqual(1800);
     expect(ensureLiuArc(q1.state).quartersSinceDecision).toBe(1);

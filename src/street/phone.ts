@@ -1,0 +1,327 @@
+import type { GameState, GameConfigBundle } from '../types/game';
+import { formatMoney } from '../engine/formatters';
+import { getPhoneContacts, sendContactGift } from '../engine/phoneEngine';
+import { hasInventoryItem } from '../engine/inventoryEngine';
+import {
+  getStreetShopActions,
+  executeStreetShopAction,
+  getWangArcOverview,
+  getLiuArcOverview,
+  sendStreetWangGift,
+  sendStreetLiuGift,
+} from '../engine/streetSession';
+import { journal, totals, arcIds, replyToLetter, replies } from '../engine/streetJournal';
+import {
+  el,
+  icon,
+  button,
+  clockLabel,
+  dateLabel,
+  signed,
+  applySettings,
+  type Settings,
+} from './controls';
+
+const apps = { contacts: '联系人', messages: '消息', wallet: '钱包', settings: '设置' };
+type App = keyof typeof apps;
+export type PhonePage = { app: App | 'lock' | 'home'; id?: string };
+interface PhoneHost {
+  page: PhonePage;
+  settings: Settings;
+  root: HTMLElement;
+  weather: string;
+  go: (page: PhonePage) => void;
+  close: () => void;
+  act: (res: { ok: boolean; state: GameState; message: string }, label: string) => void;
+}
+function avatar(name: string, path: string) {
+  const img = el('img', 'dq-avatar');
+  img.src = './assets/' + path + '.png';
+  img.alt = name;
+  return img;
+}
+function settingsView(body: HTMLElement, h: PhoneHost) {
+  const s = h.settings;
+  const save = () => applySettings(h.root, s);
+  for (const [key, title, min, max, step] of [
+    ['music', '音乐', 0, 100, 5],
+    ['effects', '音效', 0, 100, 5],
+    ['ambient', '环境音', 0, 100, 5],
+    ['scale', '界面缩放', 85, 120, 5],
+    ['font', '正文字号', 15, 21, 1],
+  ] as const) {
+    const label = el('label', 'dq-slider', title),
+      input = el('input'),
+      value = el('b');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(s[key]);
+    const refresh = () => {
+      value.textContent = s[key] + (key === 'font' ? ' px' : '%');
+    };
+    refresh();
+    input.oninput = () => {
+      s[key] = Number(input.value);
+      refresh();
+      save();
+    };
+    label.append(input, value);
+    body.append(label);
+    if (key === 'music') body.append(el('small', '', '当前街道没有配乐，音量偏好会保留。'));
+  }
+  for (const [key, title] of [
+    ['pin', '显示装饰密码点（免密）'],
+    ['reduced', '简化手机动画'],
+    ['notifications', 'HUD 未读提醒'],
+    ['preview', '锁屏显示消息内容'],
+  ] as const) {
+    const row = el('label', 'dq-switch', title),
+      input = el('input');
+    input.type = 'checkbox';
+    input.checked = s[key];
+    input.onchange = () => {
+      s[key] = input.checked;
+      save();
+    };
+    row.append(input);
+    body.append(row);
+  }
+}
+export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundle, h: PhoneHost) {
+  const { page, go } = h;
+  const j = journal(s),
+    unread = j.letters.filter((m) => !m.read);
+  const contacts = getPhoneContacts(s, c);
+  const rank = (id: string) => [...arcIds, 'old_classmate'].indexOf(id);
+  contacts.sort((a, b) => ((rank(a.npc.id) + 4) % 4) - ((rank(b.npc.id) + 4) % 4));
+  const arcs = [getWangArcOverview(s, c), getLiuArcOverview(s, c)];
+  const selected = contacts.find((n) => n.npc.id === page.id);
+  const arc = arcs.find((a) => a.npcId === page.id);
+  const lock = page.app === 'lock' || page.app === 'home';
+  const status = el('div', 'dq-status');
+  const close = button('dq-icon', '', h.close);
+  close.title = '关闭手机 (Esc)';
+  close.append(icon('close'));
+  status.append(
+    el('b', '', clockLabel(s.clockMinutes)),
+    el('span', 'dq-speaker'),
+    el('span', 'dq-reception', '▂▄▆  ▰'),
+    close,
+  );
+  const body = el('div', 'dq-scroll dq-screen');
+  frame.append(status);
+  if (!lock) {
+    const head = el('div', 'dq-phone-head');
+    const back = button('dq-icon', '', () => go({ app: page.id ? page.app : 'home' }));
+    back.title = '返回';
+    back.append(icon('back'));
+    const title = selected?.npc.name ?? apps[page.app as App];
+    head.append(
+      back,
+      el('h2', '', title),
+      el('small', '', page.app === 'contacts' && !page.id ? contacts.length + ' 人' : '东桥街'),
+    );
+    frame.append(head);
+  }
+  frame.append(body);
+  const messageLink = (id: string) => () => go({ app: 'messages', id });
+  if (lock) {
+    body.classList.add('dq-lock');
+    body.append(
+      el('p', '', dateLabel(s.turn) + '　' + h.weather),
+      el('strong', '', clockLabel(s.clockMinutes)),
+    );
+    if (h.settings.pin && page.app === 'lock')
+      body.append(button('dq-cosmetic', '●  ●  ●  ●　轻触解锁', () => go({ app: 'home' })));
+    const note = button('dq-lock-notice', '', () => go({ app: 'messages' }));
+    note.append(
+      icon('messages'),
+      el('b', '', unread.length ? '未读通知 · ' + unread.length : '暂无未读通知'),
+    );
+    if (unread.length && h.settings.preview) note.append(el('span', '', unread[0].text));
+    body.append(note, el('span', 'dq-unlock', '轻触应用打开'));
+  } else if (page.app === 'settings') settingsView(body, h);
+  else if (page.app === 'wallet') {
+    const records = j.entries.filter((r) => r.turn === s.turn),
+      v = totals(records);
+    const card = el('div', 'dq-balance');
+    card.append(
+      el('small', '', '可用现金'),
+      el('strong', '', formatMoney(s.cash)),
+      el('span', '', '当前债务　' + formatMoney(s.debt)),
+    );
+    body.append(card, el('h3', '', '本季收支'));
+    for (const [name, n] of [
+      ['收入', v.income],
+      ['支出', v.expense],
+      ['累计分红与抽成', totals(j.entries).dividend],
+    ] as const) {
+      const row = el('div', 'dq-line', name);
+      row.append(el('b', '', formatMoney(n)));
+      body.append(row);
+    }
+    body.append(el('h3', '', '收支明细'));
+    if (!j.entries.length) body.append(el('p', '', '从本次记账起，现金变化会显示在这里。'));
+    for (const r of j.entries) {
+      const row = el('div', 'dq-line');
+      row.append(
+        el('span', '', '第 ' + r.turn + ' 季 · ' + r.label),
+        el('b', r.amount < 0 ? 'loss' : 'gain', signed(r.amount)),
+      );
+      body.append(row);
+    }
+    const bag = el('details', 'dq-memo');
+    bag.append(el('summary', '', '随身包 · ' + (s.inventoryState?.items.length ?? 0) + ' 类'));
+    for (const slot of s.inventoryState?.items ?? [])
+      bag.append(
+        el(
+          'p',
+          '',
+          (c.items.find((i) => i.id === slot.itemId)?.name ?? slot.itemId) + ' × ' + slot.quantity,
+        ),
+      );
+    body.append(bag);
+  } else if (page.app === 'contacts' && !selected) {
+    contacts.forEach(({ npc, favorability, favorLabel }, i) => {
+      const a = arcs.find((a) => a.npcId === npc.id);
+      if (i === 0 || i === 3)
+        body.append(el('div', 'dq-section', i === 0 ? '街坊与熟人' : '城市通讯录'));
+      const row = button('dq-contact', '', () => go({ app: 'contacts', id: npc.id }));
+      const info = el('span');
+      info.append(el('strong', '', npc.name), el('small', '', a?.npcStatusLabel ?? npc.role));
+      row.append(
+        avatar(npc.name, npc.portraitKey),
+        info,
+        el('span', 'dq-favor', favorLabel + ' · ' + favorability),
+      );
+      body.append(row);
+    });
+  } else if (page.app === 'contacts' && selected) {
+    const { npc, favorability, favorLabel, giftedThisTurn } = selected;
+    const profile = el('div', 'dq-profile');
+    profile.append(
+      avatar(npc.name, npc.portraitKey),
+      el('b', '', npc.role),
+      el('span', 'dq-favor', favorLabel + ' · ' + favorability),
+    );
+    body.append(profile, el('p', '', npc.description));
+    if (arc)
+      body.append(
+        el('h3', '', arc.stageLabel),
+        el('p', '', arc.unlockHint.replace('下方或', '消息中或')),
+        el('small', '', arc.activeEffects.join(' · ') || '暂未获得关系加成'),
+      );
+    const notes = arc?.memoryNotes ?? [];
+    const memory = el('details', 'dq-memo');
+    const excerpt = notes[0]
+      ?.replace(/^第\s*\d+\s*季[：:]/, '')
+      .replace(/[，。·（](?:好感|累计|结款|收入|本季|现金|[+¥]).*$/, '');
+    memory.append(el('summary', '', '长期记忆 · ' + (excerpt || '还没有共同经历')));
+    for (const n of notes) memory.append(el('p', '', n));
+    body.append(memory);
+    if (arc?.stage === 'unmet' || arc?.blocked) return appendTabs();
+    if (arc || j.letters.some((m) => m.from === npc.id))
+      body.append(
+        button(
+          'dq-cta',
+          arc?.stage === 'opportunity_ready' ? '查看邀约并回复' : '查看消息',
+          messageLink(npc.id),
+        ),
+      );
+    const tea = hasInventoryItem(s, 'tea_gift_box');
+    if (!arc || arc.stage === 'acquainted')
+      body.append(
+        button(
+          'dq-outline',
+          giftedThisTurn ? '本季已送礼' : tea ? '送出茶叶礼盒' : '发 ¥300 红包',
+          () => {
+            const res = arc
+              ? (arc === arcs[0] ? sendStreetWangGift : sendStreetLiuGift)(s, c)
+              : sendContactGift(s, c, npc.id, tea ? 'tea_gift_box' : 'redpacket');
+            h.act(res, '问候' + npc.name);
+          },
+          giftedThisTurn || (!tea && s.cash < 300),
+        ),
+      );
+  } else if (!selected) {
+    body.append(el('div', 'dq-section', '通知中心 · ' + unread.length + ' 未读'));
+    const threads = new Set(j.letters.map((m) => m.from));
+    for (const a of arcs) if (a.stage === 'opportunity_ready') threads.add(a.npcId);
+    if (!threads.size)
+      body.append(
+        el('h3', '', '街上还很安静'),
+        el('p', '', '去咖啡馆帮个忙，结识的街坊会主动给你发消息。'),
+      );
+    for (const id of threads) {
+      const npc = c.npcs.find((n) => n.id === id);
+      if (!npc) continue;
+      const list = j.letters.filter((m) => m.from === id);
+      const count = list.filter((m) => !m.read).length;
+      const row = button('dq-contact dq-thread', '', messageLink(id)),
+        text = el('span');
+      text.append(
+        el('strong', '', npc.name),
+        el('small', '', list[0]?.reply ?? list[0]?.text ?? '待回复的邀约'),
+      );
+      row.append(
+        avatar(npc.name, npc.portraitKey),
+        text,
+        el('b', count ? 'dq-count' : '', count ? String(count) : '›'),
+      );
+      body.append(row);
+    }
+  } else {
+    const id = selected.npc.id;
+    const letters = j.letters.filter((m) => m.from === id);
+    const latest = letters[0];
+    for (const m of letters.slice().reverse()) {
+      body.append(el('small', '', dateLabel(m.turn)), el('p', 'dq-bubble', m.text));
+      if (m.reply) body.append(el('p', 'dq-bubble mine', m.reply));
+    }
+    if (arc?.stage === 'opportunity_ready') {
+      const place = arc === arcs[0] ? 'rihe_bakery' : 'nanfeng_florist';
+      body.append(el('h3', '', '回复邀约'), el('small', '', '以下选择会改变长期关系，决定后不可撤回。'));
+      for (const a of getStreetShopActions(s, c, place).filter((a) => a.id.includes('_branch_'))) {
+        const label = a.label.replace(/^【.*?】/, '');
+        const option = button(
+          'dq-choice',
+          label,
+          () => h.act(executeStreetShopAction(s, c, place, a.id), label),
+          a.disabled,
+        );
+        option.append(el('small', '', (a.costTag ?? '') + ' · ' + a.detail));
+        body.append(option);
+      }
+    } else if (latest && !latest.reply && !latest.invitation && !arc?.blocked) {
+      for (const [tone, label] of [
+        ['positive', '正向'],
+        ['negative', '负向'],
+        ['absurd', '抽象'],
+      ] as const)
+        body.append(
+          button('dq-choice', label + '　' + replies[tone], () =>
+            h.act({ ok: true, state: replyToLetter(s, id, tone), message: '已回复' }, '回复消息'),
+          ),
+        );
+    }
+    requestAnimationFrame(() => (body.scrollTop = body.scrollHeight));
+  }
+  appendTabs();
+  function appendTabs() {
+    const tabs = el('div', 'dq-apps');
+    for (const key of Object.keys(apps) as App[]) {
+      const tab = button('dq-app ' + key + (key === page.app ? ' selected' : ''), '', () =>
+        go({ app: key }),
+      );
+      tab.append(icon(key), el('span', '', apps[key]));
+      if (key === 'messages' && unread.length) tab.append(el('b', 'dq-count', String(unread.length)));
+      tabs.append(tab);
+    }
+    const home = button('dq-home', '', () => go({ app: 'home' }));
+    home.title = '返回手机首页';
+    home.setAttribute('aria-label', '返回手机首页');
+    frame.append(tabs, home);
+  }
+}

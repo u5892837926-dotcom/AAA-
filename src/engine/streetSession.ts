@@ -11,6 +11,8 @@ import {
   switchActiveCareer,
   unlockCareer,
 } from './careerEngine';
+import { getEffectiveEnergyMax } from './stressEngine';
+import { recordChange, finishReport } from './streetJournal';
 import { checkChoiceRequirement, resolveEventChoice } from './eventEngine';
 import { formatMoney, getAgeAndQuarter } from './formatters';
 import {
@@ -434,7 +436,7 @@ export function getStreetShopActions(
           {
             id: 'wang_branch_poach',
             label: '【合作抉择】借熟客与货源自己单干',
-            detail: '直接开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%。',
+            detail: '在夜市自营小吃摊，但王婶永久拉黑、青禾商店临时加价15%。',
             costTag: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
             rewardTag: '拥有夜市摊 · 反目代价',
             kind: 'career',
@@ -1116,62 +1118,90 @@ export interface StreetQuarterAdvanceResult {
   cashDelta: number;
 }
 
+// Persist a drawn event before asking for a decision. Re-opening a pending
+// quarter never settles the business ledger or draws the event twice.
 export function advanceStreetQuarter(
   state: GameState,
   config: GameConfigBundle,
+  choiceId?: string,
 ): StreetQuarterAdvanceResult {
-  const prevCash = state.cash;
-  const rng = getRngFromState(state);
-  let settled = advanceToEventPhase(state, config, rng, { autoAdvance: false });
-  let eventNote: string | null = null;
-
-  if (settled.phase === 'event' && settled.currentEventId) {
-    const evt = config.events.find((e) => e.id === settled.currentEventId);
-    if (evt) {
-      const eligibleChoices = evt.choices.filter(
-        (ch) => checkChoiceRequirement(settled, ch, config).ok,
-      );
-      const preferredChoice =
-        eligibleChoices.find((ch) => (ch.costCash ?? 0) === 0 && (ch.outcome?.cashDelta ?? 0) >= 0) ??
-        eligibleChoices.sort((a, b) => (a.costCash ?? 0) - (b.costCash ?? 0))[0] ??
-        evt.choices[0];
-      if (preferredChoice) {
-        const resolved = resolveEventChoice(
-          settled,
-          config,
-          preferredChoice.id,
-          getRngFromState(settled),
-        );
-        if (resolved.ok) {
-          settled = resolved.state;
-          eventNote = `【${evt.title}】${resolved.message}`;
-        }
-      }
+  const result = (s: GameState, summary: string, eventNote: string | null = null) => ({
+    state: s,
+    summary,
+    eventNote,
+    cashDelta: s.cash - state.cash,
+  });
+  if (state.streetJournal?.report || state.phase === 'ended') return result(state, '本季已结算');
+  let settled = state;
+  if (state.phase === 'business' || state.phase === 'action') {
+    const raw = advanceToEventPhase(
+      { ...state, stats: { ...state.stats } },
+      config,
+      getRngFromState(state),
+      { autoAdvance: false },
+    );
+    const q = raw.lastQuarterSummary,
+      turn = state.turn;
+    settled = recordChange(state, raw, '医疗及其他调整', [
+      { turn, label: '产业营收', amount: q.revenue },
+      { turn, label: '经营支出', amount: -q.cost },
+      { turn, label: '生活开销', amount: -q.livingCost },
+    ]);
+    if (settled.phase === 'event') return result(settled, '请决定这件事的处理方式');
+  } else if (state.phase === 'event') {
+    if (!choiceId) return result(state, '等待你的决定');
+    const evt = config.events.find((e) => e.id === state.currentEventId);
+    if (
+      choiceId === 'defer-unavailable' &&
+      !evt?.choices.some((c) => checkChoiceRequirement(state, c, config).ok)
+    ) {
+      settled = {
+        ...state,
+        phase: 'summary',
+        currentEventId: null,
+        lastResolvedEvent: {
+          eventId: state.currentEventId ?? '',
+          title: evt?.title ?? '事件已失效',
+          choiceLabel: '暂不处理',
+          summary: '没有满足条件的选项，本季未执行事件。',
+        },
+      };
+    } else {
+      const res = resolveEventChoice(state, config, choiceId, getRngFromState(state));
+      if (!res.ok) return result(state, res.message);
+      settled = recordChange(state, res.state, evt?.title ?? '季度事件');
     }
   }
-
-  if (settled.phase === 'ended') {
-    return {
-      state: settled,
-      summary: '本轮人生已迎来结局，可在存档菜单中重开。',
-      eventNote,
-      cashDelta: settled.cash - prevCash,
-    };
-  }
-
-  const nextRaw = startNextQuarter(settled, config, getRngFromState(settled), false);
-  const wangRes = evaluateWangArcOnQuarterAdvance(nextRaw, config);
-  const liuRes = evaluateLiuArcOnQuarterAdvance(wangRes.state, config);
-  const next = liuRes.state;
-  const { label } = getAgeAndQuarter(next.turn, next.maxTurns);
-  const combinedEventNote =
-    [eventNote, wangRes.notice, liuRes.notice].filter(Boolean).join(' ｜ ') || null;
-  return {
-    state: next,
-    summary: `已进入 ${label}，精力已回满。`,
-    eventNote: combinedEventNote,
-    cashDelta: next.cash - prevCash,
-  };
+  if (settled.phase === 'ended')
+    return result(finishReport(settled, settled, []), '本轮人生已结束');
+  const raw = startNextQuarter(settled, config, getRngFromState(settled), false);
+  const wang =
+    raw.phase === 'ended'
+      ? { state: raw, notice: null }
+      : evaluateWangArcOnQuarterAdvance(raw, config);
+  const liu =
+    raw.phase === 'ended'
+      ? { state: raw, notice: null }
+      : evaluateLiuArcOnQuarterAdvance(wang.state, config);
+  const turn = settled.turn;
+  const next = recordChange(
+    settled,
+    liu.state,
+    '跨季调整',
+    [
+      { turn, label: '王婶 · 分红与补贴', amount: wang.state.cash - raw.cash, dividend: true },
+      {
+        turn,
+        label: '刘站长 · 抽成与补贴',
+        amount: liu.state.cash - wang.state.cash,
+        dividend: true,
+      },
+    ].map((r) =>
+      r.amount < 0 ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false } : r,
+    ),
+  );
+  const notes = [wang.notice, liu.notice].filter((s): s is string => !!s);
+  return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);
 }
 
 export interface StreetHudSummary {
@@ -1217,7 +1247,7 @@ export function getStreetHudSummary(
     ageLabel: label,
     turn: state.turn,
     energy: state.stats.energy,
-    energyMax: state.stats.energyMax,
+    energyMax: Math.max(state.stats.energy, getEffectiveEnergyMax(state, config)),
     stamina: Math.round(state.stats.stamina),
     staminaMax: Math.round(state.stats.staminaMax),
     stress: Math.round(state.stats.stress),
