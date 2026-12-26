@@ -730,7 +730,7 @@ export function settleMinigameOutcome(
     if (grade === 'S' || (grade === 'A' && rng.next() < 0.45)) {
       const addRes = addItemToInventory(next, config, rng.next() < 0.35 ? 'found_old_phone' : 'trash_plastic', 1);
       next = addRes.state;
-      if (addRes.ok) lootLabel = addRes.message;
+      lootLabel = addRes.message;
     }
     next = {
       ...next,

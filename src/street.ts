@@ -1301,7 +1301,7 @@ function placeAtDoor(entering: boolean) {
   inside = entering;
   umbrellaProgress = 0;
   player.x = 0;
-  player.y = inside ? 512 : 68;
+  player.y = inside ? 512 : sandbox ? 128 : 68;
   player.facing = inside ? 'up' : 'down';
   player.dir = 1;
   player.stride = 0;

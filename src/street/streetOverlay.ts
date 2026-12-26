@@ -1,3 +1,4 @@
+import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
 import { getRngFromState } from '../engine/gameLoop';
 import {
@@ -177,6 +178,9 @@ export class StreetOverlay {
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-modal', 'true');
     this.overlay.append(this.panel);
+    this.overlay.onclick = e => {
+      if (e.target === this.overlay && this.drawer.kind === 'bag') this.openDrawer({ kind: 'none' });
+    };
 
     this.hudBar = el('div', 'dq-hud-bar');
     const segTime = el('div', 'dq-hud-seg');
@@ -645,7 +649,7 @@ export class StreetOverlay {
 
   private renderDrawer(): void {
     const kind = this.drawer.kind;
-    const modal = kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
+    const modal = kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
     this.controller.setInputLocked(kind !== 'none');
     this.overlay.classList.toggle('off', !modal);
     this.overlay.inert = !modal;
@@ -654,7 +658,7 @@ export class StreetOverlay {
     this.drawerEl.classList.toggle('travel-map', kind === 'map');
     this.drawerEl.replaceChildren();
     if (!modal) {
-      if (this.drawer.kind === 'map' || this.drawer.kind === 'log' || this.drawer.kind === 'bag')
+      if (this.drawer.kind === 'map' || this.drawer.kind === 'log')
         this.renderExtra(this.drawer.kind);
       else if (this.drawer.kind === 'shop') this.renderShopDrawer(this.drawer.shopId);
       else if (kind === 'career') this.renderCareerDrawer();
@@ -666,9 +670,12 @@ export class StreetOverlay {
     this.panel.replaceChildren();
     this.panel.setAttribute(
       'aria-label',
-      { phone: '随身手机', tasks: '任务簿', event: '季度事件', report: '季度结算' }[kind],
+      { bag: '随身背包', phone: '随身手机', tasks: '任务簿', event: '季度事件', report: '季度结算' }[kind],
     );
-    if (kind === 'tasks') {
+    if (kind === 'bag') {
+      backpack(this.panel, this.state, this.config, close, (id, name) =>
+        this.action(useInventoryItem(this.state, this.config, id), '使用' + name));
+    } else if (kind === 'tasks') {
       taskPanel(this.panel, goals(this.state, this.config), this.tab, this.pinned, {
         close,
         selected: this.selectedGoal,
@@ -805,7 +812,7 @@ export class StreetOverlay {
     this.drawerEl.append(body);
   }
 
-  private renderExtra(kind: 'map' | 'log' | 'bag') {
+  private renderExtra(kind: 'map' | 'log') {
     const side = this.controller.side!;
     const body = el('div', 'dq-drawer-body');
     this.drawerEl.append(
@@ -858,35 +865,7 @@ export class StreetOverlay {
         body.append(el('div', 'dq-card', t));
       return;
     }
-    const slots = this.state.inventoryState?.items ?? [];
-    if (!slots.length) body.append(el('p', '', '背包为空 · 到街道最右侧便利店购买补给'));
-    for (const slot of slots) {
-      const def = this.config.items.find((i) => i.id === slot.itemId);
-      const usable =
-        def?.category === 'consumable' ||
-        def?.effects?.stressDelta ||
-        def?.effects?.staminaDelta ||
-        def?.effects?.energyDelta;
-      const row = el('div', 'dq-card');
-      row.append(el('strong', '', (def?.name ?? slot.itemId) + ' × ' + slot.quantity));
-      if (usable)
-        row.append(
-          button('dq-outline', '使用', () =>
-            this.action(useInventoryItem(this.state, this.config, slot.itemId), '使用' + def?.name),
-          ),
-        );
-      else
-        row.append(
-          el(
-            'p',
-            '',
-            def?.category === 'gift'
-              ? '赠礼 · 在人物互动中赠送'
-              : '不可直接使用 · ' + (def?.description ?? '保留物品'),
-          ),
-        );
-      body.append(row);
-    }
+
   }
 
   private racing = false;

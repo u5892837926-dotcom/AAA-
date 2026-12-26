@@ -9,7 +9,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameConfigBundle } from '../types/game';
 import { getCareerState } from './careerEngine';
-import {useInventoryItem, hasInventoryItem } from './inventoryEngine';
+import {addItemToInventory,getInventoryState,useInventoryItem, hasInventoryItem } from './inventoryEngine';
 import {
   executeStreetShopAction,
   getStreetHudSummary,
@@ -102,6 +102,35 @@ describe('streetSession shared GameState & persistence', () => {
 
   beforeEach(() => {
     vi.stubGlobal('localStorage', createMemoryStorage());
+  });
+
+  it('splits overflow stacks and refuses purchases atomically when full', async () => {
+    const fresh = await resetStreetSession(config);
+    const result = addItemToInventory(fresh, config, 'energy_drink', 11);
+    const inv = getInventoryState(result.state);
+    expect(inv.items.filter(i => i.itemId === 'energy_drink').map(i => i.quantity)).toEqual([10, 1]);
+    const full = { ...result.state, inventoryState: { ...inv, baseCapacity: inv.items.length } };
+    const purchase = executeStreetShopAction(full, config, 'qinghe_store', 'store_buy_med');
+    expect(purchase.ok).toBe(false);
+    expect(purchase.message).toContain('已满');
+    expect(purchase.state.cash).toEqual(full.cash);
+    const pickup = addItemToInventory(full, config, 'energy_drink', 10);
+    expect(pickup.ok).toBe(false);
+    expect(pickup.state).toBe(full);
+    expect(inv.items.at(-1)?.quantity).toBe(1);
+  });
+
+  it('persists each pack tier and stops charging at the limit', async () => {
+    let state = { ...await resetStreetSession(config), cash: 10000 };
+    for (const price of [1100, 2200, 4400]) {
+      const result = executeStreetShopAction(state, config, 'qinghe_store', 'store_pack');
+      expect(result.state.cash).toBe(state.cash - price);
+      await persistStreetState(result.state);
+      const restored = (await loadOrCreateStreetSession(config)).state;
+      expect(getInventoryState(restored).baseCapacity).toBe(getInventoryState(state).baseCapacity + 4);
+      state = restored;
+    }
+    expect(executeStreetShopAction(state, config, 'qinghe_store', 'store_pack').ok).toBe(false);
   });
 
   it('uses a purchased drink once and keeps the result after reloading',async()=>{

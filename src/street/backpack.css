@@ -1,0 +1,110 @@
+#street-ui .dq-overlay:has(.dq-bag) {
+  backdrop-filter: blur(9px);
+  background: #0d101887;
+}
+#street-ui .dq-bag {
+  width: min(1080px, 92vw / var(--scale));
+  height: 76dvh;
+  align-self: end;
+  padding: clamp(16px, 3vw, 44px);
+  background: linear-gradient(140deg, #302b29fa, #131b22fc);
+  border-top: 2px solid #dbab66;
+  border-radius: 10px 10px 0 0;
+  box-sizing: border-box;
+  gap: 24px;
+}
+#street-ui:not(.reduce) .dq-overlay.off .dq-bag {
+  transform: translateY(100%);
+}
+#street-ui:not(.reduce) .dq-bag {
+  transition: transform 0.28s ease-out;
+}
+.dq-bag header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.dq-bag header b,
+.pack-slot b {
+  color: #ffd291;
+}
+.dq-bag header button {
+  margin-left: auto;
+}
+.pack-body {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 4%;
+  min-height: 0;
+  flex: 1;
+}
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  overflow: auto;
+  align-content: start;
+}
+#street-ui .pack-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 5px;
+  min-height: clamp(95px, 16vh, 145px);
+  background: linear-gradient(#424343, #353536);
+  border: 1px solid #aa977d65;
+  color: #fff1d5;
+  border-radius: 5px;
+  font-size: clamp(12px, 1.1vw, 16px);
+  padding: 6px;
+}
+#street-ui .pack-slot.empty {
+  background: #0a111942;
+  border-color: #efd5aa22;
+}
+#street-ui .pack-slot:is(.chosen, :hover):not(.empty) {
+  background: #695338;
+  border-color: #ffcf77;
+}
+.pack-slot b {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+}
+.pack-slot img {
+  width: min(6vw, 8vh);
+}
+.dq-bag article {
+  border-left: 1px solid #e4c58638;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow: auto;
+  text-align: center;
+  padding: 5%;
+}
+.dq-bag article img,
+.dq-bag article > .dq-icon {
+  width: min(120px, 13vh);
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 6px 3px #1118);
+  color: #c49c68;
+}
+.dq-bag article button {
+  width: 90%;
+}
+@media (max-width: 750px) {
+  .pack-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pack-body {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dq-bag header {
+    gap: 5px;
+  }
+}

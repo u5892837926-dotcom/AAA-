@@ -108,6 +108,7 @@ with sync_playwright() as pw:
     wait(200)
     press('Escape')
     press('4')
+    click('[data-item=energy_drink]')
     shot('drink')
     choose('使用')
     wait(200)
@@ -148,8 +149,8 @@ with sync_playwright() as pw:
     assert not p.locator('.event-right-drawer,.location-drawer,.dq-race').count()
     assert state()['cash']==cash
     assert state()['careerState']['careers']['delivery']['xp']==order['careerState']['careers']['delivery']['xp']
-    walk('a',4750)
-    counter()
+    walk('a',3900)
+    press('e')
     energy=state()['stats']['energy']
     choose('电动车派送')
     choose('跳过 · B')

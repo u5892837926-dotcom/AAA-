@@ -22,7 +22,7 @@ import {
   proceedToActionPhase,
   startNextQuarter,
 } from './gameLoop';
-import { buyShopItem, hasInventoryItem } from './inventoryEngine';
+import { addItemToInventory, getInventoryState, DEFAULT_INVENTORY_STATE, buyShopItem, hasInventoryItem } from './inventoryEngine';
 import { getNpcFavorability, getNpcFavorabilityTier } from './npcEngine';
 import {
   calculatePartTimePay,
@@ -207,6 +207,15 @@ function getPartTimeView(
   };
 }
 
+export function streetPackOffer(state: GameState, config: GameConfigBundle) {
+  const pack = config.items.find(i => i.id === 'backpack_expand');
+  if (!pack) return null;
+  const size = pack.effects?.capacityBonus ?? 4;
+  const extra = getInventoryState(state).baseCapacity - DEFAULT_INVENTORY_STATE.baseCapacity;
+  const tier = Math.max(0, Math.floor(extra / size));
+  return tier < 3 ? { size, price: Math.round(pack.price * 2 ** (tier - 1)) } : null;
+}
+
 function getItemBuyView(
   state: GameState,
   config: GameConfigBundle,
@@ -338,8 +347,18 @@ export function getStreetShopActions(
       ];
     }
 
-    case 'qinghe_store':
+    case 'qinghe_store': {
+      const offer = streetPackOffer(state, config);
+      const upgrade: StreetShopActionView = {
+        id: 'store_pack', kind: 'shop', label: '背包扩格',
+        detail: offer ? '永久增加随身空间，不占物品格。' : '已达到本店扩容上限。',
+        rewardTag: offer ? '+' + offer.size + ' 格' : '满级',
+        costTag: offer ? '-' + formatMoney(offer.price) : undefined,
+        disabled: !offer || state.cash < offer.price,
+        disabledReason: offer && state.cash < offer.price ? '现金不足' : undefined,
+      };
       return [
+        upgrade,
         getPartTimeView(
           state,
           config,
@@ -381,6 +400,7 @@ export function getStreetShopActions(
           storeTag,
         ),
       ];
+    }
 
     case 'rihe_bakery': {
       const cookUnlocked = cs.careers.night_cook.unlocked;
@@ -922,6 +942,13 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'qinghe_store') {
+    if (actionId === 'store_pack') {
+      const offer = streetPackOffer(state, config);
+      if (!offer || state.cash < offer.price)
+        return finish({ ok: false, message: offer ? '现金不足' : '背包已满级', state });
+      const result = addItemToInventory(state, config, 'backpack_expand');
+      return finish(result.ok ? { ...result, state: { ...result.state, cash: state.cash - offer.price } } : result);
+    }
     if (actionId === 'store_porter') {
       return applyWorkBonusAndArc(
         performPartTimeJob(state, config, 'village_porter', rng),
