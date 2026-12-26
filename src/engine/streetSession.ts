@@ -57,7 +57,23 @@ import {
   recordStreetWorkForLiuArc,
   sendGiftToLiuViaPhone,
 } from './liuArcEngine';
-import type { LiuArcBranch, WangArcBranch } from '../types/game';
+import {
+  chooseChenOpportunityBranch,
+  clearChenUnreadNotice,
+  ensureChenArc,
+  evaluateChenArcOnQuarterAdvance,
+  getChenArcOverview,
+  getChenDialogue,
+  interactWithChen,
+  isChenArrearsAvailable,
+  isChenOpportunityReady,
+  isChenRentDayDue,
+  isChenRepairAvailable,
+  isChenSubletAvailable,
+  sendGiftToChenViaPhone,
+  type ChenInteractionId,
+} from './chenArcEngine';
+import type { ChenArcBranch, LiuArcBranch, WangArcBranch } from '../types/game';
 import type { DifficultyLevel } from './settings';
 import { completeDayOneGoal, dayOneStatus, startDayOne } from './dayOneGoals';
 import { normalizePlayerName } from '../street/introStory';
@@ -404,8 +420,246 @@ export function getStreetShopActions(
               },
             ]
           : [];
+      // 陈姐（包租婆 · 东桥街三栋自建房）：节点 1–6、三栋楼去留四分支、日常对话池
+      const chenArc = ensureChenArc(state);
+      const chenDone = (k: string) => chenArc.nodesDone.includes(k);
+      const chenVisited = state.npcVisitedTurns ?? {};
+      const chenActions: StreetShopActionView[] = [];
+      if (chenArc.stage === 'unmet') {
+        chenActions.push({
+          id: 'chen_view_room',
+          kind: 'shop',
+          label: '去陈姐家看房 · 定下顶楼单间',
+          detail: '街尾往里第三栋。陈姐：「押一付一，水电按表走。墙你别乱钉，钉一个洞扣五十。」',
+          costTag: '-¥900',
+          rewardTag: '租房 · 好感+4',
+          disabled: state.cash < 900,
+          disabledReason: state.cash < 900 ? '押一付一需 ¥900' : undefined,
+        });
+        if (!chenDone('shop_info'))
+          chenActions.push({
+            id: 'chen_ask_shop',
+            kind: 'shop',
+            label: '问问临街铺面',
+            detail: '陈姐：「临街铺面 ¥1,200/月。这一季租不起也可以问，问又不收钱。」',
+            rewardTag: '好感+2',
+            disabled: false,
+          });
+        if (!chenDone('leak_asked'))
+          chenActions.push({
+            id: 'chen_ask_leak',
+            kind: 'shop',
+            label: '只问一句“顶楼漏不漏雨”',
+            detail: '看房先看顶。陈姐：「顶楼那间雨大了是漏过。你问得倒是细。」',
+            rewardTag: '好感+2',
+            disabled: false,
+          });
+      }
+      if (isChenRentDayDue(state)) {
+        chenActions.push(
+          {
+            id: 'chen_rent_day_pay',
+            kind: 'shop',
+            label: '【收租日】按时交租',
+            detail: '陈姐：「不是催你，是提醒你。」',
+            costTag: `-${formatMoney(chenArc.rentMonthly * 3)}`,
+            rewardTag: '好感+6',
+            disabled: state.cash < chenArc.rentMonthly * 3,
+            disabledReason:
+              state.cash < chenArc.rentMonthly * 3
+                ? `需 ${formatMoney(chenArc.rentMonthly * 3)}`
+                : undefined,
+          },
+          {
+            id: 'chen_rent_day_grace',
+            kind: 'shop',
+            label: '【收租日】说明难处，申请缓一周',
+            detail: '陈姐：「手头紧就开口，别躲着不见人。」',
+            rewardTag: '好感+3 · 欠租7天标记',
+            disabled: false,
+          },
+          {
+            id: 'chen_rent_day_hide',
+            kind: 'shop',
+            label: '【收租日】躲着不见',
+            detail: '躲得过初一，躲不过十五。次日陈姐一早上门。',
+            rewardTag: '好感-8 · 欠租风波',
+            disabled: false,
+          },
+        );
+      }
+      if (isChenRepairAvailable(state)) {
+        chenActions.push(
+          {
+            id: 'chen_repair_help',
+            kind: 'shop',
+            label: '【雨夜漏水】上去帮着补漏、搬沙袋',
+            detail: '陈姐：「顶楼那间又漏了。梯子我爬不动，你搭把手，这月房租减你两百。」',
+            costTag: '-12 体力',
+            rewardTag: '房租-¥200 · 好感+12',
+            disabled: state.stats.stamina < 12,
+            disabledReason: state.stats.stamina < 12 ? '体力不足' : undefined,
+          },
+          {
+            id: 'chen_repair_call',
+            kind: 'shop',
+            label: '【雨夜漏水】帮她叫认识的水电工',
+            detail: '自付介绍费 ¥80，师傅连夜上房。',
+            costTag: '-¥80',
+            rewardTag: '好感+5',
+            disabled: state.cash < 80,
+            disabledReason: state.cash < 80 ? '需 ¥80' : undefined,
+          },
+          {
+            id: 'chen_repair_decline',
+            kind: 'shop',
+            label: '【雨夜漏水】婉拒',
+            detail: '陈姐：「行，我再想办法。」',
+            rewardTag: '好感-2',
+            disabled: false,
+          },
+        );
+      }
+      if (isChenArrearsAvailable(state)) {
+        chenActions.push(
+          {
+            id: 'chen_arrears_iou',
+            kind: 'shop',
+            label: '【欠租风波】打欠条，分 3 期还',
+            detail: '陈姐：「我也不是开善堂的。可你人没跑，我就再等等。」',
+            rewardTag: '+¥450~900 · 免滞纳金 · 好感+8',
+            disabled: false,
+          },
+          {
+            id: 'chen_arrears_work',
+            kind: 'shop',
+            label: '【欠租风波】干活抵租',
+            detail: '每周帮楼里清扫、换灯泡、搬东西（折 ¥80–¥120/次，抵完为止）。',
+            costTag: '-8 体力',
+            rewardTag: '+¥80~120 · 好感+10',
+            disabled: state.stats.stamina < 8,
+            disabledReason: state.stats.stamina < 8 ? '体力不足' : undefined,
+          },
+          {
+            id: 'chen_arrears_clear',
+            kind: 'shop',
+            label: '【欠租风波】当天凑钱结清',
+            detail: '不欠人情，陈姐嘴上不说，心里记一笔。',
+            costTag: `-${formatMoney(chenArc.rentMonthly)}`,
+            rewardTag: '好感+5',
+            disabled: state.cash < chenArc.rentMonthly,
+            disabledReason: state.cash < chenArc.rentMonthly ? `需 ${formatMoney(chenArc.rentMonthly)}` : undefined,
+          },
+        );
+      }
+      if (isChenSubletAvailable(state)) {
+        chenActions.push(
+          {
+            id: 'chen_sublet_take',
+            kind: 'shop',
+            label: '【转租的念头】接下转租',
+            detail: '陈姐：「你要有本事租出去，差价归你。丑话说前头：人是你领进来的，出了事你担着。」',
+            costTag: '-¥900 押金',
+            rewardTag: '每月差价 ¥150~250 · 好感+8',
+            disabled: state.cash < 900,
+            disabledReason: state.cash < 900 ? '押金需 ¥900' : undefined,
+          },
+          {
+            id: 'chen_sublet_intro',
+            kind: 'shop',
+            label: '【转租的念头】只帮忙介绍租客',
+            detail: '牵个线，不接房，一次性辛苦费。',
+            rewardTag: '+¥150 · 好感+5',
+            disabled: false,
+          },
+          {
+            id: 'chen_sublet_decline',
+            kind: 'shop',
+            label: '【转租的念头】不接',
+            detail: '陈姐：「不接就不接，房子我先空着。」',
+            rewardTag: '好感不变',
+            disabled: false,
+          },
+        );
+      }
+      if (chenArc.stage === 'opportunity_ready' || isChenOpportunityReady(state)) {
+        chenActions.push(
+          {
+            id: 'chen_branch_contract',
+            kind: 'career',
+            label: '【三栋楼去留】整栋承包（签三年）',
+            detail: '先付押金 ¥6,000；每月交陈姐保底 ¥4,300，超出归你；自己住的那间免租；解锁「二房东」。',
+            costTag: '-¥6,000',
+            rewardTag: '每季净收入 +¥2,400~5,400',
+            disabled: chenArc.stage !== 'opportunity_ready' || state.cash < 6000,
+            disabledReason:
+              chenArc.stage !== 'opportunity_ready'
+                ? '推至下季由陈姐正式开口'
+                : state.cash < 6000
+                  ? '押金需 ¥6,000'
+                  : undefined,
+          },
+          {
+            id: 'chen_branch_sublet_fitout',
+            kind: 'career',
+            label: '【三栋楼去留】合伙翻新做日租',
+            detail: '出 ¥8,000 翻新两间临街铺面，占四成；解锁「短租」；沿街房租普涨 10%。',
+            costTag: '-¥8,000',
+            rewardTag: '每季 +¥900~1,800',
+            disabled: chenArc.stage !== 'opportunity_ready' || state.cash < 8000,
+            disabledReason:
+              chenArc.stage !== 'opportunity_ready'
+                ? '推至下季由陈姐正式开口'
+                : state.cash < 8000
+                  ? '翻新需 ¥8,000'
+                  : undefined,
+          },
+          {
+            id: 'chen_branch_keep_agent',
+            kind: 'career',
+            label: '【三栋楼去留】劝她留着，替她找靠谱代管',
+            detail: '不花钱；每季抽成 ¥300–¥600；房租永久降到 ¥300/月；解锁「低价好房」。',
+            costTag: '免费',
+            rewardTag: '房租 ¥300/月 · 每季 +¥300~600',
+            disabled: chenArc.stage !== 'opportunity_ready',
+            disabledReason: chenArc.stage !== 'opportunity_ready' ? '推至下季由陈姐正式开口' : undefined,
+          },
+          {
+            id: 'chen_branch_broker',
+            kind: 'career',
+            label: '【三栋楼去留】介绍给收房的人（灰色）',
+            detail: '一次性介绍费 ¥5,000–¥8,000；解锁「群租中介」；陈姐好感 -30、老周好感 -10；沿街房租涨 15%。',
+            rewardTag: '+¥5,000~8,000 · 灰色',
+            disabled: chenArc.stage !== 'opportunity_ready',
+            disabledReason: chenArc.stage !== 'opportunity_ready' ? '推至下季由陈姐正式开口' : undefined,
+          },
+        );
+      }
+      if (chenArc.stage === 'resolved_broker') {
+        const introDone = (chenVisited.chen_broker_intro ?? -1) === state.turn;
+        chenActions.push({
+          id: 'chen_broker_intro',
+          kind: 'shop',
+          label: '群租中介 · 再介绍一单',
+          detail: '把新隔出的小间介绍给租客：¥2,000–¥3,000，热度 +2。',
+          rewardTag: '+¥2,000~3,000 · 热度+2',
+          disabled: introDone,
+          disabledReason: introDone ? '本季已介绍过' : undefined,
+        });
+      }
+      if (chenArc.stage !== 'unmet' && (chenVisited.chen_chat ?? -1) !== state.turn) {
+        chenActions.push({
+          id: 'chen_chat',
+          kind: 'rest',
+          label: '跟陈姐唠两句',
+          detail: `陈姐：「${getChenDialogue(state)}」`,
+          rewardTag: '日常对话',
+          disabled: false,
+        });
+      }
       return [
         ...room,
+        ...chenActions,
         upgrade,
         getPartTimeView(
           state,
@@ -1002,6 +1256,17 @@ export function executeStreetShopAction(
     if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
   }
   if (shopId === 'qinghe_store') {
+    if (actionId.startsWith('chen_')) {
+      const branchByAction: Record<string, ChenArcBranch | undefined> = {
+        chen_branch_contract: 'contract',
+        chen_branch_sublet_fitout: 'sublet_fitout',
+        chen_branch_keep_agent: 'keep_agent',
+        chen_branch_broker: 'broker',
+      };
+      const branch = branchByAction[actionId];
+      if (branch) return finish(chooseChenOpportunityBranch(state, config, branch, rng));
+      return finish(interactWithChen(state, config, actionId as ChenInteractionId, rng));
+    }
     if (actionId === 'store_ask_room') {
       const res = completeDayOneGoal(state, 'lodging');
       if (!res.changed)
@@ -1176,9 +1441,40 @@ export function sendStreetWangGift(
 export {
   clearWangUnreadNotice as clearStreetWangUnread,
   clearLiuUnreadNotice as clearStreetLiuUnread,
+  clearChenUnreadNotice as clearStreetChenUnread,
   getWangArcOverview,
   getLiuArcOverview,
+  getChenArcOverview,
 };
+
+export function chooseStreetChenBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: ChenArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseChenOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetChenGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToChenViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetLiuBranch(
   state: GameState,
@@ -1281,24 +1577,31 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: raw, notice: null }
       : evaluateLiuArcOnQuarterAdvance(wang.state, config);
+  const chen =
+    raw.phase === 'ended'
+      ? { state: liu.state, notice: null }
+      : evaluateChenArcOnQuarterAdvance(liu.state, config);
   const turn = settled.turn;
+  const wangDelta = wang.state.cash - raw.cash;
+  const liuDelta = liu.state.cash - wang.state.cash;
+  const chenDelta = chen.state.cash - liu.state.cash;
   const next = recordChange(
     settled,
-    liu.state,
+    chen.state,
     '跨季调整',
     [
-      { turn, label: '王婶 · 分红与补贴', amount: wang.state.cash - raw.cash, dividend: true },
-      {
-        turn,
-        label: '刘站长 · 抽成与补贴',
-        amount: liu.state.cash - wang.state.cash,
-        dividend: true,
-      },
+      { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
+      { turn, label: '刘站长 · 抽成与补贴', amount: liuDelta, dividend: true },
+      { turn, label: '陈姐 · 房租与分成', amount: chenDelta, dividend: chenDelta >= 0 },
     ].map((r) =>
-      r.amount < 0 ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false } : r,
+      r.amount < 0 && !r.label.startsWith('陈姐')
+        ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
+        : r.amount < 0
+          ? { ...r, dividend: false }
+          : r,
     ),
   );
-  const notes = [wang.notice, liu.notice].filter((s): s is string => !!s);
+  const notes = [wang.notice, liu.notice, chen.notice].filter((s): s is string => !!s);
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);
 }
 

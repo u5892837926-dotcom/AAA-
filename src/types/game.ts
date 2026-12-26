@@ -929,6 +929,40 @@ export interface LiuArcState extends NpcArcBaseState<LiuArcBranch> {
   crackdownPenaltyCount: number;
 }
 
+export type ChenArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_contract'
+  | 'resolved_contract_lost'
+  | 'resolved_sublet_fitout'
+  | 'resolved_keep_agent'
+  | 'resolved_broker';
+
+export type ChenArcBranch = 'contract' | 'sublet_fitout' | 'keep_agent' | 'broker';
+
+export interface ChenArcState extends NpcArcBaseState<ChenArcBranch> {
+  stage: ChenArcStage;
+  /** 累计从陈姐线拿到的收入（转租差价、代管抽成、承包净收入、介绍费） */
+  totalEarned: number;
+  /** 已完成节点：view_room / shop_info / leak_asked / rent_day / repair / arrears / sublet */
+  nodesDone: string[];
+  /** 当前月租（元/月） */
+  rentMonthly: number;
+  /** 欠租 / 保底垫付次数 */
+  arrearsCount: number;
+  /** 已定下顶楼单间（租房状态） */
+  renting: boolean;
+  /** 解锁转租（节点 5 ①） */
+  subletUnlocked: boolean;
+  /** 帮她修过房（节点 3 ①） */
+  repairedRoom: boolean;
+  /** 节点 2 申请过缓一周 */
+  rentGrace: boolean;
+  /** 帮楼里干活抵租（节点 4 ②） */
+  arrearsByWork: boolean;
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -993,6 +1027,7 @@ export interface GameState {
   npcFavorability?: Record<string, number>;
   wangArc?: WangArcState;
   liuArc?: LiuArcState;
+  chenArc?: ChenArcState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
   routeLedger?: Record<string, RouteLedgerEntry>;
   /** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */

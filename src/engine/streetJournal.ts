@@ -2,7 +2,8 @@ import type { GameState, StreetRecord, StreetJournal } from '../types/game';
 import { getNpcFavorability } from './npcEngine';
 import { WANG_NPC_ID } from './wangArcEngine';
 import { LIU_NPC_ID } from './liuArcEngine';
-export const arcIds = [WANG_NPC_ID, LIU_NPC_ID];
+import { CHEN_NPC_ID } from './chenArcEngine';
+export const arcIds = [WANG_NPC_ID, LIU_NPC_ID, CHEN_NPC_ID];
 
 function account(s: GameState) {
   return {
@@ -23,6 +24,7 @@ export function journal(s: GameState): StreetJournal {
   for (const [id, a] of [
     [WANG_NPC_ID, s.wangArc],
     [LIU_NPC_ID, s.liuArc],
+    [CHEN_NPC_ID, s.chenArc],
   ] as const) {
     const text = a?.unreadNotice;
     if (text && !letters.some((m) => !m.read && m.from === id && m.text === text))
@@ -50,6 +52,7 @@ export function readThread(s: GameState, id: string): GameState {
   };
   if (id === WANG_NPC_ID && s.wangArc) return { ...next, wangArc: { ...s.wangArc, unreadNotice: null } };
   if (id === LIU_NPC_ID && s.liuArc) return { ...next, liuArc: { ...s.liuArc, unreadNotice: null } };
+  if (id === CHEN_NPC_ID && s.chenArc) return { ...next, chenArc: { ...s.chenArc, unreadNotice: null } };
   return next;
 }
 
@@ -86,7 +89,7 @@ export function recordChange(
   if (rest) entries.push({ turn: prev.turn, label, amount: rest });
   const letters = j.letters.map((m) => {
     if (!m.invitation || m.reply) return m;
-    const a = m.from === WANG_NPC_ID ? next.wangArc : next.liuArc;
+    const a = m.from === WANG_NPC_ID ? next.wangArc : m.from === LIU_NPC_ID ? next.liuArc : next.chenArc;
     return a?.branch ? { ...m, read: true, reply: label } : m;
   });
   const collected = journal({

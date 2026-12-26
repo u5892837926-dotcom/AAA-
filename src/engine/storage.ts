@@ -60,6 +60,7 @@ export function migrateSaveState(raw: GameState, config?: GameConfigBundle): Gam
     npcFavorability: raw.npcFavorability ?? {},
     ...(raw.wangArc ? { wangArc: raw.wangArc } : {}),
     ...(raw.liuArc ? { liuArc: raw.liuArc } : {}),
+    ...(raw.chenArc ? { chenArc: raw.chenArc } : {}),
     ...(raw.audioPreferences ? { audioPreferences: raw.audioPreferences } : {}),
     skills: {
       ...raw.skills,

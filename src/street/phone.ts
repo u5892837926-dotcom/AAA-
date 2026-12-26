@@ -7,8 +7,10 @@ import {
   executeStreetShopAction,
   getWangArcOverview,
   getLiuArcOverview,
+  getChenArcOverview,
   sendStreetWangGift,
   sendStreetLiuGift,
+  sendStreetChenGift,
 } from '../engine/streetSession';
 import { journal, totals, arcIds, replyToLetter, replies } from '../engine/streetJournal';
 import {
@@ -120,7 +122,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
   const contacts = getPhoneContacts(s, c);
   const rank = (id: string) => [...arcIds, 'old_classmate'].indexOf(id);
   contacts.sort((a, b) => ((rank(a.npc.id) + 4) % 4) - ((rank(b.npc.id) + 4) % 4));
-  const arcs = [getWangArcOverview(s, c), getLiuArcOverview(s, c)];
+  const arcs = [getWangArcOverview(s, c), getLiuArcOverview(s, c), getChenArcOverview(s, c)];
   const selected = contacts.find((n) => n.npc.id === page.id);
   const arc = arcs.find((a) => a.npcId === page.id);
   const lock = page.app === 'lock' || page.app === 'home';
@@ -277,7 +279,11 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
           giftedThisTurn ? '本季已送礼' : tea ? '送出茶叶礼盒' : '发 ¥300 红包',
           () => {
             const res = arc
-              ? (arc === arcs[0] ? sendStreetWangGift : sendStreetLiuGift)(s, c)
+              ? (arc === arcs[0]
+                  ? sendStreetWangGift
+                  : arc === arcs[1]
+                    ? sendStreetLiuGift
+                    : sendStreetChenGift)(s, c)
               : sendContactGift(s, c, npc.id, tea ? 'tea_gift_box' : 'redpacket');
             h.act(res, '问候' + npc.name);
           },
@@ -320,7 +326,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
       if (m.reply) body.append(el('p', 'dq-bubble mine', m.reply));
     }
     if (arc?.stage === 'opportunity_ready') {
-      const place = arc === arcs[0] ? 'rihe_bakery' : 'nanfeng_florist';
+      const place = arc === arcs[0] ? 'rihe_bakery' : arc === arcs[1] ? 'nanfeng_florist' : 'qinghe_store';
       body.append(el('h3', '', '回复邀约'), el('small', '', '以下选择会改变长期关系，决定后不可撤回。'));
       for (const a of getStreetShopActions(s, c, place).filter((a) => a.id.includes('_branch_'))) {
         const label = a.label.replace(/^【.*?】/, '');
