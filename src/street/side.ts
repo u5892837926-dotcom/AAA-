@@ -1,0 +1,580 @@
+import { registerStreetController, type StreetWorldSnapshot, type StreetShopId } from './streetBridge';
+import {
+  DONGQIAO_SHOP_PROFILES as profiles,
+  periodFromClockMinutes,
+  PERIOD_CLOCK_MINUTES,
+} from '../engine/streetSession';
+import { shops, stepSide, lines } from './sideState';
+import { streetPose } from './heroFrames';
+import { preloadPoses } from './paperAtlas';
+import type { Facing } from '../engine/streetMotion';
+import { NPC_SCHEDULE_MAP } from '../engine/worldClock';
+import { drawCar } from '../streetVehicles';
+function asset(path: string) {
+  const image = new Image();
+  image.src = './assets/' + path + '.png';
+  return image;
+}
+export function startSide(c: HTMLCanvasElement, initial: number) {
+  const g = c.getContext('2d')!,
+    front = asset('street/front'),
+    props = asset('street/props'),
+    cafe = asset('street/cafe'),
+    paving = asset('street/paving'),
+    hero = asset('sprites/hero/hero');
+  const ids = ['station_master_liu', 'teacher_he', 'old_classmate', 'auntie_wang', 'street_customer'];
+  const locals = ids.map((id) => asset('sprites/npcs/' + id));
+  const names = ['刘站长', '何老师', '大宇', '王婶', '顾客'];
+  const walkers = ['elder', 'student_amber', 'office_lady', 'commuter_teal', 'auntie', 'student'].map(
+    (id) => asset('sprites/walkers/' + id),
+  );
+  for (const im of [hero, ...locals, ...walkers]) void Promise.allSettled(preloadPoses(im));
+  const keys = new Set<string>(),
+    history: string[] = [];
+  let x = 0,
+    cam = 0,
+    time = 0,
+    minute = initial,
+    rain = false,
+    locked = false,
+    room: StreetShopId | undefined,
+    pin: StreetShopId | undefined;
+  let facing: Facing = 'down',
+    stride = 0,
+    fade = 0,
+    transition: (() => void) | undefined;
+  let dialogue: string[] = [],
+    speaker = '',
+    speechX = 0;
+  const listeners = new Set<(s: StreetWorldSnapshot) => void>(),
+    actions = new Set<(s: StreetWorldSnapshot) => void>();
+  const nearest = () => shops.find((s) => (room ? s.id === room : Math.abs(x - s.x) < 155));
+  function snapshot(): StreetWorldSnapshot {
+    const n = nearest(),
+      exit = !!room && x < -240;
+    return {
+      x,
+      y: 0,
+      inside: !!room,
+      room,
+      minute: Math.floor(minute),
+      period: periodFromClockMinutes(minute),
+      rain,
+      canEnterCafe: !room && n?.id === 'camellia_cafe',
+      canExitCafe: exit,
+      nearCafeBar: room === 'camellia_cafe' && Math.abs(x) < 170,
+      nearestShopId: n?.id ?? null,
+      nearestShopName: n?.name ?? null,
+    };
+  }
+  function emit() {
+    const s = snapshot();
+    listeners.forEach((f) => f(s));
+  }
+  // Map the existing daily destinations onto this single test block.
+  function route(i: number) {
+    const phase = (['dawn', 'day', 'dusk', 'night'] as const)[periodFromClockMinutes(minute)];
+    const schedule = NPC_SCHEDULE_MAP[ids[i]][phase];
+    const destination = schedule.business ?? schedule.living;
+    const west =
+      destination === 'night_market' || destination === 'bar' || destination === 'training_center';
+    const t = (time + i * 7) % 19;
+    const progress = Math.max(0, Math.min(1, Math.min((t - 5) / 2, (15 - t) / 2)));
+    const walking = (t > 5 && t < 7) || (t > 13 && t < 15);
+    const direction = (west ? -1 : 1) * (t < 10 ? 1 : -1);
+    return { pos: shops[i].x + (west ? -1 : 1) * (245 + progress * 138), walking, direction, progress };
+  }
+  function local(i: number) {
+    return room ? 205 : route(i).pos;
+  }
+  function nearby() {
+    return shops.findIndex((s, i) => (!room || s.id === room) && Math.abs(local(i) - x) < 113);
+  }
+  function advance() {
+    dialogue.shift();
+    if (dialogue.length) history.unshift(speaker + '　' + dialogue[0]);
+    history.splice(80);
+  }
+  function cross(fn: () => void) {
+    keys.clear();
+    transition = fn;
+    fade = 0.54;
+    facing = room ? 'down' : 'up';
+  }
+  function interact() {
+    if (locked || fade > 0) return;
+    stride = 0;
+    if (dialogue.length) {
+      advance();
+      return;
+    }
+    const i = nearby();
+    if (i >= 0) {
+      keys.clear();
+      speaker = names[i];
+      speechX = local(i);
+      facing = x < speechX ? 'right' : 'left';
+      dialogue = ['', ...lines(profiles[shops[i].id].keeperNote)];
+      advance();
+      return;
+    }
+    if (room) {
+      if (x < -240) {
+        const door = shops.find((s) => s.id === room)!;
+        cross(() => {
+          x = cam = door.x;
+          room = undefined;
+          facing = 'down';
+        });
+      } else if (Math.abs(x) < 180 || x > 300) actions.forEach((f) => f(snapshot()));
+      return;
+    }
+    const n = nearest();
+    if (n)
+      cross(() => {
+        room = n.id;
+        x = -295;
+        cam = 0;
+        facing = 'right';
+      });
+  }
+  function reset() {
+    room = undefined;
+    cam = x = stride = fade = 0;
+    transition = undefined;
+    keys.clear();
+    dialogue = [];
+    facing = 'down';
+    emit();
+  }
+  registerStreetController({
+    side: {
+      interact,
+      setTime: (t) => {
+        minute = t;
+        emit();
+      },
+      travel: (id) => {
+        reset();
+        cam = x = shops.find((s) => s.id === id)!.x;
+        emit();
+      },
+      restart: () => {
+        history.length = 0;
+        reset();
+      },
+      talking: () => !!dialogue.length || fade > 0,
+      history,
+    },
+    markShop: (id) => (pin = id),
+    getSnapshot: snapshot,
+    setInputLocked: (v) => {
+      locked = v;
+      keys.clear();
+    },
+    setHudDelegated: () => {},
+    setPeriod: (p) => {
+      if (periodFromClockMinutes(minute) !== p) minute = PERIOD_CLOCK_MINUTES[p];
+      emit();
+    },
+    setRain: (v) => {
+      rain = v;
+      emit();
+    },
+    toggleInsideCafe: () => {
+      interact();
+      return true;
+    },
+    onInteract: (f) => {
+      actions.add(f);
+      return () => actions.delete(f);
+    },
+    onStateChange: (f) => {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
+  });
+  function resize() {
+    c.width = innerWidth;
+    c.height = innerHeight;
+  }
+  resize();
+  addEventListener('resize', resize);
+  addEventListener('keydown', (e) => {
+    if (locked || e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    if (dialogue.length) {
+      if ([' ', 'e', 'enter', 'escape'].includes(k)) {
+        e.preventDefault();
+        if (k === 'escape') dialogue = [];
+        else advance();
+      }
+      return;
+    }
+    if (e.repeat || fade > 0) return;
+    if (k === 'e') interact();
+    else keys.add(k);
+    if (location.search.includes('perf') && e.shiftKey) {
+      e.preventDefault();
+      if (/^Digit[1-4]$/.test(e.code)) minute = PERIOD_CLOCK_MINUTES[+e.code.slice(-1) - 1];
+      if (k === 'r') rain = !rain;
+      emit();
+    }
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+  c.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  function glow(x: number, y: number, r: number, col: string) {
+    const color = g.createRadialGradient(x, y, 0, x, y, r);
+    color.addColorStop(0, col);
+    color.addColorStop(1, '#ff9c3700');
+    g.fillStyle = color;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function label(t: string, x: number, y: number, size: number, col: string, font = 'Microsoft YaHei') {
+    g.fillStyle = col;
+    g.font = 'bold ' + size + 'px ' + font;
+    g.textAlign = 'center';
+    g.fillText(t, x, y);
+  }
+  function prop(i: number, x: number, y: number, w: number) {
+    if (!props.naturalWidth) return;
+    const a = [0, 165, 321, 0, 161, 326][i],
+      b = i < 3 ? 0 : 170;
+    const h = w * (i < 3 ? 1.07 : 0.93);
+    g.drawImage(
+      props,
+      (a * props.width) / 480,
+      (b * props.width) / 480,
+      (151 * props.width) / 480,
+      ((i < 3 ? 167 : 145) * props.width) / 480,
+      x - w / 2,
+      y - h,
+      w,
+      h,
+    );
+  }
+  function figure(
+    im: HTMLImageElement,
+    x: number,
+    y: number,
+    dir: Facing,
+    dist: number,
+    moving: boolean,
+    height = 244,
+  ) {
+    if (!im.naturalWidth) return;
+    const { frame } = streetPose(im, dir, dist, moving);
+    g.fillStyle = '#140e19a3';
+    g.beginPath();
+    g.ellipse(x, y, 64, 10, 0, 0, Math.PI * 2);
+    g.fill();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(frame, Math.round(x - height / 3), y - height, (height * 2) / 3, height);
+    g.imageSmoothingEnabled = true;
+    if (!room && rain) {
+      rect(x + 25, y - 251, 4, 172, '#433936');
+      g.fillStyle = im === hero ? '#b64535' : '#344663';
+      g.beginPath();
+      g.ellipse(x, y - height + 4, 113, 55, 0, Math.PI, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  function facade(i: number, u: number) {
+    const idx = [2, 0, 1, 2, 0][i];
+    if (front.naturalWidth)
+      g.drawImage(
+        front,
+        (idx * front.width) / 3,
+        front.height * 0.5,
+        front.width / 3,
+        front.height * 0.5,
+        u - 450,
+        -38,
+        900,
+        620,
+      );
+    if (i === 0 || i === 4) {
+      rect(u - 408, 52, 816, 145, i ? '#285249' : '#772f48');
+      rect(u - 395, 61, 790, 2, '#d4b784');
+      label(shops[i].name.split('').join('  '), u, 158, 74, '#ffdfa7', 'SimSun');
+    }
+    if (i === 0) {
+      prop(2, u - 274, 599, 269);
+      prop(2, u + 283, 605, 274);
+    }
+    if (i === 4) prop(1, u + 253, 593, 300);
+  }
+  let width = 1440;
+  function street(night: boolean) {
+    rect(-4200, 0, 8400, 900, '#5a5551');
+    if (paving.naturalWidth) for (let j = -7; j < 7; j++) g.drawImage(paving, j * 630, 578, 630, 192);
+    for (let i = -2; i <= 6; i++) facade((i + 5) % 5, (i - 2) * 900);
+    for (let i = -3; i <= 2; i++) {
+      const a = i * 900 + 450;
+      prop(0, a, 616, 360);
+      prop(3, a, 661, 245);
+    }
+    rect(-4100, 739, 8200, 161, '#39393e');
+    rect(-4100, 740, 8200, 15, '#908679');
+    rect(-4100, 743, 8200, 3, '#ded1aa');
+    rect(-4100, 756, 8200, 8, '#242329');
+    for (let j = -16; j < 16; j++) rect(j * 250, 866, 102, 5, '#aca894');
+    if (night || rain) {
+      rect(-4100, 0, 8200, 900, night ? '#101b45ac' : '#24334d65');
+      for (let i = -2; i <= 2; i++) {
+        const u = i * 900;
+        g.save();
+        if (night) {
+          // Retain the glass and sign detail under the cooler street tint.
+          g.save();
+          g.beginPath();
+          g.rect(u - 365, 62, 730, 128);
+          g.rect(u - 337, 300, 674, 253);
+          g.clip();
+          g.globalAlpha = 0.66;
+          facade(i + 2, u);
+          g.restore();
+        }
+        g.globalCompositeOperation = 'screen';
+        for (const a of [-232, 0, 232]) {
+          glow(u + a, 398, 154, '#ff9c424a');
+          glow(u + a, 286, 53, '#ffe07093');
+        }
+        glow(u, 124, 246, '#ff892f34');
+        g.translate(u, 594);
+        g.scale(1, 0.3);
+        glow(0, 0, 334, '#ffaf5685');
+        g.restore();
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const { pos, walking, direction, progress } = route(i);
+      if (Math.abs(pos - cam) < width / 2 + 120)
+        figure(
+          locals[i],
+          pos,
+          615,
+          walking ? (direction > 0 ? 'right' : 'left') : 'down',
+          (progress * 138 * 36) / 226,
+          walking,
+          226,
+        );
+    }
+    for (let i = 0; i < walkers.length; i++) {
+      const d = i % 2 ? 1 : -1,
+        speed = 72 + i * 9,
+        dist = time * speed;
+      const u =
+        ((dist * d + [1980, 3110, 1370, 4150, 560, 4800][i] + 5100 * (1 + Math.floor(dist / 5100))) %
+          5100) -
+        2550;
+      if (Math.abs(u - cam) < width / 2 + 140)
+        figure(walkers[i], u, 647, d > 0 ? 'right' : 'left', (dist * 36) / 230, true, 230);
+    }
+  }
+  function interior() {
+    const u = shops.findIndex((s) => s.id === room);
+    rect(-2100, 0, 4200, 900, '#261d20');
+    const wood = ['#4b4433', '#56352a', '#654230', '#68382a', '#394441'][u];
+    if (cafe.naturalWidth) {
+      g.drawImage(cafe, 0, 0, cafe.width, cafe.height * 0.5, -780, 0, 1560, 470);
+      g.drawImage(cafe, 0, cafe.height * 0.5, cafe.width, cafe.height * 0.5, -780, 425, 1560, 175);
+      if (u !== 2) {
+        rect(-770, 0, 1530, 440, wood);
+        for (let j = -750; j < 760; j += 500)
+          g.drawImage(
+            cafe,
+            0,
+            cafe.height * 0.5,
+            cafe.width * 0.54,
+            cafe.height * 0.5,
+            j,
+            145,
+            500,
+            320,
+          );
+        if (u === 3 || u === 4) {
+          for (let j = -2; j <= 2; j++) {
+            if (front.naturalWidth)
+              g.drawImage(
+                front,
+                u === 3 ? front.width * 0.692 : front.width * 0.048,
+                front.height * 0.743,
+                front.width * 0.08,
+                front.height * 0.169,
+                j * 307 - 153,
+                153,
+                308,
+                335,
+              );
+            rect(j * 307 - 154, 153, 12, 337, '#472417');
+          }
+        }
+        if (u === 0) for (let j = -550; j < 810; j += 240) prop(2, j, 542, 296);
+        label(profiles[room!].name.split('').join('  '), 0, 106, 64, '#ffe5b1', 'SimSun');
+      }
+    }
+    for (let j = 0; j < 12; j++) {
+      rect(-2000, 599 + j * 29, 4000, 29, j % 2 ? '#78523d' : '#825b42');
+      rect(-2000, 599 + j * 29, 4000, 3, '#402e28');
+    }
+    rect(-498, 220, 187, 380, '#301f1a');
+    rect(-483, 232, 157, 360, '#6e4933');
+    rect(-468, 253, 128, 205, '#273237');
+    label('出 口', -403, 365, 28, '#efd6a6');
+    // Service counter, lit trim, panelled front and shop-specific stock.
+    rect(-209, 463, 387, 144, '#331f19');
+    rect(-197, 473, 362, 127, wood);
+    for (let k = -189; k < 164; k += 26) {
+      rect(k, 475, 3, 118, '#30191a88');
+      rect(k + 3, 475, 1, 118, '#e5be804d');
+    }
+    rect(-221, 449, 413, 27, '#4b3023');
+    rect(-222, 449, 415, 6, '#eec38d');
+    label(
+      ['花 束 委 托', '阅 读 角', '取 餐 处', '今 日 现 烤', '收 银 台'][u],
+      -16,
+      550,
+      28,
+      '#ffdda1',
+    );
+    if (u === 2 || u === 1) prop(5, -22, 470, 166);
+    if (u === 3)
+      for (const k of [-100, 10, 100]) {
+        g.fillStyle = '#c27a36';
+        g.beginPath();
+        g.ellipse(k, 430, 47, 23, 0, 0, Math.PI * 2);
+        g.fill();
+        for (let j = -1; j < 2; j++) rect(k + j * 17, 414, 5, 22, '#ffc776');
+      }
+    if (u === 4)
+      for (let k = -8; k < 9; k++) {
+        rect(k * 20, 406, 17, 43, k % 2 ? '#7f3031' : '#4c6950');
+        rect(k * 20 + 3, 394, 10, 13, '#cca376');
+        rect(k * 20, 416, 17, 16, '#f1d49f');
+      }
+    if (u === 0) prop(2, -29, 463, 171);
+    prop(u < 2 ? 3 : u === 2 ? 4 : 1, 505, 651, 326);
+    prop(2, -586, 641, 235);
+    for (const a of [-530, 0, 510]) glow(a, 120, 356, '#ffbb5c59');
+    figure(locals[u], 205, 635, 'down', 0, false);
+  }
+  function draw() {
+    const scale = c.height / 900;
+    width = c.width / scale;
+    g.setTransform(scale, 0, 0, scale, c.width / 2 - Math.round(cam * scale), 0);
+    const night = minute >= 1200 || minute < 330;
+    if (room) interior();
+    else street(night);
+    figure(hero, x, 700, facing, stride, stride > 0, 252);
+    if (!room) {
+      for (let i = 0; i < 4; i++) {
+        const dir = i % 2 ? 1 : -1,
+          u = dir * (((time * (335 + i * 43) + i * 1670 + 2170) % 6900) - 3450);
+        if (Math.abs(u - cam) > width / 2 + 390) continue;
+        g.save();
+        g.translate(u, 852 + (i % 2) * 82);
+        g.scale(2.6, 2.25);
+        drawCar(g, i === 0, dir, i, u);
+        if (night) glow(dir * 65, -18, 48, '#ffe189db');
+        g.restore();
+      }
+      if (rain)
+        for (let i = 0; i < 350; i++)
+          rect(
+            cam - width / 2 + ((i * 157.34) % width),
+            (i * 71 + time * (511 + (i % 5) * 84)) % 900,
+            1,
+            13,
+            '#badaff65',
+          );
+      if (periodFromClockMinutes(minute) === 2) rect(cam - width / 2, 0, width, 900, '#d7662935');
+    }
+    const shade = g.createLinearGradient(0, 0, 0, 900);
+    shade.addColorStop(0, '#120e18b0');
+    shade.addColorStop(0.18, '#190e1200');
+    shade.addColorStop(0.73, '#130f1400');
+    shade.addColorStop(1, '#0a101cc9');
+    g.fillStyle = shade;
+    g.fillRect(cam - width / 2, 0, width, 900);
+    if (!locked && !fade) {
+      const who = nearby(),
+        n = nearest();
+      let text = dialogue.length
+        ? dialogue[0] + '   › 空格'
+        : who >= 0
+          ? 'E   ◇  ' + names[who]
+          : room
+            ? x < -240
+              ? 'E   ↩  出门'
+              : Math.abs(x) < 180 || x > 300
+                ? 'E   ◆  柜台'
+                : ''
+            : n
+              ? 'E   ◆  ' + n.name
+              : '';
+      if (pin && !room && pin !== n?.id && !text) {
+        const target = shops.find((s) => s.id === pin)!;
+        text = (target.x > x ? '→  ' : '←  ') + target.name;
+      }
+      if (text) {
+        const u = dialogue.length ? speechX : who >= 0 ? local(who) : x;
+        const y = dialogue.length || who >= 0 ? 338 : 397;
+        g.font = 'bold 22px Microsoft YaHei';
+        const w = g.measureText(text).width + 42;
+        g.fillStyle = '#161921ed';
+        g.beginPath();
+        g.roundRect(u - w / 2, y - 34, w, 49, 8);
+        g.fill();
+        g.beginPath();
+        g.moveTo(u - 8, y + 15);
+        g.lineTo(u + 8, y + 15);
+        g.lineTo(u, y + 24);
+        g.fill();
+        label(text, u, y, 22, '#ffe1a1');
+      }
+    }
+    if (fade) {
+      g.globalAlpha = 1 - Math.abs(fade - 0.27) / 0.27;
+      rect(cam - width / 2, 0, width, 900, '#100f16');
+      g.globalAlpha = 1;
+    }
+  }
+  let last = performance.now();
+  function loop(now: number) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    if (!locked && !dialogue.length) time += dt;
+    if (fade) {
+      fade = Math.max(0, fade - dt);
+      if (fade <= 0.27 && transition) {
+        transition();
+        transition = undefined;
+        emit();
+      }
+    } else if (!locked && !dialogue.length) {
+      const dir =
+        Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+      const next = stepSide(x, dir, dt, !!room),
+        dx = next - x;
+      if (dx) {
+        facing = dx > 0 ? 'right' : 'left';
+        stride += (Math.abs(dx) * 36) / 252;
+      } else stride = 0;
+      x = next;
+      const old = Math.floor(minute);
+      minute = (minute + dt * 2) % 1440;
+      if (old !== Math.floor(minute) || dx) emit();
+    }
+    cam += ((room ? 0 : x) - cam) * (1 - Math.exp(-8 * dt));
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}

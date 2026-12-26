@@ -38,9 +38,19 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
   inside: boolean;
   period: number;
   rain: boolean;
+  room?: StreetShopId;
+  minute?: number;
 }
 
 export interface StreetRuntimeController {
+  side?: {
+    setTime: (minute: number) => void;
+    travel: (id: StreetShopId) => void;
+    interact: () => void;
+    restart: () => void;
+    talking: () => boolean;
+    history: string[];
+  };
   markShop(id?: StreetShopId): void;
   getSnapshot(): StreetWorldSnapshot;
   setInputLocked(locked: boolean): void;
@@ -52,11 +62,7 @@ export interface StreetRuntimeController {
   onStateChange(listener: (snapshot: StreetWorldSnapshot) => void): () => void;
 }
 
-export function resolveStreetProximity(
-  x: number,
-  y: number,
-  inside: boolean,
-): StreetProximityInfo {
+export function resolveStreetProximity(x: number, y: number, inside: boolean): StreetProximityInfo {
   if (inside) {
     const canExitCafe = Math.abs(x) <= 52 && y >= 490;
     const nearCafeBar = x >= -335 && x <= -95 && y >= 150 && y <= 245;

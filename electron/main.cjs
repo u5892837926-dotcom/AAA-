@@ -2,6 +2,12 @@ const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Exercise Start Game only in a throwaway profile, never in a player's save slot.
+const smokeProfile = process.argv.includes('--smoke-test')
+  ? fs.mkdtempSync(path.join(app.getPath('temp'), 'dongqiao-smoke-'))
+  : null;
+if (smokeProfile) app.setPath('userData', smokeProfile);
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -112,7 +118,8 @@ function createWindow(isSmokeTest, useLegacy) {
 app.whenReady().then(() => {
   const isSmokeTest = process.argv.includes('--smoke-test');
   const useLegacy = process.argv.includes('--legacy');
-  const savesDir = resolveSavesDir();
+  const savesDir = smokeProfile ? path.join(smokeProfile, 'saves') : resolveSavesDir();
+  if (smokeProfile) fs.mkdirSync(savesDir, { recursive: true });
   registerAppProtocol();
 
   ipcMain.handle('desktop:getSavesDir', () => savesDir);
@@ -177,6 +184,7 @@ app.whenReady().then(() => {
         const res = await win.webContents.executeJavaScript(`
           (async () => {
             const deadline = Date.now() + 6000;
+            let started = false;
             let last = {
               hasCanvas: false,
               hasHud: false,
@@ -185,6 +193,11 @@ app.whenReady().then(() => {
               loadError: false,
             };
             while (Date.now() < deadline) {
+              const start = document.querySelector('.title-screen nav button:nth-child(2)');
+              if (start && !started) {
+                started = true;
+                start.click();
+              }
               const text = document.body.innerText || '';
               last = {
                 hasCanvas: Boolean(document.querySelector('canvas')),

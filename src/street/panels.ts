@@ -27,61 +27,71 @@ export function taskPanel(
   pin: string | undefined,
   actions: {
     close: () => void;
-    category: (n: number) => void;
+    selected?: string;
+    choose: (t: Goal) => void;
     mark: (goal: Goal) => void;
     order: (goal: Goal) => void;
   },
 ) {
-  const aside = el('aside', 'dq-side'),
-    main = el('div', 'dq-pages');
-  aside.append(el('small', '', '东桥街　/　生活手册'), el('h2', '', '任务簿'));
-  const glyphs = ['heart', 'contacts', 'career', 'pin'] as const;
-  groups.forEach((name, i) => {
-    const item = button('dq-category' + (tab === i ? ' selected' : ''), '', () => actions.category(i));
-    item.append(
-      icon(glyphs[i]),
-      el('span', '', name),
-      el('small', '', String(list.filter((t) => t.group === i && !t.complete).length)),
-    );
-    aside.append(item);
-  });
-  aside.append(el('p', '', '随时换个方向，\n按自己的节奏生活。'));
-  const category = list.filter((t) => t.group === tab);
-  main.append(heading(groups[tab], dateLabelFromGroup(tab), actions.close));
-  const body = el('div', 'dq-scroll dq-goals');
-  if (!category.length) body.append(el('p', '', '这里的事都办完了。'));
-  for (const t of category) {
-    const card = el('article', 'dq-goal' + (pin === t.id ? ' pinned' : ''));
-    const title = el('div', 'dq-line');
-    title.append(el('h3', '', t.title), el('strong', '', t.progress));
-    const footer = el('div', 'dq-foot');
-    const place = el('span', 'dq-location', t.place ? shops[t.place].name : '季度菜单');
-    place.prepend(icon('pin'));
-    footer.append(place);
-    if (t.reward) footer.append(el('small', '', t.reward));
-    const controls = el('div', 'dq-actions');
-    if (t.commission && t.commission !== 'active')
-      controls.append(
-        button('dq-cta', t.commission === 'accept' ? '接取委托' : '领取奖励', () => actions.order(t)),
-      );
-    if (t.place && !t.complete)
-      controls.append(
-        button('dq-outline', t.id === pin ? '取消标记' : '标记地点', () => actions.mark(t)),
-      );
-    footer.append(controls);
-    card.append(
-      title,
+  panel.append(heading('任务簿', '东桥街    /    ' + groups[tab], actions.close));
+  const columns = el('div', 'quest-columns'),
+    left = el('div', 'dq-scroll dq-goals'),
+    right = el('div', 'dq-scroll quest-info');
+  panel.append(columns);
+  columns.append(left, right);
+  let active: HTMLElement | undefined;
+  function select(t: Goal, row: HTMLElement) {
+    panel.querySelector('.dq-panel-head small')!.textContent = '东桥街    /    ' + groups[t.group];
+    actions.choose(t);
+    right.scrollTop = 0;
+    active?.classList.remove('chosen');
+    active = row;
+    row.classList.add('chosen');
+    right.replaceChildren(
+      el('small', '', groups[t.group]),
+      el('h2', '', t.title),
       el('p', '', t.detail),
-      el('b', 'dq-next', (t.complete ? '✓  ' : '→  ') + t.next),
-      footer,
+      el('h3', '', '当前目标'),
     );
-    body.append(card);
+    const line = el('div', 'quest-step', t.next);
+    if (!t.steps) line.append(el('b', '', t.progress));
+    right.append(line);
+    for (const step of t.steps ?? []) right.append(el('div', 'quest-step', '◇　' + step));
+    if (t.reward) {
+      const reward = el('div', 'reward', t.reward);
+      reward.prepend(icon('wallet'));
+      right.append(reward);
+    }
+    if (t.place && !t.complete) {
+      const btn = button(
+        'dq-outline',
+        (pin === t.id ? '取消标记' : '标记') + '　' + shops[t.place].name,
+        () => actions.mark(t),
+      );
+      btn.prepend(icon('pin'));
+      right.append(btn);
+    }
+    if (t.commission && t.commission !== 'active')
+      right.append(
+        button('dq-cta', t.commission === 'claim' ? '领取奖励' : '接取委托', () => actions.order(t)),
+      );
   }
-  main.append(body);
-  panel.append(aside, main);
-}
-function dateLabelFromGroup(tab: number) {
-  return ['储蓄 · 生存 · 成长', '熟人 · 邀约 · 近况', '职业 · 零工 · 订单', '地点 · 生活事件'][tab];
+  groups.forEach((name, i) => {
+    left.append(el('small', '', (i === 0 ? '主线' : '支线') + '　/　' + name));
+    for (const t of list.filter((item) => item.group === i)) {
+      const row = button(i ? 'sub' : 'main', t.title, () => select(t, row));
+      if (t.place) row.append(icon(t.id === pin ? 'heart' : 'pin'));
+      left.append(row);
+      if (
+        t.id === actions.selected ||
+        (!active && i === tab && !list.some((g) => g.id === actions.selected))
+      )
+        select(t, row);
+    }
+  });
+  if (!active) left.querySelector('button')?.click();
+  left.querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
+  if (!list.length) right.append(el('p', '', '本轮已结束'));
 }
 
 export function eventPanel(
@@ -169,7 +179,9 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
   });
   line('街坊好感', changes.join('　') || '暂无变化');
   for (const note of r.updates) body.append(el('p', '', note));
-  body.append(el('h3', '', r.event), el('b', 'dq-next', r.decision), el('p', '', r.outcome));
+  const summary = el('details', 'dq-memo');
+  summary.append(el('summary', '', r.event + '　·　' + r.decision), el('p', '', r.outcome));
+  body.append(summary);
   if (s.phase === 'ended')
     body.append(el('p', '', c.endings.find((e) => e.id === s.endingId)?.title ?? '本轮人生已结束'));
   const foot = el('div', 'dq-confirm');

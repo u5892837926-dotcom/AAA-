@@ -29,11 +29,12 @@ import { renderPhone, type PhonePage } from './phone';
 import { taskPanel, eventPanel, reportPanel } from './panels';
 import type { StreetRuntimeController, StreetShopId, StreetWorldSnapshot } from './streetBridge';
 
+import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
   | { kind: 'none' }
   | { kind: 'shop'; shopId: StreetShopId }
   | { kind: 'phone' | 'tasks' | 'event' | 'report' }
-  | { kind: 'career' }
+  | { kind: 'career' | 'map' | 'bag' | 'log' }
   | { kind: 'menu' };
 
 export class StreetOverlay {
@@ -69,6 +70,7 @@ export class StreetOverlay {
   private readonly settings = loadSettings();
   private phonePage: PhonePage = { app: 'lock' };
   private tab = 0;
+  private selectedGoal?: string;
   private collapsed = false;
   private pinned?: string;
   private focusNpc?: string;
@@ -77,7 +79,11 @@ export class StreetOverlay {
     return !!this.state.streetJournal?.report || this.state.phase === 'event';
   }
   private get weather() {
-    return this.snapshot.rain ? '小雨' : this.snapshot.period === 3 ? '晴夜' : '晴';
+    return this.snapshot.rain
+      ? '小雨'
+      : this.snapshot.period === 3 || (this.snapshot.minute ?? 720) < 330
+        ? '晴夜'
+        : '晴';
   }
   private save() {
     const current = this.state;
@@ -109,6 +115,7 @@ export class StreetOverlay {
     loadedFromSave: boolean,
   ) {
     this.root = root;
+    root.classList.toggle('side', !!controller.side);
     this.config = config;
     this.controller = controller;
     this.state = initialState;
@@ -192,10 +199,13 @@ export class StreetOverlay {
     this.unsubs.push(
       this.controller.onStateChange((snap) => {
         const prevPeriod = this.snapshot.period;
-        if (!this.snapshot.inside && snap.inside) this.visit('camellia_cafe');
+        if (!this.snapshot.inside && snap.inside) this.visit(snap.room ?? 'camellia_cafe');
         if (this.snapshot.rain !== snap.rain) pixelAudio.setConfig({ isRainy: snap.rain });
         this.snapshot = snap;
-        if (snap.period !== prevPeriod) {
+        if (snap.minute !== undefined) {
+          if (this.state.clockMinutes !== snap.minute)
+            this.state = { ...this.state, clockMinutes: snap.minute };
+        } else if (snap.period !== prevPeriod) {
           this.state = {
             ...this.state,
             clockMinutes: clockMinutesFromPeriod(snap.period),
@@ -217,7 +227,21 @@ export class StreetOverlay {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
       if (this.mandatory || e.ctrlKey || e.metaKey || e.altKey) return;
-      const key = e.key.toLowerCase();
+      if (this.controller.side?.talking() || e.defaultPrevented) return;
+      const raw = e.key.toLowerCase();
+      const key = this.controller.side
+        ? ((
+            { '1': 'p', '2': 't', '3': 'g', '4': 'b', '5': 'j', '6': 'm', '7': 'l' } as Record<
+              string,
+              string
+            >
+          )[raw] ?? raw)
+        : raw;
+      if (this.controller.side && ['g', 'b', 'l'].includes(key)) {
+        const kind = key === 'g' ? 'map' : key === 'b' ? 'bag' : 'log';
+        this.openDrawer(this.drawer.kind === kind ? { kind: 'none' } : { kind });
+        return;
+      }
       if (key === 't') {
         this.openDrawer(this.drawer.kind === 'tasks' ? { kind: 'none' } : { kind: 'tasks' });
         return;
@@ -279,7 +303,7 @@ export class StreetOverlay {
   }
 
   private openDrawer(next: DrawerMode): void {
-    if (this.mandatory) return;
+    if (this.mandatory || this.controller.side?.talking()) return;
     if (next.kind === 'shop' && this.state.phase === 'ended') {
       this.showToast('本轮已结束，按 M 管理存档');
       return;
@@ -316,11 +340,13 @@ export class StreetOverlay {
     for (const [i, t] of selected.entries()) {
       const row = button('dq-track-row', '', () => {
         this.tab = t.group;
+        this.selectedGoal = t.id;
         this.openDrawer({ kind: 'tasks' });
       });
       row.append(
         icon(this.pinned === t.id ? 'pin' : i === 0 ? 'heart' : 'career'),
-        el('span', '', t.id === 'reserve' ? t.title : t.next),
+        el('span', '', t.title),
+        el('small', '', t.next),
         el('b', '', t.progress),
       );
       this.tracker.append(row);
@@ -416,6 +442,13 @@ export class StreetOverlay {
     this.hudStamEl.textContent = `体力 ${hud.stamina}`;
     this.hudStamFillEl.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
     this.hudStamFillEl.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
+    if (this.controller.side) {
+      this.hudPeriodEl.textContent = clockLabel(this.state.clockMinutes);
+      this.hudAgeEl.textContent = dateLabel(this.state.turn) + '  /  ' + this.weather;
+      this.hudCareerLabelEl.textContent = hud.careerLabel;
+      this.hudCareerNameEl.textContent = 'Lv. ' + hud.careerLevel;
+      this.hudStamEl.textContent = '体力 ' + hud.stamina;
+    }
     this.saveBadgeEl.textContent = this.saveStatusText;
   }
 
@@ -423,12 +456,22 @@ export class StreetOverlay {
     this.dock.replaceChildren();
     const hasPhoneAlert =
       this.settings.notifications && journal(this.state).letters.some((m) => !m.read);
-    const items = [
-      { kind: 'tasks', key: 'T', title: '任务簿 (T)' },
-      { kind: 'phone', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '随身手机 (P)' },
-      { kind: 'career', key: 'J', title: '职业与状态 (J)' },
-      { kind: 'menu', key: 'M', title: '季度结算与存档 (M)' },
-    ] as const;
+    const items = this.controller.side
+      ? ([
+          { kind: 'phone', key: '1', title: '手机 P' },
+          { kind: 'tasks', key: '2', title: '任务 T' },
+          { kind: 'map', key: '3', title: '地图 G' },
+          { kind: 'bag', key: '4', title: '背包 B' },
+          { kind: 'career', key: '5', title: '职业 J' },
+          { kind: 'menu', key: '6', title: '结算 M' },
+          { kind: 'log', key: '7', title: '对话记录 L' },
+        ] as const)
+      : ([
+          { kind: 'tasks', key: 'T', title: '任务簿 (T)' },
+          { kind: 'phone', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '随身手机 (P)' },
+          { kind: 'career', key: 'J', title: '职业与状态 (J)' },
+          { kind: 'menu', key: 'M', title: '季度结算与存档 (M)' },
+        ] as const);
 
     for (const item of items) {
       const btn = el('button', `dq-dock-btn ${this.drawer.kind === item.kind ? 'active' : ''}`);
@@ -446,6 +489,7 @@ export class StreetOverlay {
   }
 
   private renderPrompt(): void {
+    if (this.controller.side) return;
     if (this.drawer.kind !== 'none') {
       this.promptBtn.classList.add('dq-hidden');
       return;
@@ -486,9 +530,12 @@ export class StreetOverlay {
     this.overlay.inert = !modal;
     for (const node of [this.dock, this.tracker, this.promptBtn]) node.inert = modal;
     this.drawerEl.classList.toggle('dq-hidden', modal || kind === 'none');
+    this.drawerEl.classList.toggle('travel-map', kind === 'map');
     this.drawerEl.replaceChildren();
     if (!modal) {
-      if (this.drawer.kind === 'shop') this.renderShopDrawer(this.drawer.shopId);
+      if (this.drawer.kind === 'map' || this.drawer.kind === 'log' || this.drawer.kind === 'bag')
+        this.renderExtra(this.drawer.kind);
+      else if (this.drawer.kind === 'shop') this.renderShopDrawer(this.drawer.shopId);
       else if (kind === 'career') this.renderCareerDrawer();
       else if (kind === 'menu') this.renderMenuDrawer();
       return;
@@ -503,9 +550,10 @@ export class StreetOverlay {
     if (kind === 'tasks') {
       taskPanel(this.panel, goals(this.state, this.config), this.tab, this.pinned, {
         close,
-        category: (n) => {
-          this.tab = n;
-          this.renderDrawer();
+        selected: this.selectedGoal,
+        choose: (t) => {
+          this.tab = t.group;
+          this.selectedGoal = t.id;
         },
         mark: (t) => this.mark(t),
         order: (t) =>
@@ -542,7 +590,8 @@ export class StreetOverlay {
   private syncTime() {
     const period = periodFromClockMinutes(this.state.clockMinutes);
     const time = this.state.clockMinutes;
-    this.controller.setPeriod(period);
+    if (this.controller.side) this.controller.side.setTime(time ?? 510);
+    else this.controller.setPeriod(period);
     this.state = { ...this.state, clockMinutes: time };
     this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
     pixelAudio.setConfig({ isRainy: this.snapshot.rain });
@@ -567,7 +616,7 @@ export class StreetOverlay {
     );
 
     const body = el('div', 'dq-drawer-body');
-    body.append(el('div', 'dq-quote', profile.keeperNote));
+    if (!this.controller.side) body.append(el('div', 'dq-quote', profile.keeperNote));
 
     const metaRow = el('div', 'dq-tags');
     metaRow.append(
@@ -616,6 +665,63 @@ export class StreetOverlay {
     this.drawerEl.append(body);
   }
 
+  private renderExtra(kind: 'map' | 'log' | 'bag') {
+    const side = this.controller.side!;
+    const body = el('div', 'dq-drawer-body');
+    this.drawerEl.append(
+      this.createDrawerHeader(
+        { map: '东桥街', log: '对话记录', bag: '随身背包' }[kind],
+        kind === 'map'
+          ? '到访后解锁　·　单程 ¥' + fare
+          : kind === 'log'
+            ? '最近对话　·　空格快进'
+            : '随身物品',
+      ),
+      body,
+    );
+    if (kind === 'map') {
+      const grid = el('div', 'street-grid');
+      for (const shop of shops) {
+        const here = this.snapshot.nearestShopId === shop.id;
+        const reason = destination(this.state, shop.id);
+        const b = button(
+          here ? 'here' : '',
+          '',
+          () => {
+            const next = travel(this.state, shop.id);
+            if (next === this.state) return;
+            this.state = next;
+            side.travel(shop.id);
+            this.openDrawer({ kind: 'none' });
+            void this.save();
+            this.showToast(shop.name + '　−¥' + fare);
+          },
+          here || !!reason,
+        );
+        b.append(
+          icon(
+            this.pinned &&
+              goals(this.state, this.config).some((t) => t.id === this.pinned && t.place === shop.id)
+              ? 'pin'
+              : 'home',
+          ),
+          el('strong', '', shop.name),
+          el('small', '', here ? '当前位置' : reason || '前往'),
+        );
+        grid.append(b);
+      }
+      body.append(grid);
+      return;
+    }
+    const items =
+      kind === 'log'
+        ? side.history
+        : (this.state.inventoryState?.items ?? []).map(
+            (a) =>
+              (this.config.items.find((i) => i.id === a.itemId)?.name ?? a.itemId) + '　× ' + a.quantity,
+          );
+    for (const t of items.length ? items : ['暂无记录']) body.append(el('div', 'dq-card', t));
+  }
   private renderCareerDrawer(): void {
     const hud = getStreetHudSummary(this.state, this.config);
     const cs = getCareerState(this.state);
@@ -727,8 +833,9 @@ export class StreetOverlay {
         .then(() => resetStreetSession(this.config))
         .then((fresh) => {
           this.state = fresh;
+          this.controller.side?.restart();
           this.cashFloatHost.replaceChildren();
-          this.focusNpc = this.pinned = undefined;
+          this.focusNpc = this.pinned = this.selectedGoal = undefined;
           this.syncTime();
           this.saveStatusText = '已重开';
           this.renderAll();
@@ -748,6 +855,12 @@ export class StreetOverlay {
     });
 
     body.append(advanceBtn, row);
+    if (this.controller.side)
+      body.append(
+        button('dq-action-btn', '保存并返回主菜单', async () => {
+          if (await this.save()) location.reload();
+        }),
+      );
     if (new URLSearchParams(location.search).has('perf')) body.append(legacyLink);
     this.drawerEl.append(body);
   }

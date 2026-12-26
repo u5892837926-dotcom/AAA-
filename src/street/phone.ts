@@ -40,7 +40,7 @@ function avatar(name: string, path: string) {
   img.alt = name;
   return img;
 }
-function settingsView(body: HTMLElement, h: PhoneHost) {
+export function settingsView(body: HTMLElement, h: Pick<PhoneHost, 'root' | 'settings'>) {
   const s = h.settings;
   const save = () => applySettings(h.root, s);
   for (const [key, title, min, max, step] of [
@@ -206,15 +206,30 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
       el('b', '', npc.role),
       el('span', 'dq-favor', favorLabel + ' · ' + favorability),
     );
-    body.append(profile, el('p', '', npc.description));
+    const bio = el('details', 'dq-memo');
+    bio.append(el('summary', '', '人物简介'), el('p', '', npc.description));
+    body.append(profile, bio);
     if (arc)
       body.append(
         el('h3', '', arc.stageLabel),
-        el('p', '', arc.unlockHint.replace('下方或', '消息中或')),
+        el(
+          'p',
+          '',
+          arc.stage === 'acquainted'
+            ? '打工 ' +
+                arc.workShiftsCount +
+                '/' +
+                arc.requiredShifts +
+                '　好感 ' +
+                arc.favorability +
+                '/' +
+                arc.requiredFavor
+            : arc.unlockHint.replace('下方或', '消息中或'),
+        ),
         el('small', '', arc.activeEffects.join(' · ') || '暂未获得关系加成'),
       );
     const notes = arc?.memoryNotes ?? [];
-    const memory = el('details', 'dq-memo');
+    const memory = el('details', 'dq-memo dq-long-memory');
     const excerpt = notes[0]
       ?.replace(/^第\s*\d+\s*季[：:]/, '')
       .replace(/[，。·（](?:好感|累计|结款|收入|本季|现金|[+¥]).*$/, '');
