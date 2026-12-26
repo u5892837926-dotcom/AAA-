@@ -73,12 +73,22 @@ with sync_playwright() as pw:
     assert state()['cash']==start['cash']-300
     shot('florist')
     choose('电动车派送')
+    wait(150)
+    press('Escape')
+    assert not p.locator('.dq-race').count()
+    assert state()['stats']['energy']==start['stats']['energy']
+    choose('电动车派送')
     wait(450)
+    # Repeatable opening traffic for the screenshot only. Restore normal RNG before scoring.
+    p.evaluate('''()=>{window.rng=Math.random; let n=0;Math.random=()=>[.85,.32,.9,.4,.45,.8][n++%6]}''')
     tick(10)
     press('w')
     press('Space')
-    tick(15)
+    tick(26)
+    press('Space')
+    tick(3)
     shot('ride')
+    p.evaluate('()=>Math.random=window.rng')
     press('s')
     for i in range(40):
         if p.locator('.minigame-report-card').count():
@@ -138,5 +148,14 @@ with sync_playwright() as pw:
     assert not p.locator('.event-right-drawer,.location-drawer,.dq-race').count()
     assert state()['cash']==cash
     assert state()['careerState']['careers']['delivery']['xp']==order['careerState']['careers']['delivery']['xp']
+    walk('a',4750)
+    counter()
+    energy=state()['stats']['energy']
+    choose('电动车派送')
+    choose('跳过 · B')
+    assert 'B 档' in p.locator('.ride-receipt').inner_text()
+    choose('确认结算')
+    wait(150)
+    assert state()['stats']['energy']==energy-1
     assert not errors
     print('passed')

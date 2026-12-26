@@ -1,3 +1,5 @@
+import { createRoad, type Traffic } from './deliveryRoad';
+import './deliveryRoad.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { pixelAudio } from '../engine/audio';
 import { clamp, formatMoney } from '../engine/formatters';
@@ -224,13 +226,19 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
   // ========== 3. DELIVERY HIGHWAY CANVAS ==========
   const deliveryCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const laneRef = useRef(1);
+  const boostBar=useRef<HTMLProgressElement>(null);
+  const boostTime=useRef<HTMLElement>(null);
   const dashTimerRef = useRef(0);
 
   useEffect(() => {
     if (launch.minigameId !== 'delivery' || report) return;
     const canvas = deliveryCanvasRef.current;
     if (!canvas) return;
-    const obs: Array<{ x: number; lane: number; passed: boolean; speed: number; isGreenZone?: boolean }> = [];
+    const obs:Traffic[]=[];
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    const paint=createRoad(ctx);
+    let impact=0,serial=0;
     let spawnAccum = 0;
     let last = performance.now();
     let raf = 0;
@@ -246,6 +254,7 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
       if (spawnAccum >= interval) {
         spawnAccum = 0;
         obs.push({
+          kind:[2,3,1,4][serial++%4],
           x: 680,
           lane: Math.floor(Math.random() * 3),
           passed: false,
@@ -268,6 +277,7 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
               addScore(11, '⚡ 绿灯加速带！派送加速', true);
             } else {
               pixelAudio.play('click');
+              impact=.45;
               addScore(-10, '💥 剐蹭减速 (-10)', false);
             }
           } else if (!o.isGreenZone && Math.abs(o.lane - heroLane) === 1 && o.x <= heroX + 12) {
@@ -284,40 +294,12 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
       scoreRef.current = clamp(scoreRef.current + dt * 2.2 * speedMult, 0, 100);
       setScore(Math.round(scoreRef.current));
 
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const W = canvas.width;
-        const H = canvas.height;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, W, H);
-        // Lanes
-        const laneH = H / 3;
-        for (let l = 0; l < 3; l++) {
-          ctx.fillStyle = l === 1 ? '#1e293b' : '#172033';
-          ctx.fillRect(0, l * laneH, W, laneH - 2);
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
-          ctx.setLineDash([14, 14]);
-          ctx.beginPath();
-          ctx.moveTo(0, l * laneH);
-          ctx.lineTo(W, l * laneH);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-        // Hero ebike
-        const hy = heroLane * laneH + laneH * 0.5;
-        ctx.fillStyle = dashTimerRef.current > 0 ? '#2ae8dc' : '#f59e0b';
-        ctx.fillRect(heroX - 20, hy - 14, 42, 28);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('🛵', heroX - 10, hy + 5);
-        // Obstacles
-        for (const o of obs) {
-          const oy = o.lane * laneH + laneH * 0.5;
-          ctx.fillStyle = o.isGreenZone ? 'rgba(74, 222, 128, 0.35)' : '#ef4444';
-          ctx.fillRect(o.x - 22, oy - 15, 44, 30);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(o.isGreenZone ? '⚡' : '🚗', o.x - 9, oy + 5);
-        }
-      }
+      // Keep collisions, scoring and the race clock in the original simulation coordinates.
+      impact=Math.max(0,impact-dt);
+      const dash=dashTimerRef.current;
+      paint(dt,speedMult,obs,heroLane,dash,impact);
+      if(boostBar.current)boostBar.current.value=dash||.8;
+      if(boostTime.current)boostTime.current.textContent=dash?dash.toFixed(1)+' s':'就绪';
       raf = requestAnimationFrame(frame);
     };
 
@@ -550,6 +532,69 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
     shoveAttacker,
   ]);
 
+  if (launch.minigameId === 'delivery') {
+    return (
+      <div className="ride-stage" role="dialog" aria-modal="true" aria-label={meta.title}>
+        {report ? (
+          <section className="ride-receipt minigame-report-card">
+            <small>东桥快送　/　派送回执</small>
+            <div className="ride-grade">{report.grade}</div>
+            <h2>{report.headline}</h2>
+            <p>{report.skipped ? '已跳过骑行 · B 档 ×1.0' : report.subline}</p>
+            <div className="ride-pay">{formatMoney(report.cashDelta)}</div>
+            <p>
+              职业经验 +{report.xpGained}　口碑 {report.legalReputationDelta > 0 ? '+' : ''}
+              {report.legalReputationDelta}　热度 +{report.heatDelta}
+            </p>
+            <button onClick={onCloseReport}>确认结算并返回</button>
+          </section>
+        ) : (
+          <>
+            <canvas width={600} height={720} ref={deliveryCanvasRef} className="ride-road" />
+            <aside className="ride-hud">
+              <small>东桥快送　/　骑手</small>
+              <h2>路线冲刺</h2>
+              <div className="ride-readout">
+                <div>
+                  得分<b>{score}</b>
+                </div>
+                <div>
+                  剩余秒数<b>{timeLeft}</b>
+                </div>
+              </div>
+              <div className="ride-charge">
+                冲刺 <strong ref={boostTime}>就绪</strong>
+              </div>
+              <progress ref={boostBar} max={0.8} defaultValue={0.8} />
+              <p>
+                绿灯加速带 +11
+                <br />
+                擦车超越 +13
+                <br />
+                碰撞 −10
+              </p>
+              <button onClick={() => finishOnce({ score: 50, skipped: true })}>跳过 · B 档 ×1.0</button>
+            </aside>
+            <div className="ride-keys">
+              <button onClick={() => (laneRef.current = Math.max(0, laneRef.current - 1))}>
+                左移　W / ↑
+              </button>
+              <button onClick={() => (dashTimerRef.current = 0.8)}>冲刺　空格</button>
+              <button onClick={() => (laneRef.current = Math.min(2, laneRef.current + 1))}>
+                右移　S / ↓
+              </button>
+            </div>
+            {floatTip && (
+              <div key={floatTip + combo} className="ride-tip">
+                {floatTip}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="minigame-backdrop" role="dialog" aria-modal="true" aria-label={meta.title}>
       <div className="minigame-modal" style={{ borderColor: meta.accentColor }}>
@@ -718,47 +763,6 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
                 >
                   🎯 锁定当前画面抓贼 [Space]
                 </button>
-              </div>
-            )}
-
-            {/* 3. DELIVERY */}
-            {launch.minigameId === 'delivery' && (
-              <div className="delivery-race-wrap">
-                <canvas
-                  ref={deliveryCanvasRef}
-                  width={640}
-                  height={210}
-                  className="delivery-canvas"
-                />
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 10 }}>
-                  <button
-                    type="button"
-                    className="pixel-btn"
-                    onClick={() => {
-                      laneRef.current = Math.max(0, laneRef.current - 1);
-                    }}
-                  >
-                    ⬆️ 上变道 [W/↑]
-                  </button>
-                  <button
-                    type="button"
-                    className="pixel-btn"
-                    onClick={() => {
-                      laneRef.current = Math.min(2, laneRef.current + 1);
-                    }}
-                  >
-                    ⬇️ 下变道 [S/↓]
-                  </button>
-                  <button
-                    type="button"
-                    className="pixel-btn cyan"
-                    onClick={() => {
-                      dashTimerRef.current = 0.8;
-                    }}
-                  >
-                    ⚡ 冲刺氮气 [Space]
-                  </button>
-                </div>
               </div>
             )}
 

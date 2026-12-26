@@ -1,0 +1,153 @@
+.ride-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2005;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #27253260, #10111ac9);
+  backdrop-filter: blur(5px);
+  color: #f8eeda;
+  font: 16px/1.55 system-ui;
+  --rw: min(78vh, 60vw);
+  font-variant-numeric: tabular-nums;
+}
+.ride-road {
+  width: var(--rw);
+  height: auto;
+  image-rendering: pixelated;
+  box-shadow: 0 0 50px #07081199;
+}
+.ride-hud,
+.ride-receipt,
+.ride-keys,
+.ride-tip {
+  background: #19191ff2;
+  box-shadow: 0 14px 36px #08081152;
+  border-top: 2px solid #e9b86a;
+  padding: 24px;
+}
+.ride-hud {
+  position: absolute;
+  right: calc(50% + var(--rw) / 2 - 34px);
+  width: clamp(174px, 17vw, 250px);
+  box-sizing: border-box;
+}
+.ride-stage small,
+.ride-charge strong {
+  color: #ffce84;
+  letter-spacing: 0.1em;
+}
+.ride-stage h2 {
+  font: 700 30px/1.2 system-ui;
+  margin: 6px 0 24px;
+  color: #f9efdc;
+}
+.ride-readout,
+.ride-charge {
+  display: flex;
+  justify-content: space-between;
+}
+.ride-readout {
+  color: #bdb7af;
+  font-size: 14px;
+}
+.ride-readout b {
+  display: block;
+  font: 700 38px/1.3 monospace;
+  color: #fff3d3;
+}
+.ride-charge {
+  margin-top: 18px;
+}
+.ride-hud progress {
+  accent-color: #f0b255;
+  width: 100%;
+  height: 10px;
+}
+.ride-hud p {
+  color: #dfd4c4;
+  font-size: 15px;
+  line-height: 2;
+}
+.ride-stage button {
+  padding: 10px 14px;
+  border: 1px solid #d1b48366;
+  background: #332f30;
+  color: #ffe0ae;
+  font: 600 15px system-ui;
+  cursor: pointer;
+}
+.ride-stage button:hover,
+.ride-receipt button {
+  background: #edbf78;
+  color: #2b201b;
+}
+.ride-hud button {
+  width: 100%;
+}
+.ride-keys {
+  position: absolute;
+  bottom: 3vh;
+  padding: 7px;
+  display: flex;
+  gap: 6px;
+  border: 0;
+}
+.ride-keys button {
+  font-size: clamp(12px, 1.6vh, 17px);
+}
+.ride-tip {
+  position: absolute;
+  top: 8%;
+  padding: 8px 18px;
+  animation: ride-toast 1.6s forwards;
+  pointer-events: none;
+}
+@keyframes ride-toast {
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+.ride-receipt {
+  text-align: center;
+  padding: 36px 60px;
+  max-height: 84vh;
+  overflow: auto;
+}
+.ride-grade {
+  font: italic bold 96px/1.35 Georgia;
+  color: #ffce84;
+}
+.ride-pay {
+  padding-top: 18px;
+  border-top: 1px dashed #c5af8461;
+  font: 700 42px/1.2 monospace;
+  color: #ffce84;
+}
+.ride-receipt p {
+  color: #ddd3c2;
+}
+.ride-receipt button {
+  margin-top: 12px;
+  width: 100%;
+}
+@media (max-height: 640px), (max-width: 950px) {
+  .ride-hud {
+    padding: 12px;
+    right: auto;
+    left: 1vw;
+  }
+  .ride-hud p {
+    display: none;
+  }
+  .ride-hud h2 {
+    font-size: 21px;
+  }
+  .ride-stage button {
+    padding: 8px;
+  }
+}

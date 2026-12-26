@@ -414,8 +414,7 @@
   }
 }
 
-.dq-guide,
-.dq-race .minigame-modal {
+.dq-guide {
   background: #201f22f7;
   color: #fff0d6;
   padding: 28px;
@@ -431,7 +430,6 @@
   background: #0d11197a;
 }
 .dq-guide button,
-.dq-race button,
 .dq-card button {
   margin: 8px;
   padding: 8px 16px;
@@ -452,37 +450,6 @@
   place-content: center;
   background: #070912bc;
   color: #ffeaca;
-}
-.dq-race .minigame-header,
-.dq-race .minigame-report-stats {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.dq-race .delivery-canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.dq-race .vital-fill {
-  height: 100%;
-}
-.dq-race .minigame-report-card {
-  text-align: center;
-}
-.dq-race .minigame-grade-badge {
-  font: bold 56px Georgia;
-  color: #fac572;
-}
-.dq-race .minigame-float-tip {
-  position: absolute;
-  color: #ffd685;
-}
-.dq-race .minigame-modal {
-  width: min(86vw, 640px);
-}
-.dq-race .minigame-controls-foot {
-  font-size: 15px;
 }
 .travel-map .dq-outline {
   margin: 12px 0;
@@ -516,6 +483,7 @@
   background: #524436;
 }
 .dq-race > button {
+ position:fixed;z-index:2010;top:3vh;right:3vw;padding:12px 18px;cursor:pointer;border:1px solid #ffffff30;
   justify-self: center;
   background: #2f3039;
   color: #ffdf9d;
