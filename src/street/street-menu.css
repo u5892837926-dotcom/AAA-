@@ -142,8 +142,9 @@
   transform: translateY(-50%) scaleY(1);
 }
 
-.dq-menu-item:disabled {
-  color: rgba(226, 214, 198, 0.72);
+#street-ui .dq-menu-item:disabled {
+  opacity: 1;
+  color: #b9afa5;
   cursor: not-allowed;
   transform: none;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
@@ -242,10 +243,4 @@
   color: #f4cb77;
   min-height: 18px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
-}
-
-/* The perspective is confined to the live preview. Text and gameplay stay untransformed. */
-body:has(.dq-main-menu) > canvas {
-  transform: perspective(155vh) rotateX(8deg) scale(1.07);
-  transform-origin: 50% 50%;
 }

@@ -917,25 +917,7 @@ let menuViewMode = false;
 let menuSavedPeriod = 1;
 let menuSavedRain = false;
 let lastFootstepBucket = 0;
-function activeScale(): number {
-  return menuViewMode ? WORLD_SCALE * 0.68 : streetScale();
-}
-function menuCullExtra(): number {
-  return menuViewMode ? 280 : 0;
-}
 function applyCamera(ctx: CanvasRenderingContext2D) {
-  if (menuViewMode) {
-    const s = activeScale();
-    ctx.setTransform(
-      s,
-      -0.05 * s,
-      -0.16 * s,
-      s * 0.86,
-      Math.round(c.width * 0.44 - s * (camera.x + 0.36 * camera.y)),
-      Math.round(c.height * 0.56 - s * 0.62 * camera.y),
-    );
-    return;
-  }
   const scale=streetScale();
   const depth=sandbox&&!inside?Math.max(99,.62*camera.y):.62*camera.y;
   ctx.setTransform(scale,0,0,scale,Math.round(c.width/2-scale*(camera.x+.36*camera.y)),Math.round(c.height/2-scale*depth));
@@ -995,7 +977,6 @@ function draw() {
   g.resetTransform();
   const tf = PERF_ON ? performance.now() : 0;
   focus();
-  if(menuViewMode)menuForeground();
   if (PERF_ON) perfRec('focus', performance.now() - tf);
   const tm = PERF_ON ? performance.now() : 0;
   if (!menuViewMode) minimap();
@@ -1338,8 +1319,8 @@ function tick(now: number) {
   last = now;
   if (menuViewMode) {
     umbrellaProgress = 0;
-    camera.x = -60 + Math.sin(now * 0.00012) * 180;
-    camera.y = 32;
+    camera.x = player.x;
+    camera.y = player.y;
     const trafficBoxes = trafficSolids();
     traffic(dt, trafficBoxes);
     draw();
@@ -2166,7 +2147,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
     occlude?: { sx: number; sy: number };
   };
   const viewAxis = camera.x + 0.36 * camera.y;
-  const viewHalfW = c.width / (2 * activeScale()) + 220 + menuCullExtra();
+  const viewHalfW = c.width / (2 * streetScale()) + 220;
   const layers: Layer[] = [];
   for (const propLayer of geometry.streetProps) {
     const oc = propLayer.occlude;
@@ -2223,7 +2204,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
       target &&
       layer.surface &&
       Math.abs(target.sx - camera.x - 0.36 * camera.y) <
-        c.width / (2 * activeScale()) + 40 + menuCullExtra()
+        c.width / (2 * streetScale()) + 40
     ) {
       const pole = poles.find(
         (x) => lampFalloff(target.sx - x, target.sy - poleY, rain) > 0,
@@ -2304,26 +2285,6 @@ const blurLayer = document.createElement('canvas');
 const blur = blurLayer.getContext('2d')!;
 const vignetteCache = document.createElement('canvas');
 let vignetteKey = '';
-function menuForeground(){
-  const h=c.height;
-  g.save();
-  g.translate(.05*c.width-camera.x*.24,h);
-  g.filter='blur(3px) brightness(.48)';
-  rect(-9,-h*.52,18,h*.56,'#342927');
-  rect(-10,-h*.52,4,h*.53,'#ba8252');
-  for(const y of [-.49,-.43]){
-    rect(-55,h*y,110,9,'#392928');
-    for(const x of [-42,32]){
-      rect(x,h*y-14,10,14,'#86705d');
-      g.beginPath();g.moveTo(x,h*y-10);
-      g.quadraticCurveTo(h*.29,h*(y+.32),h*.73,h*(y+.27));
-      g.strokeStyle='#14111add';g.lineWidth=4;g.stroke();
-    }
-  }
-  prop(0,-.03*h,h*.25,h*.62,h*.62);
-  prop(0,.58*h,h*.32,h*.51,h*.5);
-  g.restore();
-}
 function focus() {
   const w = c.width,
     h = c.height;
@@ -2419,8 +2380,8 @@ function paintBlock() {
     g = screen;
   }
   rect(-4000, -2000, 8000, 4000, '#858e63');
-  const halfW = c.width / (2 * activeScale()) + 24 + menuCullExtra();
-  const halfH = c.height / (2 * activeScale()) + 24 + menuCullExtra();
+  const halfW = c.width / (2 * streetScale()) + 24;
+  const halfH = c.height / (2 * streetScale()) + 24;
   const cx = camera.x + 0.36 * camera.y;
   const cy = 0.62 * camera.y;
   const x0 = Math.max(-2000, Math.floor(cx - halfW));
@@ -2672,7 +2633,7 @@ function foreground() {
   g.globalAlpha *= 1 - fade * fade * (3 - 2 * fade);
   g.translate(0, 196);
   const viewAxis = camera.x + 0.36 * camera.y;
-  const viewHalfW = c.width / (2 * activeScale()) + 920 + menuCullExtra();
+  const viewHalfW = c.width / (2 * streetScale()) + 920;
   for (let i = -2; i <= 2; i++) {
     const x = i * 1210;
     if (Math.abs(x - viewAxis) > viewHalfW) continue;
@@ -2876,7 +2837,7 @@ function drawRainRipples() {
   const center = camera.x + 0.36 * camera.y;
   for (let i = 0; i < 290; i++) {
     const x = -1150 + noise(i * 4 + 31) * 2300;
-    if (Math.abs(center - x) > c.width / (2 * activeScale()) + 12 + menuCullExtra()) continue;
+    if (Math.abs(center - x) > c.width / (2 * streetScale()) + 12) continue;
     const y = 6 + noise(i * 11 + 12) * 413;
     const t = (last * (0.00135 + noise(i) * 0.00054) + noise(i + 7)) % 1;
     const r = (1.3 + 8 * t) * (0.62 + noise(i + 15) * 0.66);
@@ -3417,7 +3378,7 @@ function drawWetMirrorReflections() {
   g.save();
   g.globalCompositeOperation = 'screen';
   for (const [i, x] of centers.entries()) {
-    if (Math.abs(axis - x) > c.width / (2 * activeScale()) + 230 + menuCullExtra()) continue;
+    if (Math.abs(axis - x) > c.width / (2 * streetScale()) + 230) continue;
     for (const [j, [dx, y, width, height, source]] of pools.entries()) {
       const seed = i * 77 + (j < 3 ? j : j + 1) * 13;
       if (j > 2 && noise(seed + 27) < 0.28) continue;
@@ -3633,34 +3594,12 @@ function renderLitOutdoors() {
     const u = centers[si] + dx;
     if (
       Math.abs(u - camera.x - 0.36 * camera.y) >
-      c.width / (2 * activeScale()) + 100 + menuCullExtra()
+      c.width / (2 * streetScale()) + 100
     )
       continue;
     apartment(u, dy + (dy > -200 ? 12 : 0), w, h, id, !!cool);
   }
   g.restore();
-  if(menuViewMode){
-    g.save();
-    for(const [i,x] of centers.entries()){
-      const left=x-widths[i]/2;
-      g.save();
-      g.translate(left,0);
-      g.transform(.36,.62,0,1,0,0);
-      const wall=g.createLinearGradient(-depths[i],0,0,0);
-      wall.addColorStop(0,'#100e2299');
-      wall.addColorStop(1,'#1e162323');
-      g.fillStyle=wall;
-      g.fillRect(-depths[i],-heights[i],depths[i],heights[i]);
-      g.restore();
-      const shadow=g.createLinearGradient(0,-64,0,-42);
-      shadow.addColorStop(0,'#170f13bc');
-      shadow.addColorStop(1,'#26112400');
-      g.fillStyle=shadow;
-      g.fillRect(left,-64,widths[i],22);
-      halo(x+26,30,142,i%2?'#ffad4736':'#ffc06164',.37);
-    }
-    g.restore();
-  }
   if (PERF_ON) { perfRec('nightFacades', performance.now() - t); t = performance.now(); }
 
   // 3. Cached world-space ground light pools (cropped to visible bounds; zero per-frame blur).
@@ -3692,7 +3631,7 @@ function renderLitOutdoors() {
   for (const pole of poles) {
     if (
       Math.abs(pole - camera.x - 0.36 * camera.y) >
-      c.width / (2 * activeScale()) + 180 + menuCullExtra()
+      c.width / (2 * streetScale()) + 180
     )
       continue;
     paintLamp(g, block, pole, rain, geometry.lampCasters, people, actorSize());
