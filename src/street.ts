@@ -28,6 +28,7 @@ import {
   umbrellaPose,
   type StaggeredUmbrellaState,
 } from './engine/umbrella';
+import { layoutNearbyLabels } from './street/nameLabels';
 import { streetPose } from './street/heroFrames';
 import { preloadPoses } from './street/paperAtlas';
 import {
@@ -2456,15 +2457,20 @@ function nearbyNames() {
   if (menuViewMode) return;
   const heroX = player.x + 0.36 * player.y;
   const shownNames = activePedestrianCount(minute, walkers.length);
+  const candidates: Array<{ name: string; x: number; y: number }> = [];
   for (const [wi, p] of walkers.entries()) {
     if (wi >= shownNames || p.wait > 0 || Math.hypot(player.x - p.x, player.y - p.y) >= 68)
       continue;
-    const x = p.x + 0.36 * p.y;
     const h = Math.max(p.umbrella.progress, umbrellaProgress) > 0 ? 77 : 63;
-    const y = Math.min(0.62 * p.y - h, 0.62 * player.y - h);
-    const u = Math.abs(x - heroX) < 25 ? x + (x < heroX ? -25 : 25) : x;
-    rect(u - 26, y, 52, 19, '#231812bb');
-    textAt(p.name, u, y + 14, 12);
+    candidates.push({
+      name: p.name,
+      x: p.x + 0.36 * p.y,
+      y: Math.min(0.62 * p.y - h, 0.62 * player.y - h),
+    });
+  }
+  for (const label of layoutNearbyLabels(candidates, heroX)) {
+    rect(label.x - label.width / 2, label.y, label.width, label.height, '#231812bb');
+    textAt(label.name, label.x, label.y + 14, 12);
   }
 }
 function drawTraffic(lightMask?: CanvasRenderingContext2D) {

@@ -7,12 +7,14 @@ import { playStreetQuarter } from '../../tests/playStreetQuarter';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameConfigBundle } from '../types/game';
+import type { GameConfigBundle, GameState } from '../types/game';
 import { getCareerState } from './careerEngine';
+import { migrateSaveState } from './storage';
 import {addItemToInventory,getInventoryState,useInventoryItem, hasInventoryItem } from './inventoryEngine';
 import {
   executeStreetShopAction,
   getStreetHudSummary,
+  getStreetShopActions,
   loadOrCreateStreetSession,
   persistStreetState,
   resetStreetSession,
@@ -352,5 +354,139 @@ describe('Dongqiao street goals, mobile and settlement', () => {
       income: 500,
       expense: 0,
     });
+  });
+
+  it('migrates and plays a pre-rename v0.4.0 save cleanly without losing data', () => {
+    const legacy = {
+      version: 4,
+      seed: 1798030603272,
+      difficulty: 'normal',
+      turn: 1,
+      maxTurns: 168,
+      phase: 'business',
+      clockMinutes: 510,
+      originId: 'blackhat_script_kid',
+      activeMapId: 'business',
+      currentLocationId: 'university_town',
+      mapLocations: { business: 'university_town', living: 'low_residence' },
+      npcVisitedTurns: {},
+      npcFavorability: {},
+      partTimeCountThisTurn: 0,
+      partTimeIncomeThisTurn: 0,
+      talentIds: ['photographic_memory', 'social_butterfly', 'impulse_spending'],
+      stats: {
+        stamina: 75,
+        staminaMax: 100,
+        energy: 4,
+        energyMax: 3,
+        intelligence: 72,
+        charm: 60,
+        luck: 50,
+        physique: 6,
+        stress: 30,
+        reputation: 0,
+        heat: 0,
+      },
+      legalReputation: 15,
+      stressState: {
+        breakdownStreak: 0,
+        therapyProgress: 0,
+        therapyClearDebuffTurns: 0,
+        specialServiceCount: 0,
+        stdStatus: 'none',
+        stdLatentTurns: 0,
+        stdDiagnosed: false,
+      },
+      careerState: {
+        activeCareer: null,
+        careers: {
+          thief: { unlocked: false, level: 1, xp: 0 },
+          security: { unlocked: false, level: 1, xp: 0 },
+          delivery: { unlocked: false, level: 1, xp: 0 },
+          cleaner: { unlocked: false, level: 1, xp: 0 },
+          tutor: { unlocked: false, level: 1, xp: 0 },
+          driver: { unlocked: false, level: 1, xp: 0 },
+          mixologist: { unlocked: false, level: 1, xp: 0 },
+          bouncer: { unlocked: false, level: 1, xp: 0 },
+          night_cook: { unlocked: false, level: 1, xp: 0 },
+        },
+        theftAlertByZone: {},
+        detainedThisTurn: false,
+      },
+      inventoryState: {
+        baseCapacity: 12,
+        items: [
+          { itemId: 'cash_wallet', quantity: 1 },
+          { itemId: 'smartphone', quantity: 1 },
+          { itemId: 'bank_card', quantity: 1 },
+        ],
+        bankSavings: 0,
+        bankFrozen: false,
+        smokeStreak: 0,
+        smokedThisTurn: false,
+        nicotineAddicted: false,
+        energyDrinksThisTurn: 0,
+        ebikeLevel: 0,
+      },
+      streetTrashNodes: [],
+      cash: 3000,
+      debt: 0,
+      skills: {
+        eloquence: 0,
+        coding: 2,
+        driving: 0,
+        combat: 0,
+        disguise: 1,
+        finance: 0,
+        cooking: 0,
+        marketing: 0,
+        negotiation: 0,
+        management: 0,
+        craft: 0,
+      },
+      businesses: [],
+      activeTrends: [{ trendId: 'trend_camping_esports', remainingQuarters: 4 }],
+      flags: ['origin_blackhat'],
+      scapegoats: 0,
+      umbrellaLevel: 0,
+      currentEventId: null,
+      lastResolvedEvent: null,
+      eventHistory: {},
+      chainQueue: [],
+      logs: [],
+      endingId: null,
+      hospitalizedThisTurn: false,
+      lastQuarterSummary: {
+        revenue: 0,
+        partTimeIncome: 0,
+        cost: 0,
+        livingCost: 0,
+        netCashFlow: 0,
+        reputationDelta: 0,
+        heatDelta: 0,
+        stressDelta: 0,
+      },
+      statsSummary: {
+        peakNetWorth: 3000,
+        totalEarned: 0,
+        eventsResolved: 0,
+        actionsTaken: 0,
+        autoAdvancesUsed: 0,
+      },
+    } as unknown as GameState;
+
+    const migrated = migrateSaveState(legacy, config);
+    expect(migrated.cash).toBe(3000);
+    expect(migrated.turn).toBe(1);
+    expect(migrated.clockMinutes).toBe(510);
+    expect(migrated.originId).toBe('blackhat_script_kid');
+    expect(migrated.inventoryState?.items).toEqual(legacy.inventoryState?.items);
+
+    const hud = getStreetHudSummary(migrated, config);
+    expect(hud.cash).toBe(3000);
+    expect(hud.turn).toBe(1);
+    expect(hud.energy).toBe(4);
+    expect(hud.stamina).toBe(75);
+    expect(getStreetShopActions(migrated, config, 'camellia_cafe').length).toBeGreaterThan(0);
   });
 });
