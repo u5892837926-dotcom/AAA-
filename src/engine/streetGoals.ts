@@ -6,6 +6,7 @@ import {
   DONGQIAO_SHOP_PROFILES as shops,
 } from './streetSession';
 import { ensurePhoneState, getCommissionProgress } from './phoneEngine';
+import { DAY_ONE_GOALS, DAY_ONE_ORDER, dayOneStatus } from './dayOneGoals';
 import { getCareerState } from './careerEngine';
 import { journal } from './streetJournal';
 import { formatMoney } from './formatters';
@@ -41,6 +42,24 @@ export function goals(s: GameState, c: GameConfigBundle) {
     liu = getLiuArcOverview(s, c);
   const noWork = energy <= 0;
   const reserve = [5000, 10000, 30000, 100000].find((n) => n > s.cash);
+  // 新手第一天：找住处 → 找第一份活 → 认识第一个人，置顶常驻，三条完成后整条链清空。
+  const dayOne = dayOneStatus(s);
+  if (dayOne.active)
+    for (const [i, key] of DAY_ONE_ORDER.entries()) {
+      const copy = DAY_ONE_GOALS[key];
+      const done = dayOne.completed[key];
+      list.push({
+        group: 0,
+        id: copy.id,
+        title: copy.title,
+        detail: copy.detail,
+        next: done ? '已完成' : copy.hint,
+        progress: done ? copy.doneProgress : copy.todoProgress,
+        place: copy.place,
+        complete: done,
+        priority: 40 - i,
+      });
+    }
   if (reserve)
     list.push({
       group: 0,

@@ -58,6 +58,9 @@ import {
   sendGiftToLiuViaPhone,
 } from './liuArcEngine';
 import type { LiuArcBranch, WangArcBranch } from '../types/game';
+import type { DifficultyLevel } from './settings';
+import { completeDayOneGoal, dayOneStatus, startDayOne } from './dayOneGoals';
+import { normalizePlayerName } from '../street/introStory';
 
 export const STREET_SAVE_SLOT: SaveSlot = 'auto';
 export const PERIOD_CLOCK_MINUTES = [375, 720, 1100, 1290] as const;
@@ -97,11 +100,29 @@ export async function loadOrCreateStreetSession(
   return { state: fresh, loadedFromSave: false };
 }
 
+/** 新游戏流程（开场 → 取名 → 出身 → 天赋 → 确认）带进来的开局设置。 */
+export interface StreetNewGameSetup {
+  playerName?: string;
+  originId?: string;
+  talentIds?: string[];
+  difficulty?: DifficultyLevel;
+}
+
 export async function resetStreetSession(
   config: GameConfigBundle,
   slot: SaveSlot = STREET_SAVE_SLOT,
+  setup?: StreetNewGameSetup,
 ): Promise<GameState> {
-  const fresh = createNewGame(config, 'urban_village_youth', [], 'normal');
+  const originId =
+    setup?.originId && config.origins.some((o) => o.id === setup.originId)
+      ? setup.originId
+      : 'urban_village_youth';
+  const talentIds = (setup?.talentIds ?? []).filter((id) => config.talents.some((t) => t.id === id));
+  let fresh = createNewGame(config, originId, talentIds, setup?.difficulty ?? 'normal');
+  if (setup) {
+    const playerName = normalizePlayerName(setup.playerName);
+    fresh = startDayOne(playerName ? { ...fresh, playerName } : fresh);
+  }
   await persistStreetState(fresh, slot);
   return fresh;
 }
@@ -369,7 +390,22 @@ export function getStreetShopActions(
         disabled: !offer || state.cash < offer.price,
         disabledReason: offer && state.cash < offer.price ? '现金不足' : undefined,
       };
+      const dayOne = dayOneStatus(state);
+      const room: StreetShopActionView[] =
+        dayOne.active && !dayOne.completed.lodging
+          ? [
+              {
+                id: 'store_ask_room',
+                kind: 'shop',
+                label: '打听附近租房',
+                detail: '初来乍到，先跟阿凯问问附近哪儿有房出租。',
+                rewardTag: '安顿住处',
+                disabled: false,
+              },
+            ]
+          : [];
       return [
+        ...room,
         upgrade,
         getPartTimeView(
           state,
@@ -827,7 +863,9 @@ export function executeStreetShopAction(
   const actionKind = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId)?.kind;
   const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => {
     // 行动驱动：成功动作按任务类型推进城市时钟；季度、现金与结算结果不受影响。
-    const next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    let next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    // 新手第一天：第一份活（任意成功的零工/工作类动作）自动记为完成。
+    if (res.ok && actionKind === 'work') next = completeDayOneGoal(next, 'job').state;
     return {
       ok: res.ok,
       message: res.message,
@@ -964,6 +1002,17 @@ export function executeStreetShopAction(
     if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
   }
   if (shopId === 'qinghe_store') {
+    if (actionId === 'store_ask_room') {
+      const res = completeDayOneGoal(state, 'lodging');
+      if (!res.changed)
+        return finish({ ok: false, message: '住处已经安顿好了，不用再打听。', state });
+      return finish({
+        ok: true,
+        message:
+          '阿凯：街尾往里第三栋，陈姐的自建房有间顶楼单间，四百五一个月，押一付一。你先去把行李放下。',
+        state: res.state,
+      });
+    }
     if (actionId === 'store_pack') {
       const offer = streetPackOffer(state, config);
       if (!offer || state.cash < offer.price)

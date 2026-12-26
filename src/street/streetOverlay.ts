@@ -16,6 +16,7 @@ import { getCareerState } from '../engine/careerEngine';
 import {
   DONGQIAO_SHOP_PROFILES,
   PERIOD_LABELS,
+  STREET_SAVE_SLOT,
   advanceStreetQuarter,
   clockMinutesFromPeriod,
   executeStreetShopAction,
@@ -25,6 +26,17 @@ import {
   persistStreetState,
   resetStreetSession,
 } from '../engine/streetSession';
+import {
+  DAY_ONE_FLAGS,
+  DAY_ONE_GOALS,
+  DAY_ONE_ORDER,
+  completeDayOneGoal,
+  dayOneStatus,
+  markDayOneIntroSeen,
+  shouldShowDayOneIntro,
+} from '../engine/dayOneGoals';
+import { DAY_ONE_COPY } from './introStory';
+import { runNewGameFlow } from './newGameFlow';
 import { pixelAudio, type AudioPeriod } from '../engine/audio';
 import {
   advanceClockForAction,
@@ -116,6 +128,50 @@ export class StreetOverlay {
   private lastUnreadCount = 0;
   private lastCompletedGoals = 0;
   private clockIsPaused = false;
+  private dayOneFeedback?: string;
+  private dayOneOutro?: string;
+  private dayOneLeaving = false;
+  private readonly dayOneTimers: number[] = [];
+  private clearDayOneTimers(): void {
+    while (this.dayOneTimers.length) window.clearTimeout(this.dayOneTimers.pop()!);
+  }
+  /** 第一天目标完成反馈：面板顶部停留 2.5 秒；第三条 2 秒后换成收尾句，随后淡出。 */
+  private showDayOneFeedback(text: string, finished: boolean, withSound = true): void {
+    this.clearDayOneTimers();
+    this.dayOneFeedback = text;
+    this.dayOneOutro = undefined;
+    this.dayOneLeaving = false;
+    this.renderTracker();
+    if (withSound) pixelAudio.play('task_complete');
+    this.dayOneTimers.push(
+      window.setTimeout(
+        () => {
+          this.dayOneFeedback = undefined;
+          if (finished) {
+            this.dayOneOutro = DAY_ONE_COPY.outro;
+            this.dayOneLeaving = false;
+            this.renderTracker();
+            this.dayOneTimers.push(
+              window.setTimeout(() => {
+                this.dayOneLeaving = true;
+                this.renderTracker();
+              }, 2800),
+            );
+            this.dayOneTimers.push(
+              window.setTimeout(() => {
+                this.dayOneOutro = undefined;
+                this.dayOneLeaving = false;
+                this.renderTracker();
+              }, 3500),
+            );
+          } else {
+            this.renderTracker();
+          }
+        },
+        finished ? DAY_ONE_COPY.outroDelayMs : DAY_ONE_COPY.feedbackMs,
+      ),
+    );
+  }
   private syncClockPause(): void {
     const paused =
       pauseReasonFor({
@@ -364,11 +420,30 @@ export class StreetOverlay {
       return;
     }
     this.renderAll();
+    if (shouldShowDayOneIntro(this.state)) {
+      // 进入游戏 1.5 秒后任务面板展开，出现第一天开场旁白（只出现一次）。
+      this.dayOneTimers.push(
+        window.setTimeout(() => {
+          if (!shouldShowDayOneIntro(this.state)) return;
+          this.state = markDayOneIntroSeen(this.state);
+          void this.save();
+          this.dayOneFeedback = DAY_ONE_COPY.intro;
+          this.renderTracker();
+          this.dayOneTimers.push(
+            window.setTimeout(() => {
+              this.dayOneFeedback = undefined;
+              this.renderTracker();
+            }, DAY_ONE_COPY.introMs),
+          );
+        }, DAY_ONE_COPY.introDelayMs),
+      );
+    }
     if (!loadedFromSave && this.controller.side && !this.mandatory) this.guide();
   }
 
   destroy(): void {
     for (const u of this.unsubs) u();
+    this.clearDayOneTimers();
     this.cashFloatHost.replaceChildren();
     this.controller.setClockPaused?.(false);
     this.controller.setHudDelegated(false);
@@ -421,6 +496,15 @@ export class StreetOverlay {
     } else if (next.kind === 'phone') {
       this.phonePage = { app: 'lock' };
     }
+    // 第一天：跟街上任何一位店主/街坊说上话（打开交谈或店铺对话）就算认识第一个人。
+    if ((next.kind === 'talk' || next.kind === 'shop') && next.shopId) {
+      const res = completeDayOneGoal(this.state, 'met');
+      if (res.changed) {
+        this.state = res.state;
+        void this.save();
+        this.showDayOneFeedback(res.feedback ?? '', !!res.finished);
+      }
+    }
     if (next.kind !== 'none') this.toastEl.classList.add('dq-hidden');
     this.speech = undefined;
     this.drawer = next;
@@ -435,7 +519,7 @@ export class StreetOverlay {
     this.controller.markShop(marked?.place);
     const head = el('div', 'dq-track-head');
     const link = el('button');
-    link.textContent = '当前目标　T';
+    link.textContent = dayOneStatus(this.state).active ? DAY_ONE_COPY.title + '　T' : '当前目标　T';
     link.prepend(icon('tasks'));
     link.onclick = () => this.openDrawer({ kind: 'tasks' });
     const fold = button('', this.collapsed ? '＋' : '−', () => {
@@ -449,6 +533,12 @@ export class StreetOverlay {
       head.append(button('', '指引 H', () => this.guide()));
     head.append(fold);
     this.tracker.append(head);
+    if (this.dayOneFeedback) this.tracker.append(el('div', 'dq-day1-feedback', this.dayOneFeedback));
+    else if (this.dayOneOutro) {
+      const outro = el('div', 'dq-day1-outro', this.dayOneOutro);
+      if (this.dayOneLeaving) outro.classList.add('leaving');
+      this.tracker.append(outro);
+    }
     if (this.collapsed) return;
     const delivery = getCareerState(this.state).careers.delivery;
     const first =
@@ -556,6 +646,12 @@ export class StreetOverlay {
     }
     const nextUnread = journal(next).letters.filter((m) => !m.read).length;
     const nextCompleted = goals(next, this.config).filter((g) => g.complete).length;
+    const prevFlags = this.state.flags;
+    const dayOneHit = DAY_ONE_ORDER.find(
+      (k) => !prevFlags.includes(DAY_ONE_FLAGS[k]) && next.flags.includes(DAY_ONE_FLAGS[k]),
+    );
+    const dayOneFinished =
+      !prevFlags.includes(DAY_ONE_FLAGS.done) && next.flags.includes(DAY_ONE_FLAGS.done);
 
     if (
       this.pinned === 'delivery' &&
@@ -583,6 +679,8 @@ export class StreetOverlay {
     }
     this.lastUnreadCount = nextUnread;
     this.lastCompletedGoals = nextCompleted;
+    if (dayOneHit)
+      this.showDayOneFeedback(DAY_ONE_GOALS[dayOneHit].feedback, dayOneFinished, false);
 
     this.syncTime();
     void this.save();
@@ -616,7 +714,11 @@ export class StreetOverlay {
     if (this.controller.side) {
       const hudSky = skyAt(this.state.clockMinutes ?? 510);
       this.hudPeriodEl.textContent = clockLabel(this.state.clockMinutes) + ' · ' + hudSky.phaseLabel;
-      this.hudAgeEl.textContent = dateLabel(this.state.turn) + '  /  ' + this.weather;
+      this.hudAgeEl.textContent =
+        (this.state.playerName ? this.state.playerName + ' · ' : '') +
+        dateLabel(this.state.turn) +
+        '  /  ' +
+        this.weather;
       this.hudCareerLabelEl.textContent = hud.careerLabel;
       this.hudCareerNameEl.textContent = 'Lv. ' + hud.careerLevel;
       this.hudStamEl.textContent = '体力 ' + hud.stamina;
@@ -1142,7 +1244,16 @@ export class StreetOverlay {
 
     const body = el('div', 'dq-drawer-body');
     body.append(
-      el('div', 'dq-quote', hud.ageLabel + '　现金 ' + hud.cashText + '　风口 · ' + hud.activeTrendText),
+      el(
+        'div',
+        'dq-quote',
+        (this.state.playerName ? this.state.playerName + ' · ' : '') +
+          hud.ageLabel +
+          '　现金 ' +
+          hud.cashText +
+          '　风口 · ' +
+          hud.activeTrendText,
+      ),
     );
 
     const advanceBtn = el('button', 'dq-primary-btn', '结束本季 · 查看事件与结算');
@@ -1167,16 +1278,21 @@ export class StreetOverlay {
     resetBtn.addEventListener('click', () => {
       if (!window.confirm('将覆盖当前自动存档并重新开始，确定吗？')) return;
       void this.saves
-        .then(() => resetStreetSession(this.config))
-        .then((fresh) => {
-          this.state = fresh;
-          this.controller.side?.restart();
-          this.cashFloatHost.replaceChildren();
-          this.focusNpc = this.pinned = this.selectedGoal = undefined;
-          this.syncTime();
-          this.saveStatusText = '已重开';
-          this.renderAll();
-          this.showToast(`已重开新档 · 初始现金 ${formatMoney(fresh.cash)}`);
+        .then(() => runNewGameFlow({ config: this.config }))
+        .then((setup) => {
+          if (!setup) return;
+          return resetStreetSession(this.config, STREET_SAVE_SLOT, setup).then((fresh) => {
+            this.clearDayOneTimers();
+            this.dayOneFeedback = this.dayOneOutro = undefined;
+            this.state = fresh;
+            this.controller.side?.restart();
+            this.cashFloatHost.replaceChildren();
+            this.focusNpc = this.pinned = this.selectedGoal = undefined;
+            this.syncTime();
+            this.saveStatusText = '已重开';
+            this.renderAll();
+            this.showToast(`已重开新档 · 初始现金 ${formatMoney(fresh.cash)}`);
+          });
         });
     });
     row.append(saveBtn, resetBtn);
@@ -1186,7 +1302,9 @@ export class StreetOverlay {
     if (this.controller.side)
       body.append(
         button('dq-action-btn', '回屋睡一觉 · 推进 8 小时（不跨季度）', () => {
-          this.state = advanceClockForSleep(this.state, this.config.clock);
+          const dayOne = completeDayOneGoal(this.state, 'lodging');
+          this.state = advanceClockForSleep(dayOne.state, this.config.clock);
+          if (dayOne.changed) this.showDayOneFeedback(dayOne.feedback ?? '', !!dayOne.finished);
           this.syncTime();
           void this.save();
           this.renderAll();

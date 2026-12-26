@@ -919,6 +919,8 @@ export interface GameState {
   maxTurns: number;
   phase: TurnPhase;
   clockMinutes?: number;
+  /** 新游戏流程里起的名字（旧存档没有该字段） */
+  playerName?: string;
   originId: string;
   activeMapId?: MapId;
   currentLocationId?: string;
