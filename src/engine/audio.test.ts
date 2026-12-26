@@ -118,6 +118,21 @@ describe('unified 3-bus audio system', () => {
     expect(menu.night).toBeGreaterThan(0);
   });
 
+  it('throttles horns on the effects bus and respects volume, mute, and manifest', () => {
+    pixelAudio.setChannels({ effectsMuted: true, effects: 0.45 });
+    expect(pixelAudio.play('horn')).toBe(false);
+    pixelAudio.setChannels({ effectsMuted: false, effects: 0 });
+    expect(pixelAudio.play('horn')).toBe(false);
+    pixelAudio.setChannels({ effectsMuted: false, effects: 0.35 });
+    expect(pixelAudio.play('horn')).toBe(true);
+    // Blocked immediately by 2200ms cooldown
+    expect(pixelAudio.play('horn')).toBe(false);
+    const entry = getSoundManifest().find((m) => m.id === 'sfx_horn');
+    expect(entry).toBeDefined();
+    expect(entry?.category).toBe('sfx');
+    expect(entry?.source.length).toBeGreaterThan(0);
+    expect(entry?.trigger.length).toBeGreaterThan(0);
+  });
   it('enforces SFX cooldowns and caps concurrent voices cleanly', () => {
     expect(pixelAudio.play('footstep')).toBe(true);
     // Immediate repeat blocked by 220ms cooldown
