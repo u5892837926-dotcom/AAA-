@@ -1,3 +1,4 @@
+import type { Facing } from './streetMotion';
 import type { InteriorRenderInput } from './interiorRenderer';
 import { brush as b, bindStreet } from '../street';
 import { figure } from './districtRenderer';
@@ -351,10 +352,10 @@ export function renderDistrictRoom(
     i: number,
     x: number,
     y: number,
-    left: boolean,
+    facing: Facing,
     moving: boolean,
   ) => {
-    const p = figure(path, i, x * X, y * Y, left, moving, t);
+    const p = figure(path, i, x * X, y * Y, facing, moving, t);
     layers.push({ y: p.y, paint: () => b.person(p, i - 1) });
   };
   draw(
@@ -367,11 +368,11 @@ export function renderDistrictRoom(
     0,
     f.hero.x,
     f.hero.y,
-    f.hero.facing === 'left',
+    f.hero.facing,
     f.hero.isMoving,
   );
   for (const [i, n] of f.npcs.entries())
-    draw('npcs/' + n.npc.id, i + 1, n.x, n.y, n.facing === 'left', false);
+    draw('npcs/' + n.npc.id, i + 1, n.x, n.y, n.facing, false);
   for (const l of layers.sort((a, d) => a.y - d.y)) l.paint();
   g.save();
   g.globalCompositeOperation = 'multiply';

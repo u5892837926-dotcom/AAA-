@@ -1,3 +1,4 @@
+import type { Facing } from './streetMotion';
 import { bindStreet, brush as b, withBrush } from '../street';
 import { drawCar, drawRider } from '../streetVehicles';
 import {
@@ -27,6 +28,7 @@ type Figure = {
   x: number;
   y: number;
   dir: number;
+  facing: Facing;
   stride: number;
   moving: boolean;
   img: HTMLImageElement;
@@ -324,14 +326,15 @@ export function figure(
   index: number,
   x: number,
   y: number,
-  left: boolean,
+  facing: Facing,
   moving: boolean,
   t: number,
 ): Figure {
   return {
     x,
     y,
-    dir: left ? -1 : 1,
+    dir: facing === 'left' ? -1 : 1,
+    facing,
     moving,
     img:
       getRasterImage('./assets/sprites/' + path + '.png') ??
@@ -526,11 +529,11 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
     index: number,
     x: number,
     y: number,
-    left: boolean,
+    facing: Facing,
     moving: boolean,
   ) {
     if (!visible(x * 36 + y * 15.84, y * 27.28)) return;
-    figures.push(figure(path, index, 36 * x, 44 * y, left, moving, t));
+    figures.push(figure(path, index, 36 * x, 44 * y, facing, moving, t));
   }
   const heroSprite =
     hero.wealthTier >= 3
@@ -543,11 +546,11 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
     0,
     hero.x,
     hero.y,
-    hero.facing === 'left',
+    hero.facing,
     hero.isMoving,
   );
   for (const [i, n] of f.worldNpcs.entries())
-    add('npcs/' + n.npc.id, i + 1, n.x, n.y, i % 2 === 0, false);
+    add('npcs/' + n.npc.id, i + 1, n.x, n.y, 'down', false);
   for (const [i, w] of f.walkers.entries()) {
     const p = getWalkerRenderCoords(w, net);
     add(
@@ -563,7 +566,7 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
       i + 1,
       p.x,
       p.y,
-      p.facingLeft,
+      p.facingLeft ? 'left' : 'right',
       w.pauseTimer <= 0 && (umbrella === 0 || umbrella === 1),
     );
   }

@@ -1,3 +1,5 @@
+import { paperFrame } from './street/paperAtlas';
+
 // Vehicle height is measured from the ground to the near roof edge.
 // Local origin is the middle of the tyre contact line.
 export const SEDAN = { length: 146, height: 43 };
@@ -272,18 +274,24 @@ export function drawRider(
   // naturally to the 1.6x-hero-length two-wheeler so the rider sits in frame.
   if (rider.naturalWidth) {
     const bodyH = 23;
-    const w = (33 * rider.width) / rider.height;
+    // The bike uses a reflected local axis. Undo it only for the rider, whose
+    // two profiles have independently drawn hair, clothing and lighting.
+    const left = g.getTransform().a < 0;
+    const profile = paperFrame(rider, left ? 'left' : 'right', 0);
+    const w = (33 * profile.width) / profile.height;
     const bob = motor ? 0 : Math.cos(2 * cycle) * 0.6;
     const shoulder = seat - 9 + bob;
     g.save();
     g.translate(hip, seat + 1 + bob);
     g.rotate(motor ? 0.06 : 0.16);
+    if (left) g.scale(-1, 1);
+    g.imageSmoothingEnabled = false;
     g.drawImage(
-      rider,
+      profile,
       0,
       0,
-      rider.width,
-      rider.height * 0.68,
+      profile.width,
+      profile.height * 0.68,
       -w / 2,
       -bodyH,
       w,

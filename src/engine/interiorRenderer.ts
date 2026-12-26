@@ -1,3 +1,4 @@
+import { mapPose } from '../street/heroFrames';
 import type { DayPhase, InteriorDef, InteriorFurnitureSpec } from '../types/game';
 import type { IndoorInteractable, IndoorNpcEntity } from './interiorEngine';
 import type { Point2D } from './roadGraph';
@@ -317,7 +318,7 @@ export function renderInteriorScene(input: InteriorRenderInput): void {
     px: number,
     py: number,
     src: string,
-    facingLeft: boolean,
+    facing: HeroFacingDir,
     moving: boolean,
     phase: number,
     ringColor?: string,
@@ -338,18 +339,13 @@ export function renderInteriorScene(input: InteriorRenderInput): void {
       ctx.stroke();
     }
 
-    const hop = moving ? Math.abs(Math.sin(phase)) * -4 : 0;
-    const tilt = moving ? Math.sin(phase) * 0.055 : Math.sin(phase * 0.4) * 0.012;
     ctx.save();
-    ctx.translate(px, py + hop);
-    ctx.rotate(tilt);
-    if (facingLeft) ctx.scale(-1, 1);
-
+    ctx.translate(px, py);
     if (img) {
-      const w = spriteH * (img.naturalWidth / Math.max(1, img.naturalHeight));
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, -w * 0.5, -spriteH, w, spriteH);
+      const frame = mapPose(img, facing, phase, moving);
+      const w = spriteH * frame.width / frame.height;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(frame, -w * 0.5, -spriteH, w, spriteH);
     } else {
       ctx.fillStyle = hero.accentColor;
       ctx.fillRect(-10, -spriteH, 20, spriteH);
@@ -382,7 +378,7 @@ export function renderInteriorScene(input: InteriorRenderInput): void {
           nx,
           ny,
           `./assets/sprites/npcs/${n.npc.id}.png`,
-          n.facing === 'left',
+          n.facing,
           false,
           timeSec * 2 + nx * 0.05,
           isNear ? '#fbbf24' : undefined,
@@ -401,7 +397,7 @@ export function renderInteriorScene(input: InteriorRenderInput): void {
         heroPx.x,
         heroPx.y,
         `./assets/sprites/hero/${heroKey}.png`,
-        hero.facing === 'left',
+        hero.facing,
         hero.isMoving,
         hero.isMoving ? timeSec * 12 : timeSec * 2,
         '#2ae8dc',
