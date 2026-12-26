@@ -1,0 +1,225 @@
+{
+  "shots": {
+    "dawn": {
+      "minute": 375.0333333333333,
+      "hhmm": "06:15",
+      "elevationDeg": 4.9,
+      "daylight": 0.446,
+      "sunStrength": 0.41,
+      "golden": 0.984,
+      "lightAlpha": 1,
+      "ambientAlpha": 0.43,
+      "tint": "#c0c8e5",
+      "shadowDx": 21.8,
+      "walkersActive": 4,
+      "shops": [
+        {
+          "id": "nanfeng_florist",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "dongqiao_books",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "camellia_cafe",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "rihe_bakery",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "qinghe_store",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "dongqiao_fruit",
+          "light": 0,
+          "open": false
+        }
+      ]
+    },
+    "noon": {
+      "minute": 720.0333333333333,
+      "hhmm": "12:00",
+      "elevationDeg": 77.8,
+      "daylight": 1,
+      "sunStrength": 1,
+      "golden": 0,
+      "lightAlpha": 0,
+      "ambientAlpha": 0,
+      "tint": "#fff9f0",
+      "shadowDx": 8,
+      "walkersActive": 8,
+      "shops": [
+        {
+          "id": "nanfeng_florist",
+          "light": 0,
+          "open": true
+        },
+        {
+          "id": "dongqiao_books",
+          "light": 0,
+          "open": true
+        },
+        {
+          "id": "camellia_cafe",
+          "light": 0,
+          "open": true
+        },
+        {
+          "id": "rihe_bakery",
+          "light": 0,
+          "open": true
+        },
+        {
+          "id": "qinghe_store",
+          "light": 0,
+          "open": true
+        },
+        {
+          "id": "dongqiao_fruit",
+          "light": 0,
+          "open": true
+        }
+      ]
+    },
+    "sunset": {
+      "minute": 1100.0333333333333,
+      "hhmm": "18:20",
+      "elevationDeg": 3.3,
+      "daylight": 0.34,
+      "sunStrength": 0.242,
+      "golden": 1,
+      "lightAlpha": 1,
+      "ambientAlpha": 0.58,
+      "tint": "#ef996e",
+      "shadowDx": -26.7,
+      "walkersActive": 7,
+      "shops": [
+        {
+          "id": "nanfeng_florist",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "dongqiao_books",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "camellia_cafe",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "rihe_bakery",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "qinghe_store",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "dongqiao_fruit",
+          "light": 1,
+          "open": true
+        }
+      ]
+    },
+    "night": {
+      "minute": 1290.0333333333333,
+      "hhmm": "21:30",
+      "elevationDeg": -57,
+      "daylight": 0,
+      "sunStrength": 0,
+      "golden": 0,
+      "lightAlpha": 1,
+      "ambientAlpha": 1,
+      "tint": "#46588e",
+      "shadowDx": 0,
+      "walkersActive": 4,
+      "shops": [
+        {
+          "id": "nanfeng_florist",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "dongqiao_books",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "camellia_cafe",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "rihe_bakery",
+          "light": 0,
+          "open": false
+        },
+        {
+          "id": "qinghe_store",
+          "light": 1,
+          "open": true
+        },
+        {
+          "id": "dongqiao_fruit",
+          "light": 0,
+          "open": false
+        }
+      ]
+    }
+  },
+  "cases": {
+    "wander": {
+      "realSeconds": 30,
+      "startMinute": 600.0266666666666,
+      "endMinute": 604.027,
+      "startHhmm": "10:00",
+      "endHhmm": "10:04",
+      "gameMinutesGained": 4.0,
+      "perRealMinute": 8.0,
+      "paused": false
+    },
+    "bagPause": {
+      "clockPausedWhenOpen": true,
+      "realSecondsOpen": 30,
+      "startMinute": 600.0266666666666,
+      "endMinute": 600.027,
+      "gameMinutesGained": 0.0,
+      "resumedAfterClose": {
+        "clockPaused": false,
+        "startMinute": 600.0666666666666,
+        "endMinute": 600.867,
+        "gameMinutesGained": 0.8
+      }
+    },
+    "work": {
+      "action": "山茶咖啡 · 吧台打零工",
+      "startHhmm": "10:00",
+      "endHhmm": "13:00",
+      "gameMinutesGained": 179.26,
+      "hudBefore": "10:00 · 正午",
+      "hudAfter": "13:00 · 正午"
+    },
+    "shopHoursNight": {
+      "hhmm": "21:30",
+      "rihe_bakery_open": false,
+      "rihe_bakery_light": 0,
+      "qinghe_store_open": true,
+      "qinghe_store_light": 1
+    }
+  },
+  "errors": []
+}

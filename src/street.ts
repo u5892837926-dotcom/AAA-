@@ -10,6 +10,16 @@ import {
 import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
 import { periodFromClockMinutes,clockMinutesFromPeriod } from './engine/streetSession';
+import {
+  activePedestrianCount,
+  advanceWander,
+  isShopOpenAt,
+  mixColor,
+  shopLightLevel,
+  shopOpenFactor,
+  skyAt,
+  type SkyState,
+} from './engine/cityClock';
 import { pixelAudio } from './engine/audio';
 import {
   createStaggeredUmbrella,
@@ -219,7 +229,16 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
 }
 // Screen-space dimensions at the locked 1:1 camera. Measure upright
 // heights separately from foreshortened top surfaces and ground shadows.
-let sandbox=false,minute=510;
+let sandbox=false,minute=510,clockPaused=false;
+let cachedSkyMinute=Number.NaN,cachedSky:SkyState=skyAt(510);
+function sky():SkyState{
+  if(cachedSkyMinute!==minute){
+    cachedSkyMinute=minute;
+    cachedSky=skyAt(minute);
+  }
+  return cachedSky;
+}
+let doorNotice:{text:string,x:number,until:number}|null=null;
 const PERSON = 36;
 const actorSize = () => sandbox ? sandboxScale.person : PERSON;
 const streetScale=()=>sandbox?Math.min(c.height/462,c.width/730):WORLD_SCALE;
@@ -1029,7 +1048,7 @@ function festoons(lit: boolean) {
   }
 }
 let menuViewMode = false;
-let menuSavedPeriod = 1;
+let menuSavedMinute = 720;
 let menuSavedRain = false;
 let lastFootstepBucket = 0;
 function applyCamera(ctx: CanvasRenderingContext2D) {
@@ -1078,14 +1097,6 @@ function draw() {
     const t0 = PERF_ON ? performance.now() : 0;
     room();
     if (PERF_ON) perfRec('room', performance.now() - t0);
-    const t1 = PERF_ON ? performance.now() : 0;
-    lighting();
-    if (PERF_ON) perfRec('lighting', performance.now() - t1);
-  } else if (period === 1) {
-    outdoors();
-    const t0 = PERF_ON ? performance.now() : 0;
-    foreground();
-    if (PERF_ON) perfRec('foreground', performance.now() - t0);
     const t1 = PERF_ON ? performance.now() : 0;
     lighting();
     if (PERF_ON) perfRec('lighting', performance.now() - t1);
@@ -1166,6 +1177,7 @@ function getWorldSnapshot(): StreetWorldSnapshot {
     inside,
     speakerShop: STREET_SHOP_CENTERS[nearby]?.id,
     minute:sandbox?Math.floor(minute):undefined,
+    shopsOpen:sandbox?Object.fromEntries(STREET_SHOP_CENTERS.map((shop)=>[shop.id,isShopOpenAt(shop.id,minute)])):undefined,
     room:inside?STREET_SHOP_CENTERS[roomIndex].id:undefined,
     entrance: sandbox && !inside && player.y>=0 ? prox.nearestShopId??undefined : undefined,
     period,
@@ -1175,7 +1187,8 @@ function getWorldSnapshot(): StreetWorldSnapshot {
 }
 function emitStateChange(force = false) {
   const snap = getWorldSnapshot();
-  const discreteKey = `${snap.inside}|${snap.period}|${snap.rain}|${snap.nearestShopId ?? ''}|${snap.canEnterCafe}|${snap.canExitCafe}|${snap.nearCafeBar}`;
+  const openKey = sandbox ? STREET_SHOP_CENTERS.map((shop) => (isShopOpenAt(shop.id, minute) ? '1' : '0')).join('') : '';
+  const discreteKey = `${snap.inside}|${snap.period}|${snap.rain}|${snap.nearestShopId ?? ''}|${snap.canEnterCafe}|${snap.canExitCafe}|${snap.nearCafeBar}|${snap.minute ?? ''}|${openKey}`;
   const now = performance.now();
   if (!force && discreteKey === lastDiscreteKey && now - lastNotifyTime < 120) {
     return;
@@ -1189,6 +1202,11 @@ function toggleInsideCafeDoor(): boolean {
   if (!inside && sandbox) {
     const entrance=getWorldSnapshot().entrance;
     if(!entrance) return false;
+    if(!isShopOpenAt(entrance,minute)){
+      const shop=STREET_SHOP_CENTERS.find(s=>s.id===entrance)!;
+      doorNotice={text:shop.name+' 已打烊',x:shop.centerX,until:last+1400};
+      return false;
+    }
     roomIndex=STREET_SHOP_CENTERS.findIndex(s=>s.id===entrance);
   } else if (Math.abs(player.x)>52 || (inside ? player.y < 490 : player.y > 135)) return false;
   placeAtDoor(!inside);
@@ -1284,7 +1302,8 @@ function drawUmbrella(
 }
 function drawPersonShadow(p: StreetPerson, step: number) {
   // Grounded contact shadow directly beneath feet
-  g.fillStyle = period === 3 && !inside && streetLightAt(p.x+.36*p.y,.62*p.y) > .1 ? '#120e184a' : '#120e18ac';
+  const s = sky();
+  g.fillStyle = s.night > 0.5 && !inside && streetLightAt(p.x+.36*p.y,.62*p.y) > .1 ? '#120e184a' : '#120e18ac';
   g.beginPath();
   g.ellipse(
     step * 0.4,
@@ -1302,14 +1321,14 @@ function drawPersonShadow(p: StreetPerson, step: number) {
   let dy = 8;
   let alpha = rain ? 0.18 : 0.36;
   if (inside) {
-    dx = period === 3 ? -8 : -18;
-    dy = period === 3 ? 6 : 9;
-    alpha = period === 3 ? 0.24 : 0.32;
-  } else if (period === 1 || period === 2) {
-    // Upper-right to lower-left directional sunlight
-    dx = period === 2 ? -30 : -22;
-    dy = period === 2 ? 11 : 8;
-    alpha = rain ? 0.28 : period === 2 ? 0.62 : 0.55;
+    dx = -8 - 10 * (1 - s.night);
+    dy = 6 + 3 * (1 - s.night);
+    alpha = 0.24 + 0.08 * (1 - s.night);
+  } else if (s.sunStrength > 0.03) {
+    // Sun elevation drives shadow direction and length (long at sunrise / sunset).
+    dx = s.shadowDx;
+    dy = s.shadowDy;
+    alpha = rain ? 0.28 * Math.max(0.35, s.sunStrength) : s.shadowAlpha;
   } else {
     // Night / dawn: cast shadow dynamically away from nearest dominant light source
     const sx = p.x + 0.36 * p.y;
@@ -1351,7 +1370,7 @@ function drawPersonShadow(p: StreetPerson, step: number) {
     }
   }
   // The lamp layer already projects the walker into its own pool.
-  if (!inside && period !== 1)
+  if (!inside && s.lightAlpha > 0.05)
     alpha *= 1 - Math.min(1, streetLightAt(p.x + 0.36 * p.y, 0.62 * p.y) * 3);
   if (alpha > 0.04) {
     g.save();
@@ -1418,7 +1437,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
       rect(4, -12 + hand, 4, 3, '#ecb881');
       g.restore();
     }
-    if (!paintingLightMask && !inside && period !== 1) {
+    if (!paintingLightMask && !inside && sky().lightAlpha > 0.02) {
       const light = localLightStrength(p.x, p.y);
       if (light > 0.04) {
         litCtx.clearRect(0, 0, 64, 64);
@@ -1431,7 +1450,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
         litCtx.restore();
         g.save();
         g.globalCompositeOperation = 'screen';
-        g.globalAlpha = Math.min(0.38, light * [0.35, 0, 0.55, 0.85][period]);
+        g.globalAlpha = Math.min(0.38, light * 0.85 * sky().lightAlpha);
         g.drawImage(litScratch, -32, -54);
         g.restore();
       }
@@ -1487,8 +1506,8 @@ function tick(now: number) {
     requestAnimationFrame(tick);
     return;
   }
-  if(sandbox&&!inputLocked){
-    minute=(minute+dt*2)%1440;
+  if(sandbox&&!clockPaused){
+    minute=advanceWander(minute,dt);
     period=periodFromClockMinutes(minute);
   }
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
@@ -1620,12 +1639,8 @@ function minimap() {
 
 function hud() {
   rect(24, 24, 296, 40, '#191915bc');
-  textAt(
-    ['清晨  06:15', '正午  12:00', '黄昏  18:20', '夜晚  21:30'][period],
-    82,
-    49,
-    14,
-  );
+  const hudSky = sky();
+  textAt(hudSky.hhmm + '  ' + hudSky.phaseLabel, 82, 49, 14);
   textAt('¥  3,200', 182, 49);
   textAt('创业者', 268, 49);
   for (const x of [137, 226]) rect(x, 35, 1, 18, '#ffffff55');
@@ -1780,7 +1795,7 @@ function drawCafeWindowRain() {
   g.beginPath();
   g.rect(143, -201, 257, 201);
   g.clip();
-  rect(143, -201, 257, 201, period === 3 ? '#0a152e44' : '#506b8f38');
+  rect(143, -201, 257, 201, mixColor('#506b8f', '#0a152e', sky().night) + '40');
   g.strokeStyle = '#d9ecff66';
   g.lineWidth = 1;
   g.beginPath();
@@ -1803,7 +1818,7 @@ function paintCafeShellStatic() {
   }
   rect(-3000, -3000, 6000, 6000, '#100f18');
   g.drawImage(roomView, -1080, -500, 2160, 1280);
-  rect(-3000, -3000, 6000, 6000, period === 3 ? '#090a18ed' : '#100e17ce');
+  rect(-3000, -3000, 6000, 6000, mixColor('#100e17', '#090a18', sky().night) + 'e0');
   shade(80, 300, 730, 226, 1);
   box(-420, 560, 840, 560, 21, '#352320', '#634433', '#191823', -21);
   plane(material.wood, -410, 0, 820, 560, 2);
@@ -1841,7 +1856,12 @@ function paintCafeShellStatic() {
       stamp(material.foliage,u-39,-146,75,57);
     }
   }
-  if (period === 3) rect(143, -201, 257, 201, '#0a1937a6');
+  if (sky().night > 0.02) {
+    g.save();
+    g.globalAlpha = sky().night;
+    rect(143, -201, 257, 201, '#0a1937a6');
+    g.restore();
+  }
   for (const x of [-420, 400]) {
     box(x, 560, 20, 560, 125, '#633625', '#edb982', '#5e4736');
     g.save();
@@ -1890,7 +1910,9 @@ function paintCafeShellStatic() {
   // Diffuse daylight falls across the timber before the furniture occludes it.
   g.save();
   g.globalCompositeOperation = 'screen';
-  if (period !== 3 && !rain) {
+  if (1 - sky().night > 0.15 && !rain) {
+    g.save();
+    g.globalAlpha = Math.min(1, 1 - sky().night);
     for (const [x, y, r] of [
       [255, 41, 146],
       [189, 110, 133],
@@ -1898,6 +1920,7 @@ function paintCafeShellStatic() {
     ]) {
       organicLobe(g, x, y, r, r * 0.72, '#ffcf7e', 0.38, y, -0.65);
     }
+    g.restore();
   }
   for (const x of [-165, 138]) halo(x + 38, 78, 112, '#ffad483d', 0.6);
   g.restore();
@@ -1905,7 +1928,7 @@ function paintCafeShellStatic() {
   prop(2, 393, 77, 46, 54);
 }
 function cafeShell() {
-  const key = `${roomIndex}|${period}|${rain ? 1 : 0}|${block.height}`;
+  const key = `${roomIndex}|${Math.round(minute / 10)}|${rain ? 1 : 0}|${block.height}`;
   if (cafeShellKey !== key) {
     cafeShellCache.width = 2200;
     cafeShellCache.height = 1300;
@@ -1918,6 +1941,15 @@ function cafeShell() {
   }
   fillScreen('#100f18');
   g.drawImage(cafeShellCache, -1100, -520);
+  const roomId = STREET_SHOP_CENTERS[roomIndex]?.id;
+  const shut = sandbox && roomId ? 1 - shopOpenFactor(roomId, minute) : 0;
+  if (shut > 0.01) {
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.globalAlpha = shut * 0.62;
+    rect(-1100, -520, 2200, 1300, '#5a4e70');
+    g.restore();
+  }
   if (rain) drawCafeWindowRain();
 }
 const pieceCache = new Map<
@@ -2089,7 +2121,7 @@ function room() {
   for (const f of furniture) if (f[1] < player.y) item(f);
   person(player);
   for (const f of furniture) if (f[1] >= player.y) item(f);
-  if (sandbox) drawClerk(STREET_SHOP_CENTERS[roomIndex].keeper);
+  if (sandbox && isShopOpenAt(STREET_SHOP_CENTERS[roomIndex].id, minute)) drawClerk(STREET_SHOP_CENTERS[roomIndex].keeper);
   if (PERF_ON) perfRec('cafeFurn', performance.now() - tfurn);
   const tov = PERF_ON ? performance.now() : 0;
   if (!cafeOverlayCache.width) {
@@ -2195,6 +2227,17 @@ function warnTraffic(){
   if(!menuViewMode&&!inputLocked&&pixelAudio.play('horn'))horns++;
 }
 function contactFeedback(){
+  if(doorNotice){
+    if(last>=doorNotice.until) doorNotice=null;
+    else if(!inside && !menuViewMode){
+      const remain=(doorNotice.until-last)/1400;
+      g.save();
+      g.globalAlpha=Math.min(1,remain*3);
+      rect(doorNotice.x-64,30,128,24,'#231812e6');
+      textAt(doorNotice.text,doorNotice.x,47,13,'#ffd591');
+      g.restore();
+    }
+  }
   if(inside || menuViewMode || last>=contactUntil)return;
   const u=player.x+.36*player.y, v=.62*player.y;
   const t=(contactUntil-last)/950;
@@ -2232,10 +2275,12 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
       geometry.walkerSolids.some((b) => contains(b, point))
     );
   };
+  const visibleWalkers = activePedestrianCount(minute, walkers.length);
   for (const [i,p] of walkers.entries()) {
+    if (i >= visibleWalkers) { p.moving = false; continue; }
     if(sandbox && i<centers.length){
       const id=STREET_SHOP_CENTERS[i].actor;
-      const schedule=NPC_SCHEDULE_MAP[id][(['dawn','day','dusk','night'] as const)[period]];
+      const schedule=NPC_SCHEDULE_MAP[id][sky().phase];
       const west=['night_market','bar','training_center'].includes(schedule.business??schedule.living??'');
       const b=centers[(i+(west?3:2))%centers.length];
       if(p.index===0||p.index===1){
@@ -2385,8 +2430,10 @@ function reflectActor(
   out.restore();
 }
 function movingReflections() {
+  const shownReflections = activePedestrianCount(minute, walkers.length);
   for (const [idx, p] of [player, ...walkers].entries()) {
     if (menuViewMode && idx === 0) continue;
+    if (idx > 0 && idx - 1 >= shownReflections) continue;
     if ('wait' in p && Number(p.wait) > 0) continue;
     reflectActor(g, p.x + 0.36 * p.y, p.y * 0.62, 22, () =>
       person({ ...p, x: 0, y: 0 }, idx - 1),
@@ -2395,7 +2442,7 @@ function movingReflections() {
   for (const { x, y, dir,paint,distance } of cars) {
     reflectActor(g, x + 0.36 * y, 0.62 * y, 85, (ctx) => {
       streetCar(ctx, dir < 0, dir, paint, distance);
-      if (period === 3) drawVehicleLights(0, 0, dir < 0, dir);
+      if (sky().lightAlpha > 0.45) drawVehicleLights(0, 0, dir < 0, dir);
     });
   }
   for (const bike of riders) {
@@ -2408,8 +2455,9 @@ function movingReflections() {
 function nearbyNames() {
   if (menuViewMode) return;
   const heroX = player.x + 0.36 * player.y;
-  for (const p of walkers) {
-    if (p.wait > 0 || Math.hypot(player.x - p.x, player.y - p.y) >= 68)
+  const shownNames = activePedestrianCount(minute, walkers.length);
+  for (const [wi, p] of walkers.entries()) {
+    if (wi >= shownNames || p.wait > 0 || Math.hypot(player.x - p.x, player.y - p.y) >= 68)
       continue;
     const x = p.x + 0.36 * p.y;
     const h = Math.max(p.umbrella.progress, umbrellaProgress) > 0 ? 77 : 63;
@@ -2442,8 +2490,9 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
       surface: 'walker',
       occlude: { sx: p.x + 0.36 * p.y, sy: 0.62 * p.y },
     });
+  const shownWalkers = activePedestrianCount(minute, walkers.length);
   for (const [idx, p] of walkers.entries()) {
-    if (p.wait <= 0) addWalker(p, idx);
+    if (idx < shownWalkers && p.wait <= 0) addWalker(p, idx);
   }
   if (!menuViewMode) addWalker(player, -1);
   for (const car of cars) {
@@ -2453,15 +2502,16 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
       paint: () => {
         g.save();
         g.translate(x + 0.36 * y, 0.62 * y);
-        const sun = period === 1 || period === 2;
+        const carSky = sky();
         const soft = streetLightAt(x+.36*y, y*.62);
         shade(-4, -6, 85, 18, 1);
-        if (sun) {
+        if (carSky.sunStrength > 0.03) {
           g.save();
-          g.transform(1, 0, -1.9, 1, 0, 0);
-          shade(0, 4, 75, 15, rain ? .42 : .72);
+          g.transform(1, 0, carSky.shadowSide < 0 ? -1.9 : 1.9, 1, 0, 0);
+          shade(0, 4, 75, 15, (rain ? .42 : .72) * carSky.sunStrength);
           g.restore();
-        } else shade(0, 1, 77, 10, .54*(1-soft));
+        }
+        if (carSky.lightAlpha > 0.03) shade(0, 1, 77, 10, .54 * carSky.lightAlpha * (1 - soft));
         streetCar(g, dir < 0, dir, car.paint, car.distance);
         if (car.braking && !paintingLightMask) drawBrakeLights(0, 0, dir < 0, dir);
         g.restore();
@@ -2517,42 +2567,22 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
   }
 }
 function castEaves() {
-  if (period !== 1 && period !== 2) return;
+  const s = sky();
+  if (s.sunStrength <= 0.02) return;
   for (const [i,x] of centers.entries()) {
-    const reach = period === 2 ? 46 : 28;
+    const reach = s.shadowReach;
     const edge = g.createLinearGradient(x,0,x,reach);
     edge.addColorStop(0, '#170f21a0');
     edge.addColorStop(.9, '#160e2142');
     edge.addColorStop(1, '#160e2100');
     g.save();
-    g.transform(1,0,-1.95,1,x,0);
+    g.transform(1,0,s.shadowSide < 0 ? -1.95 : 1.95,1,x,0);
     g.fillStyle = edge;
-    g.globalAlpha = rain ? .45 : .78;
+    g.globalAlpha = (rain ? .45 : .78) * (0.35 + 0.65 * s.sunStrength);
     g.fillRect(-widths[i]/2,0,widths[i],reach);
     g.restore();
   }
 }
-function outdoors() {
-  let t = PERF_ON ? performance.now() : 0;
-  paintBlock();
-  castEaves();
-  if (PERF_ON) { perfRec('paintBlock', performance.now() - t); t = performance.now(); }
-  if (rain) {
-    drawWetGroundSheen(0.75);
-    if (PERF_ON) { perfRec('wetSheen', performance.now() - t); t = performance.now(); }
-    drawWetMirrorReflections();
-    if (PERF_ON) { perfRec('wetReflections', performance.now() - t); t = performance.now(); }
-    movingReflections();
-    if (PERF_ON) { perfRec('movingReflections', performance.now() - t); t = performance.now(); }
-    drawRainRipples();
-    rainCurtain(false);
-    if (PERF_ON) { perfRec('rainFx', performance.now() - t); t = performance.now(); }
-  }
-  drawTraffic();
-  if (PERF_ON) perfRec('trafficAndActors', performance.now() - t);
-  nearbyNames();
-}
-
 function prop(
   index: number,
   x: number,
@@ -2620,7 +2650,8 @@ function focus() {
     blur.restore();
     g.drawImage(blurLayer, 0, 0, bw, bh, 0, y, w, band);
   }
-  const vKey = `${w}|${h}|${period}`;
+  const focusSky = sky();
+  const vKey = `${w}|${h}|${Math.round(focusSky.night * 24)}`;
   if (vignetteKey !== vKey) {
     vignetteCache.width = w;
     vignetteCache.height = h;
@@ -2639,7 +2670,7 @@ function focus() {
     vctx.fillStyle = edge;
     vctx.fillRect(0, 0, w, h);
     const tint = vctx.createLinearGradient(0, 0, 0, h);
-    tint.addColorStop(0, period === 3 ? '#422e710d' : '#ffdfa512');
+    tint.addColorStop(0, mixColor('#ffdfa5', '#422e71', focusSky.night) + '10');
     tint.addColorStop(0.5, '#ffbf5302');
     tint.addColorStop(1, '#2312213f');
     vctx.fillStyle = tint;
@@ -2822,6 +2853,7 @@ function demoWeather(e: KeyboardEvent) {
     }
   }else if (/^[1-4]$/.test(e.key)) {
     period = Number(e.key) - 1;
+    minute = clockMinutesFromPeriod(period);
     emitStateChange(true);
   }
   if (e.key.toLowerCase() === 'r') {
@@ -3581,7 +3613,7 @@ let nightFacadeKey = '';
 const NF_ORIGIN_X = 1200;
 const NF_ORIGIN_Y = 580;
 function getNightFacadeCache(): HTMLCanvasElement {
-  const key = `${period}|${block.height}`;
+  const key = `${block.height}`;
   if (nightFacadeKey === key) return nightFacadeCache;
   nightFacadeCache.width = 2950;
   nightFacadeCache.height = 700;
@@ -3638,6 +3670,82 @@ function getNightFacadeCache(): HTMLCanvasElement {
   g = prev;
   nightFacadeKey = key;
   return nightFacadeCache;
+}
+// Per-shop facade / ground-light slices are cross-faded over a short band at
+// each shared boundary, so a closed shop's dark side blends into a lit
+// neighbour instead of ending in a straight vertical cut.
+const SLICE_FEATHER = 130;
+const facadeMixCanvas = document.createElement('canvas');
+const facadeSliceScratch = document.createElement('canvas');
+const groundMixCanvas = document.createElement('canvas');
+const groundSliceScratch = document.createElement('canvas');
+let facadeMixKey = '';
+let facadeMixHasLight = false;
+let groundMixKey = '';
+let groundMixHasLight = false;
+function buildShopSliceLayer(
+  out: HTMLCanvasElement,
+  scratch: HTMLCanvasElement,
+  srcW: number,
+  srcH: number,
+  src: HTMLCanvasElement,
+  srcOriginX: number,
+  bounds: readonly number[],
+  levels: readonly number[],
+  offsetOutX: number,
+): HTMLCanvasElement | null {
+  if (out.width !== srcW || out.height !== srcH) {
+    out.width = srcW;
+    out.height = srcH;
+  }
+  const octx = out.getContext('2d')!;
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.globalAlpha = 1;
+  octx.globalCompositeOperation = 'source-over';
+  octx.clearRect(0, 0, srcW, srcH);
+  let widest = 0;
+  for (let i = 0; i < levels.length; i++) widest = Math.max(widest, bounds[i + 1] - bounds[i]);
+  const maxW = Math.min(srcW, widest + SLICE_FEATHER);
+  if (scratch.width !== maxW || scratch.height !== srcH) {
+    scratch.width = maxW;
+    scratch.height = srcH;
+  }
+  const sctx = scratch.getContext('2d')!;
+  const half = SLICE_FEATHER / 2;
+  let any = false;
+  for (let i = 0; i < levels.length; i++) {
+    const level = levels[i];
+    if (level <= 0.004) continue;
+    const first = i === 0;
+    const last = i === levels.length - 1;
+    const left = bounds[i] - (first ? 0 : half);
+    const right = bounds[i + 1] + (last ? 0 : half);
+    const w = right - left;
+    const sx = left + srcOriginX;
+    if (w <= 0 || w > scratch.width || sx < 0 || sx + w > srcW) continue;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = 'source-over';
+    sctx.clearRect(0, 0, w, srcH);
+    sctx.drawImage(src, sx, 0, w, srcH, 0, 0, w, srcH);
+    sctx.globalCompositeOperation = 'destination-in';
+    const e = Math.min(0.5, half / w);
+    const grad = sctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, `rgba(0,0,0,${first ? 1 : 0})`);
+    grad.addColorStop(e, 'rgba(0,0,0,1)');
+    grad.addColorStop(1 - e, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, `rgba(0,0,0,${last ? 1 : 0})`);
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, w, srcH);
+    sctx.globalCompositeOperation = 'source-over';
+    octx.globalCompositeOperation = 'lighter';
+    octx.globalAlpha = level;
+    octx.drawImage(scratch, 0, 0, w, srcH, left + offsetOutX, 0, w, srcH);
+    any = true;
+  }
+  octx.globalAlpha = 1;
+  octx.globalCompositeOperation = 'source-over';
+  return any ? out : null;
 }
 function paintCastShadows(shadows: ShadowQuad[], alphaScale: number) {
   g.save();
@@ -3696,7 +3804,9 @@ function drawWetMirrorReflections() {
       const cx = x + dx,
         cy = y + (noise(seed + 4) - 0.5) * (j > 2 ? 22 : 17);
       const light = j === 0 ? '#ffb555' : neon[i];
-      const strength = period === 1 ? 0.56 : j < 4 ? 1 : 0.65;
+      const mirrorSky = sky();
+      const shopLevel = shopLightLevel(i, mirrorSky);
+      const strength = (j < 4 ? 0.72 + 0.28 * mirrorSky.lightAlpha : 0.65) * (0.55 + 0.45 * shopLevel);
       // A thin waterline catches the sky. Broken strokes shimmer with each drop.
       g.save();
       g.translate(cx, cy);
@@ -3897,31 +4007,53 @@ function drawBrakeLights(
 }
 function renderLitOutdoors() {
   ensureScreenLayers();
-  const baseTint = ['#c0c8e5', '#fff9f0', '#ef996e', '#46588e'][period];
-  // Combine rain atmospheric tint cleanly as a single multiplied tint color so
-  // offscreen tintLayer stays 100% transparent outside actor silhouettes.
-  const effectiveTint = rain ? multiplyHex(baseTint, '#c4d2ea') : baseTint;
-  const periodAlpha = [0.43, 0, 0.74, 1][period];
+  const s = sky();
+  const ambient = s.ambientAlpha;
+  const lightAlpha = s.lightAlpha;
+  const effectiveTint = multiplyHex(s.tint, rain ? '#c4d2ea' : '#ffffff');
+  // Each shop lights up / dims on its own stagger, driven by sun elevation.
+  const shopLevels = centers.map((_, i) => shopLightLevel(i, s));
   let t = PERF_ON ? performance.now() : 0;
   const shadows = getOcclusionShadows();
 
-  // 1. Draw static street & buildings and apply ambient period multiply.
+  // 1. Static street & buildings, continuous ambient multiply + direct sunlight.
   paintBlock();
   castEaves();
   if (PERF_ON) { perfRec('paintBlock', performance.now() - t); t = performance.now(); }
   g.save();
   g.globalCompositeOperation = 'multiply';
-  rect(-3000, -2000, 6000, 4000, effectiveTint);
-  if (!rain && period === 2) sunlight();
+  if (ambient > 0.004) {
+    g.globalAlpha = ambient;
+    rect(-3000, -2000, 6000, 4000, effectiveTint);
+    g.globalAlpha = 1;
+  }
+  if (!rain && s.sunStrength > 0.02) {
+    g.globalAlpha = Math.min(1, 0.3 + 0.7 * s.sunStrength);
+    sunlight();
+    g.globalAlpha = 1;
+  }
   g.restore();
   if (PERF_ON) { perfRec('ambientMultiply', performance.now() - t); t = performance.now(); }
 
   // 2. Cached glowing building facades, roof hierarchy, alley fill & live curtains.
   const facadeCache = getNightFacadeCache();
+  const facadeBounds = [-NF_ORIGIN_X, -540, -180, 180, 540, 900, 1750];
+  const levelKey = shopLevels.map((l) => Math.round(l * 64)).join(',');
+  const facadeKeyNow = `${block.height}|${levelKey}`;
+  if (facadeKeyNow !== facadeMixKey) {
+    facadeMixKey = facadeKeyNow;
+    facadeMixHasLight = !!buildShopSliceLayer(
+      facadeMixCanvas, facadeSliceScratch, 2950, 700,
+      facadeCache, NF_ORIGIN_X, facadeBounds, shopLevels, NF_ORIGIN_X,
+    );
+  }
   g.save();
   g.globalCompositeOperation = 'screen';
-  g.globalAlpha = periodAlpha;
-  g.drawImage(facadeCache, -NF_ORIGIN_X, -NF_ORIGIN_Y);
+  if (facadeMixHasLight) {
+    g.globalAlpha = 1;
+    g.drawImage(facadeMixCanvas, -NF_ORIGIN_X, -NF_ORIGIN_Y);
+  }
+  g.globalAlpha = lightAlpha;
   const upperSlots: [
     shopIdx: number,
     dx: number,
@@ -3946,53 +4078,71 @@ function renderLitOutdoors() {
     [4, 8, -278, 34, 34],
   ];
   g.globalCompositeOperation = 'source-over';
-  for (const [id, [si, dx, dy, w, h, cool]] of upperSlots.entries()) {
-    const u = centers[si] + dx;
-    if (
-      Math.abs(u - camera.x - 0.36 * camera.y) >
-      c.width / (2 * streetScale()) + 100
-    )
-      continue;
-    apartment(u, dy + (dy > -200 ? 12 : 0), w, h, id, !!cool);
+  if (lightAlpha > 0.004) {
+    for (const [id, [si, dx, dy, w, h, cool]] of upperSlots.entries()) {
+      const u = centers[si] + dx;
+      if (
+        Math.abs(u - camera.x - 0.36 * camera.y) >
+        c.width / (2 * streetScale()) + 100
+      )
+        continue;
+      apartment(u, dy + (dy > -200 ? 12 : 0), w, h, id, !!cool);
+    }
   }
   g.restore();
   if (PERF_ON) { perfRec('nightFacades', performance.now() - t); t = performance.now(); }
 
-  // 3. Cached world-space ground light pools (cropped to visible bounds; zero per-frame blur).
+  // 3. Cached world-space ground light pools, sliced per shop so each pool
+  //    fades in with its own storefront.
   const glWorld = getGroundLightWorldCanvas(rain);
-  g.save();
-  g.globalCompositeOperation = 'soft-light';
-  g.globalAlpha = 0.45 * periodAlpha;
-  g.drawImage(glWorld, -GL_ORIGIN_X, -GL_ORIGIN_Y);
-  g.globalCompositeOperation = 'color-dodge';
-  g.globalAlpha = 0.68 * periodAlpha;
-  g.drawImage(glWorld, -GL_ORIGIN_X, -GL_ORIGIN_Y);
-  g.globalCompositeOperation = 'screen';
-  g.globalAlpha = 0.51 * periodAlpha;
-  g.drawImage(glWorld, -GL_ORIGIN_X, -GL_ORIGIN_Y);
-  g.restore();
+  const poolBounds = [-GL_ORIGIN_X, -540, -180, 180, 540, 900, 1700];
+  if (lightAlpha > 0.004) {
+    const groundKeyNow = `${rain ? 'w' : 'd'}|${levelKey}`;
+    if (groundKeyNow !== groundMixKey) {
+      groundMixKey = groundKeyNow;
+      groundMixHasLight = !!buildShopSliceLayer(
+        groundMixCanvas, groundSliceScratch, GL_WORLD_W, GL_WORLD_H,
+        glWorld, GL_ORIGIN_X, poolBounds, shopLevels, GL_ORIGIN_X,
+      );
+    }
+    g.save();
+    if (groundMixHasLight) {
+      for (const [composite, factor] of [
+        ['soft-light', 0.45],
+        ['color-dodge', 0.68],
+        ['screen', 0.51],
+      ] as const) {
+        g.globalCompositeOperation = composite;
+        g.globalAlpha = factor;
+        g.drawImage(groundMixCanvas, -GL_ORIGIN_X, -GL_ORIGIN_Y);
+      }
+    }
+    g.restore();
+  }
   if (PERF_ON) { perfRec('groundLight', performance.now() - t); t = performance.now(); }
   if (rain) {
     drawWetGroundSheen(0.95);
     drawWetMirrorReflections();
     if (PERF_ON) { perfRec('wetReflections', performance.now() - t); t = performance.now(); }
   }
-  g.save();
-  g.globalAlpha = periodAlpha;
-  g.globalCompositeOperation = 'screen';
-  g.imageSmoothingEnabled = false;
-  const people = menuViewMode
-    ? walkers.filter((p) => p.wait <= 0)
-    : [player, ...walkers.filter((p) => p.wait <= 0)];
-  for (const pole of poles) {
-    if (
-      Math.abs(pole - camera.x - 0.36 * camera.y) >
-      c.width / (2 * streetScale()) + 180
-    )
-      continue;
-    paintLamp(g, block, pole, rain, geometry.lampCasters, people, actorSize());
+  if (lightAlpha > 0.004) {
+    g.save();
+    g.globalAlpha = lightAlpha;
+    g.globalCompositeOperation = 'screen';
+    g.imageSmoothingEnabled = false;
+    const people = menuViewMode
+      ? walkers.filter((p, i) => p.wait <= 0 && i < activePedestrianCount(minute, walkers.length))
+      : [player, ...walkers.filter((p, i) => p.wait <= 0 && i < activePedestrianCount(minute, walkers.length))];
+    for (const pole of poles) {
+      if (
+        Math.abs(pole - camera.x - 0.36 * camera.y) >
+        c.width / (2 * streetScale()) + 180
+      )
+        continue;
+      paintLamp(g, block, pole, rain, geometry.lampCasters, people, actorSize());
+    }
+    g.restore();
   }
-  g.restore();
   if (PERF_ON) { perfRec('lamps', performance.now() - t); t = performance.now(); }
   if (rain) {
     movingReflections();
@@ -4001,41 +4151,39 @@ function renderLitOutdoors() {
     rainCurtain(false);
     if (PERF_ON) { perfRec('rainFx', performance.now() - t); t = performance.now(); }
   }
-  paintCastShadows(shadows, periodAlpha * .7);
+  if (lightAlpha > 0.004) paintCastShadows(shadows, lightAlpha * .7);
 
   // 3b. Far-side vehicle lamps (behind car bodies so opaque bodywork occludes them cleanly)
-  g.save();
-  g.globalCompositeOperation = 'screen';
-  g.globalAlpha = periodAlpha;
-  for (const car of cars) {
-    drawVehicleLights(
-      car.x + 0.36 * car.y,
-      0.62 * car.y,
-      car.dir < 0,
-      car.dir,
-      false,
-      true,
-    );
-    if (car.braking && car.dir < 0) {
-      drawBrakeLights(car.x + 0.36 * car.y, 0.62 * car.y, true, car.dir, true);
+  if (lightAlpha > 0.004) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = lightAlpha;
+    for (const car of cars) {
+      drawVehicleLights(
+        car.x + 0.36 * car.y,
+        0.62 * car.y,
+        car.dir < 0,
+        car.dir,
+        false,
+        true,
+      );
     }
+    for (const [screenX, , van] of parkedCars) {
+      drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true, true);
+    }
+    g.restore();
   }
-  for (const [screenX, , van] of parkedCars) {
-    drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true, true);
-  }
-  g.restore();
   if (PERF_ON) { t = performance.now(); }
 
   // 4. Render all y-sorted props, parked/moving vehicles, riders, walkers,
-  // player and foreground foliage onto actorLayer, darken with exact same
-  // ambient multiply (preserving transparency), then composite over ground.
+  // player and foreground foliage onto actorLayer, darken with the same
+  // continuous ambient multiply, then composite over the street.
   actorCtx.save();
   actorCtx.setTransform(1, 0, 0, 1, 0, 0);
   actorCtx.clearRect(0, 0, actorLayer.width, actorLayer.height);
   applyCamera(actorCtx);
   const screenCtx = g;
   g = actorCtx;
-  // Ground lighting uses a dedicated world cache, so surfaceLightLayer stays clean.
   surfaceLightCtx.save();
   surfaceLightCtx.setTransform(1, 0, 0, 1, 0, 0);
   surfaceLightCtx.clearRect(0, 0, c.width, c.height);
@@ -4047,28 +4195,33 @@ function renderLitOutdoors() {
   actorCtx.restore();
   if (PERF_ON) { perfRec('trafficAndActors', performance.now() - t); t = performance.now(); }
 
-  tintCtx.save();
-  tintCtx.setTransform(1, 0, 0, 1, 0, 0);
-  tintCtx.clearRect(0, 0, tintLayer.width, tintLayer.height);
-  tintCtx.globalCompositeOperation = 'source-over';
-  tintCtx.drawImage(actorLayer, 0, 0);
-  tintCtx.globalCompositeOperation = 'source-in';
-  tintCtx.fillStyle = effectiveTint;
-  tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
-  tintCtx.restore();
+  if (ambient > 0.004) {
+    tintCtx.save();
+    tintCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tintCtx.clearRect(0, 0, tintLayer.width, tintLayer.height);
+    tintCtx.globalCompositeOperation = 'source-over';
+    tintCtx.drawImage(actorLayer, 0, 0);
+    tintCtx.globalCompositeOperation = 'source-in';
+    tintCtx.fillStyle = effectiveTint;
+    tintCtx.fillRect(0, 0, tintLayer.width, tintLayer.height);
+    tintCtx.restore();
 
-  actorCtx.save();
-  actorCtx.setTransform(1, 0, 0, 1, 0, 0);
-  actorCtx.globalCompositeOperation = 'multiply';
-  actorCtx.drawImage(tintLayer, 0, 0);
-  actorCtx.restore();
+    actorCtx.save();
+    actorCtx.setTransform(1, 0, 0, 1, 0, 0);
+    actorCtx.globalCompositeOperation = 'multiply';
+    actorCtx.globalAlpha = ambient;
+    actorCtx.drawImage(tintLayer, 0, 0);
+    actorCtx.restore();
+  }
 
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(actorLayer, 0, 0);
-  g.globalCompositeOperation = 'screen';
-  g.globalAlpha = periodAlpha;
-  g.drawImage(surfaceLightLayer, 0, 0);
+  if (lightAlpha > 0.004) {
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = lightAlpha;
+    g.drawImage(surfaceLightLayer, 0, 0);
+  }
   g.restore();
   applyCamera(g);
   if (PERF_ON) { perfRec('actorTintComposite', performance.now() - t); t = performance.now(); }
@@ -4077,56 +4230,55 @@ function renderLitOutdoors() {
   nearbyNames();
 
   // 5. Upper-air emissive lights & consistent dual vehicle headlights/taillights
-  g.save();
-  g.globalCompositeOperation = 'screen';
-  g.globalAlpha = periodAlpha;
-  festoons(true);
-  for (const [i, x] of alleys.entries()) {
-    const h = [-142, -113, -127, -92, -134][i];
-    halo(x - 13, h, 12, '#ff9f3790');
-    halo(x - 13, h, 4, '#ffda91d8');
-  }
-  for (const [x, y] of lanterns) {
-    halo(x, y + 10, 10, '#ff6017b0');
-    halo(x, y + 10, 4, '#ffb737d8');
-  }
-  for (const [i, x] of centers.entries()) {
-    const bulbX = poles[i] - arm;
-    halo(bulbX, LAMP_TOP + 9, 12, '#ff9e35d0');
-    rect(bulbX - 4, LAMP_TOP + 6, 8, 7, '#fff8b4');
-    if (i === 0 || i === 3) stallUpperLight(x - 30, 125);
-    if (i % 2) stallUpperLight(x - 76, 48);
-  }
-  for (const [x, y] of southStalls) stallUpperLight(x, y);
-  // Moving vehicles: dual headlights + dual beams + dual red taillights
-  for (const car of cars) {
-    drawVehicleLights(
-      car.x + 0.36 * car.y,
-      0.62 * car.y,
-      car.dir < 0,
-      car.dir,
-      false,
-    );
-    if (car.braking) {
-      drawBrakeLights(car.x + 0.36 * car.y, 0.62 * car.y, car.dir < 0, car.dir, false);
+  if (lightAlpha > 0.004) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = lightAlpha;
+    festoons(true);
+    for (const [i, x] of alleys.entries()) {
+      const h = [-142, -113, -127, -92, -134][i];
+      halo(x - 13, h, 12, '#ff9f3790');
+      halo(x - 13, h, 4, '#ffda91d8');
     }
-  }
-  // Parked vehicles: consistent dual headlights + dual beams + dual red taillights
-  for (const [screenX, , van] of parkedCars) {
-    drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true);
-  }
-  // Moving e-bikes & bicycles: headlight + subtle beam + red taillight
-  for (const bike of riders) {
-    const u = bike.x + 0.36 * bike.y,
-      v = 0.62 * bike.y;
-    headlightBeam(u + 21 * bike.dir, v - 21, bike.dir, 28, 0.55);
-    halo(u + 21 * bike.dir, v - 22, 6, '#ffe799c8');
-    rect(u + 19 * bike.dir - 1, v - 23, 3, 2, '#fff4c4');
-    halo(u - 23 * bike.dir, v - 18, 5, '#fd3420b8');
-    rect(u - 24 * bike.dir - 1, v - 19, 3, 2, '#ff6848');
+    for (const [x, y] of lanterns) {
+      halo(x, y + 10, 10, '#ff6017b0');
+      halo(x, y + 10, 4, '#ffb737d8');
+    }
+    for (const [i, x] of centers.entries()) {
+      const bulbX = poles[i] - arm;
+      halo(bulbX, LAMP_TOP + 9, 12, '#ff9e35d0');
+      rect(bulbX - 4, LAMP_TOP + 6, 8, 7, '#fff8b4');
+      if (i === 0 || i === 3) stallUpperLight(x - 30, 125);
+      if (i % 2) stallUpperLight(x - 76, 48);
+    }
+    for (const [x, y] of southStalls) stallUpperLight(x, y);
+    // Moving vehicles: dual headlights + dual beams + dual red taillights
+    for (const car of cars) {
+      drawVehicleLights(
+        car.x + 0.36 * car.y,
+        0.62 * car.y,
+        car.dir < 0,
+        car.dir,
+        false,
+      );
+    }
+    // Parked vehicles: consistent dual headlights + dual beams + dual red taillights
+    for (const [screenX, , van] of parkedCars) {
+      drawVehicleLights(screenX, 0.62 * PARKED_Y, van, 1, true);
+    }
+    // Moving e-bikes & bicycles: headlight + subtle beam + red taillight
+    for (const bike of riders) {
+      const u = bike.x + 0.36 * bike.y,
+        v = 0.62 * bike.y;
+      headlightBeam(u + 21 * bike.dir, v - 21, bike.dir, 28, 0.55);
+      halo(u + 21 * bike.dir, v - 22, 6, '#ffe799c8');
+      rect(u + 19 * bike.dir - 1, v - 23, 3, 2, '#fff4c4');
+      halo(u - 23 * bike.dir, v - 18, 5, '#fd3420b8');
+      rect(u - 24 * bike.dir - 1, v - 19, 3, 2, '#ff6848');
+    }
+    g.restore();
   }
   if (rain) rainCurtain(true);
-  g.restore();
   if (PERF_ON) perfRec('upperLights', performance.now() - t);
 }
 const litScratch = document.createElement('canvas');
@@ -4170,19 +4322,10 @@ function localLightStrength(wx: number, wy: number) {
 function lighting() {
   g.save();
   g.globalCompositeOperation = 'multiply';
-  if (inside) {
-    fillScreen(['#f3dad7', '#fff6ec', '#ffcfab', '#bc8d94'][period]);
-    if (rain) fillScreen('rgba(176, 198, 226, 0.22)');
-    g.globalCompositeOperation = 'screen';
-    for (const x of [-165, 138]) halo(x, 35, 145, '#ffab4530');
-    g.restore();
-    return;
-  }
-  // Daytime (period === 1) outdoor lighting
-  fillScreen('#fff9f0');
-  if (rain) fillScreen('rgba(155, 178, 214, 0.34)');
-  if (!rain) sunlight();
-  if (rain) rainCurtain(true);
+  fillScreen(sky().interiorTint);
+  if (rain) fillScreen('rgba(176, 198, 226, 0.22)');
+  g.globalCompositeOperation = 'screen';
+  for (const x of [-165, 138]) halo(x, 35, 145, '#ffab4530');
   g.restore();
 }
 function chat() {
@@ -4260,11 +4403,18 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   canvas.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', enterDemo);
   addEventListener('keydown', demoWeather);
+  const setTime=(t:number)=>{
+    minute=((t%1440)+1440)%1440;
+    period=periodFromClockMinutes(minute);
+    emitStateChange(true);
+  };
   registerStreetController({
     sandbox,
+    setTime,
+    setClockPaused(paused:boolean){ clockPaused=paused; },
     side: sandbox?{
       history,
-      setTime(t){minute=t;period=periodFromClockMinutes(t);emitStateChange(true)},
+      setTime,
       travel(id){arrive(STREET_SHOP_CENTERS.find(s=>s.id===id)!.centerX)},
       interact(){enterDemo(new KeyboardEvent('keydown',{key:'e'}))},
       restart(){history.length=0;arrive(0)},
@@ -4285,17 +4435,19 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
       if (enabled === menuViewMode) return;
       menuViewMode = enabled;
       if (enabled) {
-        menuSavedPeriod = period;
+        menuSavedMinute = minute;
         menuSavedRain = rain;
         inputLocked = true;
         keys.clear();
         resetContactFeedback();
         if (inside) placeAtDoor(false);
-        period = 2; // golden dusk with warm shop lights, lamps & festoons
+        minute = clockMinutesFromPeriod(2); // golden dusk with warm shop lights, lamps & festoons
+        period = 2;
         rain = false;
       } else {
         inputLocked = false;
-        period = menuSavedPeriod;
+        minute = menuSavedMinute;
+        period = periodFromClockMinutes(minute);
         rain = menuSavedRain;
         camera.x = player.x;
         camera.y = player.y;
@@ -4305,8 +4457,10 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
     },
     setPeriod(nextPeriod) {
       const clamped = Math.max(0, Math.min(3, Math.round(nextPeriod)));
-      if (clamped !== period) {
+      const target = clockMinutesFromPeriod(clamped);
+      if (clamped !== period || Math.floor(minute) !== target) {
         period = clamped;
+        minute = target;
         emitStateChange(true);
       }
     },
@@ -4336,6 +4490,11 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   if (PERF_ON) {
     (window as unknown as Record<string, unknown>).__streetPerf = {
       reset: perfReset,
+      setMinute(m: number) {
+        minute = ((m % 1440) + 1440) % 1440;
+        period = periodFromClockMinutes(minute);
+        emitStateChange(true);
+      },
       setMode(p: number, r: boolean, isIn?: boolean) {
         period = Math.max(0, Math.min(3, Math.round(p)));
         if(sandbox)minute=clockMinutesFromPeriod(period);
@@ -4352,8 +4511,21 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
         for (const [k, v] of Object.entries(perfSamples.stages)) {
           stages[k] = perfStats(v).avg;
         }
+        const perfSky = sky();
         return {
           snapshot:getWorldSnapshot(),
+          clock:{ minute, clockPaused, hhmm: perfSky.hhmm, phase: perfSky.phase,
+            elevationDeg: Number(perfSky.elevationDeg.toFixed(1)),
+            daylight: Number(perfSky.daylight.toFixed(3)),
+            sunStrength: Number(perfSky.sunStrength.toFixed(3)),
+            golden: Number(perfSky.golden.toFixed(3)),
+            lightAlpha: Number(perfSky.lightAlpha.toFixed(3)),
+            ambientAlpha: Number(perfSky.ambientAlpha.toFixed(3)),
+            tint: perfSky.tint,
+            shadowDx: Number(perfSky.shadowDx.toFixed(1)),
+            shops: centers.map((_, i) => ({ id: STREET_SHOP_CENTERS[i].id, light: Number(shopLightLevel(i, perfSky).toFixed(3)), open: isShopOpenAt(STREET_SHOP_CENTERS[i].id, minute) })),
+            walkersActive: activePedestrianCount(minute, walkers.length),
+            walkersPool: walkers.length },
           traffic: {
             cars: cars.map((car) => ({
               x: car.x,
@@ -4420,6 +4592,7 @@ export function bindStreet(
   last = timeSec * 1000;
   period =
     phase === 'night' ? 3 : phase === 'dusk' ? 2 : phase === 'dawn' ? 0 : 1;
+  minute = clockMinutesFromPeriod(period);
   rain = wet;
   inside = indoor;
 }

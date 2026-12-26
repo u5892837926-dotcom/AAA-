@@ -5,6 +5,7 @@ import type {
 } from '../types/game';
 import type { StreetShopId } from '../street/streetBridge';
 import { getSkillTrainingCost, performQuarterlyAction } from './actionEngine';
+import { advanceClockForAction } from './cityClock';
 import {
   executeDeliveryWork,
   getCareerState,
@@ -823,12 +824,17 @@ export function executeStreetShopAction(
   const prevCash = state.cash;
   const wangMods = getWangShopModifiers(state);
   const liuMods = getLiuShopModifiers(state);
-  const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => ({
-    ok: res.ok,
-    message: res.message,
-    cashDelta: res.state.cash - prevCash,
-    state: res.state,
-  });
+  const actionKind = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId)?.kind;
+  const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => {
+    // 行动驱动：成功动作按任务类型推进城市时钟；季度、现金与结算结果不受影响。
+    const next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    return {
+      ok: res.ok,
+      message: res.message,
+      cashDelta: next.cash - prevCash,
+      state: next,
+    };
+  };
 
   const applyWorkBonusAndArc = (
     res: { ok: boolean; message: string; state: GameState },

@@ -26,6 +26,14 @@ import {
   resetStreetSession,
 } from '../engine/streetSession';
 import { pixelAudio, type AudioPeriod } from '../engine/audio';
+import {
+  advanceClockForAction,
+  advanceClockForSleep,
+  confirmQuarterClock,
+  getShopHours,
+  pauseReasonFor,
+  skyAt,
+} from '../engine/cityClock';
 import { isRainyQuarter } from '../engine/visualMeta';
 import { acceptPhoneCommission, claimPhoneCommission } from '../engine/phoneEngine';
 import {
@@ -107,6 +115,18 @@ export class StreetOverlay {
   private saves: Promise<boolean> = Promise.resolve(true);
   private lastUnreadCount = 0;
   private lastCompletedGoals = 0;
+  private clockIsPaused = false;
+  private syncClockPause(): void {
+    const paused =
+      pauseReasonFor({
+        drawer: this.drawer.kind,
+        phoneApp: this.phonePage.app,
+        talking: this.controller.side?.talking() ?? false,
+        mandatory: this.mandatory,
+      }) !== null;
+    this.clockIsPaused = paused;
+    this.controller.setClockPaused?.(paused);
+  }
   private syncAudioEnvironment(): void {
     pixelAudio.setEnvironment({
       scene: this.snapshot.inside ? 'interior' : 'street',
@@ -118,11 +138,8 @@ export class StreetOverlay {
     return !!this.state.streetJournal?.report || this.state.phase === 'event';
   }
   private get weather() {
-    return this.snapshot.rain
-      ? '小雨'
-      : this.snapshot.period === 3 || (this.snapshot.minute ?? 720) < 330
-        ? '晴夜'
-        : '晴';
+    const sky = skyAt(this.snapshot.minute ?? this.state.clockMinutes ?? 510);
+    return this.snapshot.rain ? '小雨' : sky.night > 0.5 ? '晴夜' : '晴';
   }
   private save() {
     const current = this.state;
@@ -163,7 +180,8 @@ export class StreetOverlay {
     this.saveStatusText = loadedFromSave ? '已读档' : '新存档';
 
     this.controller.setHudDelegated(true);
-    this.controller.setPeriod(periodFromClockMinutes(this.state.clockMinutes));
+    if (this.controller.setTime) this.controller.setTime(this.state.clockMinutes ?? 510);
+    else this.controller.setPeriod(periodFromClockMinutes(this.state.clockMinutes));
     this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
     this.snapshot = controller.getSnapshot();
     if (!hasStoredSettings() && initialState.audioPreferences) {
@@ -263,7 +281,7 @@ export class StreetOverlay {
         if (envChanged) this.syncAudioEnvironment();
         if (roomChanged) this.renderTracker();
         if (snap.minute !== undefined) {
-          if (this.state.clockMinutes !== snap.minute)
+          if (!this.clockIsPaused && this.state.clockMinutes !== snap.minute)
             this.state = { ...this.state, clockMinutes: snap.minute };
         } else if (snap.period !== prevPeriod) {
           this.state = {
@@ -352,6 +370,7 @@ export class StreetOverlay {
   destroy(): void {
     for (const u of this.unsubs) u();
     this.cashFloatHost.replaceChildren();
+    this.controller.setClockPaused?.(false);
     this.controller.setHudDelegated(false);
     this.controller.setInputLocked(false);
     if (this.toastTimer !== null) {
@@ -381,6 +400,13 @@ export class StreetOverlay {
     if (this.mandatory || this.controller.side?.talking()) return;
     if (next.kind === 'shop' && this.state.phase === 'ended') {
       this.showToast('本轮已结束，按 M 管理存档');
+      return;
+    }
+    if (next.kind === 'shop' && this.snapshot.shopsOpen?.[next.shopId] === false) {
+      const hours = getShopHours(next.shopId);
+      this.showToast(
+        `${DONGQIAO_SHOP_PROFILES[next.shopId].name} 已打烊 · 营业 ${hours?.open ?? ''}–${hours?.close ?? ''}`,
+      );
       return;
     }
     if (next.kind === 'shop' && this.drawer.kind !== 'shop') {
@@ -558,6 +584,7 @@ export class StreetOverlay {
     this.lastUnreadCount = nextUnread;
     this.lastCompletedGoals = nextCompleted;
 
+    this.syncTime();
     void this.save();
     this.renderAll();
     const brief = res.message.split(/ ｜ | · (?:王婶|刘站长)加了/)[0];
@@ -587,7 +614,8 @@ export class StreetOverlay {
     this.hudStamFillEl.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
     this.hudStamFillEl.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
     if (this.controller.side) {
-      this.hudPeriodEl.textContent = clockLabel(this.state.clockMinutes);
+      const hudSky = skyAt(this.state.clockMinutes ?? 510);
+      this.hudPeriodEl.textContent = clockLabel(this.state.clockMinutes) + ' · ' + hudSky.phaseLabel;
       this.hudAgeEl.textContent = dateLabel(this.state.turn) + '  /  ' + this.weather;
       this.hudCareerLabelEl.textContent = hud.careerLabel;
       this.hudCareerNameEl.textContent = 'Lv. ' + hud.careerLevel;
@@ -653,13 +681,18 @@ export class StreetOverlay {
       label = '与街坊交谈';
     } else if (this.snapshot.nearestShopName) {
       const id = this.snapshot.nearestShopId;
-      const who =
-        id === 'rihe_bakery' && this.state.wangArc?.metTurn
-          ? ' · 王婶'
-          : id === 'nanfeng_florist' && this.state.liuArc?.metTurn
-            ? ' · 刘站长'
-            : '';
-      label = this.snapshot.nearestShopName + who + '　互动';
+      if (id && this.snapshot.shopsOpen?.[id] === false) {
+        const hours = getShopHours(id);
+        label = this.snapshot.nearestShopName + ' · 已打烊' + (hours ? '（' + hours.open + ' 开门）' : '');
+      } else {
+        const who =
+          id === 'rihe_bakery' && this.state.wangArc?.metTurn
+            ? ' · 王婶'
+            : id === 'nanfeng_florist' && this.state.liuArc?.metTurn
+              ? ' · 刘站长'
+              : '';
+        label = this.snapshot.nearestShopName + who + '　互动';
+      }
     }
 
     if (!label) {
@@ -676,6 +709,7 @@ export class StreetOverlay {
     const modal =
       kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
     this.controller.setInputLocked(kind !== 'none');
+    this.syncClockPause();
     const dialogue = kind === 'shop' || kind === 'talk';
     this.drawerEl.classList.toggle('conversation', dialogue);
     this.drawerEl.classList.toggle('brief-talk', kind === 'talk');
@@ -751,7 +785,8 @@ export class StreetOverlay {
       eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
     } else if (kind === 'report') {
       reportPanel(this.panel, this.state, this.config, () => {
-        this.state = acknowledgeReport(this.state);
+        // 季度结算：玩家主动确认后才把城市时钟推进到新季度清晨。
+        this.state = confirmQuarterClock(acknowledgeReport(this.state), this.config.clock);
         this.syncTime();
         void this.save();
         this.openDrawer({ kind: 'none' });
@@ -760,10 +795,12 @@ export class StreetOverlay {
   }
   private syncTime() {
     const period = periodFromClockMinutes(this.state.clockMinutes);
-    const time = this.state.clockMinutes;
-    if (this.controller.side) this.controller.side.setTime(time ?? 510);
+    const time = this.state.clockMinutes ?? 510;
+    if (this.controller.setTime) this.controller.setTime(time);
+    else if (this.controller.side) this.controller.side.setTime(time);
     else this.controller.setPeriod(period);
     this.state = { ...this.state, clockMinutes: time };
+    this.syncClockPause();
     this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
     this.snapshot = this.controller.getSnapshot();
     this.syncAudioEnvironment();
@@ -961,13 +998,19 @@ export class StreetOverlay {
           onCompletePlay: (outcome) => {
             if (settled || !this.racing) return;
             settled = true;
-            const res = settleMinigameOutcome(
+            const outcomeRes = settleMinigameOutcome(
               this.state,
               this.config,
               launch,
               outcome,
               getRngFromState(this.state),
             );
+            const res = outcomeRes.ok
+              ? {
+                  ...outcomeRes,
+                  state: advanceClockForAction(outcomeRes.state, 'delivery_ride', 'work', this.config.clock),
+                }
+              : outcomeRes;
             this.action(res, '电动车派送');
             if (res.ok) render(res.report);
             else close();
@@ -1142,6 +1185,13 @@ export class StreetOverlay {
 
     if (this.controller.side)
       body.append(
+        button('dq-action-btn', '回屋睡一觉 · 推进 8 小时（不跨季度）', () => {
+          this.state = advanceClockForSleep(this.state, this.config.clock);
+          this.syncTime();
+          void this.save();
+          this.renderAll();
+          this.showToast('睡了一觉 · ' + clockLabel(this.state.clockMinutes) + ' · 新季度再来结算');
+        }),
         button('dq-action-btn', '保存并返回主菜单', async () => {
           if (await this.save()) location.replace('./street.html');
         }),
@@ -1180,5 +1230,6 @@ export class StreetOverlay {
     this.toastEl.classList.add('dq-hidden');
     void this.save();
     this.renderAll();
+    if (this.drawer.kind === 'event') this.syncTime();
   }
 }

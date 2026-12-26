@@ -640,6 +640,7 @@ export interface GameConfigBundle {
   careers: CareerDef[];
   roads?: Record<MapId, RoadNetworkDef>;
   interiors?: InteriorDef[];
+  clock?: import('../engine/cityClock').ClockConfig;
 }
 
 export interface BusinessInstance {

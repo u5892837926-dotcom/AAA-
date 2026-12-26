@@ -1,4 +1,5 @@
 import type { GameConfigBundle } from '../types/game';
+import { setActiveClockConfig, type ClockConfig } from './cityClock';
 
 const DATA_FILES = [
   'origins',
@@ -17,6 +18,7 @@ const DATA_FILES = [
   'roads_business',
   'roads_living',
   'interiors',
+  'clock',
 ] as const;
 
 async function fetchJson<T>(name: string): Promise<T> {
@@ -46,6 +48,7 @@ export async function loadGameConfig(): Promise<GameConfigBundle> {
     roadsBusiness,
     roadsLiving,
     interiors,
+    clock,
   ] = await Promise.all(DATA_FILES.map((name) => fetchJson<unknown>(name)));
 
   return {
@@ -67,7 +70,9 @@ export async function loadGameConfig(): Promise<GameConfigBundle> {
       living: roadsLiving as NonNullable<GameConfigBundle['roads']>['living'],
     },
     interiors: interiors as GameConfigBundle['interiors'],
+    clock: clock as ClockConfig,
   };
+  setActiveClockConfig(clock as ClockConfig);
 }
 
 export function validateConfigIntegrity(config: GameConfigBundle): string[] {

@@ -48,6 +48,8 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
   entrance?: StreetShopId;
   speakerShop?: StreetShopId;
   minute?: number;
+  /** Business-hours state per shop (continuous city clock). */
+  shopsOpen?: Partial<Record<StreetShopId, boolean>>;
 }
 
 export interface StreetRuntimeController {
@@ -62,6 +64,10 @@ export interface StreetRuntimeController {
   };
   markShop(id?: StreetShopId): void;
   getSnapshot(): StreetWorldSnapshot;
+  /** Sets the continuous city clock (minutes after midnight). */
+  setTime?(minute: number): void;
+  /** Freezes / resumes natural city-clock drift (bag, settings, long talks, plot choices). */
+  setClockPaused?(paused: boolean): void;
   setInputLocked(locked: boolean): void;
   setHudDelegated(delegated: boolean): void;
   setMenuMode(enabled: boolean): void;

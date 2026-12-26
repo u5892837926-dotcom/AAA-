@@ -9,6 +9,7 @@ import { streetPose } from './heroFrames';
 import { preloadPoses } from './paperAtlas';
 import type { Facing } from '../engine/streetMotion';
 import { NPC_SCHEDULE_MAP } from '../engine/worldClock';
+import { advanceWander, skyAt, type SkyState } from '../engine/cityClock';
 import { scaleSide, streetView, trafficX } from './sideState';
 import { drawCar, drawRider, SEDAN, VAN, EBIKE, VEHICLE_DEPTH } from '../streetVehicles';
 function asset(path: string) {
@@ -39,6 +40,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
     minute = initial,
     rain = false,
     locked = false,
+    clockPaused = false,
     room: StreetShopId | undefined,
     pin: StreetShopId | undefined;
   let facing: Facing = 'down',
@@ -156,13 +158,18 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
     facing = 'down';
     emit();
   }
+  const setTime = (t: number) => {
+    minute = ((t % 1440) + 1440) % 1440;
+    emit();
+  };
   registerStreetController({
+    setTime,
+    setClockPaused: (paused) => {
+      clockPaused = paused;
+    },
     side: {
       interact,
-      setTime: (t) => {
-        minute = t;
-        emit();
-      },
+      setTime,
       travel: (id) => {
         cross(() => {
           room = undefined;
@@ -325,7 +332,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
     if (i === 4) prop(1, u + 253, 593, 300);
   }
   let width = 1440;
-  function street(night: boolean) {
+  function street(sky: SkyState) {
     rect(-6200, streetView.top, 12400, streetView.height, '#5a5551');
     if (paving.naturalWidth) for (let j = -7; j < 7; j++) g.drawImage(paving, j * 630, 578, 630, 192);
     for (let i = -4; i <= 8; i++) facade((i + 5) % 5, (i - 2) * 900);
@@ -357,19 +364,26 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       if (j % 4 === 0) for (let k = 0; k < 12; k++) rect(u + 10 * k, 766, 6, 10, '#171b22');
     }
     rect(-6200, 1268, 12400, 25, '#28252b');
-    if (night || rain) {
-      rect(-6200, streetView.top, 12400, streetView.height, night ? '#101b45ac' : '#24334d65');
+    if (sky.ambientAlpha > 0.004 || sky.lightAlpha > 0.02 || rain) {
+      g.save();
+      g.globalAlpha = Math.max(rain ? 0.28 : 0, Math.min(1, sky.ambientAlpha * 0.72));
+      rect(-6200, streetView.top, 12400, streetView.height, sky.tint);
+      g.restore();
+    }
+    if (sky.lightAlpha > 0.02 || rain) {
+      g.save();
+      g.globalAlpha = Math.max(rain ? 0.35 : 0, sky.lightAlpha);
       for (let i = -2; i <= 2; i++) {
         const u = i * 900;
         g.save();
-        if (night) {
+        if (sky.night > 0.3) {
           // Retain the glass and sign detail under the cooler street tint.
           g.save();
           g.beginPath();
           g.rect(u - 365, 62, 730, 128);
           g.rect(u - 337, 300, 674, 253);
           g.clip();
-          g.globalAlpha = 0.66;
+          g.globalAlpha *= 0.66 * sky.night;
           facade(i + 2, u);
           g.restore();
         }
@@ -384,6 +398,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
         glow(0, 0, 334, '#ffaf5685');
         g.restore();
       }
+      g.restore();
     }
     for (let i = 0; i < 5; i++) {
       const { pos, walking, direction, progress } = route(i);
@@ -514,9 +529,10 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
     const scale = c.height / height;
     width = c.width / scale;
     g.setTransform(scale, 0, 0, scale, c.width / 2 - Math.round(cam * scale), -top * scale);
-    const night = minute >= 1200 || minute < 330;
+    const sky = skyAt(minute);
+    const night = sky.lightAlpha > 0.5;
     if (room) interior();
-    else street(night);
+    else street(sky);
     figure(hero, x, 700, facing, stride, stride > 0, room ? 252 : 232);
     if (!room) {
       for (let lane = 0; lane < 2; lane++)
@@ -550,7 +566,6 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
             13,
             '#badaff65',
           );
-      if (periodFromClockMinutes(minute) === 2) rect(cam - width / 2, top, width, height, '#d7662935');
     }
     const shade = g.createLinearGradient(0, top, 0, top + height);
     shade.addColorStop(0, '#120e18b0');
@@ -630,7 +645,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       } else stride = 0;
       x = next;
       const old = Math.floor(minute);
-      minute = (minute + dt * 2) % 1440;
+      if (!clockPaused) minute = advanceWander(minute, dt);
       if (old !== Math.floor(minute) || dx) emit();
     }
     cam += ((room ? 0 : x) - cam) * (1 - Math.exp(-8 * dt));
