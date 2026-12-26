@@ -1,6 +1,9 @@
 import './street-ui.css';
 import './street-panels.css';
 import './street-menu.css';
+import './side.css';
+import { startSide } from './side';
+import { title } from './title';
 import { startStreetDemo } from '../street';
 import { installAutoplayUnlock, pixelAudio } from '../engine/audio';
 import { loadGameConfig } from '../engine/dataLoader';
@@ -28,9 +31,7 @@ async function bootstrapStreetApp(): Promise<void> {
   installAutoplayUnlock();
 
   const canvas = document.querySelector('canvas');
-  if (canvas) {
-    startStreetDemo(canvas);
-  }
+  if (!canvas) return;
 
   const root = document.getElementById('street-ui');
   if (!root) return;
@@ -38,7 +39,7 @@ async function bootstrapStreetApp(): Promise<void> {
   try {
     const config = await loadGameConfig();
     const params = new URLSearchParams(window.location.search);
-    const skipMenu = params.has('skipMenu');
+    const skipMenu = params.has('skipMenu') || (params.has('classic') && !params.has('menu'));
 
     const settings = loadSettings();
     const existingSave = await loadGameAsync(STREET_SAVE_SLOT, config);
@@ -47,6 +48,24 @@ async function bootstrapStreetApp(): Promise<void> {
     }
     applySettings(root, settings);
 
+    if (!params.has('classic')) {
+      const launch = async (fresh: boolean) => {
+        const base = fresh ? await resetStreetSession(config) : existingSave!;
+        const state = { ...base, audioPreferences: extractAudioPreferences(settings) };
+        await persistStreetState(state);
+        startSide(canvas, state.clockMinutes ?? 510);
+        onStreetControllerReady((controller) => new StreetOverlay(root, config, controller, state, !fresh));
+      };
+      if (skipMenu) await launch(!existingSave);
+      else {
+        pixelAudio.setTrack('menu');
+        pixelAudio.setEnvironment({ scene: 'menu', period: 2, rain: false });
+        title(canvas, root, !!existingSave, settings, launch);
+      }
+      return;
+    }
+
+    startStreetDemo(canvas);
     onStreetControllerReady((controller) => {
       const mountGame = (state: NonNullable<typeof existingSave>, loadedFromSave: boolean) => {
         controller.setMenuMode(false);

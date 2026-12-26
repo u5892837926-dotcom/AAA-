@@ -540,17 +540,17 @@ export function App() {
     hudWealth?.portraitOverride ?? hudOrigin?.portraitKey ?? 'portraits/protagonist/urban_village_youth';
 
   return (
-    <div className="app-shell">
+    <div className={streetTrip?"app-shell street-trip":"app-shell"}>
       {screen === 'playing' && gameState && hudAge && hudStressStage && hudHeatTier && (
         <header className="topbar">
           <div className="topbar-brand">
             <button
               className="pixel-btn"
               style={{ padding: '5px 8px' }}
-              onClick={() => void handleReturnToTitle()}
+              onClick={() => streetTrip ? void backToStreet() : void handleReturnToTitle()}
               title="保存并返回标题页"
             >
-              ← 标题
+              {streetTrip ? '← 东桥街' : '← 标题'}
             </button>
 
             <button
@@ -656,6 +656,7 @@ export function App() {
             >
               {audioOn ? '🔊' : '🔇'}
             </button>
+            {!streetTrip && <>
             <button className="pixel-btn" onClick={() => setSaveModalMode('save')}>
               💾 存档
             </button>
@@ -668,6 +669,7 @@ export function App() {
             <button className="pixel-btn danger" onClick={() => setScreen('character_create')}>
               重开
             </button>
+            </>}
           </div>
         </header>
       )}

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameConfigBundle } from '../types/game';
 import { getCareerState } from './careerEngine';
-import { hasInventoryItem } from './inventoryEngine';
+import {useInventoryItem, hasInventoryItem } from './inventoryEngine';
 import {
   executeStreetShopAction,
   getStreetHudSummary,
@@ -102,6 +102,17 @@ describe('streetSession shared GameState & persistence', () => {
 
   beforeEach(() => {
     vi.stubGlobal('localStorage', createMemoryStorage());
+  });
+
+  it('uses a purchased drink once and keeps the result after reloading',async()=>{
+    const fresh=await resetStreetSession(config);
+    const bought=executeStreetShopAction(fresh,config,'qinghe_store','store_buy_energy');
+    const used=useInventoryItem(bought.state,config,'energy_drink');
+    expect(used.ok).toBe(true);
+    expect(used.state.stats.energy).toBe(bought.state.stats.energy+1);
+    expect(useInventoryItem(used.state,config,'energy_drink').ok).toBe(false);
+    await persistStreetState(used.state);
+    expect((await loadOrCreateStreetSession(config)).state.stats.energy).toBe(used.state.stats.energy);
   });
 
   it('persists cash, career progress, inventory, and Dayu favorability across reloads', async () => {

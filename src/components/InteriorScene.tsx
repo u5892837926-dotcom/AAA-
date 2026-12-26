@@ -1,4 +1,4 @@
-import {hdInput,viewPose} from '../engine/viewMotion';
+import {hdInput,viewPose,removeShear} from '../engine/viewMotion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   GameConfigBundle,
@@ -328,11 +328,12 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         const len = Math.hypot(kx, ky);
         const speed = 34 * dt;
         const [dx,dy] = hd ? hdInput(kx,ky,speed,roomGrid) : [kx/len*speed,ky/len*speed];
-        const nextPt = slideMoveInteriorHero(
+        const slid = slideMoveInteriorHero(
           [heroRef.current.x, heroRef.current.y],
           dx, dy,
           lr.interior,
         );
+        const nextPt=removeShear([heroRef.current.x,heroRef.current.y],slid,kx===0);
         heroRef.current.x = nextPt[0];
         heroRef.current.y = nextPt[1];
       } else if (walkRef.current.active) {

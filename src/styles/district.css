@@ -196,3 +196,9 @@ body:has(.district-hd) .topbar .hud-stat-chip {
     overflow-x: auto;
   }
 }
+
+.street-trip .topbar-brand>button:first-child {display:none}
+@media (prefers-reduced-motion:no-preference){
+ .street-trip {animation:district-arrive .25s ease-out}
+ @keyframes district-arrive {from{opacity:0}to{opacity:1}}
+}

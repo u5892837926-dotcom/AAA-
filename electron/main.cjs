@@ -194,7 +194,7 @@ app.whenReady().then(() => {
               const text = document.body.innerText || '';
               last = {
                 hasCanvas: Boolean(document.querySelector('canvas')),
-                hasMainMenu: Boolean(document.querySelector('.dq-main-menu')),
+                hasMainMenu: Boolean(document.querySelector('.dq-main-menu, .title-screen nav')),
                 hasStartText: text.includes('开始游戏'),
                 hasHud: Boolean(document.querySelector('.dq-hud-bar')),
                 hasDesktopApi: Boolean(window.desktopApi && window.desktopApi.isDesktop),

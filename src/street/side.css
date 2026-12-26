@@ -1,0 +1,522 @@
+.title-screen {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background:
+    linear-gradient(90deg, #0a192600 18%, #100f1c18 39%, #080f20e0 100%),
+    linear-gradient(0deg, #0b162570, transparent 45%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding-right: 10vw;
+  gap: 7vh;
+}
+.logo {
+  text-align: right;
+  color: #fff2cd;
+  text-shadow: 0 6px 18px #070910;
+}
+.logo small {
+  color: #ffcc76;
+  font-weight: 700;
+  font-size: clamp(12px, 1.1vw, 21px);
+  letter-spacing: 0.12em;
+}
+.logo strong {
+  display: block;
+  font:
+    bold clamp(42px, 7.3vw, 16vh) / 1.4 SimSun,
+    serif;
+  letter-spacing: 0.06em;
+  transform: skew(-7deg);
+  text-shadow:
+    3px 4px #773a26,
+    0 10px 32px #000;
+}
+.title-screen nav {
+  display: grid;
+  gap: 1vh;
+}
+.title-screen nav button,
+.return-title {
+  background: none;
+  border: none;
+  color: #f6f1e6;
+  font-size: clamp(20px, 3.5vh, 50px);
+  text-align: right;
+  letter-spacing: 0.13em;
+  padding: 0.42em 0.1em 0.42em 2em;
+  text-shadow: 1px 2px 6px #000;
+}
+.title-screen nav .active {
+  color: #ffd37d;
+  background: linear-gradient(90deg, transparent, #f09d341c, transparent);
+  font-weight: bold;
+}
+.title-screen nav .active:before {
+  content: '◆';
+  font-size: 0.6em;
+  margin-right: 1em;
+  vertical-align: middle;
+}
+.return-title {
+  pointer-events: auto;
+  position: absolute;
+  right: 10vw;
+  top: 55%;
+}
+.title-dialog {
+  padding: 2em;
+  display: grid;
+  gap: 1em;
+}
+#street-ui {
+  --paper: #161d27f2;
+  --forest: #f4c279;
+  --clay: #ffd084;
+  --muted: #ccd0ce;
+  --line: #ffffff26;
+  --jade: #9fd8ca;
+}
+#street-ui .dq-panel {
+  color: #fff6e4;
+  background: linear-gradient(130deg, #29303aee, #141820f7);
+  box-shadow:
+    0 30px 90px #0008,
+    inset 0 0 0 1px #eac18c52;
+  backdrop-filter: blur(12px);
+}
+.dq-panel p,
+.dq-panel .dq-contact,
+.dq-apps .dq-app,
+.dq-panel .dq-choice,
+.dq-panel .dq-memo summary,
+.dq-panel .dq-line b,
+.dq-panel .dq-bubble {
+  color: #eee7d9;
+}
+.dq-panel .dq-cta,
+.dq-panel .dq-cta:hover {
+  background: #edbf78;
+  color: #231f20;
+}
+.dq-panel .dq-cta:hover {
+  filter: brightness(1.12);
+}
+.dq-panel .dq-outline,
+.dq-panel .dq-choice,
+.dq-panel .dq-memo,
+.dq-panel .dq-bubble,
+.dq-panel .dq-app.selected,
+.dq-panel .dq-app:hover,
+.dq-panel .dq-lock-notice,
+.dq-panel .dq-lock-notice:hover {
+  background: #ffffff10;
+  color: #fff2d7;
+}
+.dq-panel .dq-outline:hover,
+.dq-panel .dq-choice:hover,
+.dq-panel .dq-contact:hover {
+  background: #fbc78028 !important;
+}
+.dq-panel .dq-favor,
+.dq-panel .dq-bubble.mine {
+  background: #81d2af24;
+  color: #abe9ce;
+}
+.dq-panel .dq-totals b,
+.dq-panel .dq-next,
+.dq-panel .dq-section {
+  color: #eec582;
+}
+.dq-panel .dq-totals > div:first-child b,
+.dq-panel .gain {
+  color: #8de1c0;
+}
+.dq-panel .dq-totals > div:nth-child(2) b,
+.dq-panel .loss {
+  color: #ff967a;
+}
+.dq-panel .dq-confirm,
+.dq-panel .dq-status,
+.dq-panel .dq-phone-head {
+  background: #141a22;
+  color: #ffe4b0;
+}
+.dq-panel .dq-avatar {
+  image-rendering: pixelated;
+}
+.dq-overlay {
+  background: #06080e80;
+}
+#street-ui .dq-tasks {
+  display: flex;
+  flex-direction: column;
+  width: min(59em, 93vw / var(--scale));
+  height: min(36em, 87vh / var(--scale));
+}
+.quest-columns {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 38% 1fr;
+  flex: 1;
+}
+.quest-columns .dq-goals {
+  display: flex;
+  flex-direction: column;
+  padding: 1em 1.4em;
+  gap: 0.4em;
+  border-right: 1px solid var(--line);
+  background: #13141b66;
+}
+.dq-goals small {
+  padding: 0.6em 0;
+  color: #c3b6a0;
+}
+.dq-goals button,
+.quest-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7em 0.9em;
+  background: #ffffff09;
+  border: 0;
+  color: #f6ecd9;
+  border-left: 3px solid #76cabc;
+  gap: 0.6em;
+  text-align: left;
+  font-size: 1em;
+}
+.dq-goals .main {
+  border-color: #edb769;
+}
+.dq-goals button:hover,
+.dq-goals .chosen {
+  background: linear-gradient(90deg, #efba5e45, #f6c2750d);
+  color: #ffda90;
+}
+.quest-info {
+  padding: 2em 2.2em;
+}
+.quest-info h2 {
+  padding: 0.25em 0 0.6em;
+}
+.quest-info p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.quest-info h3 {
+  padding: 1.8em 0 0.6em;
+}
+.quest-step {
+  margin-bottom: 0.4em;
+}
+.quest-step b {
+  color: #ffce80;
+}
+.reward {
+  margin: 1.4em 0;
+  color: #ffd082;
+  display: flex;
+  gap: 0.5em;
+}
+.quest-info button {
+  margin-top: 1em;
+}
+.side .dq-control-hint,
+.side .dq-prompt-pill,
+.side .dq-hud-sep,
+.side .dq-save-badge {
+  display: none;
+}
+#street-ui.side .dq-hud-bar {
+  background: none;
+  box-shadow: none;
+  border: none;
+  inset: 1.5em 1.8em auto;
+  justify-content: flex-end;
+  gap: 0.5em;
+  padding: 0;
+  pointer-events: none;
+}
+.side .dq-hud-seg,
+.side .dq-dock-btn {
+  background: #121822df;
+  box-shadow: 0 3px 9px #09080940;
+  border: 1px solid #fff4de30;
+  padding: 0.68em 1.1em;
+  border-radius: 5px;
+}
+.side .dq-hud-seg {
+  height: 4.5em;
+  min-width: 8.3em;
+  justify-content: center;
+}
+.side .dq-hud-seg:first-child {
+  margin-right: auto;
+  height: auto;
+  min-width: 12em;
+  background: linear-gradient(90deg, #10141df7, #161e25a8);
+  border-left: 3px solid #ffcd7e;
+  flex-direction: column-reverse;
+}
+.side .dq-hud-value,
+.side .dq-micro-row:first-child .dq-hud-label {
+  font-size: 1.28em;
+  color: #fff4dc;
+  font-weight: bold;
+}
+.side .dq-hud-seg:first-child .dq-hud-value {
+  font-size: 2.3em;
+  letter-spacing: 0.04em;
+}
+.side .dq-hud-seg:last-of-type {
+  order: -1;
+}
+.side .dq-hud-seg:first-child {
+  order: -2;
+}
+.side .dq-hud-label {
+  color: #d7cdbb;
+  font-size: 0.91em;
+}
+.side .dq-hud-value.gold {
+  color: #ffd47f;
+}
+.side .dq-dock {
+  flex-direction: row;
+  top: auto;
+  bottom: 1.65em;
+  right: 1.8em;
+  background: none;
+  border: none;
+  box-shadow: none;
+  gap: 0.52em;
+  padding: 0;
+}
+.side .dq-dock-btn {
+  position: relative;
+  width: 3.4em;
+  height: 3.4em;
+  padding: 0;
+  color: #ffe9ba;
+  font-size: 1.06em;
+}
+.side .dq-dock-btn:hover {
+  background: #6d5133;
+}
+.side .dq-dock-key {
+  position: absolute;
+  top: -0.5em;
+  right: -0.16em;
+  background: #0c1019;
+  color: #ffd080;
+  border: 1px solid #b99669;
+  border-radius: 4px;
+  padding: 0 0.32em;
+  opacity: 1;
+}
+.side .dq-dock-badge {
+  left: 1px;
+  top: 0;
+}
+#street-ui .dq-tracker {
+  top: auto;
+  left: 1.8em;
+  bottom: 1.65em;
+  width: 21em;
+  padding: 0.8em 1em;
+  background: linear-gradient(100deg, #111823f5, #161923c9);
+  border: 1px solid #ffdc8033;
+}
+#street-ui .dq-track-row {
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto;
+  gap: 0.15em 0.25em;
+  align-items: center;
+  padding: 0.55em 0;
+  text-align: left;
+  border-top: 1px solid #ffffff1e;
+}
+.dq-track-row span {
+  font-weight: bold;
+  color: #ffda8f;
+}
+.dq-track-row small {
+  grid-column: 2/4;
+  grid-row: 2;
+  font-size: 0.94em;
+  color: white;
+}
+.dq-track-row b {
+  grid-column: 3;
+  grid-row: 1;
+  color: #ffdaa1;
+}
+.side .dq-drawer {
+  right: 2em;
+  top: 7em;
+  max-height: calc(100vh / var(--scale) - 14em);
+  background: #161c27f7;
+}
+.side .travel-map {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  width: min(60em, 92vw / var(--scale));
+}
+.street-grid {
+  display: flex;
+  gap: 1%;
+  padding: 5em 2% 7em;
+  position: relative;
+  background:
+    linear-gradient(transparent 67%, #aaaca9 67% 69%, #343638 69% 80%, #a1a19b 80% 82%, transparent 82%),
+    repeating-linear-gradient(90deg, #535558 0 18%, #939593 18% 20%);
+}
+.street-grid button {
+  width: 19%;
+  display: grid;
+  justify-items: center;
+  gap: 0.55em;
+  color: #fff4e1;
+  background: #111a24ef;
+  border: 1px solid #fed08a;
+  font-size: 1em;
+  padding: 1em 0;
+}
+.street-grid button:hover {
+  background: #5a4530;
+}
+.street-grid .here:disabled {
+  opacity: 1;
+  color: #ffce80;
+}
+@media (max-width: 960px), (max-height: 600px) {
+  .side .dq-hud-bar,
+  .side .dq-dock,
+  .side .dq-tracker {
+    font-size: 12px;
+  }
+  .side .dq-dock {
+    gap: 3px;
+  }
+  .side .dq-dock-btn {
+    width: 2.7em;
+    height: 2.7em;
+  }
+  .side .dq-drawer {
+    top: 2em;
+    max-height: calc(100vh / var(--scale) - 9em);
+  }
+}
+
+.dq-guide,
+.dq-race .minigame-modal {
+  background: #201f22f7;
+  color: #fff0d6;
+  padding: 28px;
+  line-height: 1.7;
+  border: 1px solid #a58758;
+  max-width: min(90vw, 640px);
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 16px 80px #0008;
+  font: 17px/1.7 system-ui;
+}
+.dq-guide::backdrop {
+  background: #0d11197a;
+}
+.dq-guide button,
+.dq-race button,
+.dq-card button {
+  margin: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  color: #201916;
+  background: #e4bd78;
+  border: 0;
+}
+.dq-guide h2 {
+  margin: 0;
+  color: #f3c883;
+}
+.dq-race {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-content: center;
+  background: #070912bc;
+  color: #ffeaca;
+}
+.dq-race .minigame-header,
+.dq-race .minigame-report-stats {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dq-race .delivery-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dq-race .vital-fill {
+  height: 100%;
+}
+.dq-race .minigame-report-card {
+  text-align: center;
+}
+.dq-race .minigame-grade-badge {
+  font: bold 56px Georgia;
+  color: #fac572;
+}
+.dq-race .minigame-float-tip {
+  position: absolute;
+  color: #ffd685;
+}
+.dq-race .minigame-modal {
+  width: min(86vw, 640px);
+}
+.dq-race .minigame-controls-foot {
+  font-size: 15px;
+}
+.travel-map .dq-outline {
+  margin: 12px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#street-ui.side) canvas:first-child {
+    animation: street-arrive 0.24s ease-out;
+  }
+  @keyframes street-arrive {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+#street-ui .district-link {
+  display: block;
+  padding: 0.7em 1em;
+  font-weight: 600;
+  font-size: 1em;
+  color: #ffdf9d;
+  background: #2f3039;
+  border: 1px solid #ffdd991f;
+  cursor: pointer;
+}
+#street-ui .district-link:hover {
+  background: #524436;
+}
+.dq-race > button {
+  justify-self: center;
+  background: #2f3039;
+  color: #ffdf9d;
+}

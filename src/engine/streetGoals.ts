@@ -12,6 +12,7 @@ import { formatMoney } from './formatters';
 import type { StreetShopId } from '../street/streetBridge';
 export const groups = ['人生目标', '人物故事', '工作委托', '城市探索'] as const;
 export interface Goal {
+  steps?: string[];
   group: number;
   id: string;
   title: string;
@@ -121,19 +122,14 @@ export function goals(s: GameState, c: GameConfigBundle) {
       group: 1,
       id: arc.npcId,
       title: name + ' · ' + (w ? '夜宵档口' : '东桥外派站'),
-      detail: hit
-        ? arc.unlockHint
-        : met
-          ? '工作 ' +
-            shift +
-            ' / ' +
-            arc.requiredShifts +
-            ' 次， 好感 ' +
-            arc.favorability +
-            ' / ' +
-            arc.requiredFavor +
-            '。达标后跨季收到邀约。'
-          : arc.unlockHint,
+      detail: w ? '帮王婶打理摊位，争取夜市合作。' : '跟刘站长熟悉路线，争取站点合作。',
+      steps:
+        met && !hit
+          ? [
+              '打工　' + shift + ' / ' + arc.requiredShifts,
+              '好感　' + arc.favorability + ' / ' + arc.requiredFavor,
+            ]
+          : undefined,
       next,
       progress: count,
       place,

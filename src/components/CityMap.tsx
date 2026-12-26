@@ -1,4 +1,4 @@
-import {hdInput,viewPose} from '../engine/viewMotion';
+import {hdInput,viewPose,vehicleBlocks,removeShear,livingInput} from '../engine/viewMotion';
 import '../styles/district.css';
 import {stepUmbrella} from '../engine/umbrella';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -732,7 +732,15 @@ export const CityMap: React.FC<CityMapProps> = ({
       if (keys.has('d') || keys.has('arrowright')) moveX += 1;
 
       const hasKeyInput = moveX !== 0 || moveY !== 0;
-      const startPixel = marker(heroPosRef.current.x,heroPosRef.current.y);
+      const origin:Point2D=[heroPosRef.current.x,heroPosRef.current.y];
+      const ratio=(viewportRef.current?.clientWidth||1)/(viewportRef.current?.clientHeight||1);
+      const pixel=(x:number,y:number):Point2D=>{
+        const [u,v]=marker(x,y);
+        return district?[u,v]:[u*ratio,v];
+      };
+      const startPixel = pixel(...origin);
+      const blocked=(to:Point2D)=>district && roadNet && vehicleBlocks(roadNet,tr.vehicles,origin,to);
+
       let heroMovingNow = false;
       let sprintingNow = false;
 
@@ -743,15 +751,16 @@ export const CityMap: React.FC<CityMapProps> = ({
         sprintingNow = keys.has('shift') && ws.stamina > 5;
         const walkSpeedPct = (district?5.4:13.5) * (sprintingNow ? 1.65 : 1) * speedScale;
         const [dx,dy] = district ? hdInput(moveX,moveY,walkSpeedPct*dtSec) :
-          [nx*walkSpeedPct*dtSec,ny*walkSpeedPct*dtSec];
-        const nextPt = trySlideMoveHero(
+          livingInput(...origin,nx,ny,walkSpeedPct*dtSec,ratio);
+        const slid = trySlideMoveHero(
           [heroPosRef.current.x, heroPosRef.current.y],
           dx, dy,
           roadNet,
         );
+        const nextPt=blocked(slid)?origin:removeShear(origin,slid,moveX===0);
         heroPosRef.current.x = nextPt[0];
         heroPosRef.current.y = nextPt[1];
-        if (sprintingNow) {
+        if (sprintingNow && (nextPt[0]!==origin[0] || nextPt[1]!==origin[1])) {
           sprintAccumRef.current += dtSec;
           if (sprintAccumRef.current >= 2.4) {
             sprintAccumRef.current = 0;
@@ -764,29 +773,37 @@ export const CityMap: React.FC<CityMapProps> = ({
         hw.elapsedMs += dtSec * 1000;
         const t = Math.min(1, hw.elapsedMs / Math.max(1, hw.durationMs));
         const pos = samplePolylineAtDist(hw.points, hw.totalDist * t);
-        heroPosRef.current.x = pos.x;
-        heroPosRef.current.y = pos.y;
-        if (t >= 1) {
-          const arrivedLoc = hw.targetLoc;
-          const arrivedNpc = hw.targetNpcId;
-          hw.active = false;
-          hw.destPoint = null;
-          heroMovingNow = false;
-          if (arrivedNpc) {
-            pixelAudio.play('click');
-            setOpenLocId(null);
-            setOpenNpcId(arrivedNpc);
-          } else if (arrivedLoc) {
-            enterLocRef.current(arrivedLoc);
+        if (blocked([pos.x,pos.y])) {
+          // Do not push into a yielding vehicle or leave auto-walk deadlocked.
+          hw.active=false;
+          hw.destPoint=null;
+        } else {
+          heroPosRef.current.x = pos.x;
+          heroPosRef.current.y = pos.y;
+          if (t >= 1) {
+            const arrivedLoc = hw.targetLoc;
+            const arrivedNpc = hw.targetNpcId;
+            hw.active = false;
+            hw.destPoint = null;
+            heroMovingNow = false;
+            if (arrivedNpc) {
+              pixelAudio.play('click');
+              setOpenLocId(null);
+              setOpenNpcId(arrivedNpc);
+            } else if (arrivedLoc) {
+              enterLocRef.current(arrivedLoc);
+            }
           }
         }
       }
-
       heroPosRef.current.sprinting = sprintingNow;
-      const pose=viewPose(startPixel,marker(heroPosRef.current.x,heroPosRef.current.y),heroPosRef.current.facing,gait.current);
+      const pose=viewPose(startPixel,pixel(heroPosRef.current.x,heroPosRef.current.y),heroPosRef.current.facing,gait.current);
       heroPosRef.current.facing=pose.facing;
       gait.current=pose.stride;
       heroMovingNow=pose.moving;
+      if (canvasRef.current && location.search.includes('perf')) {
+        canvasRef.current.dataset.pose=JSON.stringify({point:pixel(heroPosRef.current.x,heroPosRef.current.y),...pose});
+      }
       if (heroMovingNow !== wasHeroMoving) {
         wasHeroMoving = heroMovingNow;
         setIsMoving(heroMovingNow);
