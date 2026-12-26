@@ -1,3 +1,4 @@
+import type { AudioPreferences } from '../types/game';
 import { pixelAudio } from '../engine/audio';
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) {
   const node = document.createElement(tag);
@@ -42,6 +43,9 @@ export const defaults = {
   music: 45,
   effects: 45,
   ambient: 30,
+  musicMuted: false,
+  effectsMuted: false,
+  ambientMuted: false,
   scale: 100,
   font: 16,
   pin: false,
@@ -51,21 +55,70 @@ export const defaults = {
 };
 export type Settings = typeof defaults;
 const key = 'dongqiao.display.v1';
+
+export function hasStoredSettings(): boolean {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function extractAudioPreferences(s: Settings): AudioPreferences {
+  return {
+    music: Math.max(0, Math.min(100, Math.round(s.music))),
+    effects: Math.max(0, Math.min(100, Math.round(s.effects))),
+    ambient: Math.max(0, Math.min(100, Math.round(s.ambient))),
+    musicMuted: Boolean(s.musicMuted),
+    effectsMuted: Boolean(s.effectsMuted),
+    ambientMuted: Boolean(s.ambientMuted),
+  };
+}
+
+export function mergeAudioPreferences(
+  s: Settings,
+  prefs?: Partial<AudioPreferences>,
+): Settings {
+  if (!prefs) return s;
+  return {
+    ...s,
+    music: typeof prefs.music === 'number' ? Math.max(0, Math.min(100, Math.round(prefs.music))) : s.music,
+    effects: typeof prefs.effects === 'number' ? Math.max(0, Math.min(100, Math.round(prefs.effects))) : s.effects,
+    ambient: typeof prefs.ambient === 'number' ? Math.max(0, Math.min(100, Math.round(prefs.ambient))) : s.ambient,
+    musicMuted: typeof prefs.musicMuted === 'boolean' ? prefs.musicMuted : s.musicMuted,
+    effectsMuted: typeof prefs.effectsMuted === 'boolean' ? prefs.effectsMuted : s.effectsMuted,
+    ambientMuted: typeof prefs.ambientMuted === 'boolean' ? prefs.ambientMuted : s.ambientMuted,
+  };
+}
+
 export function loadSettings(): Settings {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(key) ?? '{}') };
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Settings>;
+    return { ...defaults, ...raw };
   } catch {
     return { ...defaults };
   }
 }
-export function applySettings(root: HTMLElement, s: Settings) {
-  root.style.setProperty('--scale', String(s.scale / 100));
-  root.style.setProperty('--body', s.font + 'px');
-  root.classList.toggle('reduce', s.reduced);
-  pixelAudio.setLevels(s.effects / 100, s.ambient / 100);
-  document
-    .querySelectorAll<HTMLMediaElement>('audio[data-music]')
-    .forEach((node) => (node.volume = s.music / 100));
+
+export function applySettings(root: HTMLElement | null, s: Settings) {
+  if (root) {
+    root.style.setProperty('--scale', String(s.scale / 100));
+    root.style.setProperty('--body', s.font + 'px');
+    root.classList.toggle('reduce', s.reduced);
+  }
+  pixelAudio.setChannels({
+    music: s.music / 100,
+    effects: s.effects / 100,
+    ambient: s.ambient / 100,
+    musicMuted: s.musicMuted,
+    effectsMuted: s.effectsMuted,
+    ambientMuted: s.ambientMuted,
+  });
+  if (typeof document !== 'undefined') {
+    document
+      .querySelectorAll<HTMLMediaElement>('audio[data-music]')
+      .forEach((node) => (node.volume = s.musicMuted ? 0 : s.music / 100));
+  }
   try {
     localStorage.setItem(key, JSON.stringify(s));
   } catch {

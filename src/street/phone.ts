@@ -33,6 +33,7 @@ interface PhoneHost {
   go: (page: PhonePage) => void;
   close: () => void;
   act: (res: { ok: boolean; state: GameState; message: string }, label: string) => void;
+  onAudioChange?: (settings: Settings) => void;
 }
 function avatar(name: string, path: string) {
   const img = el('img', 'dq-avatar');
@@ -42,7 +43,15 @@ function avatar(name: string, path: string) {
 }
 function settingsView(body: HTMLElement, h: PhoneHost) {
   const s = h.settings;
-  const save = () => applySettings(h.root, s);
+  const save = (isAudio = false) => {
+    applySettings(h.root, s);
+    if (isAudio) h.onAudioChange?.(s);
+  };
+  const muteMap = {
+    music: 'musicMuted',
+    effects: 'effectsMuted',
+    ambient: 'ambientMuted',
+  } as const;
   for (const [key, title, min, max, step] of [
     ['music', '音乐', 0, 100, 5],
     ['effects', '音效', 0, 100, 5],
@@ -50,6 +59,7 @@ function settingsView(body: HTMLElement, h: PhoneHost) {
     ['scale', '界面缩放', 85, 120, 5],
     ['font', '正文字号', 15, 21, 1],
   ] as const) {
+    const isAudio = key === 'music' || key === 'effects' || key === 'ambient';
     const label = el('label', 'dq-slider', title),
       input = el('input'),
       value = el('b');
@@ -59,17 +69,31 @@ function settingsView(body: HTMLElement, h: PhoneHost) {
     input.step = String(step);
     input.value = String(s[key]);
     const refresh = () => {
-      value.textContent = s[key] + (key === 'font' ? ' px' : '%');
+      const muted = isAudio && s[muteMap[key]];
+      value.textContent = muted ? '静音' : s[key] + (key === 'font' ? ' px' : '%');
     };
     refresh();
     input.oninput = () => {
       s[key] = Number(input.value);
       refresh();
-      save();
+      save(isAudio);
     };
     label.append(input, value);
     body.append(label);
-    if (key === 'music') body.append(el('small', '', '当前街道没有配乐，音量偏好会保留。'));
+    if (isAudio) {
+      const muteKey = muteMap[key];
+      const muteRow = el('label', 'dq-switch', `${title}静音`);
+      const muteInput = el('input');
+      muteInput.type = 'checkbox';
+      muteInput.checked = s[muteKey];
+      muteInput.onchange = () => {
+        s[muteKey] = muteInput.checked;
+        refresh();
+        save(true);
+      };
+      muteRow.append(muteInput);
+      body.append(muteRow);
+    }
   }
   for (const [key, title] of [
     ['pin', '显示装饰密码点（免密）'],
@@ -83,7 +107,7 @@ function settingsView(body: HTMLElement, h: PhoneHost) {
     input.checked = s[key];
     input.onchange = () => {
       s[key] = input.checked;
-      save();
+      save(false);
     };
     row.append(input);
     body.append(row);

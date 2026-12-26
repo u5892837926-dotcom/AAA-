@@ -150,6 +150,11 @@ app.whenReady().then(() => {
     return true;
   });
 
+  ipcMain.handle('desktop:quit', () => {
+    app.quit();
+    return true;
+  });
+
   const win = createWindow(isSmokeTest, useLegacy);
 
   if (isSmokeTest) {
@@ -179,8 +184,9 @@ app.whenReady().then(() => {
             const deadline = Date.now() + 6000;
             let last = {
               hasCanvas: false,
+              hasMainMenu: false,
+              hasStartText: false,
               hasHud: false,
-              hasCashText: false,
               hasDesktopApi: false,
               loadError: false,
             };
@@ -188,24 +194,25 @@ app.whenReady().then(() => {
               const text = document.body.innerText || '';
               last = {
                 hasCanvas: Boolean(document.querySelector('canvas')),
+                hasMainMenu: Boolean(document.querySelector('.dq-main-menu')),
+                hasStartText: text.includes('开始游戏'),
                 hasHud: Boolean(document.querySelector('.dq-hud-bar')),
-                hasCashText: text.includes('现金'),
                 hasDesktopApi: Boolean(window.desktopApi && window.desktopApi.isDesktop),
                 loadError: text.includes('东桥街状态加载失败'),
               };
               if (last.loadError) break;
-              if (last.hasCanvas && last.hasHud && last.hasCashText && last.hasDesktopApi) {
-                return { mode: 'street', ...last };
+              if (last.hasCanvas && last.hasMainMenu && last.hasStartText && last.hasDesktopApi) {
+                return { mode: 'street-menu', ...last };
               }
               await new Promise((r) => setTimeout(r, 200));
             }
-            return { mode: 'street', ...last };
+            return { mode: 'street-menu', ...last };
           })()
         `);
         const ok =
           res.hasCanvas &&
-          res.hasHud &&
-          res.hasCashText &&
+          res.hasMainMenu &&
+          res.hasStartText &&
           res.hasDesktopApi &&
           !res.loadError;
         console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));
