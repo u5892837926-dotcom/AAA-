@@ -1,3 +1,4 @@
+import { mapPose } from '../street/heroFrames';
 import type { DayPhase, MapId, RoadNetworkDef, TrashNode } from '../types/game';
 import {
   bakeDioramaGround,
@@ -255,14 +256,11 @@ function drawPaperStandeePerson(
 
   const rasterSprite = opts.spritePath ? getRasterImage(opts.spritePath) : null;
   if (rasterSprite) {
-    const targetW = targetH * (rasterSprite.naturalWidth / Math.max(1, rasterSprite.naturalHeight));
+    const frame = mapPose(rasterSprite, opts.facing, opts.walkPhase, opts.isMoving);
+    const targetW = targetH * frame.width / frame.height;
     ctx.save();
-    ctx.translate(px, py + hop);
-    ctx.rotate(tilt);
-    ctx.scale(flipX, 1);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(rasterSprite, -targetW * 0.5, -targetH, targetW, targetH);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(frame, px - targetW / 2, py - targetH, targetW, targetH);
     ctx.restore();
     return;
   }
@@ -755,7 +753,7 @@ export function renderRpgWorld(input: RpgRenderFrameInput): void {
     });
   }
 
-  // Hero paper standee (0.62 factor — always front-facing, horizontally flipped left/right)
+  // Hero paper standee (0.62 factor)
   const [hx, hy] = toScr(hero.x, hero.y);
   const heroDepth = getPerspectiveDepthScale(hero.y);
   const heroU = baseUnit * 0.62 * heroDepth;
