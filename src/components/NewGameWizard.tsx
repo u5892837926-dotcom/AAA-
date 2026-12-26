@@ -54,7 +54,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
     <div className="modal-backdrop">
       <div className="modal-box wizard-box">
         <div className="panel-heading">
-          <span>《搞钱人生》 · 开局设置向导</span>
+          <span>《东桥街》 · 开局设置向导</span>
           <div style={{ display: 'flex', gap: 6 }}>
             {[1, 2, 3, 4].map((s) => (
               <span

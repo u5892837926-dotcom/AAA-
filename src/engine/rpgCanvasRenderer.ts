@@ -42,6 +42,7 @@ export interface RpgRenderFrameInput {
     y: number;
     facing: HeroFacingDir;
     isMoving: boolean;
+    stride?: number;
     sprinting: boolean;
     wealthTier: 0 | 1 | 2 | 3;
     accentColor: string;
@@ -802,7 +803,7 @@ export function renderRpgWorld(input: RpgRenderFrameInput): void {
         coat: coatColor,
         trim: hero.wealthTier === 3 ? '#fbbf24' : hero.wealthTier === 2 ? '#ef4444' : hero.accentColor,
         facing: hero.facing,
-        walkPhase: hero.isMoving ? timeSec * (hero.sprinting ? 18 : 11.5) : timeSec * 2.2,
+        walkPhase: hero.isMoving ? (hero.stride ?? 0) * Math.PI / 2 : timeSec * 2.2,
         isMoving: hero.isMoving,
         wealthTier: hero.wealthTier,
         highlightColor: hero.sprinting ? '#fbbf24' : '#2ae8dc',

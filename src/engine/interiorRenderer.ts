@@ -17,6 +17,7 @@ export interface InteriorRenderInput {
     y: number;
     facing: HeroFacingDir;
     isMoving: boolean;
+    stride?: number;
     wealthTier: 0 | 1 | 2 | 3;
     originId: string;
     accentColor: string;
@@ -399,7 +400,7 @@ export function renderInteriorScene(input: InteriorRenderInput): void {
         `./assets/sprites/hero/${heroKey}.png`,
         hero.facing,
         hero.isMoving,
-        hero.isMoving ? timeSec * 12 : timeSec * 2,
+        hero.isMoving ? (hero.stride ?? 0) * Math.PI / 2 : timeSec * 2,
         '#2ae8dc',
       ),
   });

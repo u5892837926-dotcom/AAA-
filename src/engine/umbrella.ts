@@ -64,7 +64,7 @@ export function umbrellaPose(progress: number) {
   const fan = smooth(progress, 0.51, 0.95);
   const settle = Math.sin(smooth(progress, 0.75, 1) * Math.PI);
   return {
-    handX: 6 + draw * 4 - lift * 3,
+    handX: (6 + draw * 4) * (1 - lift),
     handY: -11 - 7 * lift - 1.3 * settle,
     tipX: 7 + 7 * draw - 14 * lift,
     tipY: -12 - 12 * draw - 24 * lift - 1.5 * settle,

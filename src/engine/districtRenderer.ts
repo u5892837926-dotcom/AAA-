@@ -533,7 +533,9 @@ export function renderDistrict(f: RpgRenderFrameInput, umbrella: number) {
     moving: boolean,
   ) {
     if (!visible(x * 36 + y * 15.84, y * 27.28)) return;
-    figures.push(figure(path, index, 36 * x, 44 * y, facing, moving, t));
+    const actor=figure(path,index,36*x,44*y,facing,moving,t);
+    if (index===0 && hero.stride!==undefined) actor.stride=hero.stride/zoomHD;
+    figures.push(actor);
   }
   const heroSprite =
     hero.wealthTier >= 3

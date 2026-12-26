@@ -14,6 +14,7 @@ export type PixelSfxType =
   | 'alert'
   | 'move'
   | 'trophy'
+  | 'horn'
   | 'footstep'
   | 'door'
   | 'button'
@@ -57,6 +58,7 @@ const SFX_COOLDOWNS_MS: Partial<Record<PixelSfxType, number>> = {
   menu_hover: 70,
   button: 60,
   click: 60,
+  horn: 2200,
   footstep: 220,
   door: 320,
   phone_open: 200,
@@ -119,6 +121,13 @@ export const SOUND_MANIFEST: readonly SoundManifestEntry[] = [
     name: '店铺室内环境音',
     source: '程序合成（低通室内空调/吧台暖色底噪）',
     trigger: '进入山茶咖啡室内后平滑淡入，走出室外平滑淡出',
+  },
+  {
+    id: 'sfx_horn',
+    category: 'sfx',
+    name: '汽车短笛',
+    source: '程序合成（低通柔化双频短笛：392Hz + 494Hz）',
+    trigger: '近处车辆急刹、被行人长时间挡路或玩家碰车时偶尔触发（冷却 2.2 秒，受音效通道音量控制）',
   },
   {
     id: 'sfx_footstep',
@@ -818,6 +827,7 @@ class PixelAudioEngine {
       type?: OscillatorType;
       gain?: number;
       delaySec?: number;
+      lowpassFreq?: number;
     } = {},
   ): void {
     const ctx = this.ctx;
@@ -835,7 +845,15 @@ class PixelAudioEngine {
       g.gain.setValueAtTime(0.0001, now);
       g.gain.linearRampToValueAtTime(peak, now + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-      osc.connect(g);
+      if (opts.lowpassFreq) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = opts.lowpassFreq;
+        osc.connect(filter);
+        filter.connect(g);
+      } else {
+        osc.connect(g);
+      }
       g.connect(this.sfxBus);
       osc.start(now);
       osc.stop(now + durationSec + 0.02);
@@ -906,6 +924,10 @@ class PixelAudioEngine {
       case 'button':
       case 'click':
         this.tone(540, 780, 0.04, { type: 'triangle', gain: 0.048 });
+        break;
+      case 'horn':
+        this.tone(392, 388, 0.16, { type: 'sawtooth', gain: 0.026, lowpassFreq: 1100 });
+        this.tone(494, 489, 0.15, { type: 'triangle', gain: 0.022, delaySec: 0.006, lowpassFreq: 1200 });
         break;
       case 'footstep': {
         const indoor = this.env.scene === 'interior';

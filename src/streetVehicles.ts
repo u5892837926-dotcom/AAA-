@@ -4,6 +4,13 @@ import { paperFrame } from './street/paperAtlas';
 // Local origin is the middle of the tyre contact line.
 export const SEDAN = { length: 146, height: 43 };
 export const VAN = { length: 156, height: 46 };
+// Near edges exclude the projected depth of the roof.
+export const sandboxScale = {
+  person: 43,
+  doorway: 64,
+  vehicle: 0.79,
+  cargoHeight: 58,
+};
 export const EBIKE = { length: 58, height: 36 };
 export const BICYCLE = { length: 56, height: 29 };
 const paints = [
@@ -72,9 +79,11 @@ function body(
   dir: number,
   paint: number,
   travel: number,
+  cargoHeight: number,
 ) {
   const [dark, base, light, shine] = paints[paint];
-  const { length, height } = van ? VAN : SEDAN;
+  const length = van ? VAN.length : SEDAN.length;
+  const height = van ? cargoHeight : SEDAN.height;
   const w = length - DX,
     dx = -dir * DX;
   const ink = '#151922',
@@ -131,8 +140,8 @@ function body(
     strip(g, 0, -height, 87, height - 8, base);
     strip(g, 0, -height, 87, 2, shine);
     for (let x = 4; x < 86; x += 6) {
-      strip(g, x, -42, 2, 31, dark + '94');
-      strip(g, x + 2, -42, 1, 31, light);
+      strip(g, x, 4 - height, 2, height - 15, dark + '94');
+      strip(g, x + 2, 4 - height, 1, height - 15, light);
     }
     strip(g, 0, -14, 87, 6, dark);
     strip(g, 20, -37, 45, 16, '#eedbb6');
@@ -225,8 +234,9 @@ export function drawCar(
   dir: number,
   paint: number,
   travel = 0,
+  cargoHeight = VAN.height,
 ) {
-  body(g, van, dir, paint, travel);
+  body(g, van, dir, paint, travel, cargoHeight);
 }
 export function drawRider(
   g: Canvas,

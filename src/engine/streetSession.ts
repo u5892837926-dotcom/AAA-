@@ -5,6 +5,7 @@ import type {
 } from '../types/game';
 import type { StreetShopId } from '../street/streetBridge';
 import { getSkillTrainingCost, performQuarterlyAction } from './actionEngine';
+import { advanceClockForAction } from './cityClock';
 import {
   executeDeliveryWork,
   getCareerState,
@@ -22,7 +23,7 @@ import {
   proceedToActionPhase,
   startNextQuarter,
 } from './gameLoop';
-import { buyShopItem, hasInventoryItem } from './inventoryEngine';
+import { addItemToInventory, getInventoryState, DEFAULT_INVENTORY_STATE, buyShopItem, hasInventoryItem } from './inventoryEngine';
 import { getNpcFavorability, getNpcFavorabilityTier } from './npcEngine';
 import {
   calculatePartTimePay,
@@ -158,6 +159,12 @@ export const DONGQIAO_SHOP_PROFILES: Record<StreetShopId, StreetShopProfile> = {
     keeperNote: '「后厨揉面打包每天忙不过来，想学手艺随时系上围裙。」',
     actionIds: ['bakery_helper', 'bakery_unlock_cook'],
   },
+  dongqiao_fruit: {
+    id: 'dongqiao_fruit', name: '东桥果行', address: '东桥街 6 号',
+    subtitle: '码头直送 · 鲜果批零',
+    keeperNote: '「这批橘子天亮前才到的，搭把手把果箱搬进来吧。」',
+    actionIds: ['fruit_porter', 'fruit_tea'],
+  },
   qinghe_store: {
     id: 'qinghe_store',
     name: '青禾商店',
@@ -205,6 +212,15 @@ function getPartTimeView(
     disabled: !chk.ok,
     disabledReason: chk.reason,
   };
+}
+
+export function streetPackOffer(state: GameState, config: GameConfigBundle) {
+  const pack = config.items.find(i => i.id === 'backpack_expand');
+  if (!pack) return null;
+  const size = pack.effects?.capacityBonus ?? 4;
+  const extra = getInventoryState(state).baseCapacity - DEFAULT_INVENTORY_STATE.baseCapacity;
+  const tier = Math.max(0, Math.floor(extra / size));
+  return tier < 3 ? { size, price: Math.round(pack.price * 2 ** (tier - 1)) } : null;
 }
 
 function getItemBuyView(
@@ -338,8 +354,23 @@ export function getStreetShopActions(
       ];
     }
 
-    case 'qinghe_store':
+    case 'dongqiao_fruit':
       return [
+        getPartTimeView(state,config,'village_porter','fruit_porter','帮忙卸果箱','把今天到货的箱子搬进库房，按搬运散工日结。',wangMods.partTimePayMultiplier,ptTag),
+        getItemBuyView(state,config,'tea_gift_box','fruit_tea','买茶叶礼盒','随果篮搭售的街坊伴手礼。'),
+      ];
+    case 'qinghe_store': {
+      const offer = streetPackOffer(state, config);
+      const upgrade: StreetShopActionView = {
+        id: 'store_pack', kind: 'shop', label: '背包扩格',
+        detail: offer ? '永久增加随身空间，不占物品格。' : '已达到本店扩容上限。',
+        rewardTag: offer ? '+' + offer.size + ' 格' : '满级',
+        costTag: offer ? '-' + formatMoney(offer.price) : undefined,
+        disabled: !offer || state.cash < offer.price,
+        disabledReason: offer && state.cash < offer.price ? '现金不足' : undefined,
+      };
+      return [
+        upgrade,
         getPartTimeView(
           state,
           config,
@@ -355,7 +386,7 @@ export function getStreetShopActions(
           config,
           'energy_drink',
           'store_buy_energy',
-          '买魔爪功能饮料',
+          '买魔瓜功能饮料',
           '赶单必备提神水（随身包饮用 +1 精力）。',
           supplyMult,
           combinedSupplyTag,
@@ -381,6 +412,7 @@ export function getStreetShopActions(
           storeTag,
         ),
       ];
+    }
 
     case 'rihe_bakery': {
       const cookUnlocked = cs.careers.night_cook.unlocked;
@@ -792,12 +824,17 @@ export function executeStreetShopAction(
   const prevCash = state.cash;
   const wangMods = getWangShopModifiers(state);
   const liuMods = getLiuShopModifiers(state);
-  const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => ({
-    ok: res.ok,
-    message: res.message,
-    cashDelta: res.state.cash - prevCash,
-    state: res.state,
-  });
+  const actionKind = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId)?.kind;
+  const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => {
+    // 行动驱动：成功动作按任务类型推进城市时钟；季度、现金与结算结果不受影响。
+    const next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    return {
+      ok: res.ok,
+      message: res.message,
+      cashDelta: next.cash - prevCash,
+      state: next,
+    };
+  };
 
   const applyWorkBonusAndArc = (
     res: { ok: boolean; message: string; state: GameState },
@@ -921,7 +958,19 @@ export function executeStreetShopAction(
     }
   }
 
+  if (shopId === 'dongqiao_fruit') {
+    if (actionId === 'fruit_porter') return applyWorkBonusAndArc(
+      performPartTimeJob(state,config,'village_porter',rng), '搬运果箱', wangMods.partTimePayMultiplier);
+    if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
+  }
   if (shopId === 'qinghe_store') {
+    if (actionId === 'store_pack') {
+      const offer = streetPackOffer(state, config);
+      if (!offer || state.cash < offer.price)
+        return finish({ ok: false, message: offer ? '现金不足' : '背包已满级', state });
+      const result = addItemToInventory(state, config, 'backpack_expand');
+      return finish(result.ok ? { ...result, state: { ...result.state, cash: state.cash - offer.price } } : result);
+    }
     if (actionId === 'store_porter') {
       return applyWorkBonusAndArc(
         performPartTimeJob(state, config, 'village_porter', rng),

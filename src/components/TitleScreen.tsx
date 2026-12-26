@@ -84,8 +84,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             URBAN HUSTLE SIMULATOR · 像素都市生存物语
           </div>
 
-          <h1 className="title-logo-main" data-text="搞钱人生">
-            搞钱人生
+          <h1 className="title-logo-main" data-text="东桥街">
+            东桥街
           </h1>
 
           <div className="title-slogan-pill">

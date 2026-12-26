@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.gaoqianglife.game",
-    "productName": "搞钱人生",
+    "productName": "东桥街",
     "electronLanguages": [
       "zh-CN",
       "en-US"

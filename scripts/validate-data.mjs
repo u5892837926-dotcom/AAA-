@@ -22,6 +22,7 @@ const requiredFiles = [
   'roads_business.json',
   'roads_living.json',
   'interiors.json',
+  'clock.json',
 ];
 
 const bundle = {};
@@ -36,11 +37,22 @@ for (const file of requiredFiles) {
   try {
     const key = file.replace('.json', '');
     bundle[key] = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-    if (key !== 'stress' && !key.startsWith('roads_') && !Array.isArray(bundle[key])) {
+    if (key !== 'stress' && key !== 'clock' && !key.startsWith('roads_') && !Array.isArray(bundle[key])) {
       errors.push(`[${file}] 顶层必须是 JSON 数组`);
     }
   } catch (err) {
     errors.push(`[${file}] JSON 解析失败: ${err.message}`);
+  }
+}
+
+if (errors.length === 0 && bundle.clock) {
+  const c = bundle.clock;
+  if (c.wander?.realMinutesToGameMinutes !== 8) errors.push('[clock.json] 街道闲逛流速必须为 1 现实分钟 = 8 游戏分钟');
+  if (!Array.isArray(c.shops) || c.shops.length !== 6) errors.push('[clock.json] 需要 6 家店铺的营业时间');
+  if (!Array.isArray(c.pedestrians?.hourlyDensity) || c.pedestrians.hourlyDensity.length !== 24) errors.push('[clock.json] 行人密度需要 24 小时数据');
+  const frames = c.sky?.keyframes ?? [];
+  if (frames.length < 2 || frames[0].minute !== 0 || frames[frames.length - 1].minute !== 1440) {
+    errors.push('[clock.json] 天色关键帧必须覆盖 00:00 到 24:00');
   }
 }
 
@@ -176,7 +188,7 @@ if (errors.length === 0) {
   }
 }
 
-console.log('=== 《搞钱人生》JSON 配置校验报告 ===');
+console.log('=== 《东桥街》JSON 配置校验报告 ===');
 for (const file of requiredFiles) {
   const key = file.replace('.json', '');
   const count = Array.isArray(bundle[key]) ? bundle[key].length : bundle[key] ? 1 : 0;

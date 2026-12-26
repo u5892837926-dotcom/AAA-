@@ -193,8 +193,8 @@ export class StreetMainMenu {
   private renderTitle(): HTMLDivElement {
     const group = el('div', 'dq-menu-title-group');
     group.append(
-      el('div', 'dq-menu-kicker', 'DONGQIAO STREET · 东桥街'),
-      el('h1', 'dq-menu-title', '搞钱人生'),
+      el('div', 'dq-menu-kicker', 'DONGQIAO STREET'),
+      el('h1', 'dq-menu-title', '东桥街'),
       el('div', 'dq-menu-rule'),
     );
     return group;

@@ -356,6 +356,7 @@ export function renderDistrictRoom(
     moving: boolean,
   ) => {
     const p = figure(path, i, x * X, y * Y, facing, moving, t);
+    if (i===0 && f.hero.stride!==undefined) p.stride=f.hero.stride/zoomHD;
     layers.push({ y: p.y, paint: () => b.person(p, i - 1) });
   };
   draw(

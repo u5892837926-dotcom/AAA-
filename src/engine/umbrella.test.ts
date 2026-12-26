@@ -12,6 +12,7 @@ describe('umbrella actions', () => {
     expect(umbrellaPose(0.4).fan).toBe(0);
     expect(umbrellaPose(0.4).tipY).toBeLessThan(-20);
     const open = umbrellaPose(1);
+    expect(open.handX).toBe(open.tipX);
     expect(open.tipX).toBe(0);
     expect(open.radius).toBeGreaterThan(14);
     expect(open.tipY + open.depth).toBeLessThan(-36);

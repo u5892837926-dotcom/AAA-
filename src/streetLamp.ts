@@ -160,7 +160,7 @@ export function paintLamp(
     if (len < 1) continue;
     const width = (height * img.width) / img.height;
     mask.save();
-    mask.globalAlpha = 0.83;
+    mask.globalAlpha = 0.49;
     mask.filter = 'blur(.9px)';
     mask.transform(
       -dy / len,
