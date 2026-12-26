@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('desktopApi', {
   loadSlot: (slot) => ipcRenderer.invoke('desktop:loadSlot', slot),
   listSlots: () => ipcRenderer.invoke('desktop:listSlots'),
   clearAllSlots: () => ipcRenderer.invoke('desktop:clearAllSlots'),
+  quitApp: () => ipcRenderer.invoke('desktop:quit'),
 });

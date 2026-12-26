@@ -13,7 +13,7 @@ import {
   persistStreetState,
   resetStreetSession,
 } from '../engine/streetSession';
-import { pixelAudio } from '../engine/audio';
+import { pixelAudio, type AudioPeriod } from '../engine/audio';
 import { isRainyQuarter } from '../engine/visualMeta';
 import { acceptPhoneCommission, claimPhoneCommission } from '../engine/phoneEngine';
 import {
@@ -24,7 +24,19 @@ import {
   acknowledgeReport,
 } from '../engine/streetJournal';
 import { goals, tracked, type Goal } from '../engine/streetGoals';
-import { el, button, icon, applySettings, loadSettings, dateLabel, clockLabel } from './controls';
+import {
+  el,
+  button,
+  icon,
+  applySettings,
+  extractAudioPreferences,
+  hasStoredSettings,
+  loadSettings,
+  mergeAudioPreferences,
+  dateLabel,
+  clockLabel,
+  type Settings,
+} from './controls';
 import { renderPhone, type PhonePage } from './phone';
 import { taskPanel, eventPanel, reportPanel } from './panels';
 import type { StreetRuntimeController, StreetShopId, StreetWorldSnapshot } from './streetBridge';
@@ -66,13 +78,22 @@ export class StreetOverlay {
   private readonly tracker = el('section', 'dq-tracker');
   private readonly overlay = el('div', 'dq-overlay off');
   private readonly panel = el('section', 'dq-panel');
-  private readonly settings = loadSettings();
+  private readonly settings: Settings = loadSettings();
   private phonePage: PhonePage = { app: 'lock' };
   private tab = 0;
   private collapsed = false;
   private pinned?: string;
   private focusNpc?: string;
   private saves: Promise<boolean> = Promise.resolve(true);
+  private lastUnreadCount = 0;
+  private lastCompletedGoals = 0;
+  private syncAudioEnvironment(): void {
+    pixelAudio.setEnvironment({
+      scene: this.snapshot.inside ? 'interior' : 'street',
+      period: Math.max(0, Math.min(3, Math.round(this.snapshot.period))) as AudioPeriod,
+      rain: this.snapshot.rain,
+    });
+  }
   private get mandatory() {
     return !!this.state.streetJournal?.report || this.state.phase === 'event';
   }
@@ -119,9 +140,20 @@ export class StreetOverlay {
     this.controller.setPeriod(periodFromClockMinutes(this.state.clockMinutes));
     this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
     this.snapshot = controller.getSnapshot();
+    if (!hasStoredSettings() && initialState.audioPreferences) {
+      Object.assign(this.settings, mergeAudioPreferences(this.settings, initialState.audioPreferences));
+    }
     applySettings(this.root, this.settings);
-    pixelAudio.setConfig({ isRainy: this.snapshot.rain });
-    const click = () => pixelAudio.play('click');
+    this.syncAudioEnvironment();
+    pixelAudio.setTrack('street');
+    this.lastUnreadCount = journal(this.state).letters.filter((m) => !m.read).length;
+    this.lastCompletedGoals = goals(this.state, this.config).filter((g) => g.complete).length;
+    const click = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, [role="button"]')) {
+        pixelAudio.play('button');
+      }
+    };
     this.root.addEventListener('click', click);
     this.unsubs.push(() => this.root.removeEventListener('click', click));
     this.panel.setAttribute('role', 'dialog');
@@ -192,9 +224,13 @@ export class StreetOverlay {
     this.unsubs.push(
       this.controller.onStateChange((snap) => {
         const prevPeriod = this.snapshot.period;
+        const envChanged =
+          this.snapshot.inside !== snap.inside ||
+          this.snapshot.period !== snap.period ||
+          this.snapshot.rain !== snap.rain;
         if (!this.snapshot.inside && snap.inside) this.visit('camellia_cafe');
-        if (this.snapshot.rain !== snap.rain) pixelAudio.setConfig({ isRainy: snap.rain });
         this.snapshot = snap;
+        if (envChanged) this.syncAudioEnvironment();
         if (snap.period !== prevPeriod) {
           this.state = {
             ...this.state,
@@ -284,8 +320,18 @@ export class StreetOverlay {
       this.showToast('本轮已结束，按 M 管理存档');
       return;
     }
-    if (next.kind === 'shop') this.visit(next.shopId);
-    if (next.kind === 'phone') this.phonePage = { app: 'lock' };
+    if (next.kind === 'shop' && this.drawer.kind !== 'shop') {
+      pixelAudio.play('door');
+      this.visit(next.shopId);
+    } else if (next.kind === 'shop') {
+      this.visit(next.shopId);
+    }
+    if (next.kind === 'phone' && this.drawer.kind !== 'phone') {
+      pixelAudio.play('phone_open');
+      this.phonePage = { app: 'lock' };
+    } else if (next.kind === 'phone') {
+      this.phonePage = { app: 'lock' };
+    }
     if (next.kind !== 'none') this.toastEl.classList.add('dq-hidden');
     this.drawer = next;
     this.renderAll();
@@ -336,9 +382,13 @@ export class StreetOverlay {
   }
 
   private phone(page: PhonePage) {
+    if (this.phonePage.app === 'lock' && page.app !== 'lock') {
+      pixelAudio.play('phone_unlock');
+    }
     this.phonePage = page;
     if (page.app === 'messages' && page.id) {
       this.state = readThread(this.state, page.id);
+      this.lastUnreadCount = journal(this.state).letters.filter((m) => !m.read).length;
       void this.save();
       this.renderDock();
     }
@@ -379,6 +429,7 @@ export class StreetOverlay {
       this.showToast(res.message);
       return;
     }
+    const prevFav = this.state.npcFavorability ?? {};
     if (res.state.wangArc !== this.state.wangArc) this.focusNpc = 'auntie_wang';
     else if (res.state.liuArc !== this.state.liuArc) this.focusNpc = 'station_master_liu';
     const next =
@@ -386,8 +437,36 @@ export class StreetOverlay {
         ? res.state
         : recordChange(this.state, res.state, label);
     const delta = next.cash - this.state.cash;
+    const nextFav = next.npcFavorability ?? {};
+    let favDelta = 0;
+    for (const npcId of new Set([...Object.keys(prevFav), ...Object.keys(nextFav)])) {
+      favDelta += (nextFav[npcId] ?? 0) - (prevFav[npcId] ?? 0);
+    }
+    const nextUnread = journal(next).letters.filter((m) => !m.read).length;
+    const nextCompleted = goals(next, this.config).filter((g) => g.complete).length;
+
     this.state = next;
-    if (delta) this.spawnCashFloat(delta);
+    if (delta > 0) {
+      pixelAudio.play('cash');
+      this.spawnCashFloat(delta);
+    } else if (delta < 0) {
+      pixelAudio.play('spend');
+      this.spawnCashFloat(delta);
+    }
+    if (nextCompleted > this.lastCompletedGoals) {
+      pixelAudio.play('task_complete');
+    }
+    if (favDelta > 0) {
+      pixelAudio.play('relation_up');
+    } else if (favDelta < 0) {
+      pixelAudio.play('relation_down');
+    }
+    if (nextUnread > this.lastUnreadCount) {
+      pixelAudio.play('phone_msg');
+    }
+    this.lastUnreadCount = nextUnread;
+    this.lastCompletedGoals = nextCompleted;
+
     void this.save();
     this.renderAll();
     const brief = res.message.split(/ ｜ | · (?:王婶|刘站长)加了/)[0];
@@ -527,6 +606,13 @@ export class StreetOverlay {
         close,
         go: (p) => this.phone(p),
         act: (res, label) => this.action(res, label),
+        onAudioChange: (s) => {
+          this.state = {
+            ...this.state,
+            audioPreferences: extractAudioPreferences(s),
+          };
+          void this.save();
+        },
       });
     } else if (kind === 'event') {
       eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
@@ -545,7 +631,8 @@ export class StreetOverlay {
     this.controller.setPeriod(period);
     this.state = { ...this.state, clockMinutes: time };
     this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
-    pixelAudio.setConfig({ isRainy: this.snapshot.rain });
+    this.snapshot = this.controller.getSnapshot();
+    this.syncAudioEnvironment();
   }
 
   private createDrawerHeader(title: string, subtitle: string): HTMLDivElement {
@@ -759,6 +846,11 @@ export class StreetOverlay {
       return;
     }
     this.state = res.state;
+    const nextUnread = journal(this.state).letters.filter((m) => !m.read).length;
+    if (nextUnread > this.lastUnreadCount) {
+      pixelAudio.play('phone_msg');
+    }
+    this.lastUnreadCount = nextUnread;
     this.drawer = { kind: this.state.phase === 'event' ? 'event' : 'report' };
     this.toastEl.classList.add('dq-hidden');
     void this.save();
