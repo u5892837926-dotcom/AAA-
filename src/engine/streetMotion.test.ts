@@ -15,6 +15,17 @@ import {
   streetBounds,
 } from './streetMotion';
 
+import { sandboxScale, SEDAN } from '../streetVehicles';
+
+it('keeps sandbox door, shoulder and cargo roof heights relative to the player', () => {
+  const { person, doorway, vehicle, cargoHeight } = sandboxScale;
+  expect(person / doorway).toBeCloseTo(2 / 3, 1);
+  expect(SEDAN.length * vehicle / person).toBeCloseTo(2.7, 1);
+  expect(SEDAN.height * vehicle / person).toBeCloseTo(0.8, 1);
+  expect(cargoHeight * vehicle / person).toBeGreaterThan(1);
+  expect(cargoHeight * vehicle / person).toBeLessThan(1.15);
+});
+
 const start = { x: 0, y: 128, stride: 0, facing: 'down' as const };
 describe('street controls', () => {
   it.each([

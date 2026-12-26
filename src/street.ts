@@ -24,7 +24,7 @@ import {
   streetBounds,
   type Facing,
 } from './engine/streetMotion';
-import { drawCar, drawBike, drawRider, SEDAN, VAN } from './streetVehicles';
+import { drawCar, drawBike, drawRider, SEDAN, VAN, sandboxScale } from './streetVehicles';
 import {
   arm,
   bulbHeight,
@@ -208,13 +208,13 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
 // heights separately from foreshortened top surfaces and ground shadows.
 let sandbox=false,minute=510;
 const PERSON = 36;
-const actorSize=()=>sandbox?43:PERSON;
+const actorSize = () => sandbox ? sandboxScale.person : PERSON;
 const streetScale=()=>sandbox?Math.min(c.height/462,c.width/730):WORLD_SCALE;
-const carScale=()=>sandbox?.79:1;
+const carScale = () => sandbox ? sandboxScale.vehicle : 1;
 function streetCar(ctx:CanvasRenderingContext2D,van:boolean,dir:number,paint:number,distance=0){
  ctx.save();
  ctx.scale(carScale(),carScale());
- drawCar(ctx,van,dir,paint,distance/carScale());
+ drawCar(ctx, van, dir, paint, distance / carScale(), sandbox ? sandboxScale.cargoHeight : VAN.height);
  ctx.restore();
 }
 // Physics and artwork use the same world units as before. Only the camera scales
@@ -290,7 +290,7 @@ function shop(x: number, i: number, label = shops[i]) {
     g.clip();
     // Keep the walking scale independent of the awning and lintel height.
     const u = left + dx;
-    const lintel=sandbox?68:58;
+    const lintel = sandbox ? sandboxScale.doorway + 4 : 58;
     g.drawImage(img, sx, 580, sw, 164, u, -FLOOR, w + 10, FLOOR - lintel);
     g.drawImage(img, sx, 744, sw, 260, u, -lintel, w + 10, lintel-4);
     g.drawImage(img, sx, 1004, sw, 20, u, -4, w + 10, 4);
@@ -1208,7 +1208,7 @@ function drawPersonShadow(p: StreetPerson, step: number) {
       const hx =
         car.x +
         car.y * 0.36 +
-        car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 2);
+        car.dir * carScale() * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 2);
       check(hx, car.y * 0.62 - 14, 1.1);
     }
     if (bestD < 140) {
@@ -3799,7 +3799,7 @@ function localLightStrength(wx: number, wy: number) {
     const hx =
       car.x +
       car.y * 0.36 +
-      car.dir * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 4);
+      car.dir * carScale() * ((car.dir > 0 ? SEDAN : VAN).length / 2 - 4);
     const hy = car.y * 0.62 - 18;
     const ahead = (sx - hx) * car.dir;
     if (ahead > -4 && ahead < 58 && Math.abs(sy - hy) < 22) {
