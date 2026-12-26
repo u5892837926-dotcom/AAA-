@@ -3229,7 +3229,11 @@
      "cashDelta": -5000,
      "reputationDelta": 5,
      "heatDelta": -9,
-     "stressDelta": 6
+     "stressDelta": 6,
+     "setFlags": [
+      "black_tech_exit"
+     ],
+     "markRouteExit": "black_tech_ops"
     }
    }
   ],
@@ -7550,7 +7554,11 @@
      "skillsDelta": {
       "coding": 1
      },
-     "stressDelta": 5
+     "stressDelta": 5,
+     "setFlags": [
+      "black_tech_exit"
+     ],
+     "markRouteExit": "black_tech_ops"
     }
    },
    {
@@ -7673,6 +7681,310 @@
       "management": 1
      },
      "stressDelta": 3
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_black_tech_wind",
+  "title": "风声",
+  "description": "小敏发来消息：「通报里那个界面，跟你做的东西长得挺像。」老周在街口碰见你，停了一下：「最近所里在整理材料。你别挑这个时候往前凑。」",
+  "npcId": "tabloid_reporter",
+  "category": "route",
+  "tags": [
+   "black_tech_ops",
+   "route",
+   "illegal",
+   "warning"
+  ],
+  "weight": 10,
+  "repeatable": true,
+  "cooldownQuarters": 2,
+  "conditions": {
+   "requiredRoutes": [
+    "black_tech_ops"
+   ],
+   "minRouteQuarters": {
+    "routeId": "black_tech_ops",
+    "value": 2
+   },
+   "maxRouteQuarters": {
+    "routeId": "black_tech_ops",
+    "value": 3
+   },
+   "anyOf": [
+    {
+     "minHeat": 40
+    },
+    {
+     "eventWithinQuarters": {
+      "eventId": "evt_black_tech_news_hit",
+      "quarters": 1
+     }
+    }
+   ]
+  },
+  "choices": [
+   {
+    "id": "pause_and_close",
+    "label": "停工半个月，注销接单账号",
+    "hint": "下一季订单收入 -30%",
+    "outcome": {
+     "summary": "你把接单账号注销了，手机静音了半个月。风声小下去的时候，老客户的名单也少了三成。",
+     "cashDelta": -10000,
+     "heatDelta": -5,
+     "stressDelta": 4,
+     "routeIncomeModifier": {
+      "routeId": "black_tech_ops",
+      "quarters": 1,
+      "multiplier": 0.7
+     }
+    }
+   },
+   {
+    "id": "refund_last_order",
+    "label": "退掉最近一单的尾款，清理记录",
+    "outcome": {
+     "summary": "你把最近一单的尾款原路退了回去，聊天记录和备份删了个干净。少赚一笔，换回几天安稳觉。",
+     "cashDeltaRange": [
+      -3000,
+      -800
+     ],
+     "heatDelta": -3,
+     "stressDelta": 4,
+     "setFlags": [
+      "black_tech_clean_once"
+     ]
+    }
+   },
+   {
+    "id": "business_as_usual",
+    "label": "照常接单，趁风声还没紧多赚两笔",
+    "outcome": {
+     "summary": "你没停手，反而趁别人缩头的时候多接了两三单。钱是热的，手心也是。",
+     "cashDeltaRange": [
+      1600,
+      9000
+     ],
+     "heatDeltaRange": [
+      2,
+      3
+     ],
+     "routeIncomeRange": {
+      "routeId": "black_tech_ops",
+      "min": 1600,
+      "max": 9000
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_black_tech_reminder",
+  "title": "熟人提醒",
+  "description": "老周在巷口压低声音：「明晚街面上要查。你的摊子，早点收。」陈姐在楼道里叫住你：「前两天有两个生面孔在楼下打听你，问得挺细。你最近别惹事。」",
+  "npcId": "district_cop",
+  "category": "route",
+  "tags": [
+   "black_tech_ops",
+   "route",
+   "illegal",
+   "warning"
+  ],
+  "weight": 12,
+  "repeatable": true,
+  "cooldownQuarters": 1,
+  "conditions": {
+   "requiredRoutes": [
+    "black_tech_ops"
+   ],
+   "anyOf": [
+    {
+     "minRouteQuarters": {
+      "routeId": "black_tech_ops",
+      "value": 3
+     },
+     "minHeat": 60
+    },
+    {
+     "minRouteQuarters": {
+      "routeId": "black_tech_ops",
+      "value": 3
+     },
+     "minRouteIncome": {
+      "routeId": "black_tech_ops",
+      "amount": 200000
+     }
+    },
+    {
+     "requiredFlags": [
+      "zhou_node4_reminder"
+     ]
+    },
+    {
+     "minRouteQuarters": {
+      "routeId": "black_tech_ops",
+      "value": 2
+     },
+     "requiredFlags": [
+      "black_tech_clean_once"
+     ]
+    }
+   ]
+  },
+  "choices": [
+   {
+    "id": "listen_and_pause",
+    "label": "听劝，停工一季",
+    "hint": "本季路线收入为 0",
+    "outcome": {
+     "summary": "这一季你把手机关了机，接单账号挂上「暂停」。老周在巷口冲你点了下头，陈姐端来一碗汤，什么也没多问。",
+     "heatDelta": -8,
+     "stressDelta": 3,
+     "npcFavorDelta": [
+      {
+       "npcId": "district_cop",
+       "delta": 3
+      },
+      {
+       "npcId": "landlord",
+       "delta": 2
+      }
+     ],
+     "routeIncomeModifier": {
+      "routeId": "black_tech_ops",
+      "quarters": 1,
+      "multiplier": 0
+     }
+    }
+   },
+   {
+    "id": "half_pace",
+    "label": "只停一半，单子减量",
+    "hint": "本季路线收入 -50%",
+    "outcome": {
+     "summary": "你把熟客的单子推掉一半，只留几个老面孔。钱少了一半，耳朵也竖得更高了。",
+     "heatDelta": -3,
+     "stressDelta": 2,
+     "routeIncomeModifier": {
+      "routeId": "black_tech_ops",
+      "quarters": 1,
+      "multiplier": 0.5
+     }
+    }
+   },
+   {
+    "id": "ignore_reminder",
+    "label": "不当回事，该接还接",
+    "outcome": {
+     "summary": "你嘴上应着，转头又把单子排满了。老周看了你一眼，没再说话；陈姐把门带得比平时重。",
+     "heatDelta": 2,
+     "npcFavorDelta": [
+      {
+       "npcId": "district_cop",
+       "delta": -2
+      },
+      {
+       "npcId": "landlord",
+       "delta": -2
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "evt_black_tech_exit_window",
+  "title": "收手窗口",
+  "description": "老周约你在巷口坐下，把茶杯盖拨到一边：「现在收，还来得及。我陪你去把话说清楚。」陈姐也打来电话：「街口那间铺面空出来了。你要盘，我帮你压价。」",
+  "npcId": "district_cop",
+  "category": "route",
+  "tags": [
+   "black_tech_ops",
+   "route",
+   "illegal",
+   "warning",
+   "turning_point"
+  ],
+  "weight": 6,
+  "repeatable": false,
+  "conditions": {
+   "requiredRoutes": [
+    "black_tech_ops"
+   ],
+   "minRouteIncome": {
+    "routeId": "black_tech_ops",
+    "amount": 300000
+   },
+   "minNpcFavor": {
+    "npcId": "district_cop",
+    "value": 30
+   },
+   "excludedFlags": [
+    "zhou_branch_d"
+   ],
+   "anyOf": [
+    {
+     "minHeat": 70
+    },
+    {
+     "minRouteQuarters": {
+      "routeId": "black_tech_ops",
+      "value": 4
+     }
+    }
+   ]
+  },
+  "choices": [
+   {
+    "id": "take_exit",
+    "label": "收手，转正规外包（一次性支出 ¥15,000–¥40,000）",
+    "hint": "需现金 ¥40,000 · 解锁正规外包工作室",
+    "require": {
+     "minCash": 40000
+    },
+    "outcome": {
+     "summary": "你把该退的尾款一笔笔退了，该关的关了，在街口盘下一间小门面。老周陪你跑完了最后一道手续。从这季起，你做的是正经外包。",
+     "cashDeltaRange": [
+      -40000,
+      -15000
+     ],
+     "heatDelta": -25,
+     "stressDelta": 6,
+     "setFlags": [
+      "black_tech_exit",
+      "legit_outsourcing_studio"
+     ],
+     "markRouteExit": "black_tech_ops"
+    }
+   },
+   {
+    "id": "last_order",
+    "label": "再接最后一单就收",
+    "hint": "之后收手要多掏 ¥20,000–¥50,000；热度 ≥ 85 直接东窗事发",
+    "outcome": {
+     "summary": "你跟自己说，就这一单。钱到账那天，你把手机扣在桌上，比平时多坐了一会儿。",
+     "cashDeltaRange": [
+      800,
+      3000
+     ],
+     "heatDelta": 3,
+     "routeIncomeRange": {
+      "routeId": "black_tech_ops",
+      "min": 800,
+      "max": 3000
+     },
+     "setFlags": [
+      "black_tech_last_order"
+     ]
+    }
+   },
+   {
+    "id": "decline_exit",
+    "label": "不收，再干一阵",
+    "outcome": {
+     "summary": "你说再等等。老周没再劝，把茶杯盖扣回去，起身走了。",
+     "stressDelta": 2
     }
    }
   ]

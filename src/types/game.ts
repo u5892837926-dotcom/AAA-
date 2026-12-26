@@ -490,6 +490,18 @@ export interface EventConditions {
   excludedFlags?: string[];
   activeTrends?: string[];
   requiredLocations?: string[];
+  /** 某路线累计经营收益（毛收入，退赔罚没不冲减）下限 */
+  minRouteIncome?: { routeId: string; amount: number };
+  /** 某路线内经营季度数下限 / 上限 */
+  minRouteQuarters?: { routeId: string; value: number };
+  maxRouteQuarters?: { routeId: string; value: number };
+  /** 指定 NPC 好感度门槛 */
+  minNpcFavor?: { npcId: string; value: number };
+  maxNpcFavor?: { npcId: string; value: number };
+  /** 指定事件在最近 N 个季度内触发过 */
+  eventWithinQuarters?: { eventId: string; quarters: number };
+  /** 任一子条件成立即可（OR） */
+  anyOf?: EventConditions[];
 }
 
 export interface ChoiceRequirement {
@@ -535,6 +547,18 @@ export interface EventOutcome {
   triggerEndingId?: string;
   grantScapegoatDelta?: number;
   grantUmbrellaDelta?: number;
+  /** 随机区间现金增减（闭区间，rng 抽取） */
+  cashDeltaRange?: [number, number];
+  /** 随机区间热度增减（闭区间） */
+  heatDeltaRange?: [number, number];
+  /** 直接增减指定 NPC 好感 */
+  npcFavorDelta?: Array<{ npcId: string; delta: number }>;
+  /** 记为某路线的累计经营收益（毛收入）；现金增减用 cashDeltaRange 同步配置 */
+  routeIncomeRange?: { routeId: string; min: number; max: number };
+  /** 收手：记录该路线退出回合并打上退出标记 */
+  markRouteExit?: string;
+  /** 接下来 N 个季度该路线营收倍率（0 = 停工，0.5 = 减半，0.7 = 停三成） */
+  routeIncomeModifier?: { routeId: string; quarters: number; multiplier: number };
 }
 
 export interface EventProbability {
@@ -595,12 +619,31 @@ export interface EndingCondition {
   maxReputation?: number;
   minHeat?: number;
   maxHeat?: number;
+  minTurn?: number;
   requiredFlags?: string[];
   excludedFlags?: string[];
   requiredRouteCategories?: RouteCategory[];
   /** 任一所列路线在营即成立（.some 语义，与 requiredRouteCategories 一致） */
   requiredRouteIds?: string[];
-  priority: number;
+  /** 任一所列路线仍在营则不成立 */
+  excludedRouteIds?: string[];
+  /** 任一所列路线曾经或正在经营（routeLedger 有记录） */
+  routeHistoryIds?: string[];
+  /** 某路线累计经营收益下限（毛收入，退赔罚没不冲减） */
+  minRouteIncome?: { routeId: string; amount: number };
+  /** 某路线内经营季度数下限 */
+  minRouteQuarters?: { routeId: string; quarters: number };
+  /** 收手后需满 N 个季度未再接单 */
+  minQuartersSinceRouteExit?: { routeId: string; quarters: number };
+  minNpcFavor?: { npcId: string; value: number };
+  maxNpcFavor?: { npcId: string; value: number };
+  /** 老周线重大选择分支（a / b / c / d） */
+  zhouBranchIn?: string[];
+  /** 携带某标记时，净资产门槛提高到 amount */
+  minNetWorthWithFlag?: { flag: string; amount: number };
+  /** 任一子条件成立即可（OR） */
+  anyOf?: EndingCondition[];
+  priority?: number;
 }
 
 export interface EndingDef {
@@ -843,6 +886,27 @@ export type WangArcStage =
 
 export type WangArcBranch = 'partner' | 'decline' | 'poach';
 
+/** 单条路线的经营账本（按 routeId 记在 GameState.routeLedger 上） */
+export interface RouteLedgerEntry {
+  /** 该路线累计经营收益（毛收入；退赔、罚没不冲减） */
+  income: number;
+  /** 该路线内实际经营的季度数（停工 / 已结算的季度不计） */
+  quarters: number;
+  /** 最近一次取得该路线收入的回合 */
+  lastIncomeTurn?: number;
+  /** 收手 / 退出生效的回合（undefined = 未收手） */
+  exitTurn?: number;
+}
+
+/** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */
+export interface RouteIncomeModifier {
+  routeId: string;
+  /** 剩余生效季度数 */
+  quarters: number;
+  /** 营收倍率：0 = 停工，0.5 = 减半，0.7 = 停三成 */
+  multiplier: number;
+}
+
 export interface WangArcState extends NpcArcBaseState<WangArcBranch> {
   stage: WangArcStage;
   totalDividendsEarned: number;
@@ -929,6 +993,10 @@ export interface GameState {
   npcFavorability?: Record<string, number>;
   wangArc?: WangArcState;
   liuArc?: LiuArcState;
+  /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
+  routeLedger?: Record<string, RouteLedgerEntry>;
+  /** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */
+  routeModifiers?: RouteIncomeModifier[];
   interiorEventTurns?: Record<string, number>;
   leisureVisitedTurns?: Record<string, number>;
   legalReputation?: number; // 0..100 lawful career口碑 score

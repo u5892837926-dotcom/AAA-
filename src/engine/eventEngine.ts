@@ -23,6 +23,8 @@ import {
   getInventoryPassiveModifiers,
 } from './itemModifiers';
 import { getTalentModifiers } from './talentHelpers';
+import { getNpcFavorability } from './npcEngine';
+import { getRouteLedgerEntry, markRouteExit, recordRouteIncome } from './routeLedger';
 
 function appendLog(
   state: GameState,
@@ -112,6 +114,28 @@ export function isEventEligible(state: GameState, event: EventDef): boolean {
     c.requiredLocations &&
     !c.requiredLocations.includes(state.currentLocationId ?? '')
   ) {
+    return false;
+  }
+  if (c.minRouteIncome) {
+    if ((getRouteLedgerEntry(state, c.minRouteIncome.routeId)?.income ?? 0) < c.minRouteIncome.amount)
+      return false;
+  }
+  if (c.minRouteQuarters) {
+    if ((getRouteLedgerEntry(state, c.minRouteQuarters.routeId)?.quarters ?? 0) < c.minRouteQuarters.value)
+      return false;
+  }
+  if (c.maxRouteQuarters) {
+    const entry = getRouteLedgerEntry(state, c.maxRouteQuarters.routeId);
+    // 还没经营过该路线时（quarters 为 0）不满足「第 N 季起」的上限判定
+    if (entry === undefined || entry.quarters > c.maxRouteQuarters.value) return false;
+  }
+  if (c.minNpcFavor && getNpcFavorability(state, c.minNpcFavor.npcId) < c.minNpcFavor.value) return false;
+  if (c.maxNpcFavor && getNpcFavorability(state, c.maxNpcFavor.npcId) > c.maxNpcFavor.value) return false;
+  if (c.eventWithinQuarters) {
+    const last = state.eventHistory[c.eventWithinQuarters.eventId];
+    if (last === undefined || state.turn - last > c.eventWithinQuarters.quarters) return false;
+  }
+  if (c.anyOf && !c.anyOf.some((sub) => isEventEligible(state, { ...event, conditions: sub }))) {
     return false;
   }
 
@@ -297,11 +321,21 @@ function applyOutcome(
   state: GameState,
   config: GameConfigBundle,
   outcome: EventOutcome,
+  rng?: Rng,
 ): GameState {
   const mods = getTalentModifiers(state, config);
   const invMods = getInventoryPassiveModifiers(state, config);
   let nextCash = state.cash + (outcome.cashDelta ?? 0);
   let nextDebt = Math.max(0, state.debt + (outcome.debtDelta ?? 0));
+  const rangeValue = (range: [number, number] | undefined): number => {
+    if (!range) return 0;
+    const lo = Math.min(range[0], range[1]);
+    const hi = Math.max(range[0], range[1]);
+    return rng ? rng.int(lo, hi) : Math.round((lo + hi) / 2);
+  };
+  const cashRangeDelta = rangeValue(outcome.cashDeltaRange);
+  nextCash += cashRangeDelta;
+  const heatRangeDelta = rangeValue(outcome.heatDeltaRange);
 
   const nextStats = { ...state.stats };
   if (outcome.staminaDelta) {
@@ -332,6 +366,13 @@ function applyOutcome(
       outcome.heatDelta > 0
         ? Math.round(outcome.heatDelta * mods.heatGainMultiplier * invMods.heatGainMultiplier)
         : outcome.heatDelta;
+    nextStats.heat = clamp(nextStats.heat + scaled, 0, 100);
+  }
+  if (heatRangeDelta) {
+    const scaled =
+      heatRangeDelta > 0
+        ? Math.round(heatRangeDelta * mods.heatGainMultiplier * invMods.heatGainMultiplier)
+        : heatRangeDelta;
     nextStats.heat = clamp(nextStats.heat + scaled, 0, 100);
   }
 
@@ -408,6 +449,40 @@ function applyOutcome(
     endingId: outcome.triggerEndingId ?? state.endingId,
   };
 
+  if (outcome.npcFavorDelta?.length) {
+    const favor = { ...(updated.npcFavorability ?? {}) };
+    for (const { npcId, delta } of outcome.npcFavorDelta) {
+      const base = favor[npcId] ?? getNpcFavorability(updated, npcId);
+      favor[npcId] = clamp(base + delta, 0, 100);
+    }
+    updated = { ...updated, npcFavorability: favor };
+  }
+  if (outcome.routeIncomeRange) {
+    const { routeId, min, max } = outcome.routeIncomeRange;
+    const lo = Math.min(min, max);
+    const hi = Math.max(min, max);
+    // 与 cashDeltaRange 同一区间时，账本记的金额就是实际到账的那一笔
+    const sameAsCash =
+      outcome.cashDeltaRange !== undefined &&
+      Math.min(outcome.cashDeltaRange[0], outcome.cashDeltaRange[1]) === lo &&
+      Math.max(outcome.cashDeltaRange[0], outcome.cashDeltaRange[1]) === hi;
+    const amount = sameAsCash && outcome.cashDeltaRange ? cashRangeDelta : rng ? rng.int(lo, hi) : Math.round((lo + hi) / 2);
+    updated = recordRouteIncome(updated, routeId, amount, state.turn);
+  }
+  if (outcome.markRouteExit) {
+    updated = markRouteExit(updated, outcome.markRouteExit, state.turn);
+  }
+  if (outcome.routeIncomeModifier) {
+    const mod = outcome.routeIncomeModifier;
+    updated = {
+      ...updated,
+      routeModifiers: [
+        ...(updated.routeModifiers ?? []).filter((m) => m.routeId !== mod.routeId || m.quarters > 0),
+        { ...mod },
+      ],
+    };
+  }
+
   if (outcome.stressDelta) {
     updated = applyStressDelta(updated, config, outcome.stressDelta);
   }
@@ -480,7 +555,31 @@ export function resolveEventChoice(
     return { ok: false, message: '事件配置缺少结果', state };
   }
 
-  let next = applyOutcome(state, config, selectedOutcome);
+  let next = applyOutcome(state, config, selectedOutcome, rng);
+
+  // black_tech_ops：「最后一单」之后再收手，需再扣一笔 ¥20,000–¥50,000
+  if (
+    selectedOutcome.markRouteExit &&
+    state.flags.includes('black_tech_last_order') &&
+    !selectedOutcome.setFlags?.includes('black_tech_last_order')
+  ) {
+    const extra = rng.int(20000, 50000);
+    next = {
+      ...next,
+      cash: next.cash - extra,
+      logs: [
+        {
+          id: `log_${state.turn}_${next.logs.length}_${Math.random().toString(36).slice(2, 6)}`,
+          turn: state.turn,
+          ageLabel: getAgeAndQuarter(state.turn, state.maxTurns).label,
+          phase: next.phase,
+          kind: 'risk' as const,
+          text: `【最后一单的尾巴】收手前又掏了一笔 ¥${extra.toLocaleString('zh-CN')} 才把账抹平（最后一单之后再收手需再扣 ¥20,000–¥50,000）。`,
+        },
+        ...next.logs,
+      ].slice(0, 120),
+    };
+  }
 
   // Police check penalty if carrying stolen loot or fake_id in backpack
   if (event.id === 'evt_police_warning_visit' || event.category === 'police') {

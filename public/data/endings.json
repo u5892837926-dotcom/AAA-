@@ -696,5 +696,140 @@
       "maxHeat": 85,
       "priority": 61
     }
+  },
+  {
+    "id": "ending_black_tech_caught",
+    "title": "门被敲响的早上",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "事情是从一个熟客的号码开始的",
+    "epilogue": "事情是从一个熟客的号码开始的。那人先被带走，后面的事你记得不全：做笔录，签字，核对流水，退赔。卡里的数字被一笔笔划走，划到最后，剩下的只够交罚金。街口的议论压低了声音——陈姐没动你的行李，只说「房我先留着，回来还能住」。老周没穿制服来见你，站在楼下，把烟掐了：「我提醒过你。」你走的时候是秋天，东桥街的铺子照常开门，只有一间换了锁。\n\n那笔钱，最后变成了罚单上的一行字。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 150000
+      },
+      "anyOf": [
+        {
+          "minHeat": 100
+        },
+        {
+          "minHeat": 80,
+          "anyOf": [
+            {
+              "maxNpcFavor": {
+                "npcId": "district_cop",
+                "value": 39
+              }
+            },
+            {
+              "zhouBranchIn": [
+                "d"
+              ]
+            }
+          ]
+        },
+        {
+          "minHeat": 85,
+          "requiredFlags": [
+            "black_tech_last_order"
+          ]
+        },
+        {
+          "minHeat": 85,
+          "requiredFlags": [
+            "zhou_heat85_talked",
+            "zhou_branch_b"
+          ]
+        }
+      ],
+      "priority": 101
+    }
+  },
+  {
+    "id": "ending_black_tech_walk_away",
+    "title": "收手的人",
+    "tier": "good",
+    "triggerType": "midgame",
+    "subtitle": "通报里那张界面图撤下来了",
+    "epilogue": "通报里那张界面图撤下来了。你去所里做了最后一次笔录，把该退的退了，该关的关了，剩下的钱在街口盘下一间小门面，招牌上写的是正经外包。街坊不全知道底细，只知道你“以前在网上挣钱”，如今见人就递烟。陈姐来看了两回，把房租从一千二减到八百：「店面是店面，住还是住。」老周退休前从门口路过，往里头望了一眼，没进来，只抬手摆了摆。夜里关灯的时候，你偶尔还会想起那些来钱快的日子，然后把卷帘门拉到底。\n\n收手不是不欠了，是终于肯一笔一笔还。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 150000
+      },
+      "minRouteQuarters": {
+        "routeId": "black_tech_ops",
+        "quarters": 3
+      },
+      "requiredFlags": [
+        "black_tech_exit"
+      ],
+      "minQuartersSinceRouteExit": {
+        "routeId": "black_tech_ops",
+        "quarters": 1
+      },
+      "maxHeat": 45,
+      "excludedRouteIds": [
+        "scam_syndicate"
+      ],
+      "minNetWorth": 250000,
+      "minNetWorthWithFlag": {
+        "flag": "black_tech_last_order",
+        "amount": 350000
+      },
+      "anyOf": [
+        {
+          "minNpcFavor": {
+            "npcId": "district_cop",
+            "value": 45
+          }
+        },
+        {
+          "zhouBranchIn": [
+            "a",
+            "c"
+          ]
+        }
+      ],
+      "priority": 84
+    }
+  },
+  {
+    "id": "ending_black_tech_trapped",
+    "title": "收不了手",
+    "tier": "special",
+    "triggerType": "midgame",
+    "subtitle": "你搬出了东桥街",
+    "epilogue": "你搬出了东桥街。不是搬去更好的地方，是搬去没人问你名字的地方。单子越接越大，来钱越来越顺，你开始习惯把手机扣在桌上，听见敲门声先看猫眼。老周退休了，新来的片警不认得你；陈姐把你住过的那间租给另一个十八岁的孩子，听人说你在外面“混得不错”。钱很多，大多躺在别人的名下，你自己兜里常年只放几百块现金。有天夜里你路过东桥街，看见花房的灯还亮着，没敢走过去。\n\n赚得越多，能回去的路越窄。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 800000
+      },
+      "minRouteQuarters": {
+        "routeId": "black_tech_ops",
+        "quarters": 5
+      },
+      "minTurn": 8,
+      "minHeat": 55,
+      "maxHeat": 89,
+      "excludedFlags": [
+        "black_tech_exit"
+      ],
+      "excludedRouteIds": [
+        "scam_syndicate"
+      ],
+      "priority": 80
+    }
   }
 ]
