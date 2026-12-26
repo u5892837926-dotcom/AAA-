@@ -6,6 +6,7 @@ import {
   type StaggeredUmbrellaState,
 } from './engine/umbrella';
 import { streetPose } from './street/heroFrames';
+import { preloadPoses } from './street/paperAtlas';
 import {
   bikeBox,
   carBox,
@@ -15,6 +16,7 @@ import {
   expand,
   followCamera,
   moveActor,
+  projectStep,
   mustYield,
   streetBounds,
   type Facing,
@@ -992,7 +994,7 @@ type StreetPerson = {
   y: number;
   img: HTMLImageElement;
   dir: number;
-  facing?: Facing;
+  facing: Facing;
 };
 const player = {
   facing: 'down' as Facing,
@@ -1000,7 +1002,7 @@ const player = {
   moving: false,
   x: 0,
   y: 128,
-  img: sprite('hero/entrepreneur'),
+  img: sprite('hero/hero'),
   dir: 1,
 };
 const camera = { x: 0, y: 128 };
@@ -1225,55 +1227,23 @@ function drawPersonShadow(p: StreetPerson, step: number) {
 function person(p: StreetPerson, umbrellaIdx = -1) {
   g.save();
   g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
-  const pose =
-    p.facing && p.img.naturalWidth
-      ? streetPose(p.img, p.facing, p.stride, p.moving)
-      : null;
-  const step = pose
-    ? pose.step
-    : p.moving
-      ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
-      : 0;
+  const { frame, step, bob } = streetPose(p.img, p.facing, p.stride, p.moving);
   if (!paintingLightMask) drawPersonShadow(p, step);
-  g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
-    const w = (PERSON * p.img.width) / p.img.height;
-    const h = p.img.height,
-      bob = pose?.bob ?? (Math.abs(step) === 2 ? 1 : 0);
-    if (pose) {
-      g.imageSmoothingEnabled = false;
-      g.drawImage(pose.frame, -12, -PERSON, 24, PERSON);
-    } else if (!p.moving) g.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
-    else {
-      for (const side of [-1, 1]) {
-        g.save();
-        g.translate(side * w * 0.14, -10 + bob);
-        g.rotate(-side * step * 0.19);
-        const lift = side * step < 0 ? 2 : 0;
-        g.drawImage(
-          p.img,
-          side < 0 ? 0 : p.img.width / 2,
-          h * 0.72,
-          p.img.width / 2,
-          h * 0.28,
-          side < 0 ? -w * 0.36 : -w * 0.14,
-          0,
-          w / 2,
-          10 - bob - lift,
-        );
-        g.restore();
-      }
-      g.drawImage(p.img, 0, 0, p.img.width, h * 0.75, -w / 2, -36 + bob, w, 27);
-    }
+    g.imageSmoothingEnabled = false;
+    g.drawImage(frame, -12, -PERSON, 24, PERSON);
     const uProg =
       'umbrella' in p
         ? (p as (typeof walkers)[number]).umbrella.progress
         : umbrellaProgress;
     if ('pause' in p && Number(p.pause) > 0 && !uProg) {
+      g.save();
+      g.scale(p.dir, 1);
       const hand = Math.round(Math.sin(last * 0.007));
       rect(4, -18 + hand, 6, 8, '#242536');
       rect(5, -17 + hand, 4, 5, '#c0e5de');
       rect(4, -12 + hand, 4, 3, '#ecb881');
+      g.restore();
     }
     if (!paintingLightMask && !inside && period !== 1) {
       const light = localLightStrength(p.x, p.y);
@@ -1281,8 +1251,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
         litCtx.clearRect(0, 0, 64, 64);
         litCtx.save();
         litCtx.translate(32, 54);
-        if (pose) litCtx.drawImage(pose.frame, -12, -PERSON, 24, PERSON);
-        else litCtx.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
+        litCtx.drawImage(frame, -12, -PERSON, 24, PERSON);
         litCtx.globalCompositeOperation = 'source-atop';
         litCtx.fillStyle = '#ffd28a';
         litCtx.fillRect(-32, -54, 64, 64);
@@ -1295,6 +1264,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
       }
     }
     if (!inside && uProg > 0) {
+      g.scale(p.dir, 1);
       drawUmbrella(
         umbrellaIdx < 0 ? 0 : umbrellaIdx,
         bob,
@@ -1759,10 +1729,10 @@ function room() {
           0,
           img.width,
           img.height * 0.75,
-          u - 8,
-          v - 24,
-          16,
-          26,
+          u - 12,
+          v - 25,
+          24,
+          27,
         );
       for (const d of [-5, 2]) {
         rect(u + d, v, 5, 8, '#353949');
@@ -1890,6 +1860,7 @@ const walkers = [
     y: path[index][1],
     dir: 1,
     img: sprite('walkers/' + name),
+    facing: 'down' as Facing,
     index,
     path,
     wait: i === 5 ? 2 : 0,
@@ -1972,7 +1943,8 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
     const dx = x - p.x,
       dy = y - p.y,
       d = Math.hypot(dx, dy);
-    if (dx) p.dir = Math.sign(dx);
+    const fromX = p.x,
+      fromY = p.y;
     const step = dt * 66;
     const ratio = d > step ? step / d : 1;
     const target = { x: p.x + dx * ratio, y: p.y + dy * ratio };
@@ -1991,8 +1963,6 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
       if (!isOutdoorBlocked(nx, ny)) {
         p.x = nx;
         p.y = ny;
-        p.moving = true;
-        p.stride += step;
       } else {
         // Steer cleanly around solid street props without ever clipping inside them.
         const px = -vy;
@@ -2007,12 +1977,21 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
           if (!isOutdoorBlocked(cx, cy)) {
             p.x = cx;
             p.y = cy;
-            p.moving = true;
-            p.stride += step;
             break;
           }
         }
       }
+    }
+    // Sample after obstacle steering so a blocked walker cannot walk in place.
+    const delta = projectStep({ x: p.x - fromX, y: p.y - fromY });
+    const distance = Math.hypot(delta.x, delta.y);
+    if (distance > 0) {
+      p.moving = true;
+      p.stride += distance;
+      p.facing = Math.abs(delta.x) >= Math.abs(delta.y)
+        ? delta.x < 0 ? 'left' : 'right'
+        : delta.y < 0 ? 'up' : 'down';
+      p.dir = p.facing === 'left' ? -1 : 1;
     }
   }
   const people = [player, ...walkers.filter((p) => p.wait <= 0)];
@@ -3787,10 +3766,12 @@ function chat() {
     g.save();
     g.translate(x, y);
     const img = walkers[6 + i].img;
-    g.scale(i ? -1 : 1, 1);
+    const { frame } = streetPose(img, i ? 'left' : 'right', 0, false);
     const nod = Math.round(Math.sin(last * 0.004 + i * 3));
     rect(-10, 0, 20, 3, '#352a2955');
-    if (img.naturalWidth) g.drawImage(img, -8, -PERSON, 17, PERSON);
+    g.imageSmoothingEnabled = false;
+    if (img.naturalWidth) g.drawImage(frame, -12, -PERSON, 24, PERSON);
+    g.scale(i ? -1 : 1, 1);
     rect(6, -15 + nod * 2, 5, 3, '#d49f70');
     drawUmbrella(3 + i, nod * 0.5, false, chatUmbrellas[i].progress);
     g.restore();
@@ -3913,7 +3894,10 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
   document.fonts
     .load('12px "Fusion Pixel 12px Proportional zh_hans"')
     .then(() => (block.height = 0));
-  Promise.allSettled(Object.values(material).map((img) => img.decode())).then(
+  Promise.allSettled([
+    ...Object.values(material).map((img) => img.decode()),
+    ...[player, ...walkers].flatMap((p) => preloadPoses(p.img)),
+  ]).then(
     () => {
       block.height = 0;
       resize();
