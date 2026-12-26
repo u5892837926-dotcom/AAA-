@@ -65,7 +65,7 @@ export const RightEventPanel: React.FC<RightEventPanelProps> = ({
         <span>都市事件与见闻账本</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span>{state.phase === 'event' ? (rareEvent ? '★ 焦点事件' : '待抉择') : '动态'}</span>
-          {onClose && state.phase !== 'event' && (
+          {onClose && (
             <button
               type="button"
               className="pixel-btn"

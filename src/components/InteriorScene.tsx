@@ -1,3 +1,4 @@
+import {hdInput,viewPose} from '../engine/viewMotion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   GameConfigBundle,
@@ -98,6 +99,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
+  const gait = useRef(0);
   const heroRef = useRef<{ x: number; y: number; facing: 'down' | 'up' | 'left' | 'right' }>({
     x: interior.spawnPos[0],
     y: interior.spawnPos[1],
@@ -319,41 +321,27 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
       if (keys.has('w') || keys.has('arrowup')) ky -= 1;
       if (keys.has('s') || keys.has('arrowdown')) ky += 1;
 
+      const roomPoint=(x:number,y:number):[number,number]=>hd?projectHD(x,y,roomGrid):[x,y];
+      const startPixel = roomPoint(heroRef.current.x,heroRef.current.y);
       let moving = false;
       if (kx !== 0 || ky !== 0) {
         const len = Math.hypot(kx, ky);
         const speed = 34 * dt;
+        const [dx,dy] = hd ? hdInput(kx,ky,speed,roomGrid) : [kx/len*speed,ky/len*speed];
         const nextPt = slideMoveInteriorHero(
           [heroRef.current.x, heroRef.current.y],
-          (kx / len) * speed,
-          (ky / len) * speed,
+          dx, dy,
           lr.interior,
         );
         heroRef.current.x = nextPt[0];
         heroRef.current.y = nextPt[1];
-        if (Math.abs(kx) >= Math.abs(ky)) {
-          heroRef.current.facing = kx < 0 ? 'left' : 'right';
-        } else {
-          heroRef.current.facing = ky < 0 ? 'up' : 'down';
-        }
-        moving = true;
       } else if (walkRef.current.active) {
         const w = walkRef.current;
         w.elapsedMs += dt * 1000;
         const t = Math.min(1, w.elapsedMs / Math.max(1, w.durationMs));
         const pos = samplePolylineAtDist(w.points, w.totalDist * t);
-        const dx = pos.x - heroRef.current.x;
-        const dy = pos.y - heroRef.current.y;
         heroRef.current.x = pos.x;
         heroRef.current.y = pos.y;
-        if (Math.hypot(dx, dy) > 0.01) {
-          if (Math.abs(dx) >= Math.abs(dy)) {
-            heroRef.current.facing = dx < 0 ? 'left' : 'right';
-          } else {
-            heroRef.current.facing = dy < 0 ? 'up' : 'down';
-          }
-        }
-        moving = true;
         if (t >= 1) {
           const hs = w.pendingHotspot;
           const npcId = w.pendingNpcId;
@@ -370,6 +358,10 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
         }
       }
 
+      const pose=viewPose(startPixel,roomPoint(heroRef.current.x,heroRef.current.y),heroRef.current.facing,gait.current);
+      heroRef.current.facing=pose.facing;
+      gait.current=pose.stride;
+      moving=pose.moving;
       const nearNow = findNearestInteriorInteractable(
         [heroRef.current.x, heroRef.current.y],
         lr.interior,
@@ -420,6 +412,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
                 y: heroRef.current.y,
                 facing: heroRef.current.facing,
                 isMoving: moving,
+                stride: gait.current,
                 wealthTier: lr.wealthTier,
                 originId: lr.originId,
                 accentColor: lr.heroAccentColor,

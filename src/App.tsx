@@ -145,6 +145,11 @@ export function App() {
   const [screen, setScreen] = useState<ScreenView>('title');
   const [playingView, setPlayingView] = useState<PlayingView>('map');
   const [profileTab, setProfileTab] = useState<ProfileTab>('overview');
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const streetTrip = new URLSearchParams(location.search).has('fromStreet');
+  const [deferredEvent, setDeferredEvent] = useState('');
+  const eventKey = gameState?.phase === 'event'
+    ? [gameState.seed, gameState.turn, gameState.currentEventId].join('/') : '';
   const [showLogsDrawer, setShowLogsDrawer] = useState(false);
   const [focusLocationReq, setFocusLocationReq] = useState<{
     locationId: string;
@@ -162,7 +167,7 @@ export function App() {
     slot2: null,
     slot3: null,
   });
-  const [gameState, setGameState] = useState<GameState | null>(null);
+
   const [toast, setToast] = useState<string | null>(null);
   const [hudPopups, setHudPopups] = useState<Array<{ id: number; delta: number }>>([]);
   const [trophyToast, setTrophyToast] = useState<MilestoneDef | null>(null);
@@ -182,6 +187,24 @@ export function App() {
   const prevHudCashRef = useRef<{ cash: number; seed: number }>({ cash: 0, seed: -1 });
   const popupSeqRef = useRef(0);
 
+  const drawerVisible = showLogsDrawer || Boolean(eventKey && deferredEvent !== eventKey);
+  function closeJournal() {
+    setShowLogsDrawer(false);
+    setDeferredEvent(eventKey);
+  }
+  useEffect(() => {
+    setShowLogsDrawer(false);
+    if (!eventKey) setDeferredEvent('');
+  }, [gameState?.activeMapId, playingView, eventKey, screen]);
+  useEffect(() => {
+    if (!drawerVisible || screen !== 'playing') return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') closeJournal();
+    }
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [drawerVisible, eventKey, screen]);
+
   const refreshSaveMetas = useCallback(async () => {
     const metas = await listAllSaveMetas();
     setSlotMetas(metas);
@@ -189,9 +212,18 @@ export function App() {
 
   useEffect(() => {
     loadGameConfig()
-      .then((bundle) => {
+      .then(async (bundle) => {
         const errs = validateConfigIntegrity(bundle);
         setConfigErrors(errs);
+        if (streetTrip) {
+          const saved = await loadGameAsync('auto', bundle);
+          if (!saved || saved.phase === 'event' || saved.streetJournal?.report) {
+            location.replace('./street.html');
+            return;
+          }
+          setGameState(switchActiveMap(saved, 'business'));
+          setScreen('playing');
+        }
         setConfig(bundle);
       })
       .catch((err: unknown) => {
@@ -479,6 +511,16 @@ export function App() {
     setScreen('title');
   };
 
+  async function backToStreet() {
+    if (!gameState || activeMinigame || activeConfrontation) return;
+    const { label } = getAgeAndQuarter(gameState.turn, gameState.maxTurns);
+    if (!await saveGameAsync(gameState, 'auto', label)) {
+      showToast('保存失败，请重试');
+      return;
+    }
+    location.replace('./street.html?skipMenu');
+  }
+
   const audioOn = settings.sfxEnabled || settings.ambientEnabled;
   const showSettlementModal =
     screen === 'playing' &&
@@ -604,6 +646,8 @@ export function App() {
           </div>
 
           <div className="topbar-actions">
+            {streetTrip && <button className="pixel-btn primary" disabled={!!activeMinigame || !!activeConfrontation}
+              onClick={backToStreet}>返回东桥街</button>}
             {toast && <span className="topbar-toast">▶ {toast}</span>}
             <button
               className={`pixel-btn ${audioOn ? 'primary' : ''}`}
@@ -673,7 +717,9 @@ export function App() {
                 isMapActive={playingView === 'map' && !activeMinigame && !activeConfrontation}
                 focusLocationRequest={focusLocationReq}
                 onSwitchMap={(mapId: MapId) => {
-                  setGameState(switchActiveMap(gameState, mapId));
+                  closeJournal();
+                  if (streetTrip && mapId==='living') void backToStreet();
+                  else setGameState(switchActiveMap(gameState, mapId));
                 }}
                 onMoveToLocation={(locationId: string, mapId: MapId) => {
                   setGameState(moveToLocation(gameState, locationId, mapId));
@@ -874,7 +920,7 @@ export function App() {
                   setProfileTab(tab);
                   setPlayingView('profile');
                 }}
-                onToggleLogsDrawer={() => setShowLogsDrawer((v) => !v)}
+                onToggleLogsDrawer={streetTrip ? undefined : () => drawerVisible ? closeJournal() : setShowLogsDrawer(true)}
                 onUpdateGameState={(next, msg) => updateState(next, msg)}
                 onOpenBankModal={() => {
                   setProfileTab('overview');
@@ -900,11 +946,15 @@ export function App() {
                   );
                 }}
                 onZoneChange={(z) => setAmbientZone(z)}
-                isRightOverlayOpen={gameState.phase === 'event' || showLogsDrawer}
+                isRightOverlayOpen={drawerVisible}
               />
 
               {/* 地图上右侧滑入浮层：触发事件卡或用户手动展开日志 */}
-              {(gameState.phase === 'event' || showLogsDrawer) && (
+              {eventKey && !drawerVisible && (
+                <button className="pixel-btn" style={{position:'fixed',right:18,top:90,zIndex:40}}
+                  onClick={() => setDeferredEvent('')}>继续抉择</button>
+              )}
+              {drawerVisible && (
                 <RightEventPanel
                   state={gameState}
                   config={config}
@@ -928,7 +978,7 @@ export function App() {
                     updateState(next);
                   }}
                   onReopenSettlement={() => setDismissedSettlementTurn(null)}
-                  onClose={() => setShowLogsDrawer(false)}
+                  onClose={closeJournal}
                 />
               )}
             </div>

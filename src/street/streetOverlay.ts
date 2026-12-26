@@ -824,19 +824,18 @@ export class StreetOverlay {
     });
     row.append(saveBtn, resetBtn);
 
-    const legacyLink = el('button', 'dq-action-btn');
-    legacyLink.type = 'button';
-    legacyLink.append(
-      el('strong', undefined, '打开旧版参考界面 (index.html)'),
-      el('div', 'dq-action-detail', '仅用于功能回归对比，共用同一份存档数据。'),
-    );
-    legacyLink.addEventListener('click', () => {
-      window.location.assign('./index.html');
-    });
+    body.append(advanceBtn, row, this.districtButton());
 
-    body.append(advanceBtn, row);
-    if (new URLSearchParams(location.search).has('perf')) body.append(legacyLink);
     this.drawerEl.append(body);
+  }
+
+  private districtButton() {
+    const go = button('dq-outline','产业区 · 乘车前往',async () => {
+      go.disabled=true;
+      if (await this.save()) location.replace('./index.html?fromStreet');
+      else { go.disabled=false; this.showToast('保存失败，请重试'); }
+    });
+    return go;
   }
 
   private handleAdvanceQuarter(choiceId?: string): void {
