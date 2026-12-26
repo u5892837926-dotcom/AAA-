@@ -27,15 +27,24 @@ export function lines(note: string) {
     .filter(Boolean);
 }
 
-// Side elevation at 900 logical pixels. The transparent border of the 252px
-// character cell brings the painted sprite close to 240px.
-export const meters = (n: number) => (n * 240) / 1.7;
+// Logical units at the foot of the shopfront. Hold the same scale on both lanes.
+export const meters = (n: number) => (n * 222) / 1.7;
 export const scaleSide = {
   hero: meters(1.7),
-  door: meters(2.1),
+  door: 333,
   storey: meters(3.2),
   sign: meters(2.6),
-  sedan: [meters(4.6), meters(1.5)],
+  sedan: [meters(4.6), meters(1.45)],
   van: [meters(5), meters(2)],
   bike: [meters(1.8), meters(1.4)],
 };
+export const streetView = { top: -265, height: 1550, lanes: [996, 1230] };
+export function trafficX(lane: number, slot: number, time: number) {
+  const spacing = 1580;
+  const phase = lane ? 530 : 390;
+  return (
+    ((((slot * spacing + phase + time * (lane ? 395 : -355)) % (spacing * 5)) + spacing * 5) %
+      (spacing * 5)) -
+    3950
+  );
+}

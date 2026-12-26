@@ -60,10 +60,21 @@ describe('side street', () => {
   });
 });
 
-import { scaleSide as ruler } from './sideState';
+import { streetView, trafficX, scaleSide as ruler } from './sideState';
 it('keeps the door, vehicles and rider to the 1.7 metre character scale', () => {
-  expect(ruler.hero / ruler.door).toBeCloseTo(1.7 / 2.1);
+  expect(ruler.hero / ruler.door).toBeCloseTo(2 / 3);
   expect(ruler.sedan[0] / ruler.hero).toBeCloseTo(2.706);
   expect(ruler.van[1]).toBeGreaterThan(ruler.hero);
   expect(ruler.bike[1]).toBeLessThan(ruler.hero);
+});
+
+it('frames the street and both lanes without cutting tyres at 1440x900', () => {
+  expect((1.6 * streetView.height) / 900).toBeGreaterThan(2);
+  expect((1.6 * streetView.height) / 900).toBeLessThan(3);
+  expect(streetView.lanes[1]).toBeLessThan(streetView.top + streetView.height);
+  expect(streetView.lanes[0] - ruler.van[1]).toBeGreaterThan(700);
+  for (const lane of [0, 1])
+    for (let time = 0; time < 100; time += 2)
+      for (const x of [-2160, 0, 2160])
+        expect([0, 1, 2, 3, 4].some((i) => Math.abs(trafficX(lane, i, time) - x) < 800)).toBe(true);
 });

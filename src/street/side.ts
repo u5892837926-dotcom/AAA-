@@ -9,7 +9,7 @@ import { streetPose } from './heroFrames';
 import { preloadPoses } from './paperAtlas';
 import type { Facing } from '../engine/streetMotion';
 import { NPC_SCHEDULE_MAP } from '../engine/worldClock';
-import { scaleSide } from './sideState';
+import { scaleSide, streetView, trafficX } from './sideState';
 import { drawCar, drawRider, SEDAN, VAN, EBIKE, VEHICLE_DEPTH } from '../streetVehicles';
 function asset(path: string) {
   const image = new Image();
@@ -305,13 +305,13 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       g.drawImage(
         front,
         (idx * front.width) / 3,
-        front.height * 0.5,
+        0,
         front.width / 3,
-        front.height * 0.5,
+        front.height,
         u - 450,
-        -38,
+        -658,
         900,
-        620,
+        1240,
       );
     if (i === 0 || i === 4) {
       rect(u - 408, 52, 816, 145, i ? '#285249' : '#772f48');
@@ -326,21 +326,39 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
   }
   let width = 1440;
   function street(night: boolean) {
-    rect(-4200, 0, 8400, 900, '#5a5551');
+    rect(-6200, streetView.top, 12400, streetView.height, '#5a5551');
     if (paving.naturalWidth) for (let j = -7; j < 7; j++) g.drawImage(paving, j * 630, 578, 630, 192);
-    for (let i = -2; i <= 6; i++) facade((i + 5) % 5, (i - 2) * 900);
+    for (let i = -4; i <= 8; i++) facade((i + 5) % 5, (i - 2) * 900);
     for (let i = -3; i <= 2; i++) {
       const a = i * 900 + 450;
       prop(0, a, 616, 360);
       prop(3, a, 661, 245);
     }
-    rect(-4100, 739, 8200, 161, '#39393e');
-    rect(-4100, 740, 8200, 15, '#908679');
-    rect(-4100, 743, 8200, 3, '#ded1aa');
-    rect(-4100, 756, 8200, 8, '#242329');
-    for (let j = -16; j < 16; j++) rect(j * 250, 866, 102, 5, '#aca894');
+    rect(-6200, 739, 12400, 560, '#49484e');
+    rect(-6200, 740, 12400, 15, '#908679');
+    rect(-6200, 743, 12400, 3, '#ded1aa');
+    rect(-6200, 756, 12400, 10, '#242329');
+    for (let j = -23; j <= 23; j++) {
+      const u = j * 250;
+      if (Math.abs(u - cam) > width / 2 + 300) continue;
+      rect(u, 1006, 130, 6, '#ddc18e');
+      rect(u, 1017, 130, 3, '#d2af72');
+      rect(u, 781, 248, 5, '#d9d5bf');
+      rect(u, 1250, 248, 5, '#ded6be');
+      rect(u, 741, 3, 15, '#5a5447');
+      for (let k = 0; k < 96; k++)
+        rect(
+          u + ((k * 79) % 250),
+          770 + ((k * 151) % 481),
+          2 + (k % 18),
+          2,
+          k % 2 ? '#f0dec512' : '#231e282f',
+        );
+      if (j % 4 === 0) for (let k = 0; k < 12; k++) rect(u + 10 * k, 766, 6, 10, '#171b22');
+    }
+    rect(-6200, 1268, 12400, 25, '#28252b');
     if (night || rain) {
-      rect(-4100, 0, 8200, 900, night ? '#101b45ac' : '#24334d65');
+      rect(-6200, streetView.top, 12400, streetView.height, night ? '#101b45ac' : '#24334d65');
       for (let i = -2; i <= 2; i++) {
         const u = i * 900;
         g.save();
@@ -375,9 +393,9 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
           pos,
           615,
           walking ? (direction > 0 ? 'right' : 'left') : 'down',
-          (progress * 138 * 36) / 226,
+          (progress * 138 * 36) / 230,
           walking,
-          226,
+          230,
         );
     }
     for (let i = 0; i < walkers.length; i++) {
@@ -491,51 +509,56 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
     figure(locals[u], 205, 635, 'down', 0, false);
   }
   function draw() {
-    const scale = c.height / 900;
+    const height = room ? 900 : streetView.height,
+      top = room ? 0 : streetView.top;
+    const scale = c.height / height;
     width = c.width / scale;
-    g.setTransform(scale, 0, 0, scale, c.width / 2 - Math.round(cam * scale), 0);
+    g.setTransform(scale, 0, 0, scale, c.width / 2 - Math.round(cam * scale), -top * scale);
     const night = minute >= 1200 || minute < 330;
     if (room) interior();
     else street(night);
-    figure(hero, x, 700, facing, stride, stride > 0, 252);
+    figure(hero, x, 700, facing, stride, stride > 0, room ? 252 : 232);
     if (!room) {
-      for (let i = 0; i < 4; i++) {
-        const dir = i % 2 ? 1 : -1,
-          u = dir * (((time * (335 + i * 43) + i * 1670 + 2170) % 6900) - 3450);
-        if (Math.abs(u - cam) > width / 2 + 390) continue;
-        g.save();
-        g.translate(u, i % 2 ? 966 : 892);
-        if (i === 2) {
-          g.scale((dir * scaleSide.bike[0]) / EBIKE.length, scaleSide.bike[1] / 42);
-          drawRider(g, true, walkers[1], u, bike);
-        } else {
-          const van = i === 0;
-          const model = van ? VAN : SEDAN;
-          const [w, h] = van ? scaleSide.van : scaleSide.sedan;
-          g.scale(w / model.length, h / (model.height + 0.62 * VEHICLE_DEPTH));
-          drawCar(g, van, dir, i, u);
+      for (let lane = 0; lane < 2; lane++)
+        for (let slot = 0; slot < 5; slot++) {
+          const dir = lane ? 1 : -1,
+            u = trafficX(lane, slot, time);
+          if (Math.abs(u - cam) > width / 2 + 390) continue;
+          g.save();
+          g.translate(u, streetView.lanes[lane]);
+          const rider = slot === (lane ? 3 : 1);
+          if (rider) {
+            g.scale((dir * scaleSide.bike[0]) / EBIKE.length, scaleSide.bike[1] / 42);
+            drawRider(g, true, walkers[1], u, bike);
+          } else {
+            const van = slot === (lane ? 0 : 2);
+            const model = van ? VAN : SEDAN;
+            const [w, h] = van ? scaleSide.van : scaleSide.sedan;
+            if (night) glow(dir * (w / 2 + 50), -35, 143, '#ffe28c69');
+            g.scale(w / model.length, h / (model.height + 0.62 * VEHICLE_DEPTH));
+            drawCar(g, van, dir, (slot + lane) % 4, (u * model.length) / w);
+            if (night) glow(dir * (model.length / 2 - 6), -18, 29, '#ffe189db');
+          }
+          g.restore();
         }
-        if (night) glow(dir * 65, -18, 48, '#ffe189db');
-        g.restore();
-      }
       if (rain)
         for (let i = 0; i < 350; i++)
           rect(
             cam - width / 2 + ((i * 157.34) % width),
-            (i * 71 + time * (511 + (i % 5) * 84)) % 900,
+            top + ((i * 71 + time * (511 + (i % 5) * 84)) % height),
             1,
             13,
             '#badaff65',
           );
-      if (periodFromClockMinutes(minute) === 2) rect(cam - width / 2, 0, width, 900, '#d7662935');
+      if (periodFromClockMinutes(minute) === 2) rect(cam - width / 2, top, width, height, '#d7662935');
     }
-    const shade = g.createLinearGradient(0, 0, 0, 900);
+    const shade = g.createLinearGradient(0, top, 0, top + height);
     shade.addColorStop(0, '#120e18b0');
     shade.addColorStop(0.18, '#190e1200');
     shade.addColorStop(0.73, '#130f1400');
-    shade.addColorStop(1, '#0a101cc9');
+    shade.addColorStop(1, '#0a101c75');
     g.fillStyle = shade;
-    g.fillRect(cam - width / 2, 0, width, 900);
+    g.fillRect(cam - width / 2, top, width, height);
     if (!locked && !fade) {
       const who = nearby(),
         n = nearest();
@@ -561,7 +584,8 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       if (text) {
         const anchor = dialogue.length ? speechX : who >= 0 ? local(who) : x;
         const y = dialogue.length || who >= 0 ? 338 : 397;
-        g.font = 'bold 22px Microsoft YaHei';
+        const size=room?22:28;
+        g.font = 'bold '+size+'px Microsoft YaHei';
         const w = Math.min(width - 24, g.measureText(text).width + 42);
         const edge = (width - w) / 2 - 10;
         const u = Math.max(cam - edge, Math.min(cam + edge, anchor));
@@ -574,12 +598,12 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
         g.lineTo(u + 8, y + 15);
         g.lineTo(u, y + 24);
         g.fill();
-        label(text, u, y, Math.min(22, Math.floor((w - 28) / text.length)), '#ffe1a1');
+        label(text, u, y, Math.min(size, Math.floor((w - 28) / text.length)), '#ffe1a1');
       }
     }
     if (fade) {
       g.globalAlpha = 1 - Math.abs(fade - 0.27) / 0.27;
-      rect(cam - width / 2, 0, width, 900, '#100f16');
+      rect(cam - width / 2, top, width, height, '#100f16');
       g.globalAlpha = 1;
     }
   }
@@ -602,7 +626,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
         dx = next - x;
       if (dx) {
         facing = dx > 0 ? 'right' : 'left';
-        stride += (Math.abs(dx) * 36) / 252;
+        stride += (Math.abs(dx) * 36) / (room ? 252 : 232);
       } else stride = 0;
       x = next;
       const old = Math.floor(minute);
