@@ -30,12 +30,12 @@ export function contains(b: Box, p: Point) {
 
 // drawCar anchors the near tyre line. Far tyres are one vehicle depth north;
 // the rendered length includes the lateral offset of the far corners.
-export function carBox(p: Point, van: boolean): Box {
-  const half = (van ? VAN : SEDAN).length / 2;
+export function carBox(p: Point, van: boolean,scale=1): Box {
+  const half = scale*(van ? VAN : SEDAN).length / 2;
   return {
-    x0: p.x - half + shear * VEHICLE_DEPTH - 2,
+    x0: p.x - half + shear * VEHICLE_DEPTH*scale - 2,
     x1: p.x + half + 2,
-    y0: p.y - VEHICLE_DEPTH - 2,
+    y0: p.y - VEHICLE_DEPTH*scale - 2,
     y1: p.y + 4,
   };
 }

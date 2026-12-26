@@ -147,6 +147,7 @@ export class StreetOverlay {
   ) {
     this.root = root;
     root.classList.toggle('side', !!controller.side);
+    root.classList.toggle('sandbox',!!controller.sandbox);
     this.config = config;
     this.controller = controller;
     this.state = initialState;
@@ -609,7 +610,7 @@ export class StreetOverlay {
   }
 
   private renderPrompt(): void {
-    if (this.controller.side) return;
+    if (this.controller.side && !this.controller.sandbox) return;
     if (this.drawer.kind !== 'none') {
       this.promptBtn.classList.add('dq-hidden');
       return;
@@ -958,13 +959,13 @@ export class StreetOverlay {
     const dialog = el('dialog', 'dq-guide');
     dialog.append(
       el('h2', '', '第一单 · 南风花房'),
-      el('p', '', '沿街向左走两家店，到南风花房按 E 进店。向右走到柜台，再按 E。'),
+      el('p', '', this.controller.sandbox?'沿人行道向左走两家店，在南风花房门前按 E 注册接单。':'沿街向左走两家店，到南风花房按 E 进店。向右走到柜台，再按 E。'),
       el(
         'p',
         '',
         '交 300 元装备押金注册城市外卖员，选电动车派送。W / S 换道，空格冲刺。每单需要 1 点精力。',
       ),
-      el('p', '', '向左走到出口按 E 离店。3 地图 · 4 背包 · H 重看指引。'),
+      el('p', '', this.controller.sandbox?'WASD 移动 · E 互动 · 3 地图 · 4 背包 · H 重看指引。':'向左走到出口按 E 离店。3 地图 · 4 背包 · H 重看指引。'),
       button('dq-outline', '跳过', () => dialog.close()),
       button('dq-primary-btn', '追踪第一单', () => {
         this.pinned = 'delivery';

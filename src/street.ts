@@ -1,3 +1,5 @@
+import { NPC_SCHEDULE_MAP } from './engine/worldClock';
+import { periodFromClockMinutes,clockMinutesFromPeriod } from './engine/streetSession';
 import { pixelAudio } from './engine/audio';
 import {
   createStaggeredUmbrella,
@@ -204,7 +206,17 @@ function shade(x: number, y: number, w: number, h: number, alpha: number) {
 }
 // Screen-space dimensions at the locked 1:1 camera. Measure upright
 // heights separately from foreshortened top surfaces and ground shadows.
+let sandbox=false,minute=510;
 const PERSON = 36;
+const actorSize=()=>sandbox?43:PERSON;
+const streetScale=()=>sandbox?Math.min(c.height/462,c.width/730):WORLD_SCALE;
+const carScale=()=>sandbox?.79:1;
+function streetCar(ctx:CanvasRenderingContext2D,van:boolean,dir:number,paint:number,distance=0){
+ ctx.save();
+ ctx.scale(carScale(),carScale());
+ drawCar(ctx,van,dir,paint,distance/carScale());
+ ctx.restore();
+}
 // Physics and artwork use the same world units as before. Only the camera scales
 // to frame the hero at 68px (1440x900) and focus on 1-2 immediate storefronts.
 const WORLD_SCALE = 68 / PERSON;
@@ -278,8 +290,9 @@ function shop(x: number, i: number, label = shops[i]) {
     g.clip();
     // Keep the walking scale independent of the awning and lintel height.
     const u = left + dx;
-    g.drawImage(img, sx, 580, sw, 164, u, -FLOOR, w + 10, FLOOR - 58);
-    g.drawImage(img, sx, 744, sw, 260, u, -58, w + 10, 54);
+    const lintel=sandbox?68:58;
+    g.drawImage(img, sx, 580, sw, 164, u, -FLOOR, w + 10, FLOOR - lintel);
+    g.drawImage(img, sx, 744, sw, 260, u, -lintel, w + 10, lintel-4);
     g.drawImage(img, sx, 1004, sw, 20, u, -4, w + 10, 4);
     if (i > 0 && i < 4) {
       const signX = [39, 539, 1047][col];
@@ -769,11 +782,11 @@ function buildStreetProps(): StreetProp[] {
     const wx = screenX - 0.36 * PARKED_Y;
     list.push({
       y: PARKED_Y,
-      col: carBox({x:wx,y:PARKED_Y},van),
+      col: carBox({x:wx,y:PARKED_Y},van,carScale()),
       paint: () => {
         g.save();
         g.translate(screenX, 0.62 * PARKED_Y);
-        drawCar(g, van, 1, paint);
+        streetCar(g, van, 1, paint);
         g.restore();
       },
     });
@@ -789,15 +802,19 @@ function buildStreetProps(): StreetProp[] {
   }
   return list;
 }
-const streetProps = buildStreetProps();
-const lampCasters = streetProps.flatMap((p) => (p.occlude ? [p.occlude] : []));
-const propBoxes = streetProps.flatMap((p) => (p.col ? [p.col] : []));
-const streetSolids = propBoxes.map((b) => expand(b));
-const walkerSolids = propBoxes.map((b) => expand(b, 8, 4));
+function streetGeometry() {
+  const streetProps = buildStreetProps();
+  const lampCasters = streetProps.flatMap((p) => (p.occlude ? [p.occlude] : []));
+  const propBoxes = streetProps.flatMap((p) => (p.col ? [p.col] : []));
+  const streetSolids = propBoxes.map((b) => expand(b));
+  const walkerSolids = propBoxes.map((b) => expand(b, 8, 4));
+  return { streetProps, lampCasters, streetSolids, walkerSolids };
+}
+let geometry: ReturnType<typeof streetGeometry>;
 
 function trafficSolids() {
   return [
-    ...cars.map((car) => expand(carBox(car, car.dir < 0))),
+    ...cars.map((car) => expand(carBox(car, car.dir < 0,carScale()))),
     ...riders.map((bike) => expand(bikeBox(bike))),
   ];
 }
@@ -901,7 +918,7 @@ let menuSavedPeriod = 1;
 let menuSavedRain = false;
 let lastFootstepBucket = 0;
 function activeScale(): number {
-  return menuViewMode ? WORLD_SCALE * 0.68 : WORLD_SCALE;
+  return menuViewMode ? WORLD_SCALE * 0.68 : streetScale();
 }
 function menuCullExtra(): number {
   return menuViewMode ? 280 : 0;
@@ -919,14 +936,9 @@ function applyCamera(ctx: CanvasRenderingContext2D) {
     );
     return;
   }
-  ctx.setTransform(
-    WORLD_SCALE,
-    0,
-    0,
-    WORLD_SCALE,
-    Math.round(c.width / 2 - WORLD_SCALE * (camera.x + 0.36 * camera.y)),
-    Math.round(c.height / 2 - WORLD_SCALE * 0.62 * camera.y),
-  );
+  const scale=streetScale();
+  const depth=sandbox&&!inside?Math.max(99,.62*camera.y):.62*camera.y;
+  ctx.setTransform(scale,0,0,scale,Math.round(c.width/2-scale*(camera.x+.36*camera.y)),Math.round(c.height/2-scale*depth));
 }
 const PERF_ON =
   typeof location !== 'undefined' &&
@@ -1043,6 +1055,8 @@ function getWorldSnapshot(): StreetWorldSnapshot {
     x: player.x,
     y: player.y,
     inside,
+    minute:sandbox?Math.floor(minute):undefined,
+    room:inside?'camellia_cafe':undefined,
     period,
     rain,
     ...prox,
@@ -1253,6 +1267,7 @@ function drawPersonShadow(p: StreetPerson, step: number) {
 function person(p: StreetPerson, umbrellaIdx = -1) {
   g.save();
   g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
+  g.scale(actorSize()/PERSON,actorSize()/PERSON);
   const { frame, step, bob } = streetPose(p.img, p.facing, p.stride, p.moving);
   if (!paintingLightMask) drawPersonShadow(p, step);
   if (p.img.naturalWidth) {
@@ -1331,6 +1346,10 @@ function tick(now: number) {
     requestAnimationFrame(tick);
     return;
   }
+  if(sandbox&&!inputLocked){
+    minute=(minute+dt*2)%1440;
+    period=periodFromClockMinutes(minute);
+  }
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
   const down = (a: string, b: string) =>
@@ -1343,7 +1362,7 @@ function tick(now: number) {
     { x: dx, y: dy },
     dt,
     inside ? cafeBounds : streetBounds,
-    inside ? roomSolids : [...streetSolids, ...trafficBoxes],
+    inside ? roomSolids : [...geometry.streetSolids, ...trafficBoxes],
   );
   Object.assign(player, next);
   player.dir = player.facing === 'left' ? -1 : 1;
@@ -1372,7 +1391,7 @@ function tick(now: number) {
 let trackedShopX: number | undefined;
 function minimap() {
   g.save();
-  g.translate(c.width - 210, 24);
+  g.translate(c.width - 210, sandbox?112:24);
   rect(0, 0, 186, 104, '#151715bb');
   g.strokeStyle = '#ffffff55';
   g.strokeRect(0.5, 0.5, 185, 103);
@@ -1916,7 +1935,7 @@ const chatUmbrellas: [StaggeredUmbrellaState, StaggeredUmbrellaState] = [
   createStaggeredUmbrella(false),
 ];
 const cars = [
-  { x: -350, y: 408, dir: 1 },
+  { x: -288, y: 408, dir: 1 },
   { x: 355, y: 326, dir: -1 },
 ];
 const loopHalf = 1650;
@@ -1961,10 +1980,19 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
     const point = { x, y };
     return (
       trafficBoxes.some((b) => contains(b, point)) ||
-      walkerSolids.some((b) => contains(b, point))
+      geometry.walkerSolids.some((b) => contains(b, point))
     );
   };
-  for (const p of walkers) {
+  for (const [i,p] of walkers.entries()) {
+    if(sandbox && i<5){
+      const id=['station_master_liu','teacher_he','old_classmate','auntie_wang','street_customer'][i];
+      const schedule=NPC_SCHEDULE_MAP[id][(['dawn','day','dusk','night'] as const)[period]];
+      const west=['night_market','bar','training_center'].includes(schedule.business??schedule.living??'');
+      const b=centers[(i+(west?3:2))%5];
+      if(p.index===0||p.index===1){
+        p.path[2][0]=p.path[3][0]=p.path[4][0]=b;
+      }
+    }
     p.umbrella = stepStaggeredUmbrella(
       p.umbrella,
       rain,
@@ -2041,7 +2069,7 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
   ride(dt, people);
   for (const car of cars) {
     const dx = dt * 168 * car.dir;
-    if (!mustYield(carBox(car, car.dir < 0), dx, people, 26)) car.x += dx;
+    if (!mustYield(carBox(car, car.dir < 0,carScale()), dx, people, 26)) car.x += dx;
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
@@ -2105,7 +2133,7 @@ function movingReflections() {
   }
   for (const { x, y, dir } of cars) {
     reflectActor(g, x + 0.36 * y, 0.62 * y, 85, (ctx) => {
-      drawCar(ctx, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
+      streetCar(ctx, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
       if (period === 3) drawVehicleLights(0, 0, dir < 0, dir);
     });
   }
@@ -2140,7 +2168,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
   const viewAxis = camera.x + 0.36 * camera.y;
   const viewHalfW = c.width / (2 * activeScale()) + 220 + menuCullExtra();
   const layers: Layer[] = [];
-  for (const propLayer of streetProps) {
+  for (const propLayer of geometry.streetProps) {
     const oc = propLayer.occlude;
     if (oc && Math.abs(oc.sx - viewAxis) > viewHalfW) continue;
     layers.push(propLayer);
@@ -2165,7 +2193,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
         g.save();
         g.translate(x + 0.36 * y, 0.62 * y);
         shade(-6, -5, 104, 19, 0.88);
-        drawCar(g, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
+        streetCar(g, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
         g.restore();
       },
     });
@@ -2270,7 +2298,7 @@ function tree(x: number, y: number, size: number) {
   prop(0, x + 0.36 * y, 0.62 * y, size * 1.85, size * 2);
 }
 function streetscape() {
-  // Ground-level trees, stalls, benches and potted plants are y-sorted in streetProps.
+  // Ground-level trees, stalls, benches and potted plants are y-sorted in geometry.streetProps.
 }
 const blurLayer = document.createElement('canvas');
 const blur = blurLayer.getContext('2d')!;
@@ -2488,7 +2516,7 @@ function stall(x: number, y: number) {
 }
 function fixtures() {
   // Overhead power cables and elevated shop vertical signs live on the static
-  // layer; ground-anchored poles, lamps, bins, hydrants and bikes live in streetProps.
+  // layer; ground-anchored poles, lamps, bins, hydrants and bikes live in geometry.streetProps.
   for (const [i, x] of centers.entries()) {
     if (i % 2 === 0) {
       const a = x - 127;
@@ -2516,7 +2544,15 @@ let period = 1,
   rain = false;
 function demoWeather(e: KeyboardEvent) {
   if (inputLocked || e.repeat || (hudDelegated && !PERF_ON)) return;
-  if (/^[1-4]$/.test(e.key)) {
+  if(sandbox){
+    if(!e.shiftKey)return;
+    if(/^Digit[1-4]$/.test(e.code)){
+      e.preventDefault();
+      period=Number(e.code.slice(-1))-1;
+      minute=clockMinutesFromPeriod(period);
+      emitStateChange(true);
+    }
+  }else if (/^[1-4]$/.test(e.key)) {
     period = Number(e.key) - 1;
     emitStateChange(true);
   }
@@ -3154,7 +3190,7 @@ function collectOcclusionShadows(): ShadowQuad[] {
     minY: number,
     maxY: number,
   ) => {
-    for (const item of streetProps) {
+    for (const item of geometry.streetProps) {
       const o = item.occlude;
       if (!o || o.sy < minY || o.sy > maxY) continue;
       const vx = o.sx - lx;
@@ -3502,8 +3538,8 @@ function drawVehicleLights(
   const len = (van ? VAN : SEDAN).length;
   const w = len - CAR_DX;
   const lampPos = (lx: number, ly: number, t: number): [number, number] => [
-    cx + CAR_DX / 2 + dir * (lx - w / 2) - t * CAR_DX,
-    cy + ly - t * CAR_DY,
+    cx + carScale()*(CAR_DX / 2 + dir * (lx - w / 2) - t * CAR_DX),
+    cy + carScale()*(ly - t * CAR_DY),
   ];
   const headY = van ? -16.5 : -15.5;
   const tailY = van ? -15 : -17.5;
@@ -3659,7 +3695,7 @@ function renderLitOutdoors() {
       c.width / (2 * activeScale()) + 180 + menuCullExtra()
     )
       continue;
-    paintLamp(g, block, pole, rain, lampCasters, people, PERSON);
+    paintLamp(g, block, pole, rain, geometry.lampCasters, people, actorSize());
   }
   g.restore();
   if (PERF_ON) { perfRec('lamps', performance.now() - t); t = performance.now(); }
@@ -3891,7 +3927,21 @@ function counter(u: number, v: number, w: number) {
   textAt('¥', w - 19, -10, 10);
   g.restore();
 }
-export function startStreetDemo(canvas: HTMLCanvasElement) {
+export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
+  sandbox=useSandbox;
+  geometry=streetGeometry();
+  if(sandbox)['station_master_liu','teacher_he','old_classmate','auntie_wang','street_customer'].forEach((id,i)=>{
+    walkers[i].img=sprite('npcs/'+id);
+    walkers[i].name=['刘站长','何老师','大宇','王婶','顾客'][i];
+  });
+  const history:string[]=[];
+  function arrive(x:number){
+    placeAtDoor(false);
+    player.x=camera.x=x;
+    player.y=camera.y=128;
+    keys.clear();
+    emitStateChange(true);
+  }
   previewStopped=false;
   c = canvas;
   g = c.getContext('2d')!;
@@ -3906,6 +3956,15 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
   addEventListener('keydown', enterDemo);
   addEventListener('keydown', demoWeather);
   registerStreetController({
+    sandbox,
+    side: sandbox?{
+      history,
+      setTime(t){minute=t;period=periodFromClockMinutes(t);emitStateChange(true)},
+      travel(id){arrive(STREET_SHOP_CENTERS.find(s=>s.id===id)!.centerX)},
+      interact(){enterDemo(new KeyboardEvent('keydown',{key:'e'}))},
+      restart(){history.length=0;arrive(0)},
+      talking:()=>false
+    }:undefined,
     getSnapshot: getWorldSnapshot,
     setInputLocked(locked) {
       inputLocked = locked;
@@ -3973,6 +4032,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
       reset: perfReset,
       setMode(p: number, r: boolean, isIn?: boolean) {
         period = Math.max(0, Math.min(3, Math.round(p)));
+        if(sandbox)minute=clockMinutesFromPeriod(period);
         rain = r;
         if (typeof isIn === 'boolean' && isIn !== inside) {
           placeAtDoor(isIn);

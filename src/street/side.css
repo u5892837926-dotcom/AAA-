@@ -488,3 +488,5 @@
   background: #2f3039;
   color: #ffdf9d;
 }
+
+#street-ui.sandbox .dq-prompt-pill:not(.dq-hidden){display:flex;bottom:5.4em}

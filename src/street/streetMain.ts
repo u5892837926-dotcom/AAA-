@@ -43,7 +43,8 @@ async function bootstrapStreetApp(): Promise<void> {
     applySettings(root, settings);
 
     const classic = params.has('classic');
-    const stopPreview = classic || !skipMenu ? startStreetDemo(canvas) : undefined;
+    const side = params.has('side');
+    const stopPreview = !side || !skipMenu ? startStreetDemo(canvas,!classic&&!side) : undefined;
     let starting = false;
     let menu: StreetMainMenu | undefined;
     const launch = async (fresh: boolean) => {
@@ -54,12 +55,13 @@ async function bootstrapStreetApp(): Promise<void> {
         const state = { ...base, audioPreferences: extractAudioPreferences(settings) };
         if (!(await persistStreetState(state))) throw new Error('存档写入失败');
         menu?.destroy();
-        if (!classic) {
+        if (side) {
           stopPreview?.();
           startSide(canvas, state.clockMinutes ?? 510);
         }
         onStreetControllerReady((controller) => {
           controller.setMenuMode(false);
+          controller.side?.setTime(state.clockMinutes ?? 510);
           new StreetOverlay(root, config, controller, state, !fresh);
         });
       } catch (error) {

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
 
     def tick(n=1):
         p.evaluate('n=>step(n)', n)
-    p.goto('http://localhost/street.html?perf')
+    p.goto('http://localhost/street.html?perf&side')
     wait = p.wait_for_timeout
     press = p.keyboard.press
     click = lambda s: p.locator(s).first.click()

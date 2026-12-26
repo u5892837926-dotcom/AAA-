@@ -43,6 +43,7 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
 }
 
 export interface StreetRuntimeController {
+  sandbox?: boolean;
   side?: {
     setTime: (minute: number) => void;
     travel: (id: StreetShopId) => void;
