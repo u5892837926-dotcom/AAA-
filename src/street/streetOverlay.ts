@@ -5,49 +5,36 @@ import {
   DONGQIAO_SHOP_PROFILES,
   PERIOD_LABELS,
   advanceStreetQuarter,
-  chooseStreetLiuBranch,
-  chooseStreetWangBranch,
-  clearStreetLiuUnread,
-  clearStreetWangUnread,
   clockMinutesFromPeriod,
   executeStreetShopAction,
-  getLiuArcOverview,
   getStreetHudSummary,
   getStreetShopActions,
-  getWangArcOverview,
   periodFromClockMinutes,
   persistStreetState,
   resetStreetSession,
-  sendStreetLiuGift,
-  sendStreetWangGift,
 } from '../engine/streetSession';
-import { hasInventoryItem } from '../engine/inventoryEngine';
-import { LIU_DEPUTY_COST, LIU_POACH_COST } from '../engine/liuArcEngine';
-import type { NpcArcOverview } from '../engine/npcArcCore';
-import { WANG_PARTNER_COST, WANG_POACH_COST } from '../engine/wangArcEngine';
-import type {
-  StreetRuntimeController,
-  StreetShopId,
-  StreetWorldSnapshot,
-} from './streetBridge';
+import { pixelAudio } from '../engine/audio';
+import { isRainyQuarter } from '../engine/visualMeta';
+import { acceptPhoneCommission, claimPhoneCommission } from '../engine/phoneEngine';
+import {
+  journal,
+  recordChange,
+  visitShop,
+  readThread,
+  acknowledgeReport,
+} from '../engine/streetJournal';
+import { goals, tracked, type Goal } from '../engine/streetGoals';
+import { el, button, icon, applySettings, loadSettings, dateLabel, clockLabel } from './controls';
+import { renderPhone, type PhonePage } from './phone';
+import { taskPanel, eventPanel, reportPanel } from './panels';
+import type { StreetRuntimeController, StreetShopId, StreetWorldSnapshot } from './streetBridge';
 
 type DrawerMode =
   | { kind: 'none' }
   | { kind: 'shop'; shopId: StreetShopId }
-  | { kind: 'phone' }
+  | { kind: 'phone' | 'tasks' | 'event' | 'report' }
   | { kind: 'career' }
   | { kind: 'menu' };
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 export class StreetOverlay {
   private readonly root: HTMLElement;
@@ -57,7 +44,6 @@ export class StreetOverlay {
   private snapshot: StreetWorldSnapshot;
   private drawer: DrawerMode = { kind: 'none' };
   private saveStatusText = '已就绪';
-  private toastText: string | null = null;
   private toastTimer: number | null = null;
   private readonly hudBar: HTMLDivElement;
   private readonly hudAgeEl: HTMLSpanElement;
@@ -77,6 +63,44 @@ export class StreetOverlay {
   private readonly toastEl: HTMLDivElement;
   private readonly unsubs: Array<() => void> = [];
 
+  private readonly tracker = el('section', 'dq-tracker');
+  private readonly overlay = el('div', 'dq-overlay off');
+  private readonly panel = el('section', 'dq-panel');
+  private readonly settings = loadSettings();
+  private phonePage: PhonePage = { app: 'lock' };
+  private tab = 0;
+  private collapsed = false;
+  private pinned?: string;
+  private focusNpc?: string;
+  private saves: Promise<boolean> = Promise.resolve(true);
+  private get mandatory() {
+    return !!this.state.streetJournal?.report || this.state.phase === 'event';
+  }
+  private get weather() {
+    return this.snapshot.rain ? '小雨' : this.snapshot.period === 3 ? '晴夜' : '晴';
+  }
+  private save() {
+    const current = this.state;
+    this.saveStatusText = '保存中';
+    const write = () => persistStreetState(current);
+    this.saves = this.saves.then(write, write);
+    void this.saves.then((ok) => {
+      if (this.state === current) {
+        this.saveStatusText = ok ? '已存档' : '存档失败';
+        this.renderHud();
+      }
+    });
+    return this.saves;
+  }
+  private visit(id: StreetShopId) {
+    const next = visitShop(this.state, id);
+    if (next !== this.state) {
+      this.state = next;
+      void this.save();
+      this.renderTracker();
+    }
+  }
+
   constructor(
     root: HTMLElement,
     config: GameConfigBundle,
@@ -91,10 +115,18 @@ export class StreetOverlay {
     this.snapshot = controller.getSnapshot();
     this.saveStatusText = loadedFromSave ? '已读档' : '新存档';
 
-    const initialPeriod = periodFromClockMinutes(initialState.clockMinutes);
-    this.controller.setPeriod(initialPeriod);
     this.controller.setHudDelegated(true);
-    this.snapshot = this.controller.getSnapshot();
+    this.controller.setPeriod(periodFromClockMinutes(this.state.clockMinutes));
+    this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
+    this.snapshot = controller.getSnapshot();
+    applySettings(this.root, this.settings);
+    pixelAudio.setConfig({ isRainy: this.snapshot.rain });
+    const click = () => pixelAudio.play('click');
+    this.root.addEventListener('click', click);
+    this.unsubs.push(() => this.root.removeEventListener('click', click));
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-modal', 'true');
+    this.overlay.append(this.panel);
 
     this.hudBar = el('div', 'dq-hud-bar');
     const segTime = el('div', 'dq-hud-seg');
@@ -139,16 +171,15 @@ export class StreetOverlay {
     this.dock = el('div', 'dq-dock');
     this.promptBtn = el('button', 'dq-prompt-pill dq-hidden');
     this.promptBtn.type = 'button';
-    this.hintEl = el(
-      'div',
-      'dq-control-hint',
-      'WASD 移动 · E 进门/互动 · P 手机 · J 职业 · M 菜单 · 1–4 时段 · R 雨景',
-    );
+    this.hintEl = el('div', 'dq-control-hint', 'WASD 移动　 E 互动　 T 任务　 P 手机　 J 职业　 M 结算');
     this.drawerEl = el('div', 'dq-drawer dq-hidden');
     this.toastEl = el('div', 'dq-toast dq-hidden');
+    this.toastEl.setAttribute('role', 'status');
 
     this.root.replaceChildren(
       this.hudBar,
+      this.tracker,
+      this.overlay,
       this.dock,
       this.promptBtn,
       this.hintEl,
@@ -161,6 +192,8 @@ export class StreetOverlay {
     this.unsubs.push(
       this.controller.onStateChange((snap) => {
         const prevPeriod = this.snapshot.period;
+        if (!this.snapshot.inside && snap.inside) this.visit('camellia_cafe');
+        if (this.snapshot.rain !== snap.rain) pixelAudio.setConfig({ isRainy: snap.rain });
         this.snapshot = snap;
         if (snap.period !== prevPeriod) {
           this.state = {
@@ -183,7 +216,12 @@ export class StreetOverlay {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
+      if (this.mandatory || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
+      if (key === 't') {
+        this.openDrawer(this.drawer.kind === 'tasks' ? { kind: 'none' } : { kind: 'tasks' });
+        return;
+      }
       if (key === 'escape' && this.drawer.kind !== 'none') {
         this.openDrawer({ kind: 'none' });
         return;
@@ -203,12 +241,13 @@ export class StreetOverlay {
     window.addEventListener('keydown', onKeyDown);
     this.unsubs.push(() => window.removeEventListener('keydown', onKeyDown));
 
-    this.renderAll();
-    if (loadedFromSave) {
-      this.showToast(`已读取共享存档 · 现金 ${formatMoney(initialState.cash)}`);
-    } else {
-      this.showToast('已创建东桥街新存档 · 走近店铺按 E 互动');
+    if (this.state.streetJournal?.report) this.drawer = { kind: 'report' };
+    else if (this.state.phase === 'event') this.drawer = { kind: 'event' };
+    else if (this.state.phase === 'summary') {
+      this.handleAdvanceQuarter();
+      return;
     }
+    this.renderAll();
   }
 
   destroy(): void {
@@ -240,27 +279,70 @@ export class StreetOverlay {
   }
 
   private openDrawer(next: DrawerMode): void {
-    this.drawer = next;
-    if (next.kind === 'phone') {
-      let updated = this.state;
-      let changed = false;
-      if (updated.wangArc?.unreadNotice) {
-        updated = clearStreetWangUnread(updated);
-        changed = true;
-      }
-      if (updated.liuArc?.unreadNotice) {
-        updated = clearStreetLiuUnread(updated);
-        changed = true;
-      }
-      if (changed) {
-        this.state = updated;
-        void persistStreetState(this.state);
-      }
+    if (this.mandatory) return;
+    if (next.kind === 'shop' && this.state.phase === 'ended') {
+      this.showToast('本轮已结束，按 M 管理存档');
+      return;
     }
-    this.controller.setInputLocked(next.kind !== 'none');
-    this.renderDock();
+    if (next.kind === 'shop') this.visit(next.shopId);
+    if (next.kind === 'phone') this.phonePage = { app: 'lock' };
+    if (next.kind !== 'none') this.toastEl.classList.add('dq-hidden');
+    this.drawer = next;
+    this.renderAll();
+  }
+
+  private renderTracker() {
+    this.tracker.replaceChildren();
+    const list = goals(this.state, this.config);
+    const marked = list.find((t) => t.id === this.pinned && !t.complete);
+    if (!marked) this.pinned = undefined;
+    this.controller.markShop(marked?.place);
+    const head = el('div', 'dq-track-head');
+    const link = el('button');
+    link.textContent = '当前目标　T';
+    link.prepend(icon('tasks'));
+    link.onclick = () => this.openDrawer({ kind: 'tasks' });
+    const fold = button('', this.collapsed ? '＋' : '−', () => {
+      this.collapsed = !this.collapsed;
+      this.renderTracker();
+    });
+    fold.title = this.collapsed ? '展开目标' : '收起目标';
+    fold.setAttribute('aria-expanded', String(!this.collapsed));
+    head.append(link, fold);
+    this.tracker.append(head);
+    if (this.collapsed) return;
+    const selected = tracked(list, this.pinned, this.focusNpc);
+    if (!selected.length) this.tracker.append(el('p', '', '本轮已结束 · M 查看存档'));
+    for (const [i, t] of selected.entries()) {
+      const row = button('dq-track-row', '', () => {
+        this.tab = t.group;
+        this.openDrawer({ kind: 'tasks' });
+      });
+      row.append(
+        icon(this.pinned === t.id ? 'pin' : i === 0 ? 'heart' : 'career'),
+        el('span', '', t.id === 'reserve' ? t.title : t.next),
+        el('b', '', t.progress),
+      );
+      this.tracker.append(row);
+    }
+  }
+
+  private mark(t: Goal) {
+    this.pinned = t.id === this.pinned ? undefined : t.id;
+    this.openDrawer({ kind: 'none' });
+    this.showToast(
+      this.pinned && t.place ? '已标记 · ' + DONGQIAO_SHOP_PROFILES[t.place].name : '已取消标记',
+    );
+  }
+
+  private phone(page: PhonePage) {
+    this.phonePage = page;
+    if (page.app === 'messages' && page.id) {
+      this.state = readThread(this.state, page.id);
+      void this.save();
+      this.renderDock();
+    }
     this.renderDrawer();
-    this.renderPrompt();
   }
 
   private triggerContextAction(): void {
@@ -274,49 +356,59 @@ export class StreetOverlay {
   }
 
   private showToast(text: string): void {
-    this.toastText = text;
-    this.toastEl.textContent = text;
+    this.toastEl.textContent = text.length > 44 ? text.slice(0, 42) + '…' : text;
+    this.toastEl.classList.toggle(
+      'dq-toast-side',
+      this.drawer.kind === 'phone' || this.drawer.kind === 'tasks',
+    );
     this.toastEl.classList.remove('dq-hidden');
     if (this.toastTimer !== null) {
       window.clearTimeout(this.toastTimer);
     }
     this.toastTimer = window.setTimeout(() => {
-      this.toastText = null;
       this.toastEl.classList.add('dq-hidden');
     }, 3400);
   }
 
-  private applyNewState(nextState: GameState, toastMsg: string, cashDelta = 0): void {
-    this.state = nextState;
-    if (cashDelta !== 0) {
-      this.spawnCashFloat(cashDelta);
+  private action(res: { ok: boolean; state: GameState; message: string }, label: string) {
+    if (this.state.phase === 'ended') {
+      this.showToast('本轮已结束');
+      return;
     }
-    this.saveStatusText = '保存中';
+    if (!res.ok) {
+      this.showToast(res.message);
+      return;
+    }
+    if (res.state.wangArc !== this.state.wangArc) this.focusNpc = 'auntie_wang';
+    else if (res.state.liuArc !== this.state.liuArc) this.focusNpc = 'station_master_liu';
+    const next =
+      res.state.streetJournal !== this.state.streetJournal
+        ? res.state
+        : recordChange(this.state, res.state, label);
+    const delta = next.cash - this.state.cash;
+    this.state = next;
+    if (delta) this.spawnCashFloat(delta);
+    void this.save();
     this.renderAll();
-    this.showToast(toastMsg);
-
-    void persistStreetState(nextState).then((ok) => {
-      this.saveStatusText = ok ? '已自动存档' : '存档失败';
-      this.renderHud();
-    });
+    const brief = res.message.split(/ ｜ | · (?:王婶|刘站长)加了/)[0];
+    if (this.drawer.kind !== 'phone') this.showToast(brief);
   }
 
   private renderAll(): void {
     this.renderHud();
+    this.renderTracker();
     this.renderDock();
     this.renderPrompt();
     this.renderDrawer();
-    if (!this.toastText) {
-      this.toastEl.classList.add('dq-hidden');
-    }
   }
 
   private renderHud(): void {
     const hud = getStreetHudSummary(this.state, this.config);
-    const periodLabel = PERIOD_LABELS[Math.max(0, Math.min(3, this.snapshot.period))];
+    const periodLabel = PERIOD_LABELS[periodFromClockMinutes(this.state.clockMinutes)];
 
-    this.hudAgeEl.textContent = hud.ageLabel;
-    this.hudPeriodEl.textContent = periodLabel;
+    this.hudAgeEl.textContent = dateLabel(this.state.turn);
+    this.hudPeriodEl.textContent = clockLabel(this.state.clockMinutes) + ' · ' + this.weather;
+    this.hudAgeEl.textContent += ' · ' + periodLabel.split(' ')[0];
     this.hudCashEl.textContent = hud.cashText;
     this.hudCareerLabelEl.textContent = `职业 · Lv.${hud.careerLevel}`;
     this.hudCareerNameEl.textContent = hud.careerLabel;
@@ -329,27 +421,20 @@ export class StreetOverlay {
 
   private renderDock(): void {
     this.dock.replaceChildren();
-    const wangOverview = getWangArcOverview(this.state, this.config);
-    const liuOverview = getLiuArcOverview(this.state, this.config);
     const hasPhoneAlert =
-      Boolean(wangOverview.unreadNotice) ||
-      wangOverview.stage === 'opportunity_ready' ||
-      Boolean(liuOverview.unreadNotice) ||
-      liuOverview.stage === 'opportunity_ready';
-    const items: Array<{ kind: 'phone' | 'career' | 'menu'; glyph: string; key: string; title: string }> = [
-      { kind: 'phone', glyph: '📱', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '手机与熟人 (P)' },
-      { kind: 'career', glyph: '💼', key: 'J', title: '职业与状态 (J)' },
-      { kind: 'menu', glyph: '☰', key: 'M', title: '存档与推进 (M)' },
-    ];
+      this.settings.notifications && journal(this.state).letters.some((m) => !m.read);
+    const items = [
+      { kind: 'tasks', key: 'T', title: '任务簿 (T)' },
+      { kind: 'phone', key: 'P', title: hasPhoneAlert ? '手机有新消息 (P)' : '随身手机 (P)' },
+      { kind: 'career', key: 'J', title: '职业与状态 (J)' },
+      { kind: 'menu', key: 'M', title: '季度结算与存档 (M)' },
+    ] as const;
 
     for (const item of items) {
       const btn = el('button', `dq-dock-btn ${this.drawer.kind === item.kind ? 'active' : ''}`);
       btn.type = 'button';
       btn.title = item.title;
-      btn.append(
-        el('span', 'dq-dock-glyph', item.glyph),
-        el('span', 'dq-dock-key', item.key),
-      );
+      btn.append(icon(item.kind), el('span', 'dq-dock-key', item.key));
       if (item.kind === 'phone' && hasPhoneAlert) {
         btn.append(el('span', 'dq-dock-badge'));
       }
@@ -374,7 +459,14 @@ export class StreetOverlay {
     } else if (this.snapshot.nearCafeBar) {
       label = '与山茶咖啡吧台互动';
     } else if (this.snapshot.nearestShopName) {
-      label = `与${this.snapshot.nearestShopName}互动`;
+      const id = this.snapshot.nearestShopId;
+      const who =
+        id === 'rihe_bakery' && this.state.wangArc?.metTurn
+          ? ' · 王婶'
+          : id === 'nanfeng_florist' && this.state.liuArc?.metTurn
+            ? ' · 刘站长'
+            : '';
+      label = this.snapshot.nearestShopName + who + '　互动';
     }
 
     if (!label) {
@@ -382,31 +474,78 @@ export class StreetOverlay {
       return;
     }
 
-    this.promptBtn.replaceChildren(
-      el('span', 'dq-prompt-key', 'E'),
-      el('span', undefined, label),
-    );
+    this.promptBtn.replaceChildren(el('span', 'dq-prompt-key', 'E'), el('span', undefined, label));
     this.promptBtn.classList.remove('dq-hidden');
   }
 
   private renderDrawer(): void {
-    if (this.drawer.kind === 'none') {
-      this.drawerEl.classList.add('dq-hidden');
+    const kind = this.drawer.kind;
+    const modal = kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
+    this.controller.setInputLocked(kind !== 'none');
+    this.overlay.classList.toggle('off', !modal);
+    this.overlay.inert = !modal;
+    for (const node of [this.dock, this.tracker, this.promptBtn]) node.inert = modal;
+    this.drawerEl.classList.toggle('dq-hidden', modal || kind === 'none');
+    this.drawerEl.replaceChildren();
+    if (!modal) {
+      if (this.drawer.kind === 'shop') this.renderShopDrawer(this.drawer.shopId);
+      else if (kind === 'career') this.renderCareerDrawer();
+      else if (kind === 'menu') this.renderMenuDrawer();
       return;
     }
-
-    this.drawerEl.classList.remove('dq-hidden');
-    this.drawerEl.replaceChildren();
-
-    if (this.drawer.kind === 'shop') {
-      this.renderShopDrawer(this.drawer.shopId);
-    } else if (this.drawer.kind === 'phone') {
-      this.renderPhoneDrawer();
-    } else if (this.drawer.kind === 'career') {
-      this.renderCareerDrawer();
-    } else if (this.drawer.kind === 'menu') {
-      this.renderMenuDrawer();
+    const close = () => this.openDrawer({ kind: 'none' });
+    this.panel.className = 'dq-panel dq-' + kind;
+    this.panel.replaceChildren();
+    this.panel.setAttribute(
+      'aria-label',
+      { phone: '随身手机', tasks: '任务簿', event: '季度事件', report: '季度结算' }[kind],
+    );
+    if (kind === 'tasks') {
+      taskPanel(this.panel, goals(this.state, this.config), this.tab, this.pinned, {
+        close,
+        category: (n) => {
+          this.tab = n;
+          this.renderDrawer();
+        },
+        mark: (t) => this.mark(t),
+        order: (t) =>
+          this.action(
+            (t.commission === 'accept' ? acceptPhoneCommission : claimPhoneCommission)(
+              this.state,
+              this.config,
+              t.id,
+            ),
+            t.title,
+          ),
+      });
+    } else if (kind === 'phone') {
+      renderPhone(this.panel, this.state, this.config, {
+        page: this.phonePage,
+        settings: this.settings,
+        root: this.root,
+        weather: this.weather,
+        close,
+        go: (p) => this.phone(p),
+        act: (res, label) => this.action(res, label),
+      });
+    } else if (kind === 'event') {
+      eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
+    } else if (kind === 'report') {
+      reportPanel(this.panel, this.state, this.config, () => {
+        this.state = acknowledgeReport(this.state);
+        this.syncTime();
+        void this.save();
+        this.openDrawer({ kind: 'none' });
+      });
     }
+  }
+  private syncTime() {
+    const period = periodFromClockMinutes(this.state.clockMinutes);
+    const time = this.state.clockMinutes;
+    this.controller.setPeriod(period);
+    this.state = { ...this.state, clockMinutes: time };
+    this.controller.setRain(isRainyQuarter(this.state.seed, this.state.turn));
+    pixelAudio.setConfig({ isRainy: this.snapshot.rain });
   }
 
   private createDrawerHeader(title: string, subtitle: string): HTMLDivElement {
@@ -433,7 +572,11 @@ export class StreetOverlay {
     const metaRow = el('div', 'dq-tags');
     metaRow.append(
       el('span', 'dq-tag gold', `现金 ${formatMoney(this.state.cash)}`),
-      el('span', 'dq-tag', `精力 ${this.state.stats.energy}/${this.state.stats.energyMax}`),
+      el(
+        'span',
+        'dq-tag',
+        `精力 ${this.state.stats.energy}/${getStreetHudSummary(this.state, this.config).energyMax}`,
+      ),
       el('span', 'dq-tag', `兼职 ${this.state.partTimeCountThisTurn ?? 0}/2`),
     );
     body.append(metaRow);
@@ -446,9 +589,7 @@ export class StreetOverlay {
       const top = el('div', 'dq-action-top');
       top.append(el('strong', undefined, act.label));
       if (act.rewardTag) {
-        top.append(
-          el('span', `dq-tag ${act.kind === 'work' ? 'sage' : 'gold'}`, act.rewardTag),
-        );
+        top.append(el('span', `dq-tag ${act.kind === 'work' ? 'sage' : 'gold'}`, act.rewardTag));
       }
 
       btn.append(top, el('div', 'dq-action-detail', act.detail));
@@ -460,11 +601,7 @@ export class StreetOverlay {
 
       btn.addEventListener('click', () => {
         const res = executeStreetShopAction(this.state, this.config, shopId, act.id);
-        if (res.ok) {
-          this.applyNewState(res.state, res.message, res.cashDelta);
-        } else {
-          this.showToast(res.message);
-        }
+        this.action(res, act.label.replace(/^【.*?】/, ''));
       });
       body.append(btn);
     }
@@ -475,233 +612,6 @@ export class StreetOverlay {
       advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
       body.append(advanceBtn);
     }
-
-    this.drawerEl.append(body);
-  }
-
-  private renderNpcArcCard(
-    overview: NpcArcOverview<string, string>,
-    opts: {
-      highlightStages: string[];
-      opportunityQuote: string;
-      blockedText: string;
-      onSendGift: () => void;
-      branches: Array<{
-        title: string;
-        detail: string;
-        cost: string;
-        risk?: boolean;
-        disabled: boolean;
-        onChoose: () => void;
-      }>;
-    },
-  ): HTMLDivElement {
-    const card = el('div', 'dq-card');
-    const row = el('div', 'dq-card-row');
-    row.append(
-      el('strong', undefined, overview.npcTitle),
-      el(
-        'span',
-        `dq-tag ${overview.blocked ? 'terra' : opts.highlightStages.includes(overview.stage) ? 'gold' : 'sage'}`,
-        `${overview.npcStatusLabel} · ♥${overview.favorability}`,
-      ),
-    );
-    card.append(
-      row,
-      el('div', 'dq-action-detail', `阶段：${overview.stageLabel}（${overview.favorLabel}）`),
-      el('div', 'dq-action-detail', overview.unlockHint),
-    );
-
-    if (overview.activeEffects.length > 0) {
-      const effTags = el('div', 'dq-tags');
-      for (const eff of overview.activeEffects) {
-        effTags.append(el('span', `dq-tag ${overview.blocked ? 'terra' : 'sage'}`, eff));
-      }
-      card.append(effTags);
-    }
-
-    if (overview.stage === 'acquainted') {
-      const hasTea = hasInventoryItem(this.state, 'tea_gift_box');
-      const giftBtn = el(
-        'button',
-        'dq-primary-btn',
-        hasTea ? '🎁 送出茶叶礼盒（好感 +9）' : '🎁 发 ¥300 红包问候（好感 +5）',
-      );
-      giftBtn.type = 'button';
-      giftBtn.disabled = !hasTea && this.state.cash < 300;
-      giftBtn.addEventListener('click', opts.onSendGift);
-      card.append(giftBtn);
-    } else if (overview.stage === 'opportunity_ready') {
-      card.append(el('div', 'dq-quote', opts.opportunityQuote));
-      for (const b of opts.branches) {
-        const bBtn = el('button', 'dq-action-btn');
-        bBtn.type = 'button';
-        bBtn.disabled = b.disabled;
-        const bTop = el('div', 'dq-action-top');
-        bTop.append(
-          el('strong', undefined, b.title),
-          el('span', `dq-tag ${b.risk ? 'terra' : 'gold'}`, b.cost),
-        );
-        bBtn.append(bTop, el('div', 'dq-action-detail', b.detail));
-        bBtn.addEventListener('click', b.onChoose);
-        card.append(bBtn);
-      }
-    } else if (overview.blocked) {
-      card.append(el('div', 'dq-action-detail', opts.blockedText));
-    }
-
-    if (overview.memoryNotes.length > 0) {
-      card.append(el('div', 'dq-hud-label', '长期记忆'));
-      const memList = el('div', 'dq-memory-list');
-      for (const note of overview.memoryNotes.slice(0, 6)) {
-        memList.append(el('div', 'dq-memory-item', note));
-      }
-      card.append(memList);
-    }
-    return card;
-  }
-
-  private renderPhoneDrawer(): void {
-    const hud = getStreetHudSummary(this.state, this.config);
-    const wang = getWangArcOverview(this.state, this.config);
-    const liu = getLiuArcOverview(this.state, this.config);
-    this.drawerEl.append(this.createDrawerHeader('随身手机', `当季风口 · ${hud.activeTrendText}`));
-
-    const body = el('div', 'dq-drawer-body');
-
-    body.append(
-      this.renderNpcArcCard(wang, {
-        highlightStages: ['opportunity_ready', 'resolved_partner'],
-        opportunityQuote:
-          '王婶发来语音：「这几季看你做事踏实。东桥街晚上空出个双拼档口，咱俩要不要搭个伙？怎么选都行，你给个准话。」',
-        blockedText: '王婶已拉黑你的联系方式，送礼与问候均被退回。',
-        onSendGift: () => {
-          const res = sendStreetWangGift(this.state, this.config);
-          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-          else this.showToast(res.message);
-        },
-        branches: [
-          {
-            title: '合伙共营夜宵档口',
-            detail: '每季自动结分红 + 日和面包联名备料+30% + 南风花房急送+25% + 半价暖胃面。',
-            cost: `-¥${WANG_PARTNER_COST.toLocaleString('zh-CN')}`,
-            disabled: this.state.cash < WANG_PARTNER_COST,
-            onChoose: () => {
-              const res = chooseStreetWangBranch(this.state, this.config, 'partner');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-          {
-            title: '体面婉拒，自立走正道',
-            detail: '保留好关系，获赠手艺+1 + 东桥街零工永久+15% + 书局进修8折 + 下季引荐补贴。',
-            cost: '免费',
-            disabled: false,
-            onChoose: () => {
-              const res = chooseStreetWangBranch(this.state, this.config, 'decline');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-          {
-            title: '借熟客与货源自己单干',
-            detail: '开出真实自营 stall_snack 夜市摊，但王婶永久拉黑、青禾商店临时加价15%（2季）。',
-            cost: `-¥${WANG_POACH_COST.toLocaleString('zh-CN')}`,
-            risk: true,
-            disabled: this.state.cash < WANG_POACH_COST,
-            onChoose: () => {
-              const res = chooseStreetWangBranch(this.state, this.config, 'poach');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-        ],
-      }),
-    );
-
-    body.append(
-      this.renderNpcArcCard(liu, {
-        highlightStages: ['opportunity_ready', 'resolved_deputy'],
-        opportunityQuote:
-          '刘站长发来语音：「东桥片区单量涨得猛，站里缺个信得过的副手。你打算跟我坐班管片区，还是继续自由跑单？」',
-        blockedText: '刘站长已将你列入站点黑名单，送礼与正规派单均已切断。',
-        onSendGift: () => {
-          const res = sendStreetLiuGift(this.state, this.config);
-          if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-          else this.showToast(res.message);
-        },
-        branches: [
-          {
-            title: '就任东桥片区副站长',
-            detail: '每季自动抽成 + 获配/升级改装电动车 + 副站高优调度+35% + 咖啡外带+20%。',
-            cost: `-¥${LIU_DEPUTY_COST.toLocaleString('zh-CN')}`,
-            disabled: this.state.cash < LIU_DEPUTY_COST,
-            onChoose: () => {
-              const res = chooseStreetLiuBranch(this.state, this.config, 'deputy');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-          {
-            title: '保持自由挂靠跑单',
-            detail: '保留好关系，获驾驶+1 + 跑腿急送+20% + 青禾补给85折 + 派单讨教半价。',
-            cost: '免费',
-            disabled: false,
-            onChoose: () => {
-              const res = chooseStreetLiuBranch(this.state, this.config, 'freelance');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-          {
-            title: '建私单群抢熟客线路',
-            detail: '解锁私单急送 1.45×，但正规跑腿永久封杀、刘站长拉黑、遭遇2季清查罚损。',
-            cost: `-¥${LIU_POACH_COST.toLocaleString('zh-CN')}`,
-            risk: true,
-            disabled: this.state.cash < LIU_POACH_COST,
-            onChoose: () => {
-              const res = chooseStreetLiuBranch(this.state, this.config, 'poach_route');
-              if (res.ok) this.applyNewState(res.state, res.message, res.cashDelta);
-              else this.showToast(res.message);
-            },
-          },
-        ],
-      }),
-    );
-
-    const dayuCard = el('div', 'dq-card');
-    const row = el('div', 'dq-card-row');
-    row.append(
-      el('strong', undefined, '大宇 · 老同学'),
-      el('span', 'dq-tag gold', `关系 ${hud.dayuFavor} · ${hud.dayuFavorLabel}`),
-    );
-    dayuCard.append(
-      row,
-      el('div', 'dq-action-detail', '大宇已接入共享好感度数据，后续可扩展独立手机长线。'),
-    );
-    body.append(dayuCard);
-
-    const statusCard = el('div', 'dq-card');
-    statusCard.append(
-      el('strong', undefined, '随身包摘要'),
-      el(
-        'div',
-        'dq-action-detail',
-        `当前现金 ${hud.cashText} · 背包物品 ${this.state.inventoryState?.items.length ?? 0} 类`,
-      ),
-    );
-    const invItems = this.state.inventoryState?.items ?? [];
-    if (invItems.length > 0) {
-      const tags = el('div', 'dq-tags');
-      for (const slot of invItems.slice(0, 8)) {
-        const def = this.config.items.find((i) => i.id === slot.itemId);
-        tags.append(
-          el('span', 'dq-tag', `${def?.name ?? slot.itemId} ×${slot.quantity}`),
-        );
-      }
-      statusCard.append(tags);
-    }
-    body.append(statusCard);
 
     this.drawerEl.append(body);
   }
@@ -773,9 +683,7 @@ export class StreetOverlay {
       body.append(el('div', 'dq-drawer-sub', '近期流水'));
       const logList = el('div', 'dq-log-list');
       for (const entry of hud.recentLogs) {
-        logList.append(
-          el('div', `dq-log-item ${entry.kind}`, `[${entry.ageLabel}] ${entry.text}`),
-        );
+        logList.append(el('div', `dq-log-item ${entry.kind}`, `[${entry.ageLabel}] ${entry.text}`));
       }
       body.append(logList);
     }
@@ -791,22 +699,19 @@ export class StreetOverlay {
 
     const body = el('div', 'dq-drawer-body');
     body.append(
-      el(
-        'div',
-        'dq-quote',
-        `当前进度：${hud.ageLabel}，现金 ${hud.cashText}。东桥街与旧主游戏共用同一套 localStorage / Electron 存档格式。`,
-      ),
+      el('div', 'dq-quote', hud.ageLabel + '　现金 ' + hud.cashText + '　风口 · ' + hud.activeTrendText),
     );
 
-    const advanceBtn = el('button', 'dq-primary-btn', '结束本季并推进到下一季（补满精力）');
+    const advanceBtn = el('button', 'dq-primary-btn', '结束本季 · 查看事件与结算');
     advanceBtn.type = 'button';
     advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
 
+    advanceBtn.disabled = this.state.phase === 'ended';
     const row = el('div', 'dq-btn-row');
     const saveBtn = el('button', 'dq-primary-btn', '立即保存');
     saveBtn.type = 'button';
     saveBtn.addEventListener('click', () => {
-      void persistStreetState(this.state).then((ok) => {
+      void this.save().then((ok) => {
         this.saveStatusText = ok ? '已手动保存' : '保存失败';
         this.renderHud();
         this.renderDrawer();
@@ -817,14 +722,18 @@ export class StreetOverlay {
     const resetBtn = el('button', 'dq-danger-btn', '重开新档');
     resetBtn.type = 'button';
     resetBtn.addEventListener('click', () => {
-      void resetStreetSession(this.config).then((fresh) => {
-        this.state = fresh;
-        this.cashFloatHost.replaceChildren();
-        this.controller.setPeriod(periodFromClockMinutes(fresh.clockMinutes));
-        this.saveStatusText = '已重开';
-        this.renderAll();
-        this.showToast(`已重开新档 · 初始现金 ${formatMoney(fresh.cash)}`);
-      });
+      if (!window.confirm('将覆盖当前自动存档并重新开始，确定吗？')) return;
+      void this.saves
+        .then(() => resetStreetSession(this.config))
+        .then((fresh) => {
+          this.state = fresh;
+          this.cashFloatHost.replaceChildren();
+          this.focusNpc = this.pinned = undefined;
+          this.syncTime();
+          this.saveStatusText = '已重开';
+          this.renderAll();
+          this.showToast(`已重开新档 · 初始现金 ${formatMoney(fresh.cash)}`);
+        });
     });
     row.append(saveBtn, resetBtn);
 
@@ -838,13 +747,21 @@ export class StreetOverlay {
       window.location.assign('./index.html');
     });
 
-    body.append(advanceBtn, row, legacyLink);
+    body.append(advanceBtn, row);
+    if (new URLSearchParams(location.search).has('perf')) body.append(legacyLink);
     this.drawerEl.append(body);
   }
 
-  private handleAdvanceQuarter(): void {
-    const res = advanceStreetQuarter(this.state, this.config);
-    const note = res.eventNote ? `${res.summary} ${res.eventNote}` : res.summary;
-    this.applyNewState(res.state, note, res.cashDelta);
+  private handleAdvanceQuarter(choiceId?: string): void {
+    const res = advanceStreetQuarter(this.state, this.config, choiceId);
+    if (res.state === this.state) {
+      this.showToast(res.summary);
+      return;
+    }
+    this.state = res.state;
+    this.drawer = { kind: this.state.phase === 'event' ? 'event' : 'report' };
+    this.toastEl.classList.add('dq-hidden');
+    void this.save();
+    this.renderAll();
   }
 }

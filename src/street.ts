@@ -32,6 +32,7 @@ import {
   resetLampCache,
 } from './streetLamp';
 import {
+  STREET_SHOP_CENTERS,
   registerStreetController,
   resolveStreetProximity,
   type StreetWorldSnapshot,
@@ -1355,6 +1356,7 @@ function tick(now: number) {
   draw();
   requestAnimationFrame(tick);
 }
+let trackedShopX: number | undefined;
 function minimap() {
   g.save();
   g.translate(c.width - 210, 24);
@@ -1386,6 +1388,20 @@ function minimap() {
     rect(mx(x) - 10, 18, 20, 13, '#d6c4a32e');
     rect(mx(x) - 2, 22, 4, 4, '#fff0cd');
   }
+  if (trackedShopX !== undefined) {
+    const tx = mx(trackedShopX);
+    g.strokeStyle = '#ffbf6b';
+    g.lineWidth = 2;
+    g.strokeRect(tx - 10, 17, 20, 15);
+    g.beginPath();
+    g.moveTo(tx - 5, 7);
+    g.lineTo(tx + 5, 7);
+    g.lineTo(tx, 14);
+    g.closePath();
+    g.fillStyle = '#ffd291';
+    g.fill();
+  }
+
   for (let y = 46; y < 69; y += 4) rect(mx(180) - 4, y, 8, 2, '#fff2d879');
   g.fillStyle = '#ffcb58';
   g.beginPath();
@@ -2456,7 +2472,7 @@ function fixtures() {
 let period = 1,
   rain = false;
 function demoWeather(e: KeyboardEvent) {
-  if (inputLocked || e.repeat) return;
+  if (inputLocked || e.repeat || (hudDelegated && !PERF_ON)) return;
   if (/^[1-4]$/.test(e.key)) {
     period = Number(e.key) - 1;
     emitStateChange(true);
@@ -3816,7 +3832,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
   };
   onkeyup = (e) => keys.delete(e.key.toLowerCase());
   onblur = () => keys.clear();
-  addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+  canvas.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', enterDemo);
   addEventListener('keydown', demoWeather);
   registerStreetController({
@@ -3824,6 +3840,9 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
     setInputLocked(locked) {
       inputLocked = locked;
       if (locked) keys.clear();
+    },
+    markShop(id) {
+      trackedShopX = STREET_SHOP_CENTERS.find((shop) => shop.id === id)?.centerX;
     },
     setHudDelegated(delegated) {
       hudDelegated = delegated;

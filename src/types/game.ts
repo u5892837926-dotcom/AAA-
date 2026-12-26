@@ -864,7 +864,43 @@ export interface LiuArcState extends NpcArcBaseState<LiuArcBranch> {
   crackdownPenaltyCount: number;
 }
 
+export interface StreetAccount {
+  turn: number;
+  cash: number;
+  stamina: number;
+  stress: number;
+  favor: Record<string, number>;
+}
+export interface StreetRecord {
+  turn: number;
+  label: string;
+  amount: number;
+  dividend?: boolean;
+}
+export interface StreetLetter {
+  from: string;
+  text: string;
+  turn: number;
+  read: boolean;
+  reply?: string;
+  invitation: boolean;
+}
+export interface StreetJournal {
+  opening: StreetAccount;
+  entries: StreetRecord[];
+  letters: StreetLetter[];
+  visited: string[];
+  report?: {
+    opening: StreetAccount;
+    event: string;
+    decision: string;
+    outcome: string;
+    updates: string[];
+  };
+}
+
 export interface GameState {
+  streetJournal?:StreetJournal;
   version: number;
   seed: number;
   difficulty?: DifficultyLevel;

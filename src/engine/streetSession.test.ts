@@ -1,3 +1,9 @@
+import { advanceStreetQuarter } from './streetSession';
+import { createNewGame } from './gameLoop';
+import { goals, tracked } from './streetGoals';
+import { journal, readThread, replyToLetter, recordChange, acknowledgeReport, totals, visitShop } from './streetJournal';
+import { ensurePhoneState, acceptPhoneCommission, claimPhoneCommission } from './phoneEngine';
+import { playStreetQuarter } from '../../tests/playStreetQuarter';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,7 +11,6 @@ import type { GameConfigBundle } from '../types/game';
 import { getCareerState } from './careerEngine';
 import { hasInventoryItem } from './inventoryEngine';
 import {
-  advanceStreetQuarter,
   executeStreetShopAction,
   getStreetHudSummary,
   loadOrCreateStreetSession,
@@ -150,10 +155,147 @@ describe('streetSession shared GameState & persistence', () => {
     const work = executeStreetShopAction(fresh, config, 'camellia_cafe', 'cafe_parttime');
     expect(work.ok).toBe(true);
 
-    const nextQ = advanceStreetQuarter(work.state, config);
+    const nextQ = playStreetQuarter(work.state, config);
     expect(nextQ.state.turn).toBe(fresh.turn + 1);
     expect(nextQ.state.phase).not.toBe('event');
     expect(nextQ.state.partTimeCountThisTurn).toBe(0);
     expect(nextQ.state.stats.energy).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('Dongqiao street goals, mobile and settlement', () => {
+  const config = loadConfig();
+  const fresh = () => createNewGame(config, 'urban_village_youth', [], 'normal', 438);
+  const shift = (s = fresh()) =>
+    recordChange(
+      s,
+      executeStreetShopAction(s, config, 'camellia_cafe', 'cafe_parttime').state,
+      '咖啡馆零工',
+    );
+  beforeEach(() => vi.stubGlobal('localStorage', createMemoryStorage()));
+  it('tracks reachable work and switches directions after actually meeting Wang and Liu', () => {
+    const s = fresh(),
+      initial = goals(s, config);
+    expect(new Set(initial.map((t) => t.group)).size).toBe(4);
+    expect(tracked(initial)).toHaveLength(2);
+    expect(tracked(initial)[1].place).toBe('camellia_cafe');
+    const list = goals(shift(s), config);
+    expect(tracked(list)[1]).toMatchObject({ place: 'rihe_bakery', progress: '1 / 2 班' });
+    expect(tracked(list, undefined, 'station_master_liu')[1].place).toBe('nanfeng_florist');
+    expect(tracked(list, 'learn')[1].place).toBe('dongqiao_books');
+    expect(tracked(goals({ ...s, stats: { ...s.stats, energy: 0 } }, config))[0].id).toBe('next');
+  });
+  it('counts exploration once per storefront across saves', async () => {
+    let s = visitShop(fresh(), 'camellia_cafe');
+    expect(visitShop(s, 'camellia_cafe')).toBe(s);
+    await persistStreetState(s);
+    s = (await loadOrCreateStreetSession(config)).state;
+    expect(goals(s, config).find((t) => t.id === 'explore')?.progress).toBe('1 / 5 家');
+    for (const shop of ['rihe_bakery', 'nanfeng_florist', 'dongqiao_books', 'qinghe_store'])
+      s = visitShop(s, shop);
+    expect(goals(s, config).some((t) => t.id === 'explore')).toBe(false);
+  });
+  it('connects the work category to the existing commission engine, once only', () => {
+    const s = fresh();
+    const job = ensurePhoneState(s, config).commissions.find((a) => a.metric === 'parttime_done')!;
+    const accepted = acceptPhoneCommission(s, config, job.id);
+    expect(accepted.ok).toBe(true);
+    expect(goals(accepted.state, config).find((t) => t.id === job.id)?.commission).toBe('active');
+    const done = shift(accepted.state);
+    expect(goals(done, config).find((t) => t.id === job.id)?.commission).toBe('claim');
+    const paid = claimPhoneCommission(done, config, job.id);
+    expect(paid.state.cash - done.cash).toBe(job.rewardCash);
+    expect(claimPhoneCommission(paid.state, config, job.id).ok).toBe(false);
+    expect(goals(paid.state, config).some((t) => t.id === job.id)).toBe(false);
+  });
+  it('imports old unread notices, opening one thread preserves the other and memory', async () => {
+    const old = { ...shift(), streetJournal: undefined };
+    await persistStreetState(old);
+    const s = (await loadOrCreateStreetSession(config)).state;
+    expect(journal(s).letters.filter((m) => !m.read)).toHaveLength(2);
+    const next = readThread(s, 'auntie_wang');
+    expect(next.wangArc?.unreadNotice).toBeNull();
+    expect(next.wangArc?.memoryNotes).toEqual(old.wangArc?.memoryNotes);
+    expect(
+      journal(next)
+        .letters.filter((m) => !m.read)
+        .map((m) => m.from),
+    ).toEqual(['station_master_liu']);
+  });
+  it.each(['positive', 'negative', 'absurd'] as const)(
+    'persists %s replies without implicitly selecting a story branch',
+    async (tone) => {
+      const s = replyToLetter(shift(), 'auntie_wang', tone);
+      await persistStreetState(s);
+      const saved = (await loadOrCreateStreetSession(config)).state;
+      expect(journal(saved).letters.find((m) => m.from === 'auntie_wang')?.reply).toBeTruthy();
+      expect(replyToLetter(saved, 'auntie_wang', 'absurd')).toBe(saved);
+      expect(saved.wangArc?.branch).toBeUndefined();
+    },
+  );
+  it('does not let an ordinary reply resolve an invitation', () => {
+    let s = shift(shift());
+    s = { ...s, npcFavorability: { ...s.npcFavorability, auntie_wang: 65 } };
+    const next = playStreetQuarter(s, config).state;
+    expect(next.wangArc?.stage).toBe('opportunity_ready');
+    expect(tracked(goals(next, config))[1].progress).toBe('待回复');
+    expect(replyToLetter(next, 'auntie_wang', 'positive')).toBe(next);
+    const chosen = executeStreetShopAction(next, config, 'rihe_bakery', 'wang_branch_decline');
+    expect(chosen.ok).toBe(true);
+    expect(tracked(goals(chosen.state, config)).some((g) => g.id === 'auntie_wang')).toBe(false);
+  });
+  it('keeps an unresolved choice through reload and cannot settle or bypass it twice', async () => {
+    const s = shift();
+    const pending = advanceStreetQuarter(
+      { ...s, chainQueue: [{ eventId: 'evt_landlord_rent_haggle', triggerTurn: s.turn }] },
+      config,
+    ).state;
+    expect(pending.phase).toBe('event');
+    expect(pending.turn).toBe(s.turn);
+    expect(pending.lastResolvedEvent).toBeNull();
+    await persistStreetState(pending);
+    const saved = (await loadOrCreateStreetSession(config)).state;
+    for (const key of [undefined, 'defer-unavailable', 'bad-choice'])
+      expect(advanceStreetQuarter(saved, config, key).state).toBe(saved);
+    const next = advanceStreetQuarter(saved, config, 'help_clean').state;
+    expect(next.turn).toBe(s.turn + 1);
+    expect(next.cash).toBe(saved.cash + 300);
+    expect(next.streetJournal?.report?.decision).toContain('刷墙');
+    expect(advanceStreetQuarter(next, config).state).toBe(next);
+    await persistStreetState(next);
+    const report = (await loadOrCreateStreetSession(config)).state;
+    expect(report.streetJournal?.report).toEqual(next.streetJournal?.report);
+    expect(acknowledgeReport(report).streetJournal?.report).toBeUndefined();
+  });
+  it('requires explicit acknowledgement even if a saved event has no eligible choices', () => {
+    const s = {
+      ...fresh(),
+      cash: 0,
+      phase: 'event' as const,
+      currentEventId: 'evt_upscale_car_scratch',
+    };
+    s.stats.intelligence = 1;
+    expect(advanceStreetQuarter(s, config).state).toBe(s);
+    expect(advanceStreetQuarter(s, config, 'pay_settle').state).toBe(s);
+    expect(
+      advanceStreetQuarter(s, config, 'defer-unavailable').state.streetJournal?.report?.decision,
+    ).toBe('暂不处理');
+  });
+  it('reconciles wallet entries with cash, including work, spending and quarterly costs exactly once', () => {
+    const first = fresh(),
+      work = shift(first);
+    const tea = executeStreetShopAction(work, config, 'qinghe_store', 'store_buy_tea');
+    const bought = recordChange(work, tea.state, '茶叶礼盒');
+    const next = playStreetQuarter(bought, config).state;
+    const ledger = journal(next).entries;
+    const sums = totals(ledger);
+    expect(sums.income).toBe(work.cash - first.cash + 300);
+    expect(sums.expense).toBe(work.cash - bought.cash + next.lastQuarterSummary.livingCost);
+    expect(sums.income - sums.expense).toBe(next.cash - first.cash);
+    expect(totals([{ turn: 2, label: '分红', amount: 500, dividend: true }])).toEqual({
+      dividend: 500,
+      income: 500,
+      expense: 0,
+    });
   });
 });
