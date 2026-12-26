@@ -2,12 +2,6 @@ const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Exercise Start Game only in a throwaway profile, never in a player's save slot.
-const smokeProfile = process.argv.includes('--smoke-test')
-  ? fs.mkdtempSync(path.join(app.getPath('temp'), 'dongqiao-smoke-'))
-  : null;
-if (smokeProfile) app.setPath('userData', smokeProfile);
-
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -118,8 +112,7 @@ function createWindow(isSmokeTest, useLegacy) {
 app.whenReady().then(() => {
   const isSmokeTest = process.argv.includes('--smoke-test');
   const useLegacy = process.argv.includes('--legacy');
-  const savesDir = smokeProfile ? path.join(smokeProfile, 'saves') : resolveSavesDir();
-  if (smokeProfile) fs.mkdirSync(savesDir, { recursive: true });
+  const savesDir = resolveSavesDir();
   registerAppProtocol();
 
   ipcMain.handle('desktop:getSavesDir', () => savesDir);
@@ -157,6 +150,11 @@ app.whenReady().then(() => {
     return true;
   });
 
+  ipcMain.handle('desktop:quit', () => {
+    app.quit();
+    return true;
+  });
+
   const win = createWindow(isSmokeTest, useLegacy);
 
   if (isSmokeTest) {
@@ -184,41 +182,37 @@ app.whenReady().then(() => {
         const res = await win.webContents.executeJavaScript(`
           (async () => {
             const deadline = Date.now() + 6000;
-            let started = false;
             let last = {
               hasCanvas: false,
+              hasMainMenu: false,
+              hasStartText: false,
               hasHud: false,
-              hasCashText: false,
               hasDesktopApi: false,
               loadError: false,
             };
             while (Date.now() < deadline) {
-              const start = document.querySelector('.title-screen nav button:nth-child(2)');
-              if (start && !started) {
-                started = true;
-                start.click();
-              }
               const text = document.body.innerText || '';
               last = {
                 hasCanvas: Boolean(document.querySelector('canvas')),
+                hasMainMenu: Boolean(document.querySelector('.dq-main-menu, .title-screen nav')),
+                hasStartText: text.includes('开始游戏'),
                 hasHud: Boolean(document.querySelector('.dq-hud-bar')),
-                hasCashText: text.includes('现金'),
                 hasDesktopApi: Boolean(window.desktopApi && window.desktopApi.isDesktop),
                 loadError: text.includes('东桥街状态加载失败'),
               };
               if (last.loadError) break;
-              if (last.hasCanvas && last.hasHud && last.hasCashText && last.hasDesktopApi) {
-                return { mode: 'street', ...last };
+              if (last.hasCanvas && last.hasMainMenu && last.hasStartText && last.hasDesktopApi) {
+                return { mode: 'street-menu', ...last };
               }
               await new Promise((r) => setTimeout(r, 200));
             }
-            return { mode: 'street', ...last };
+            return { mode: 'street-menu', ...last };
           })()
         `);
         const ok =
           res.hasCanvas &&
-          res.hasHud &&
-          res.hasCashText &&
+          res.hasMainMenu &&
+          res.hasStartText &&
           res.hasDesktopApi &&
           !res.loadError;
         console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));

@@ -14,6 +14,7 @@ export interface DesktopBridgeApi {
   loadSlot: (slot: string) => Promise<string | null>;
   listSlots: () => Promise<Array<{ slot: string; rawJson: string }>>;
   clearAllSlots: () => Promise<boolean>;
+  quitApp?: () => Promise<boolean>;
 }
 
 declare global {

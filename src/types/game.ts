@@ -899,8 +899,18 @@ export interface StreetJournal {
   };
 }
 
+export interface AudioPreferences {
+  music: number; // 0..100
+  effects: number; // 0..100
+  ambient: number; // 0..100
+  musicMuted: boolean;
+  effectsMuted: boolean;
+  ambientMuted: boolean;
+}
+
 export interface GameState {
   streetJournal?:StreetJournal;
+  audioPreferences?: AudioPreferences;
   version: number;
   seed: number;
   difficulty?: DifficultyLevel;

@@ -1,3 +1,4 @@
+import { pixelAudio } from './engine/audio';
 import {
   createStaggeredUmbrella,
   stepStaggeredUmbrella,
@@ -895,7 +896,29 @@ function festoons(lit: boolean) {
     }
   }
 }
+let menuViewMode = false;
+let menuSavedPeriod = 1;
+let menuSavedRain = false;
+let lastFootstepBucket = 0;
+function activeScale(): number {
+  return menuViewMode ? WORLD_SCALE * 0.68 : WORLD_SCALE;
+}
+function menuCullExtra(): number {
+  return menuViewMode ? 280 : 0;
+}
 function applyCamera(ctx: CanvasRenderingContext2D) {
+  if (menuViewMode) {
+    const s = activeScale();
+    ctx.setTransform(
+      s,
+      -0.05 * s,
+      -0.16 * s,
+      s * 0.86,
+      Math.round(c.width * 0.44 - s * (camera.x + 0.36 * camera.y)),
+      Math.round(c.height * 0.56 - s * 0.62 * camera.y),
+    );
+    return;
+  }
   ctx.setTransform(
     WORLD_SCALE,
     0,
@@ -962,9 +985,9 @@ function draw() {
   focus();
   if (PERF_ON) perfRec('focus', performance.now() - tf);
   const tm = PERF_ON ? performance.now() : 0;
-  minimap();
+  if (!menuViewMode) minimap();
   if (PERF_ON) perfRec('minimap', performance.now() - tm);
-  if (!hudDelegated) hud();
+  if (!hudDelegated && !menuViewMode) hud();
   if (PERF_ON) {
     const now = performance.now();
     perfSamples.drawMs.push(now - tStart);
@@ -1036,9 +1059,11 @@ function emitStateChange(force = false) {
   for (const listener of changeListeners) listener(snap);
 }
 function toggleInsideCafeDoor(): boolean {
+  if (menuViewMode) return false;
   if (Math.abs(player.x) > 52) return false;
   if (inside ? player.y < 490 : player.y > 135) return false;
   placeAtDoor(!inside);
+  pixelAudio.play('door');
   emitStateChange(true);
   return true;
 }
@@ -1293,6 +1318,16 @@ let last = performance.now();
 function tick(now: number) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
+  if (menuViewMode) {
+    umbrellaProgress = 0;
+    camera.x = -60 + Math.sin(now * 0.00012) * 180;
+    camera.y = 32;
+    const trafficBoxes = trafficSolids();
+    traffic(dt, trafficBoxes);
+    draw();
+    requestAnimationFrame(tick);
+    return;
+  }
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
   const down = (a: string, b: string) =>
@@ -1309,6 +1344,11 @@ function tick(now: number) {
   );
   Object.assign(player, next);
   player.dir = player.facing === 'left' ? -1 : 1;
+  const stepBucket = Math.floor(player.stride / 22);
+  if (player.moving && stepBucket !== lastFootstepBucket) {
+    lastFootstepBucket = stepBucket;
+    pixelAudio.play('footstep');
+  }
   const target = inside ? cafeTarget(player) : player;
   Object.assign(camera, followCamera(camera, target, dt));
   if (!inside) {
@@ -2074,6 +2114,7 @@ function movingReflections() {
   }
 }
 function nearbyNames() {
+  if (menuViewMode) return;
   const heroX = player.x + 0.36 * player.y;
   for (const p of walkers) {
     if (p.wait > 0 || Math.hypot(player.x - p.x, player.y - p.y) >= 68)
@@ -2094,7 +2135,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
     occlude?: { sx: number; sy: number };
   };
   const viewAxis = camera.x + 0.36 * camera.y;
-  const viewHalfW = c.width / (2 * WORLD_SCALE) + 220;
+  const viewHalfW = c.width / (2 * activeScale()) + 220 + menuCullExtra();
   const layers: Layer[] = [];
   for (const propLayer of streetProps) {
     const oc = propLayer.occlude;
@@ -2112,7 +2153,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
   for (const [idx, p] of walkers.entries()) {
     if (p.wait <= 0) addWalker(p, idx);
   }
-  addWalker(player, -1);
+  if (!menuViewMode) addWalker(player, -1);
   for (const car of cars) {
     const { x, y, dir } = car;
     layers.push({
@@ -2151,7 +2192,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
       target &&
       layer.surface &&
       Math.abs(target.sx - camera.x - 0.36 * camera.y) <
-        c.width / (2 * WORLD_SCALE) + 40
+        c.width / (2 * activeScale()) + 40 + menuCullExtra()
     ) {
       const pole = poles.find(
         (x) => lampFalloff(target.sx - x, target.sy - poleY, rain) > 0,
@@ -2327,8 +2368,8 @@ function paintBlock() {
     g = screen;
   }
   rect(-4000, -2000, 8000, 4000, '#858e63');
-  const halfW = c.width / (2 * WORLD_SCALE) + 24;
-  const halfH = c.height / (2 * WORLD_SCALE) + 24;
+  const halfW = c.width / (2 * activeScale()) + 24 + menuCullExtra();
+  const halfH = c.height / (2 * activeScale()) + 24 + menuCullExtra();
   const cx = camera.x + 0.36 * camera.y;
   const cy = 0.62 * camera.y;
   const x0 = Math.max(-2000, Math.floor(cx - halfW));
@@ -2572,7 +2613,7 @@ function foreground() {
   g.globalAlpha *= 1 - fade * fade * (3 - 2 * fade);
   g.translate(0, 196);
   const viewAxis = camera.x + 0.36 * camera.y;
-  const viewHalfW = c.width / (2 * WORLD_SCALE) + 920;
+  const viewHalfW = c.width / (2 * activeScale()) + 920 + menuCullExtra();
   for (let i = -2; i <= 2; i++) {
     const x = i * 1210;
     if (Math.abs(x - viewAxis) > viewHalfW) continue;
@@ -2776,7 +2817,7 @@ function drawRainRipples() {
   const center = camera.x + 0.36 * camera.y;
   for (let i = 0; i < 290; i++) {
     const x = -1150 + noise(i * 4 + 31) * 2300;
-    if (Math.abs(center - x) > c.width / (2 * WORLD_SCALE) + 12) continue;
+    if (Math.abs(center - x) > c.width / (2 * activeScale()) + 12 + menuCullExtra()) continue;
     const y = 6 + noise(i * 11 + 12) * 413;
     const t = (last * (0.00135 + noise(i) * 0.00054) + noise(i + 7)) % 1;
     const r = (1.3 + 8 * t) * (0.62 + noise(i + 15) * 0.66);
@@ -3317,7 +3358,7 @@ function drawWetMirrorReflections() {
   g.save();
   g.globalCompositeOperation = 'screen';
   for (const [i, x] of centers.entries()) {
-    if (Math.abs(axis - x) > c.width / (2 * WORLD_SCALE) + 230) continue;
+    if (Math.abs(axis - x) > c.width / (2 * activeScale()) + 230 + menuCullExtra()) continue;
     for (const [j, [dx, y, width, height, source]] of pools.entries()) {
       const seed = i * 77 + (j < 3 ? j : j + 1) * 13;
       if (j > 2 && noise(seed + 27) < 0.28) continue;
@@ -3533,7 +3574,7 @@ function renderLitOutdoors() {
     const u = centers[si] + dx;
     if (
       Math.abs(u - camera.x - 0.36 * camera.y) >
-      c.width / (2 * WORLD_SCALE) + 100
+      c.width / (2 * activeScale()) + 100 + menuCullExtra()
     )
       continue;
     apartment(u, dy + (dy > -200 ? 12 : 0), w, h, id, !!cool);
@@ -3564,11 +3605,13 @@ function renderLitOutdoors() {
   g.globalAlpha = periodAlpha;
   g.globalCompositeOperation = 'screen';
   g.imageSmoothingEnabled = false;
-  const people = [player, ...walkers.filter((p) => p.wait <= 0)];
+  const people = menuViewMode
+    ? walkers.filter((p) => p.wait <= 0)
+    : [player, ...walkers.filter((p) => p.wait <= 0)];
   for (const pole of poles) {
     if (
       Math.abs(pole - camera.x - 0.36 * camera.y) >
-      c.width / (2 * WORLD_SCALE) + 180
+      c.width / (2 * activeScale()) + 180 + menuCullExtra()
     )
       continue;
     paintLamp(g, block, pole, rain, lampCasters, people, PERSON);
@@ -3827,6 +3870,27 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
     },
     setHudDelegated(delegated) {
       hudDelegated = delegated;
+    },
+    setMenuMode(enabled) {
+      if (enabled === menuViewMode) return;
+      menuViewMode = enabled;
+      if (enabled) {
+        menuSavedPeriod = period;
+        menuSavedRain = rain;
+        inputLocked = true;
+        keys.clear();
+        if (inside) placeAtDoor(false);
+        period = 2; // golden dusk with warm shop lights, lamps & festoons
+        rain = false;
+      } else {
+        inputLocked = false;
+        period = menuSavedPeriod;
+        rain = menuSavedRain;
+        camera.x = player.x;
+        camera.y = player.y;
+        lastFootstepBucket = Math.floor(player.stride / 22);
+      }
+      emitStateChange(true);
     },
     setPeriod(nextPeriod) {
       const clamped = Math.max(0, Math.min(3, Math.round(nextPeriod)));

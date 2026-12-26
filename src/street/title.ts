@@ -1,4 +1,4 @@
-import { button, el, applySettings, loadSettings } from './controls';
+import { button, el, applySettings, type Settings } from './controls';
 import { settingsView } from './phone';
 import { pixelAudio } from '../engine/audio';
 import { drawCar } from '../streetVehicles';
@@ -8,6 +8,7 @@ export function title(
   c: HTMLCanvasElement,
   root: HTMLElement,
   hasSave: boolean,
+  settings: Settings,
   play: (fresh: boolean) => Promise<void>,
 ) {
   const city = new Image();
@@ -17,8 +18,7 @@ export function title(
     p.src = './assets/sprites/walkers/' + name + '.png';
     return p;
   });
-  const g = c.getContext('2d')!,
-    settings = loadSettings();
+  const g = c.getContext('2d')!;
   applySettings(root, settings);
   const menu = el('section', 'title-screen'),
     nav = el('nav'),
@@ -26,6 +26,7 @@ export function title(
   logo.append(el('small', '', '东 桥 街　 /　 D O N G Q I A O'), el('strong', '', '搞钱人生'));
   menu.append(logo, nav);
   root.replaceChildren(menu);
+  menu.addEventListener('click', () => pixelAudio.play('button'));
   let stopped = false,
     popup: HTMLElement | undefined,
     busy = false;
@@ -129,16 +130,6 @@ export function title(
     }
   }
   addEventListener('keydown', key);
-  // Browser playback starts on a gesture. An optional licensed track can be supplied as audio[data-music].
-  const audio = () => {
-    pixelAudio.unlock();
-    void document
-      .querySelector<HTMLAudioElement>('audio[data-music]')
-      ?.play()
-      .catch(() => {});
-  };
-  menu.addEventListener('pointerdown', audio, { once: true });
-  menu.addEventListener('keydown', audio, { once: true });
   function draw(ms: number) {
     if (stopped) return;
     if (c.width !== innerWidth || c.height !== innerHeight) {

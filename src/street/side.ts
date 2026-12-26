@@ -172,6 +172,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       locked = v;
       keys.clear();
     },
+    setMenuMode: () => {},
     setHudDelegated: () => {},
     setPeriod: (p) => {
       if (periodFromClockMinutes(minute) !== p) minute = PERIOD_CLOCK_MINUTES[p];

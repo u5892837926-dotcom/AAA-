@@ -55,6 +55,7 @@ export interface StreetRuntimeController {
   getSnapshot(): StreetWorldSnapshot;
   setInputLocked(locked: boolean): void;
   setHudDelegated(delegated: boolean): void;
+  setMenuMode(enabled: boolean): void;
   setPeriod(period: number): void;
   setRain(rain: boolean): void;
   toggleInsideCafe(): boolean;
