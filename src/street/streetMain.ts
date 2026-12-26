@@ -3,18 +3,12 @@ import './street-panels.css';
 import './street-menu.css';
 import './side.css';
 import { startSide } from './side';
-import { title } from './title';
 import { startStreetDemo } from '../street';
 import { installAutoplayUnlock, pixelAudio } from '../engine/audio';
 import { loadGameConfig } from '../engine/dataLoader';
 import { formatMoney } from '../engine/formatters';
 import { loadGameAsync } from '../engine/storage';
-import {
-  STREET_SAVE_SLOT,
-  loadOrCreateStreetSession,
-  persistStreetState,
-  resetStreetSession,
-} from '../engine/streetSession';
+import { STREET_SAVE_SLOT, persistStreetState, resetStreetSession } from '../engine/streetSession';
 import {
   applySettings,
   dateLabel,
@@ -48,79 +42,54 @@ async function bootstrapStreetApp(): Promise<void> {
     }
     applySettings(root, settings);
 
-    if (!params.has('classic')) {
-      const launch = async (fresh: boolean) => {
+    const classic = params.has('classic');
+    const stopPreview = classic || !skipMenu ? startStreetDemo(canvas) : undefined;
+    let starting = false;
+    let menu: StreetMainMenu | undefined;
+    const launch = async (fresh: boolean) => {
+      if (starting) return;
+      starting = true;
+      try {
         const base = fresh ? await resetStreetSession(config) : existingSave!;
         const state = { ...base, audioPreferences: extractAudioPreferences(settings) };
-        await persistStreetState(state);
-        startSide(canvas, state.clockMinutes ?? 510);
-        onStreetControllerReady((controller) => new StreetOverlay(root, config, controller, state, !fresh));
-      };
-      if (skipMenu) await launch(!existingSave);
-      else {
-        pixelAudio.setTrack('menu');
-        pixelAudio.setEnvironment({ scene: 'menu', period: 2, rain: false });
-        title(canvas, root, !!existingSave, settings, launch);
+        if (!(await persistStreetState(state))) throw new Error('存档写入失败');
+        menu?.destroy();
+        if (!classic) {
+          stopPreview?.();
+          startSide(canvas, state.clockMinutes ?? 510);
+        }
+        onStreetControllerReady((controller) => {
+          controller.setMenuMode(false);
+          new StreetOverlay(root, config, controller, state, !fresh);
+        });
+      } catch (error) {
+        starting = false;
+        window.alert(error instanceof Error ? error.message : '载入失败');
       }
+    };
+    if (skipMenu) {
+      await launch(!existingSave);
       return;
     }
-
-    startStreetDemo(canvas);
     onStreetControllerReady((controller) => {
-      const mountGame = (state: NonNullable<typeof existingSave>, loadedFromSave: boolean) => {
-        controller.setMenuMode(false);
-        new StreetOverlay(root, config, controller, state, loadedFromSave);
-      };
-
-      if (skipMenu) {
-        if (existingSave) {
-          mountGame(existingSave, true);
-        } else {
-          void loadOrCreateStreetSession(config).then(({ state, loadedFromSave }) => {
-            mountGame(state, loadedFromSave);
-          });
-        }
-        return;
-      }
-
-      // Main menu: live elevated Dongqiao Street background with dusk mood & soft menu music
       controller.setHudDelegated(true);
       controller.setMenuMode(true);
-      pixelAudio.setTrack('menu');
-      pixelAudio.setEnvironment({ scene: 'menu', period: 2, rain: false });
-
-      const saveSummary = existingSave
-        ? `${dateLabel(existingSave.turn)} · 现金 ${formatMoney(existingSave.cash)}`
-        : undefined;
-
-      let menu: StreetMainMenu | null = null;
-      menu = new StreetMainMenu({
-        root,
-        hasSave: Boolean(existingSave),
-        saveSummary,
-        settings,
-        onContinue: () => {
-          if (!existingSave) return;
-          menu?.destroy();
-          const resumed = {
-            ...existingSave,
-            audioPreferences: extractAudioPreferences(settings),
-          };
-          void persistStreetState(resumed);
-          mountGame(resumed, true);
-        },
-        onStart: () => {
-          menu?.destroy();
-          void resetStreetSession(config).then((fresh) => {
-            const withAudio = {
-              ...fresh,
-              audioPreferences: extractAudioPreferences(settings),
-            };
-            void persistStreetState(withAudio);
-            mountGame(withAudio, false);
-          });
-        },
-      });
+    });
+    pixelAudio.setTrack('menu');
+    pixelAudio.setEnvironment({ scene: 'menu', period: 2, rain: false });
+    menu = new StreetMainMenu({
+      root,
+      settings,
+      hasSave: !!existingSave,
+      saveSummary: existingSave
+        ? dateLabel(existingSave.turn) + ' · 现金 ' + formatMoney(existingSave.cash)
+        : undefined,
+      onContinue: () => {
+        if (existingSave) void launch(false);
+      },
+      onStart: () => {
+        if (!existingSave || window.confirm('重新开始会覆盖自动存档，确定继续吗？')) void launch(true);
+      },
     });
   } catch (err) {
     const banner = document.createElement('div');

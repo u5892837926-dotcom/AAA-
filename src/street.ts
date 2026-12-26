@@ -983,6 +983,7 @@ function draw() {
   g.resetTransform();
   const tf = PERF_ON ? performance.now() : 0;
   focus();
+  if(menuViewMode)menuForeground();
   if (PERF_ON) perfRec('focus', performance.now() - tf);
   const tm = PERF_ON ? performance.now() : 0;
   if (!menuViewMode) minimap();
@@ -1315,7 +1316,9 @@ function placeAtDoor(entering: boolean) {
 }
 
 let last = performance.now();
+let previewStopped=false;
 function tick(now: number) {
+  if(previewStopped)return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   if (menuViewMode) {
@@ -2273,6 +2276,26 @@ const blurLayer = document.createElement('canvas');
 const blur = blurLayer.getContext('2d')!;
 const vignetteCache = document.createElement('canvas');
 let vignetteKey = '';
+function menuForeground(){
+  const h=c.height;
+  g.save();
+  g.translate(.05*c.width-camera.x*.24,h);
+  g.filter='blur(3px) brightness(.48)';
+  rect(-9,-h*.52,18,h*.56,'#342927');
+  rect(-10,-h*.52,4,h*.53,'#ba8252');
+  for(const y of [-.49,-.43]){
+    rect(-55,h*y,110,9,'#392928');
+    for(const x of [-42,32]){
+      rect(x,h*y-14,10,14,'#86705d');
+      g.beginPath();g.moveTo(x,h*y-10);
+      g.quadraticCurveTo(h*.29,h*(y+.32),h*.73,h*(y+.27));
+      g.strokeStyle='#14111add';g.lineWidth=4;g.stroke();
+    }
+  }
+  prop(0,-.03*h,h*.25,h*.62,h*.62);
+  prop(0,.58*h,h*.32,h*.51,h*.5);
+  g.restore();
+}
 function focus() {
   const w = c.width,
     h = c.height;
@@ -3580,6 +3603,28 @@ function renderLitOutdoors() {
     apartment(u, dy + (dy > -200 ? 12 : 0), w, h, id, !!cool);
   }
   g.restore();
+  if(menuViewMode){
+    g.save();
+    for(const [i,x] of centers.entries()){
+      const left=x-widths[i]/2;
+      g.save();
+      g.translate(left,0);
+      g.transform(.36,.62,0,1,0,0);
+      const wall=g.createLinearGradient(-depths[i],0,0,0);
+      wall.addColorStop(0,'#100e2299');
+      wall.addColorStop(1,'#1e162323');
+      g.fillStyle=wall;
+      g.fillRect(-depths[i],-heights[i],depths[i],heights[i]);
+      g.restore();
+      const shadow=g.createLinearGradient(0,-64,0,-42);
+      shadow.addColorStop(0,'#170f13bc');
+      shadow.addColorStop(1,'#26112400');
+      g.fillStyle=shadow;
+      g.fillRect(left,-64,widths[i],22);
+      halo(x+26,30,142,i%2?'#ffad4736':'#ffc06164',.37);
+    }
+    g.restore();
+  }
   if (PERF_ON) { perfRec('nightFacades', performance.now() - t); t = performance.now(); }
 
   // 3. Cached world-space ground light pools (cropped to visible bounds; zero per-frame blur).
@@ -3847,6 +3892,7 @@ function counter(u: number, v: number, w: number) {
   g.restore();
 }
 export function startStreetDemo(canvas: HTMLCanvasElement) {
+  previewStopped=false;
   c = canvas;
   g = c.getContext('2d')!;
   onresize = resize;
@@ -3963,11 +4009,20 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
     ...[player, ...walkers].flatMap((p) => preloadPoses(p.img)),
   ]).then(
     () => {
+      if(previewStopped)return;
       block.height = 0;
       resize();
       requestAnimationFrame(tick);
     },
   );
+  // The side street takes over the same canvas. Do not keep a second camera or input handlers alive.
+  return ()=>{
+    previewStopped=true;
+    keys.clear();
+    onresize=onkeydown=onkeyup=onblur=null;
+    removeEventListener('keydown',enterDemo);
+    removeEventListener('keydown',demoWeather);
+  };
 }
 
 export function bindStreet(

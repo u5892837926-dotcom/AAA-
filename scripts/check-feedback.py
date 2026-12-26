@@ -39,7 +39,7 @@ with sync_playwright() as pw:
         tick(9)
     wait(850)
     tick(15)
-    click('nav button:nth-child(2)')
+    click('[data-menu-id=start]')
     wait(770)
     p.get_by_text('跳过',exact=True).click()
     wait(80)
