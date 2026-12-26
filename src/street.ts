@@ -307,6 +307,18 @@ function shop(x: number, i: number, label = shops[i]) {
     rect(left, -101, w, 2, '#e7d499');
     textAt(label, x, -80, 20);
   }
+  if (sandbox) {
+    const ink = accents[i];
+    rect(x-91,-101,182,24,'#2c1915');
+    rect(x-90,-100,180,22,ink);
+    rect(x-87,-99,174,1,'#ffdf9b99');
+    for(const sign of [-1,1]){
+      const u=x+sign*68;
+      rect(u-6,-90,13,2,'#e9c783');
+      rect(u-1,-93,3,8,'#e9c783');
+    }
+    textAt([...label].join(' '),x,-83,16,'#fff1c5');
+  }
   // Tiled parapets and utility sheds sit above the apartment walls.
   plane(material.paving, left, -depth, w, depth, 0.28, h);
   ground(left, -depth, w, depth, '#39273766', h);
@@ -954,6 +966,7 @@ function perfStats(arr: number[]) {
 function draw() {
   const tStart = PERF_ON ? performance.now() : 0;
   applyCamera(g);
+  g.imageSmoothingEnabled = false;
 
   if (inside) {
     if (block.height !== 1900) paintBlock();
@@ -1102,20 +1115,17 @@ function drawUmbrella(
     cy = tipY + bob;
   g.save();
   g.globalAlpha = draw;
-  // A bent sleeve and curled fingers share the same grip as the shaft.
-  line(5, -18 + bob, 8, hy + 3, '#1c1b24', 4);
-  line(8, hy + 3, hx, hy, '#62453c', 3.6);
-  // Route the shaft along the temple, behind the near edge of the canopy.
-  const bendX = hx + 1.4 * fan,
-    bendY = hy + (cy - hy) * 0.62;
-  line(hx, hy + 4, bendX, bendY, '#231c25', 2);
-  line(bendX, bendY, cx, cy, '#231c25', 2);
-  line(hx, hy + 4, bendX, bendY, '#cab58c', 0.85);
-  line(bendX, bendY, cx, cy, '#ccb88f', 0.85);
-  rect(hx - 2.5, hy + 3, 3.4, 1.4, '#955d36');
-  rect(hx - 2, hy - 2, 4.6, 4.7, '#503126');
-  rect(hx - 1.5, hy - 1.5, 3.7, 3.2, '#ffcb8d');
-  rect(hx - 1.4, hy, 2.9, 0.75, '#bd7859');
+  // The sprite already has hands. Occlude the shaft behind the head.
+  g.beginPath();
+  g.rect(-24, -60, 48, 24);
+  g.rect(-24, -22, 48, 18);
+  g.clip();
+  line(hx, hy + 3, cx, cy, '#231c25', 2);
+  line(hx, hy + 3, cx, cy, '#d0b990', .75);
+  rect(hx - 1, hy, 2, 4, '#76472e');
+  g.restore();
+  g.save();
+  g.globalAlpha = draw;
   g.translate(cx, cy);
   if (!isHero && paletteIdx % UMBRELLA_PALETTES.length === 5)
     g.globalAlpha *= 0.76;
@@ -1158,7 +1168,7 @@ function drawUmbrella(
 }
 function drawPersonShadow(p: StreetPerson, step: number) {
   // Grounded contact shadow directly beneath feet
-  g.fillStyle = 'rgba(18, 14, 24, 0.48)';
+  g.fillStyle = period === 3 && !inside && streetLightAt(p.x+.36*p.y,.62*p.y) > .1 ? '#120e184a' : '#120e18ac';
   g.beginPath();
   g.ellipse(
     step * 0.4,
@@ -1181,9 +1191,9 @@ function drawPersonShadow(p: StreetPerson, step: number) {
     alpha = period === 3 ? 0.24 : 0.32;
   } else if (period === 1 || period === 2) {
     // Upper-right to lower-left directional sunlight
-    dx = period === 2 ? -24 : -17;
+    dx = period === 2 ? -30 : -22;
     dy = period === 2 ? 11 : 8;
-    alpha = rain ? 0.16 : period === 2 ? 0.44 : 0.36;
+    alpha = rain ? 0.28 : period === 2 ? 0.62 : 0.55;
   } else {
     // Night / dawn: cast shadow dynamically away from nearest dominant light source
     const sx = p.x + 0.36 * p.y;
@@ -1347,7 +1357,7 @@ function tick(now: number) {
     { x: dx, y: dy },
     dt,
     inside ? cafeBounds : streetBounds,
-    inside ? roomSolids : [...geometry.streetSolids, ...trafficBoxes],
+    inside ? (sandbox ? [...roomSolids, {x0:-118,x1:-69,y0:137,y1:183}] : roomSolids) : [...geometry.streetSolids, ...trafficBoxes],
   );
   Object.assign(player, next);
   player.dir = player.facing === 'left' ? -1 : 1;
@@ -1700,6 +1710,14 @@ const pieceCache = new Map<
   Piece,
   { canvas: HTMLCanvasElement; ox: number; oy: number }
 >();
+const clerk = { ...player, img: sprite('npcs/old_classmate'), x:-94, y:154, facing:'down' as Facing };
+function drawClerk(name:string) {
+  person(clerk);
+  const u=clerk.x+.36*clerk.y, v=.62*clerk.y-52;
+  const near=getWorldSnapshot().nearCafeBar;
+  rect(u-35,v-16,70,17,'#19161cdc');
+  textAt(name+'  E',u,v-4,12,near?'#ffcf73':'#fff0cb');
+}
 function room() {
   if (PERF_ON) {
     const tc = performance.now();
@@ -1827,6 +1845,7 @@ function room() {
   for (const f of furniture) if (f[1] < player.y) item(f);
   person(player);
   for (const f of furniture) if (f[1] >= player.y) item(f);
+  if (sandbox) drawClerk('大宇');
   if (PERF_ON) perfRec('cafeFurn', performance.now() - tfurn);
   const tov = PERF_ON ? performance.now() : 0;
   if (!cafeOverlayCache.width) {
@@ -2086,15 +2105,15 @@ function reflectActor(
   waterCtx.translate(95, 86);
   paintSilhouette(waterCtx, () => draw(waterCtx));
   waterCtx.restore();
-  const depth = half > 40 ? 66 : 50;
+  const depth = 66;
   out.save();
   out.imageSmoothingEnabled = true;
   out.translate(x, y + 0.6);
-  out.scale(1, -0.49);
+  out.scale(1, -0.65);
   for (let row = 0; row < depth; row += 3) {
     const ripple = Math.sin(row * 1.7 + y * 0.25 + last * 0.006);
     const jitter = (0.42 + row * 0.022) * ripple;
-    out.globalAlpha = (1 - row / depth) ** 1.5 * (0.29 + 0.09 * ripple);
+    out.globalAlpha = (1 - row / depth) ** 1.1 * (0.52 + 0.12 * ripple);
     out.drawImage(
       waterImage,
       95 - half,
@@ -2111,8 +2130,9 @@ function reflectActor(
 }
 function movingReflections() {
   for (const [idx, p] of [player, ...walkers].entries()) {
+    if (menuViewMode && idx === 0) continue;
     if ('wait' in p && Number(p.wait) > 0) continue;
-    reflectActor(g, p.x + 0.36 * p.y, p.y * 0.62, 20, () =>
+    reflectActor(g, p.x + 0.36 * p.y, p.y * 0.62, 22, () =>
       person({ ...p, x: 0, y: 0 }, idx - 1),
     );
   }
@@ -2177,7 +2197,15 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
       paint: () => {
         g.save();
         g.translate(x + 0.36 * y, 0.62 * y);
-        shade(-6, -5, 104, 19, 0.88);
+        const sun = period === 1 || period === 2;
+        const soft = streetLightAt(x+.36*y, y*.62);
+        shade(-4, -6, 85, 18, 1);
+        if (sun) {
+          g.save();
+          g.transform(1, 0, -1.9, 1, 0, 0);
+          shade(0, 4, 75, 15, rain ? .42 : .72);
+          g.restore();
+        } else shade(0, 1, 77, 10, .54*(1-soft));
         streetCar(g, dir < 0, dir, dir > 0 ? 0 : 2, dir * x);
         g.restore();
       },
@@ -2230,9 +2258,26 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
     }
   }
 }
+function castEaves() {
+  if (period !== 1 && period !== 2) return;
+  for (const [i,x] of centers.entries()) {
+    const reach = period === 2 ? 46 : 28;
+    const edge = g.createLinearGradient(x,0,x,reach);
+    edge.addColorStop(0, '#170f21a0');
+    edge.addColorStop(.9, '#160e2142');
+    edge.addColorStop(1, '#160e2100');
+    g.save();
+    g.transform(1,0,-1.95,1,x,0);
+    g.fillStyle = edge;
+    g.globalAlpha = rain ? .45 : .78;
+    g.fillRect(-widths[i]/2,0,widths[i],reach);
+    g.restore();
+  }
+}
 function outdoors() {
   let t = PERF_ON ? performance.now() : 0;
   paintBlock();
+  castEaves();
   if (PERF_ON) { perfRec('paintBlock', performance.now() - t); t = performance.now(); }
   if (rain) {
     drawWetGroundSheen(0.75);
@@ -2294,7 +2339,7 @@ function focus() {
     h = c.height;
   // Blur only the distant roofline and nearest foreground at 0.5x resolution
   // to cut D3D11 blur/readback cost by 4x while keeping the same soft DoF look.
-  const band = Math.ceil(h * (inside ? 0.16 : 0.19));
+  const band = Math.ceil(h * (inside ? 0.11 : 0.075));
   const bw = Math.max(1, Math.ceil(w * 0.5));
   const bh = Math.max(1, Math.ceil(band * 0.5));
   if (blurLayer.width !== bw || blurLayer.height !== bh) {
@@ -2304,7 +2349,7 @@ function focus() {
   for (const y of [0, h - band]) {
     blur.clearRect(0, 0, bw, bh);
     blur.save();
-    blur.filter = inside ? 'blur(1.5px)' : 'blur(2.5px)';
+    blur.filter = 'blur(1px)';
     blur.drawImage(c, 0, y, w, band, 0, 0, bw, bh);
     blur.restore();
     const mask = blur.createLinearGradient(0, y ? bh : 0, 0, y ? 0 : bh);
@@ -2613,7 +2658,7 @@ function sunlight() {
 }
 function contactShadows() {
   for (const [i, x] of centers.entries()) {
-    shade(x, 4, 175, 14, 0.38);
+    shade(x, 4, 175, 16, 0.58);
     shade(x + 112, 126, 23, 6, 0.84);
     line(x + 121, 126, x + 12, 167, '#19132266', 4);
     shade(x - 29, 30, 82, 9, 0.43);
@@ -3372,6 +3417,7 @@ const mirror = reflection.getContext('2d')!;
 const pools = [
   // offset, distance from shopfront, half-width, half-height, reflected source height
   [0, 49, 81, 20, 86],
+  [41, 99, 55, 12, 74],
   [-110, 65, 44, 13, 55],
   [157, 76, 46, 19, 74],
   [157, 196, 58, 12, 74],
@@ -3391,10 +3437,23 @@ function drawWetMirrorReflections() {
       const cx = x + dx,
         cy = y + (noise(seed + 4) - 0.5) * (j > 2 ? 22 : 17);
       const light = j === 0 ? '#ffb555' : neon[i];
-      const strength = period === 1 ? 0.26 : j < 3 ? 1 : 0.55;
+      const strength = period === 1 ? 0.56 : j < 4 ? 1 : 0.65;
+      // A thin waterline catches the sky. Broken strokes shimmer with each drop.
+      g.save();
+      g.translate(cx, cy);
+      g.scale(1,ry/rx);
+      g.strokeStyle = '#d2e6ff88';
+      g.lineWidth = 1.5;
+      for (let k=0;k<5;k++){
+        const a=k*1.25 + Math.sin(last*.002+seed)*.08;
+        g.beginPath();
+        g.arc(0,0,rx*.82,a,a+.3);
+        g.stroke();
+      }
+      g.restore();
       mirror.clearRect(0, 0, 208, 64);
       mirror.globalCompositeOperation = 'source-over';
-      mirror.fillStyle = '#284069';
+      mirror.fillStyle = '#193057';
       mirror.fillRect(0, 0, 208, 64);
       mirror.globalCompositeOperation = 'screen';
       for (let t = -28; t <= 28; t += 2) {
@@ -3413,6 +3472,8 @@ function drawWetMirrorReflections() {
           202,
           2.1,
         );
+        mirror.globalAlpha = .38 * strength;
+        mirror.drawImage(block, cx+2000-101+jitter, 850-source-t*1.3, 202, 2, 3,32+t,202,2);
         const spread = (j === 0 ? 39 : 16) * (0.25 + noise(a + 11));
         mirror.globalAlpha *= 0.28;
         mirror.fillStyle = light;
@@ -3556,6 +3617,7 @@ function renderLitOutdoors() {
 
   // 1. Draw static street & buildings and apply ambient period multiply.
   paintBlock();
+  castEaves();
   if (PERF_ON) { perfRec('paintBlock', performance.now() - t); t = performance.now(); }
   g.save();
   g.globalCompositeOperation = 'multiply';
@@ -3649,7 +3711,7 @@ function renderLitOutdoors() {
     rainCurtain(false);
     if (PERF_ON) { perfRec('rainFx', performance.now() - t); t = performance.now(); }
   }
-  paintCastShadows(shadows, periodAlpha);
+  paintCastShadows(shadows, periodAlpha * .7);
 
   // 3b. Far-side vehicle lamps (behind car bodies so opaque bodywork occludes them cleanly)
   g.save();

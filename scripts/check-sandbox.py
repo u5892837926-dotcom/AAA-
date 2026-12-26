@@ -50,6 +50,12 @@ with sync_playwright() as pw:
     press('Shift+Digit4')
     tick(4)
     shot('dusk')
+    press('Shift+r')
+    tick(57)
+    shot('rain')
+    assert p.evaluate('__streetPerf.getReport().umbrellaHero')==1
+    press('Shift+r')
+    tick(14)
     press('Shift+Digit2')
     press('e')
     tick(10)
