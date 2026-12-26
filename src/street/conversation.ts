@@ -2,8 +2,8 @@ import type { GameState, GameConfigBundle } from '../types/game';
 import { getPhoneContacts } from '../engine/phoneEngine';
 import { DONGQIAO_SHOP_PROFILES } from '../engine/streetSession';
 import { button, el } from './controls';
-import { shops, lines } from './sideState';
-import type { StreetShopId } from './streetBridge';
+import { lines } from './sideState';
+import { STREET_SHOP_CENTERS, type StreetShopId } from './streetBridge';
 import './conversation.css';
 
 export function conversation(
@@ -13,11 +13,9 @@ export function conversation(
   index: number,
   history?: string[],
 ) {
-  const actor = ['station_master_liu', 'teacher_he', 'old_classmate', 'auntie_wang', 'street_customer'][
-    shops.findIndex((s) => s.id === id)
-  ];
+  const { actor, keeper: name } = STREET_SHOP_CENTERS.find((shop) => shop.id === id)!;
   const contact = getPhoneContacts(state, config).find((c) => c.npc.id === actor)!;
-  const name = actor === 'street_customer' ? '顾客' : contact.npc.name;
+
   const section = el('section', 'speaker');
   const portrait = el('img');
   portrait.src = './assets/' + contact.npc.portraitKey + '.png';

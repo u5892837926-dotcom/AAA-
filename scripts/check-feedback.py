@@ -152,6 +152,9 @@ with sync_playwright() as pw:
     assert state()['careerState']['careers']['delivery']['xp']==order['careerState']['careers']['delivery']['xp']
     walk('a',3900)
     press('e')
+    walk('w',1000)
+    walk('a',1100)
+    press('e')
     energy=state()['stats']['energy']
     choose('电动车派送')
     choose('跳过 · B')

@@ -120,6 +120,17 @@ describe('streetSession shared GameState & persistence', () => {
     expect(inv.items.at(-1)?.quantity).toBe(1);
   });
 
+  it('uses the same paid shift and energy rules at the fruit dock and the grocery',async()=>{
+    const s=await resetStreetSession(config);
+    const shift=executeStreetShopAction(s,config,'dongqiao_fruit','fruit_porter');
+    const original=executeStreetShopAction(s,config,'qinghe_store','store_porter');
+    expect(shift.ok).toBe(true);
+    expect(shift.cashDelta).toBeGreaterThan(0);
+    expect(shift.state.stats.energy).toBe(original.state.stats.energy);
+    expect(shift.state.partTimeCountThisTurn).toBe(original.state.partTimeCountThisTurn);
+    expect(shift.state.inventoryState).toEqual(original.state.inventoryState);
+  });
+
   it('persists each pack tier and stops charging at the limit', async () => {
     let state = { ...await resetStreetSession(config), cash: 10000 };
     for (const price of [1100, 2200, 4400]) {
@@ -230,9 +241,13 @@ describe('Dongqiao street goals, mobile and settlement', () => {
     expect(visitShop(s, 'camellia_cafe')).toBe(s);
     await persistStreetState(s);
     s = (await loadOrCreateStreetSession(config)).state;
-    expect(goals(s, config).find((t) => t.id === 'explore')?.progress).toBe('1 / 5 家');
+    expect(goals(s, config).find((t) => t.id === 'explore')?.progress).toBe('1 / 6 家');
     for (const shop of ['rihe_bakery', 'nanfeng_florist', 'dongqiao_books', 'qinghe_store'])
       s = visitShop(s, shop);
+    expect(goals(s, config).find((t) => t.id === 'explore')).toMatchObject({
+      progress:'5 / 6 家', place:'dongqiao_fruit',
+    });
+    s = visitShop(s,'dongqiao_fruit');
     expect(goals(s, config).some((t) => t.id === 'explore')).toBe(false);
   });
   it('connects the work category to the existing commission engine, once only', () => {

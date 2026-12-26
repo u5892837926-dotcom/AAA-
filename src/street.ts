@@ -1,3 +1,4 @@
+import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
 import { periodFromClockMinutes,clockMinutesFromPeriod } from './engine/streetSession';
 import { pixelAudio } from './engine/audio';
@@ -11,6 +12,9 @@ import {
 import { streetPose } from './street/heroFrames';
 import { preloadPoses } from './street/paperAtlas';
 import {
+  alleyBounds,
+  fullStreetBounds,
+  streetLanes,
   bikeBox,
   carBox,
   cafeBounds,
@@ -58,9 +62,9 @@ function paintSilhouette(ctx: CanvasRenderingContext2D, paint: () => void) {
     g = previous;
   }
 }
-const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];
-const centers = shops.map((_, i) => (i - 2) * 360);
-const accents = ['#547760', '#395367', '#934839', '#c58338', '#386860'];
+const shops = STREET_SHOP_CENTERS.map(s=>s.name);
+const centers = STREET_SHOP_CENTERS.map(s=>s.centerX);
+const accents = ['#547760', '#395367', '#934839', '#c58338', '#386860', '#983d28'];
 function rect(x: number, y: number, w: number, h: number, color: string) {
   g.fillStyle = color;
   g.fillRect(x, y, w, h);
@@ -221,13 +225,13 @@ function streetCar(ctx:CanvasRenderingContext2D,van:boolean,dir:number,paint:num
 // to frame the hero at 68px (1440x900) and focus on 1-2 immediate storefronts.
 const WORLD_SCALE = 68 / PERSON;
 const FLOOR = 3 * PERSON;
-const depths = [164, 96, 69, 82, 102];
-const signLabels = ['花房', '书局', '咖啡', '面包', '商店'];
-const sideLabels = ['鲜花', '旧书', '手冲', '烘焙', '杂货'];
-const neon = ['#62ffc2', '#57cfff', '#ff4945', '#ff9840', '#51eddf'];
-const heights = [3, 2, 3, 2, 3].map((n) => n * FLOOR);
-const widths = [246, 272, 266, 242, 259];
-const alleys = centers.slice(1).map((x) => x - 180);
+const depths = [164, 96, 69, 82, 102, 108];
+const signLabels = ['花房', '书局', '咖啡', '面包', '商店', '果行'];
+const sideLabels = ['鲜花', '旧书', '手冲', '烘焙', '杂货', '鲜果'];
+const neon = ['#62ffc2', '#57cfff', '#ff4945', '#ff9840', '#51eddf', '#ff8758'];
+const heights = [3, 2, 3, 2, 3, 2].map((n) => n * FLOOR);
+const widths = [246, 272, 266, 242, 259, 248];
+const alleys = streetLanes;
 const LAMP_TOP = poleY - bulbHeight - 9;
 const poles = centers.map((x) => x + poleOffset);
 function streetLightAt(sx: number, sy: number) {
@@ -267,7 +271,7 @@ function shop(x: number, i: number, label = shops[i]) {
   const h = heights[i],
     w = widths[i],
     left = x - w / 2;
-  const col = [1, 0, 1, 2, 0][i];
+  const col = [1, 0, 1, 2, 0, 2][i];
   const img = material.facade;
   // Roof and side share the projection of the old demo. Front faces use
   // separate UV regions so the door stays 54px tall for every roof height.
@@ -302,13 +306,19 @@ function shop(x: number, i: number, label = shops[i]) {
     g.drawImage(img, sx, sy, sw, 580 - sy, left, -h, w, h - FLOOR);
     g.restore();
   }
-  if (i === 0 || i === 4) {
+  if (i === 0 || i >= 4) {
     rect(left, -FLOOR, w, 36, accents[i]);
     rect(left, -101, w, 2, '#e7d499');
     textAt(label, x, -80, 20);
   }
   if (sandbox) {
     const ink = accents[i];
+    if(i===5 && material.props.naturalWidth){
+      for(const dx of [-95,42]){
+        rect(x+dx-3,-57,62,52,'#49291e');
+        for(let row=0;row<3;row++)g.drawImage(material.props,630,225,265,109,x+dx,-55+row*16,56,16);
+      }
+    }
     rect(x-91,-101,182,24,'#2c1915');
     rect(x-90,-100,180,22,ink);
     rect(x-87,-99,174,1,'#ffdf9b99');
@@ -358,7 +368,7 @@ function sideStreets() {
   for (const [i, x] of alleys.entries()) {
     const start = centers[i] + widths[i] / 2;
     const end = centers[i + 1] - widths[i + 1] / 2;
-    const depth = [284, 277, 250, 287][i];
+    const depth = [284, 277, 250, 287, 269][i];
     const w = end - start - 13;
     // The upper lane turns behind the exposed side of the next building.
     g.save();
@@ -368,7 +378,7 @@ function sideStreets() {
       const sw = atlas.naturalWidth / 4;
       g.drawImage(
         atlas,
-        i * sw + 3,
+        (i % 4) * sw + 3,
         4,
         sw - 6,
         atlas.naturalHeight - 8,
@@ -392,10 +402,31 @@ function sideStreets() {
         rect(a + 4 + noise(n + j) * 38, j * 6 - 8, 3, 1, '#e7d8b4a0');
     }
   }
+  if(sandbox) for(const [i,x] of alleys.entries()){
+    const y=-188;
+    rect(x-30,y-27,60,27,'#312a27');
+    for(let k=-29;k<30;k+=7)rect(x+k,y-26,5,24,'#675347');
+    rect(x-29,y-25,58,3,'#d7b875');
+    textAt('居民院落',x,y-9,10);
+    rect(x-4,y-34,8,6,'#ffd078');
+    halo(x,y-29,45,'#ffd895d9');
+    halo(x,y+18,24,'#ffbd653d',1.8);
+    for(const side of [-1,1]){
+      const u=x+side*29;
+      carton(u,-38-18*(i%3),i);
+      prop(2,u,-19-i*3,17,23);
+    }
+    for(let j=0;j<3;j++){
+      g.beginPath();
+      g.moveTo(x-58,-199-j*6);
+      g.quadraticCurveTo(x,-165,x+60,-207+j*3);
+      g.strokeStyle='#19171f';g.lineWidth=1.2;g.stroke();
+    }
+  }
   // Stepped blocks continue behind the far ends of the five playable shops.
   for (const side of [-1, 1]) {
     for (let j = 0; j < 5; j++) {
-      const x = side * (1080 + j * 260) - 110,
+      const x = side * (1080 + j * 260) + (side>0?360:0) - 110,
         y = -48 - (j % 3) * 56;
       box(x, y, 223, 160, FLOOR * 3, '#665543', '#997554', '#38303b');
       stamp(
@@ -526,7 +557,7 @@ function wallDetails(x: number, i: number, label = sideLabels[i]) {
     -73,
     22,
     42,
-    ['#47765f', '#386175', '#934530', '#9c5227', '#385951'][i],
+    ['#47765f', '#386175', '#934530', '#9c5227', '#385951','#962d23'][i],
   );
   [...label].forEach((ch, k) => textAt(ch, a - 2, -57 + k * 19, 14));
   rect(a + 6, -27, 13, 21, '#585655');
@@ -591,7 +622,7 @@ function buildStreetProps(): StreetProp[] {
   for (const [i, x] of centers.entries()) {
     // Street trees
     if (i === 0 || i === 1) {
-      const tx = x - 173,
+      const tx = x - 147,
         ty = 58;
       list.push({
         y: ty,
@@ -744,18 +775,18 @@ function buildStreetProps(): StreetProp[] {
       );
     }
     // Storefront board, cartons, planter, bikes, and stalls
-    const label = ['花', '书', '茶', '包', '米'][i];
+    const label = ['花', '书', '茶', '包', '米', '果'][i];
     addScreen(x + 49, 28, 12, 10, 4, () => streetBoard(x + 49, 28, label), 30);
     addScreen(x + 71, 21, 10, 9, 4, () => carton(x + 71, 21, i), 18);
     addScreen(x + 87, 27, 10, 9, 4, () => carton(x + 87, 27, i + 1), 18);
     addScreen(x - 76, 16, 19, 12, 4, () => planter(x - 76, 16, 36), 28);
     addScreen(
-      x + 132,
+      x + 117,
       45,
       26,
       11,
       4,
-      () => cycle(x + 132, 45, i % 2 === 1),
+      () => cycle(x + 117, 45, i % 2 === 1),
       28,
     );
     if (i !== 2)
@@ -855,6 +886,51 @@ function marketDetails() {
     g.restore();
   }
 }
+function streetEdges(){
+  // Stop the paths at construction railings, leaving the through road open.
+  for(const side of [-1,1]){
+    const edge = side<0 ? fullStreetBounds.x0-14 : fullStreetBounds.x1+14;
+    const start = side<0 ? edge-520 : edge;
+    for(const y of [0,506]){
+      ground(start,y,520,208,'#364032aa');
+      for(let n=0;n<12;n++){
+        const x=edge+side*(44+n*41);
+        const depth=y+20+noise(n*7)*129;
+        if(n%3===1) {
+          tree(x,depth,53+noise(n)*21);
+          planter(x+.36*depth+18,.62*depth+2,48);
+        } else if(n%3===2) {
+          box(x,depth,34,34,38,'#624329','#956943');
+          carton(x+.36*depth,.62*depth-38,n);
+        } else prop(2,x+.36*depth,.62*depth,67,54);
+      }
+      for(let j=0;j<9;j++){
+        const d=y+22+j*22;
+        box(edge-4,d,8,21,21,'#4b4139','#efb654','#965b2d');
+        box(edge-4,d,8,21,7,'#201e23','#eac376','#242227',8);
+        if(j%2===0)box(edge-5,d,10,6,32,'#563931','#ffe0a4');
+      }
+      const sx=edge+.36*(y+74)+side*43;
+      const sy=.62*(y+74);
+      rect(sx-2,sy-88,4,81,'#403d38');
+      rect(sx-38,sy-85,76,37,'#302627');
+      rect(sx-36,sy-83,72,33,'#eab759');
+      textAt(side<0?'西桥施工':'东堤检修',sx,sy-69,12,'#39201c');
+      textAt('行人止步',sx,sy-56,10,'#39201c');
+    }
+  }
+  // A canal behind the opposite pavement, with an unbroken stone parapet.
+  ground(-2300,689,4600,680,'#213944');
+  for(let i=0;i<1400;i++){
+    const y=690+noise(i)*310;
+    ground(noise(i+16)*3600-1800,y,8+noise(i+31)*56,1.8,i%2?'#7593939a':'#152834');
+  }
+  for(let x=-1500;x<1680;x+=56){
+    box(x,700,56,20,22,'#574d46','#a69880');
+    box(x,700,6,20,31,'#483e3e','#b9a888');
+    if(x%3===0)tree(x,817,54);
+  }
+}
 function street() {
   ground(-3200, -2000, 6400, 4000, '#655b50');
   plane(material.paving, -2800, -700, 5600, 2700, 0.24);
@@ -867,6 +943,7 @@ function street() {
   for (let x = -1600; x < 1600; x += 84) ground(x, 358, 48, 4, '#e5bf78');
   for (let y = 234; y < 490; y += 24) ground(132, y, 96, 13, '#eee5cf');
   paving();
+  if(sandbox) streetEdges();
   roadDetails();
   // Stencils sit outside the stop lines on the approach to the crossing.
   for (const [x, y, dir] of [
@@ -931,7 +1008,9 @@ let menuSavedRain = false;
 let lastFootstepBucket = 0;
 function applyCamera(ctx: CanvasRenderingContext2D) {
   const scale=streetScale();
-  const depth=sandbox&&!inside?Math.max(99,.62*camera.y):.62*camera.y;
+  const depth = sandbox && !inside
+    ? Math.min(365,Math.max(99,.62*camera.y) + Math.min(0,camera.y-64)*.88)
+    : .62*camera.y;
   ctx.setTransform(scale,0,0,scale,Math.round(c.width/2-scale*(camera.x+.36*camera.y)),Math.round(c.height/2-scale*depth));
 }
 const PERF_ON =
@@ -1045,8 +1124,14 @@ const interactListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 const changeListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 function getWorldSnapshot(): StreetWorldSnapshot {
   const prox = resolveStreetProximity(player.x, player.y, inside);
+  if (sandbox && inside) {
+    const site=STREET_SHOP_CENTERS[roomIndex];
+    prox.nearCafeBar = player.x>=-325 && player.x<=-40 && player.y>=114 && player.y<=245;
+    prox.nearestShopId = prox.nearCafeBar ? site.id : null;
+    prox.nearestShopName = prox.nearCafeBar ? site.name : null;
+  }
   const nearby = sandbox && !inside && !prox.nearestShopId
-    ? walkers.findIndex((p,i) => i < 5 && p.wait <= 0 && Math.hypot(player.x-p.x,player.y-p.y)<48)
+    ? walkers.findIndex((p,i) => i < centers.length && p.wait <= 0 && Math.hypot(player.x-p.x,player.y-p.y)<48)
     : -1;
   return {
     x: player.x,
@@ -1054,7 +1139,8 @@ function getWorldSnapshot(): StreetWorldSnapshot {
     inside,
     speakerShop: STREET_SHOP_CENTERS[nearby]?.id,
     minute:sandbox?Math.floor(minute):undefined,
-    room:inside?'camellia_cafe':undefined,
+    room:inside?STREET_SHOP_CENTERS[roomIndex].id:undefined,
+    entrance: sandbox && !inside && player.y>=0 ? prox.nearestShopId??undefined : undefined,
     period,
     rain,
     ...prox,
@@ -1073,8 +1159,11 @@ function emitStateChange(force = false) {
 }
 function toggleInsideCafeDoor(): boolean {
   if (menuViewMode) return false;
-  if (Math.abs(player.x) > 52) return false;
-  if (inside ? player.y < 490 : player.y > 135) return false;
+  if (!inside && sandbox) {
+    const entrance=getWorldSnapshot().entrance;
+    if(!entrance) return false;
+    roomIndex=STREET_SHOP_CENTERS.findIndex(s=>s.id===entrance);
+  } else if (Math.abs(player.x)>52 || (inside ? player.y < 490 : player.y > 135)) return false;
   placeAtDoor(!inside);
   pixelAudio.play('door');
   emitStateChange(true);
@@ -1314,7 +1403,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
 function placeAtDoor(entering: boolean) {
   inside = entering;
   umbrellaProgress = 0;
-  player.x = 0;
+  player.x = inside ? 0 : centers[roomIndex];
   player.y = inside ? 512 : sandbox ? 128 : 68;
   player.facing = inside ? 'up' : 'down';
   player.dir = 1;
@@ -1356,8 +1445,8 @@ function tick(now: number) {
     player,
     { x: dx, y: dy },
     dt,
-    inside ? cafeBounds : streetBounds,
-    inside ? (sandbox ? [...roomSolids, {x0:-118,x1:-69,y0:137,y1:183}] : roomSolids) : [...geometry.streetSolids, ...trafficBoxes],
+    inside ? cafeBounds : sandbox ? alleyBounds(player) : streetBounds,
+    inside ? (sandbox ? [...rooms[roomIndex].solids, {x0:-118,x1:-69,y0:115,y1:186}] : rooms[roomIndex].solids) : [...geometry.streetSolids, ...trafficBoxes],
   );
   Object.assign(player, next);
   player.dir = player.facing === 'left' ? -1 : 1;
@@ -1391,7 +1480,7 @@ function minimap() {
   g.strokeStyle = '#ffffff55';
   g.strokeRect(0.5, 0.5, 185, 103);
   // North is up, coordinates match the projection-free road plan.
-  const mx = (x: number) => 93 + x * 0.09;
+  const mx = (x: number) => 93 + (x - 180) * 0.077;
   rect(7, 44, 172, 25, '#847f7347');
   for (const y of [44, 69]) line(7, y, 179, y, '#e5dec8af', 1);
   for (let x = 10; x < 178; x += 9) rect(x, 56, 4, 1, '#dfc28488');
@@ -1433,7 +1522,7 @@ function minimap() {
   g.fillStyle = '#ffcb58';
   g.beginPath();
   g.arc(
-    inside ? 93 : 93 + player.x * 0.09,
+    inside ? mx(centers[roomIndex]) : mx(player.y < 10 ? projectStep(player).x : player.x),
     inside ? 24 : 24 + player.y * 0.09,
     4,
     0,
@@ -1474,14 +1563,14 @@ function hud() {
   g.shadowBlur = 0;
 }
 
-let inside = false;
+let inside = false, roomIndex=2;
 type Piece = [
   x: number,
   y: number,
   w: number,
   d: number,
   h: number,
-  kind: 'case' | 'bar' | 'table' | 'seat' | 'sofa' | 'plant' | 'books',
+  kind: 'case' | 'bar' | 'table' | 'seat' | 'sofa' | 'plant' | 'books' | Fixture[5],
   guest?: number,
 ];
 function tableGroup(x: number, y: number, guest?: number): Piece[] {
@@ -1502,7 +1591,7 @@ const furniture: Piece[] = [
   ...tableGroup(256, 181, 0),
   ...tableGroup(-232, 303, 4),
   ...tableGroup(-130, 445, 6),
-  ...tableGroup(75, 298),
+  ...tableGroup(213, 298),
   [163, 488, 86, 32, 12, 'sofa', 1],
   [178, 420, 48, 40, 18, 'table'],
   [264, 462, 45, 34, 39, 'plant'],
@@ -1519,10 +1608,18 @@ const furniture: Piece[] = [
   [264, 333, 35, 31, 20, 'books'],
   [-57, 473, 28, 27, 35, 'plant'],
 ];
-furniture.sort((a, b) => a[1] - b[1]);
-const roomSolids = furniture.map(([x, y, w, d]) =>
-  expand({ x0: x, x1: x + w, y0: y - d, y1: y }, 11, 10),
-);
+const rooms = shops.map((_,i) => {
+  const pieces: Piece[] = i===2 ? furniture : [
+    [-311,162,189,30,23,'bar'],
+    [-362,180,37,31,55,'plant'],
+    [320,324,38,27,46,'plant'],
+    [-327,398,40,30,43,'plant'],
+    ...inventoryLayout(i)
+  ];
+  pieces.sort((a,b)=>a[1]-b[1]);
+  const solids = pieces.map(([x,y,w,d])=>expand({x0:x,x1:x+w,y0:y-d,y1:y},11,10));
+  return {pieces,solids};
+});
 function floorRug(x: number, y: number, w: number, d: number) {
   g.save();
   g.transform(1, 0, 0.36, 0.62, 0, 0);
@@ -1632,8 +1729,32 @@ function paintCafeShellStatic() {
   box(-420, 0, 840, 24, 203, '#8d5641', '#af784b');
   plane(material.wood, -420, -24, 840, 24, 1, 203);
   const wall = material.cafe;
-  if (wall.naturalWidth)
+  if (wall.naturalWidth && roomIndex===2)
     g.drawImage(wall, 0, 0, 1774, 445, -402, -201, 804, 201);
+  else if(wall.naturalWidth){
+    tile(material.wood,-403,-203,806,204,1);
+    rect(-403,-203,806,203,accents[roomIndex]+'ac');
+    for(let u=-400;u<402;u+=60){
+      rect(u,-200,4,200,'#311c2182');
+      rect(u+4,-200,1,200,'#ffc67860');
+    }
+    g.drawImage(wall,1206,0,568,440,148,-200,252,200);
+    g.drawImage(wall,1206,0,466,410,-398,-200,167,165);
+    for(const u of [-231,139])rect(u,-201,9,201,'#45291e');
+    rect(-128,-148,260,60,'#301f1b');
+    rect(-125,-145,254,54,'#d6a460');
+    rect(-123,-143,250,50,accents[roomIndex]);
+    textAt([...shops[roomIndex]].join('  '),2,-108,29,'#fff0be');
+    halo(0,-106,130,'#ffcd633e',.56);
+    for (const u of [-224,98]) stamp(material.foliage,u,-201,91,62);
+    const board=['鲜花预订　同城急送','旧书回收　以书换书','','手作烘焙　每日两炉','烟酒副食　日用百货','码头直送　当季鲜果'][roomIndex];
+    rect(-114,-85,228,24,'#271d19');
+    textAt(board,0,-68,14,'#ffe3af');
+    for(const u of [-198,128]) {
+      rect(u,-204,2,97,'#30201a');
+      stamp(material.foliage,u-39,-146,75,57);
+    }
+  }
   if (period === 3) rect(143, -201, 257, 201, '#0a1937a6');
   for (const x of [-420, 400]) {
     box(x, 560, 20, 560, 125, '#633625', '#edb982', '#5e4736');
@@ -1655,12 +1776,19 @@ function paintCafeShellStatic() {
     shade(0, 0, 84, 254, 0.65);
     g.restore();
   }
+  if (roomIndex!==2) {
+    ground(-400,0,800,558,accents[roomIndex]+'36');
+    floorRug(-298,169,221,83);
+    floorRug(-36,350,111,174);
+    if(roomIndex===1)floorRug(128,262,176,128);
+  } else {
   floorRug(-328, 208, 288, 157);
   floorRug(11, 212, 167, 120);
   floorRug(86, 351, 211, 156);
   floorRug(-198, 373, 146, 117);
   floorRug(174, 102, 165, 112);
   floorRug(-85, 82, 88, 112);
+  }
   // A scattering of worn seams and brass tacks follows the plank direction.
   for (let i = 0; i < 710; i++)
     ground(
@@ -1671,7 +1799,7 @@ function paintCafeShellStatic() {
       i % 3 ? '#2a15152e' : '#ffc88e40',
     );
   g.save();
-  gallery();
+  if(roomIndex===2) gallery();
   g.restore();
   // Diffuse daylight falls across the timber before the furniture occludes it.
   g.save();
@@ -1691,7 +1819,7 @@ function paintCafeShellStatic() {
   prop(2, 393, 77, 46, 54);
 }
 function cafeShell() {
-  const key = `${period}|${rain ? 1 : 0}|${block.height}`;
+  const key = `${roomIndex}|${period}|${rain ? 1 : 0}|${block.height}`;
   if (cafeShellKey !== key) {
     cafeShellCache.width = 2200;
     cafeShellCache.height = 1300;
@@ -1712,6 +1840,7 @@ const pieceCache = new Map<
 >();
 const clerk = { ...player, img: sprite('npcs/old_classmate'), x:-94, y:154, facing:'down' as Facing };
 function drawClerk(name:string) {
+  clerk.img=walkers[roomIndex].img;
   person(clerk);
   const u=clerk.x+.36*clerk.y, v=.62*clerk.y-52;
   const near=getWorldSnapshot().nearCafeBar;
@@ -1719,6 +1848,7 @@ function drawClerk(name:string) {
   textAt(name+'  E',u,v-4,12,near?'#ffcf73':'#fff0cb');
 }
 function room() {
+  const furniture=rooms[roomIndex].pieces;
   if (PERF_ON) {
     const tc = performance.now();
     cafeShell();
@@ -1730,7 +1860,35 @@ function room() {
     const u = x + 0.36 * y,
       v = 0.62 * y;
     shade(u + w / 2 - d * 0.17, v - 3, w * 0.81, d * 0.36, 0.89);
-    if (kind === 'case') {
+    if(kind==='shelf'||kind==='island'||kind==='oven'){
+      box(x,y,w,d,h,'#573121','#9b6742','#3a241f');
+      plane(material.wood,x,y-d,w,d,1,h);
+      g.save();
+      g.translate(u,v);
+      drawStock(g,roomIndex,w,h,kind,x+y,material);
+      if(kind==='island') {
+        for(let k=0;k<w-26;k+=28){
+          if(roomIndex===0)prop(2,k+12,-h-3,31,35);
+          else if(roomIndex===1)books(k+5,-h-5,4);
+          else if(roomIndex===5 && material.props.naturalWidth)
+             g.drawImage(material.props,630,225,265,109,k-7,-h-23,35,23);
+          else if(roomIndex===3) {
+            for(let j=0;j<3;j++){
+              rect(k+j*8-4,-h-20,7,17,'#b55e21');
+              rect(k+j*8-3,-h-21,5,15,'#ffbb54');
+              rect(k+j*8-2,-h-18,2,8,'#ffdf92');
+            }
+          } else stamp(k%3?material.drinks:material.snacks,k,-h-23,25,22);
+        }
+      }
+      g.restore();
+      if(kind==='oven')halo(u+w/2,v-30,w*.7,'#ff852357',.52);
+    } else if(kind==='reading'){
+      prop(4,u+8,v,36,42);
+      prop(5,u+55,v,76,72);
+    } else if(kind==='fern')prop(2,u+w/2,v,w,h);
+    else if(kind==='cart')prop(1,u+w/2-9,v,w,h);
+    else if (kind === 'case') {
       // Low book cabinets leave the menu and the top of the window visible.
       const height = h;
       box(x, y, w, d, height, '#4b2820', '#aa683b', '#331f19');
@@ -1845,7 +2003,7 @@ function room() {
   for (const f of furniture) if (f[1] < player.y) item(f);
   person(player);
   for (const f of furniture) if (f[1] >= player.y) item(f);
-  if (sandbox) drawClerk('大宇');
+  if (sandbox) drawClerk(STREET_SHOP_CENTERS[roomIndex].keeper);
   if (PERF_ON) perfRec('cafeFurn', performance.now() - tfurn);
   const tov = PERF_ON ? performance.now() : 0;
   if (!cafeOverlayCache.width) {
@@ -1883,6 +2041,10 @@ function room() {
     g = prev;
   }
   g.drawImage(cafeOverlayCache, -500, -260);
+  if(sandbox){
+    rect(161,316,67,15,'#251812da');
+    textAt('出口 ↓',194,328,12);
+  }
   if (PERF_ON) perfRec('cafeOverlay', performance.now() - tov);
 }
 function enterDemo(e: KeyboardEvent) {
@@ -1904,8 +2066,8 @@ const walkers = [
   'auntie_navy',
   'commuter_teal',
 ].map((name, i) => {
-  const a = centers[i % 5],
-    b = centers[(i + 2) % 5];
+  const a = centers[i % centers.length],
+    b = centers[(i + 2) % centers.length];
   const path = [
     [a, 10],
     [a, 132],
@@ -1942,7 +2104,7 @@ const cars = [
   { x: -288, y: 408, dir: 1 },
   { x: 355, y: 326, dir: -1 },
 ];
-const loopHalf = 1650;
+const loopHalf = 2040;
 // Kerbside tracks stay inside the white lines and clear of parked cars.
 // Equal speeds and spacing prevent passing in a shared track; stops propagate.
 const riders = Array.from({ length: 6 }, (_, i) => {
@@ -1988,11 +2150,11 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
     );
   };
   for (const [i,p] of walkers.entries()) {
-    if(sandbox && i<5){
-      const id=['station_master_liu','teacher_he','old_classmate','auntie_wang','street_customer'][i];
+    if(sandbox && i<centers.length){
+      const id=STREET_SHOP_CENTERS[i].actor;
       const schedule=NPC_SCHEDULE_MAP[id][(['dawn','day','dusk','night'] as const)[period]];
       const west=['night_market','bar','training_center'].includes(schedule.business??schedule.living??'');
-      const b=centers[(i+(west?3:2))%5];
+      const b=centers[(i+(west?3:2))%centers.length];
       if(p.index===0||p.index===1){
         p.path[2][0]=p.path[3][0]=p.path[4][0]=b;
       }
@@ -2074,7 +2236,7 @@ function traffic(dt: number, trafficBoxes: ColBox[]) {
   for (const car of cars) {
     const dx = dt * 168 * car.dir;
     if (!mustYield(carBox(car, car.dir < 0,carScale()), dx, people, 26)) car.x += dx;
-    if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
+    if (car.x * car.dir > loopHalf) car.x = -loopHalf * car.dir;
   }
 }
 // Mirror the moving silhouette at its contact line. Ripples displace
@@ -2432,7 +2594,7 @@ function paintBlock() {
   const halfW = c.width / (2 * streetScale()) + 24;
   const halfH = c.height / (2 * streetScale()) + 24;
   const cx = camera.x + 0.36 * camera.y;
-  const cy = 0.62 * camera.y;
+  const cy = (c.height/2-g.getTransform().f)/streetScale();
   const x0 = Math.max(-2000, Math.floor(cx - halfW));
   const y0 = Math.max(-850, Math.floor(cy - halfH));
   const x1 = Math.min(2000, Math.ceil(cx + halfW));
@@ -2701,15 +2863,16 @@ const emissionBlur = document.createElement('canvas');
 function bakeLights() {
   // Sample each facade once. Threshold warm light and feather the mask
   // so the windows and hand-painted shop signs retain their own silhouettes.
-  emission.width = 1800;
+  const atlasWidth = centers.length * 360;
+  emission.width = atlasWidth;
   emission.height = 332;
   const ctx = emission.getContext('2d')!;
-  ctx.drawImage(block, 1100, 518, 1800, 332, 0, 0, 1800, 332);
-  const pixels = ctx.getImageData(0, 0, 1800, 332);
+  ctx.drawImage(block, 1100, 518, atlasWidth, 332, 0, 0, atlasWidth, 332);
+  const pixels = ctx.getImageData(0, 0, atlasWidth, 332);
   const rgba = pixels.data;
   for (let k = 0; k < rgba.length; k += 4) {
-    const x = (k / 4) % 1800,
-      y = 332 - Math.floor(k / 4 / 1800);
+    const x = (k / 4) % atlasWidth,
+      y = 332 - Math.floor(k / 4 / atlasWidth);
     const i = Math.floor(x / 360),
       u = Math.abs((x % 360) - 180);
     const window = y > 108;
@@ -2729,7 +2892,7 @@ function bakeLights() {
   ctx.putImageData(pixels, 0, 0);
 
   // Cache only light sources. Their mirrored sampling never includes people or props.
-  emissionBlur.width = 1800;
+  emissionBlur.width = atlasWidth;
   emissionBlur.height = 332;
   const bctx = emissionBlur.getContext('2d')!;
   bctx.filter = 'blur(2.4px)';
@@ -2838,7 +3001,7 @@ function multiplyHex(hexA: string, hexB: string) {
 // stay dark and raised edges catch the sky without shimmering as we walk.
 const wetSurface = document.createElement('canvas');
 function bakeWetSurface() {
-  const w = (wetSurface.width = 2400),
+  const w = (wetSurface.width = 3100),
     h = (wetSurface.height = 450);
   const ctx = wetSurface.getContext('2d')!;
   ctx.drawImage(block, 800, 850, w, h, 0, 0, w, h);
@@ -2885,7 +3048,7 @@ function drawRainRipples() {
   g.globalCompositeOperation = 'screen';
   const center = camera.x + 0.36 * camera.y;
   for (let i = 0; i < 290; i++) {
-    const x = -1150 + noise(i * 4 + 31) * 2300;
+    const x = -1150 + noise(i * 4 + 31) * 3010;
     if (Math.abs(center - x) > c.width / (2 * streetScale()) + 12) continue;
     const y = 6 + noise(i * 11 + 12) * 413;
     const t = (last * (0.00135 + noise(i) * 0.00054) + noise(i + 7)) % 1;
@@ -2950,9 +3113,9 @@ function drawAlleyNightFill() {
   for (const [i, x] of alleys.entries()) {
     const start = centers[i] + widths[i] / 2;
     const end = centers[i + 1] - widths[i + 1] / 2;
-    const depth = [284, 277, 250, 287][i];
+    const depth = [284, 277, 250, 287, 269][i];
     const w = end - start - 13;
-    const lampY = [-142, -113, -127, -92][i];
+    const lampY = [-142, -113, -127, -92, -134][i];
     g.save();
     g.beginPath();
     g.rect(start - 2, -depth, w + 16, depth + 24);
@@ -3246,7 +3409,7 @@ const groundLightWorldDry = document.createElement('canvas');
 const groundLightWorldRain = document.createElement('canvas');
 const GL_ORIGIN_X = 1100;
 const GL_ORIGIN_Y = 40;
-const GL_WORLD_W = 2200;
+const GL_WORLD_W = 2800;
 const GL_WORLD_H = 380;
 let cachedShadows: ShadowQuad[] | null = null;
 function getOcclusionShadows(): ShadowQuad[] {
@@ -3324,7 +3487,7 @@ const NF_ORIGIN_Y = 580;
 function getNightFacadeCache(): HTMLCanvasElement {
   const key = `${period}|${block.height}`;
   if (nightFacadeKey === key) return nightFacadeCache;
-  nightFacadeCache.width = 2400;
+  nightFacadeCache.width = 2950;
   nightFacadeCache.height = 700;
   const ctx = nightFacadeCache.getContext('2d')!;
   const prev = g;
@@ -3789,7 +3952,7 @@ function renderLitOutdoors() {
   g.globalAlpha = periodAlpha;
   festoons(true);
   for (const [i, x] of alleys.entries()) {
-    const h = [-142, -113, -127, -92][i];
+    const h = [-142, -113, -127, -92, -134][i];
     halo(x - 13, h, 12, '#ff9f3790');
     halo(x - 13, h, 4, '#ffda91d8');
   }
@@ -3901,7 +4064,7 @@ function chat() {
     g.imageSmoothingEnabled = false;
     if (img.naturalWidth) g.drawImage(frame, -12, -PERSON, 24, PERSON);
     g.scale(i ? -1 : 1, 1);
-    rect(6, -15 + nod * 2, 5, 3, '#d49f70');
+    if(!chatUmbrellas[i].progress) rect(6, -15 + nod * 2, 5, 3, '#d49f70');
     drawUmbrella(3 + i, nod * 0.5, false, chatUmbrellas[i].progress);
     g.restore();
   }
@@ -3915,9 +4078,13 @@ function cup(x: number, y: number) {
 function counter(u: number, v: number, w: number) {
   g.save();
   g.translate(u, v);
-  if (material.cafe.naturalWidth)
+  if (roomIndex===2 && material.cafe.naturalWidth)
     g.drawImage(material.cafe, 13, 213, 462, 225, 8, -33, 53, 26);
-  for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
+  if(roomIndex===0)prop(2,32,-3,41,47);
+  else if(roomIndex===1) books(27,-3,5);
+  else if(roomIndex===4)stamp(material.drinks,5,-34,45,30);
+  else if(roomIndex===5 && material.props.naturalWidth) g.drawImage(material.props,630,225,265,109,5,-27,62,26);
+  else for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
   for (let i = 0; i < 4; i++) {
     const x = 75 + i * 7;
     rect(x, -17, 5, 12, '#733c25');
@@ -3926,7 +4093,7 @@ function counter(u: number, v: number, w: number) {
   }
   for (let i = 0; i < w; i += 20) rect(i, 3, 1, 19, '#58332788');
   rect(55, 4, 76, 16, '#512e26');
-  textAt('请 在 此 取 餐', 93, 17, 12);
+  textAt(['鲜花寄送','图书咨询','请在此取餐','面包出炉','收银台','鲜果称重'][roomIndex], 93, 17, 12);
   rect(w - 29, -22, 19, 15, '#4a3328');
   rect(w - 27, -20, 15, 11, '#344a48');
   textAt('¥', w - 19, -10, 10);
@@ -3935,9 +4102,9 @@ function counter(u: number, v: number, w: number) {
 export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   sandbox=useSandbox;
   geometry=streetGeometry();
-  if(sandbox)['station_master_liu','teacher_he','old_classmate','auntie_wang','street_customer'].forEach((id,i)=>{
+  if(sandbox)STREET_SHOP_CENTERS.forEach(({actor:id,keeper},i)=>{
     walkers[i].img=sprite('npcs/'+id);
-    walkers[i].name=['刘站长','何老师','大宇','王婶','顾客'][i];
+    walkers[i].name=keeper;
   });
   const history:string[]=[];
   function arrive(x:number){
@@ -4052,6 +4219,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
           stages[k] = perfStats(v).avg;
         }
         return {
+          snapshot:getWorldSnapshot(),
           frames: perfSamples.frameMs.length,
           fps: frame.avg > 0 ? Number((1000 / frame.avg).toFixed(1)) : 0,
           avgFrameMs: frame.avg,

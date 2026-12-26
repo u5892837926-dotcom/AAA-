@@ -3,25 +3,31 @@ export type StreetShopId =
   | 'dongqiao_books'
   | 'camellia_cafe'
   | 'rihe_bakery'
-  | 'qinghe_store';
+  | 'qinghe_store'
+  | 'dongqiao_fruit';
 
 export interface StreetShopCenterSpec {
   id: StreetShopId;
   name: string;
   centerX: number;
+  keeper: string;
+  actor: string;
 }
 
-/**
- * Matches the 5 storefront centers in src/street.ts:
- * `const shops = ['南风花房', '东桥书局', '山茶咖啡', '日和面包', '青禾商店'];`
- * `const centers = shops.map((_, i) => (i - 2) * 360);`
- */
+// Canonical order for facades, floor plans, counters and map pins.
 export const STREET_SHOP_CENTERS: readonly StreetShopCenterSpec[] = [
-  { id: 'nanfeng_florist', name: '南风花房', centerX: -720 },
-  { id: 'dongqiao_books', name: '东桥书局', centerX: -360 },
-  { id: 'camellia_cafe', name: '山茶咖啡', centerX: 0 },
-  { id: 'rihe_bakery', name: '日和面包', centerX: 360 },
-  { id: 'qinghe_store', name: '青禾商店', centerX: 720 },
+  {
+    id: 'nanfeng_florist',
+    name: '南风花房',
+    centerX: -720,
+    actor: 'station_master_liu',
+    keeper: '刘站长',
+  },
+  { id: 'dongqiao_books', name: '东桥书局', centerX: -360, actor: 'teacher_he', keeper: '何老师' },
+  { id: 'camellia_cafe', name: '山茶咖啡', centerX: 0, actor: 'old_classmate', keeper: '大宇' },
+  { id: 'rihe_bakery', name: '日和面包', centerX: 360, actor: 'auntie_wang', keeper: '王婶' },
+  { id: 'qinghe_store', name: '青禾商店', centerX: 720, actor: 'partner', keeper: '阿凯' },
+  { id: 'dongqiao_fruit', name: '东桥果行', centerX: 1080, actor: 'old_hai', keeper: '老海' },
 ] as const;
 
 export interface StreetProximityInfo {
@@ -39,6 +45,7 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
   period: number;
   rain: boolean;
   room?: StreetShopId;
+  entrance?: StreetShopId;
   speakerShop?: StreetShopId;
   minute?: number;
 }

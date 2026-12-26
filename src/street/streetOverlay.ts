@@ -51,7 +51,12 @@ import {
 } from './controls';
 import { renderPhone, type PhonePage } from './phone';
 import { taskPanel, eventPanel, reportPanel } from './panels';
-import type { StreetRuntimeController, StreetShopId, StreetWorldSnapshot } from './streetBridge';
+import {
+  STREET_SHOP_CENTERS,
+  type StreetRuntimeController,
+  type StreetShopId,
+  type StreetWorldSnapshot,
+} from './streetBridge';
 
 import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
@@ -476,7 +481,7 @@ export class StreetOverlay {
   }
 
   private triggerContextAction(): void {
-    if (this.snapshot.canEnterCafe || this.snapshot.canExitCafe) {
+    if (this.snapshot.entrance || this.snapshot.canEnterCafe || this.snapshot.canExitCafe) {
       this.controller.toggleInsideCafe();
       return;
     }
@@ -635,12 +640,15 @@ export class StreetOverlay {
     }
 
     let label: string | null = null;
-    if (this.snapshot.canExitCafe) {
-      label = '走出山茶咖啡';
+    if (this.snapshot.entrance) {
+      label = '进入' + DONGQIAO_SHOP_PROFILES[this.snapshot.entrance].name;
+    } else if (this.snapshot.canExitCafe) {
+      label = '走出' + DONGQIAO_SHOP_PROFILES[this.snapshot.room ?? 'camellia_cafe'].name;
     } else if (this.snapshot.canEnterCafe) {
       label = '进入山茶咖啡';
     } else if (this.snapshot.nearCafeBar) {
-      label = '与山茶咖啡吧台互动';
+      label =
+        '与' + (STREET_SHOP_CENTERS.find((s) => s.id === this.snapshot.room)?.keeper ?? '大宇') + '交谈';
     } else if (this.snapshot.speakerShop) {
       label = '与街坊交谈';
     } else if (this.snapshot.nearestShopName) {
@@ -865,8 +873,8 @@ export class StreetOverlay {
     );
     if (kind === 'map') {
       const grid = el('div', 'street-grid');
-      for (const shop of shops) {
-        const here = this.snapshot.nearestShopId === shop.id;
+      for (const shop of this.controller.sandbox ? STREET_SHOP_CENTERS : shops) {
+        const here = (this.snapshot.room ?? this.snapshot.nearestShopId) === shop.id;
         const reason = destination(this.state, shop.id);
         const b = button(
           here ? 'here' : '',
@@ -978,7 +986,7 @@ export class StreetOverlay {
         'p',
         '',
         this.controller.sandbox
-          ? '沿人行道向左走两家店，在南风花房门前按 E 注册接单。'
+          ? '沿人行道向左走两家店，按 E 进南风花房。沿中间通道向上走，再往左找刘站长按 E 接单。'
           : '沿街向左走两家店，到南风花房按 E 进店。向右走到柜台，再按 E。',
       ),
       el(

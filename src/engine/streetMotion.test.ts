@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alleyBounds, streetLanes, fullStreetBounds, laneEnd,
   bikeBox,
   cafeBounds,
   cafeTarget,
@@ -28,6 +29,16 @@ it('keeps sandbox door, shoulder and cargo roof heights relative to the player',
 
 const start = { x: 0, y: 128, stride: 0, facing: 'down' as const };
 describe('street controls', () => {
+  it.each(streetLanes)('confines projected movement in the alley at %i',axis=>{
+    const point={...start,x:axis-.36*10,y:10};
+    const end=moveActor(point,{x:0,y:-1},1,alleyBounds(point),[]);
+    expect(end.y).toBe(laneEnd);
+    const wall=moveActor(end,{x:1,y:0},1,alleyBounds(end),[]);
+    expect(projectStep(wall).x).toBeCloseTo(axis+16);
+    const exit=moveActor(wall,{x:0,y:1},1,alleyBounds(wall),[]);
+    expect(exit.y).toBeGreaterThan(10);
+    expect(alleyBounds({x:axis+180,y:10})).toBe(fullStreetBounds);
+  });
   it.each([
     [0, -1, 'up'],
     [0, 1, 'down'],

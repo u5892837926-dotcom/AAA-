@@ -158,6 +158,12 @@ export const DONGQIAO_SHOP_PROFILES: Record<StreetShopId, StreetShopProfile> = {
     keeperNote: '「后厨揉面打包每天忙不过来，想学手艺随时系上围裙。」',
     actionIds: ['bakery_helper', 'bakery_unlock_cook'],
   },
+  dongqiao_fruit: {
+    id: 'dongqiao_fruit', name: '东桥果行', address: '东桥街 6 号',
+    subtitle: '码头直送 · 鲜果批零',
+    keeperNote: '「这批橘子天亮前才到的，搭把手把果箱搬进来吧。」',
+    actionIds: ['fruit_porter', 'fruit_tea'],
+  },
   qinghe_store: {
     id: 'qinghe_store',
     name: '青禾商店',
@@ -347,6 +353,11 @@ export function getStreetShopActions(
       ];
     }
 
+    case 'dongqiao_fruit':
+      return [
+        getPartTimeView(state,config,'village_porter','fruit_porter','帮忙卸果箱','把今天到货的箱子搬进库房，按搬运散工日结。',wangMods.partTimePayMultiplier,ptTag),
+        getItemBuyView(state,config,'tea_gift_box','fruit_tea','买茶叶礼盒','随果篮搭售的街坊伴手礼。'),
+      ];
     case 'qinghe_store': {
       const offer = streetPackOffer(state, config);
       const upgrade: StreetShopActionView = {
@@ -941,6 +952,11 @@ export function executeStreetShopAction(
     }
   }
 
+  if (shopId === 'dongqiao_fruit') {
+    if (actionId === 'fruit_porter') return applyWorkBonusAndArc(
+      performPartTimeJob(state,config,'village_porter',rng), '搬运果箱', wangMods.partTimePayMultiplier);
+    if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
+  }
   if (shopId === 'qinghe_store') {
     if (actionId === 'store_pack') {
       const offer = streetPackOffer(state, config);

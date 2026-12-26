@@ -378,7 +378,8 @@
     repeating-linear-gradient(90deg, #535558 0 18%, #939593 18% 20%);
 }
 .street-grid button {
-  width: 19%;
+  flex: 1;
+  min-width: 0;
   display: grid;
   justify-items: center;
   gap: 0.55em;
