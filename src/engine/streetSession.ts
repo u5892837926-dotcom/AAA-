@@ -374,7 +374,7 @@ export function getStreetShopActions(
           config,
           'energy_drink',
           'store_buy_energy',
-          '买魔爪功能饮料',
+          '买魔瓜功能饮料',
           '赶单必备提神水（随身包饮用 +1 精力）。',
           supplyMult,
           combinedSupplyTag,

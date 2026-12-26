@@ -66,8 +66,8 @@ with sync_playwright() as pw:
     def choose(label):
         p.locator('button').filter(has_text=label).first.click(timeout=2500)
         wait(160)
-    choose('买魔爪功能饮料')
-    choose('买魔爪功能饮料')
+    choose('买魔瓜功能饮料')
+    choose('买魔瓜功能饮料')
     press('Escape')
     press('4')
     shot('bag')

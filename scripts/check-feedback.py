@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     leave()
     walk('d',9500)
     counter()
-    choose('买魔爪功能饮料')
+    choose('买魔瓜功能饮料')
     wait(200)
     press('Escape')
     press('4')
