@@ -59,7 +59,8 @@ function wheel(g: Canvas, x: number, y: number, r: number, spin: number) {
 }
 // The position is the middle of the near tyre contact line. Across the
 // vehicle, use the same world-space projection as the buildings.
-const DEPTH = 38;
+export const VEHICLE_DEPTH = 38;
+const DEPTH = VEHICLE_DEPTH;
 const DX = 0.36 * DEPTH,
   DY = 0.62 * DEPTH;
 

@@ -5,6 +5,20 @@ import {
   umbrellaPose,
   type StaggeredUmbrellaState,
 } from './engine/umbrella';
+import { streetPose } from './street/heroFrames';
+import {
+  bikeBox,
+  carBox,
+  cafeBounds,
+  cafeTarget,
+  contains,
+  expand,
+  followCamera,
+  moveActor,
+  mustYield,
+  streetBounds,
+  type Facing,
+} from './engine/streetMotion';
 import { drawCar, drawBike, drawRider, SEDAN, VAN } from './streetVehicles';
 import {
   arm,
@@ -748,16 +762,10 @@ function buildStreetProps(): StreetProp[] {
   }
   // Parked cars & vans on south kerbside bays
   for (const [screenX, paint, van] of parkedCars) {
-    const len = (van ? VAN : SEDAN).length;
     const wx = screenX - 0.36 * PARKED_Y;
     list.push({
       y: PARKED_Y,
-      col: {
-        x0: wx - len / 2 - 2,
-        x1: wx + len / 2 + 2,
-        y0: PARKED_Y - 40,
-        y1: PARKED_Y + 4,
-      },
+      col: carBox({x:wx,y:PARKED_Y},van),
       paint: () => {
         g.save();
         g.translate(screenX, 0.62 * PARKED_Y);
@@ -779,19 +787,15 @@ function buildStreetProps(): StreetProp[] {
 }
 const streetProps = buildStreetProps();
 const lampCasters = streetProps.flatMap((p) => (p.occlude ? [p.occlude] : []));
-function isOutdoorBlocked(px: number, py: number, padX = 9, padY = 5) {
-  for (const item of streetProps) {
-    const b = item.col;
-    if (
-      b &&
-      px + padX > b.x0 &&
-      px - padX < b.x1 &&
-      py + padY > b.y0 &&
-      py - padY < b.y1
-    )
-      return true;
-  }
-  return false;
+const propBoxes = streetProps.flatMap((p) => (p.col ? [p.col] : []));
+const streetSolids = propBoxes.map((b) => expand(b));
+const walkerSolids = propBoxes.map((b) => expand(b, 8, 4));
+
+function trafficSolids() {
+  return [
+    ...cars.map((car) => expand(carBox(car, car.dir < 0))),
+    ...riders.map((bike) => expand(bikeBox(bike))),
+  ];
 }
 function marketDetails() {
   for (const [i, x] of centers.entries()) {
@@ -894,8 +898,8 @@ function applyCamera(ctx: CanvasRenderingContext2D) {
     0,
     0,
     WORLD_SCALE,
-    c.width / 2 - WORLD_SCALE * (camera.x + 0.36 * camera.y),
-    c.height / 2 - WORLD_SCALE * 0.62 * camera.y,
+    Math.round(c.width / 2 - WORLD_SCALE * (camera.x + 0.36 * camera.y)),
+    Math.round(c.height / 2 - WORLD_SCALE * 0.62 * camera.y),
   );
 }
 const PERF_ON =
@@ -980,7 +984,17 @@ function sprite(name: string) {
   img.src = './assets/sprites/' + name + '.png';
   return img;
 }
+type StreetPerson = {
+  stride: number;
+  moving: boolean;
+  x: number;
+  y: number;
+  img: HTMLImageElement;
+  dir: number;
+  facing?: Facing;
+};
 const player = {
+  facing: 'down' as Facing,
   stride: 0,
   moving: false,
   x: 0,
@@ -1021,12 +1035,7 @@ function emitStateChange(force = false) {
 function toggleInsideCafeDoor(): boolean {
   if (Math.abs(player.x) > 52) return false;
   if (inside ? player.y < 490 : player.y > 135) return false;
-  inside = !inside;
-  umbrellaProgress = 0;
-  player.x = 0;
-  player.y = inside ? 512 : 68;
-  camera.x = inside ? roomFocus('x') : player.x;
-  camera.y = inside ? roomFocus('y') : player.y;
+  placeAtDoor(!inside);
   emitStateChange(true);
   return true;
 }
@@ -1119,7 +1128,7 @@ function drawUmbrella(
   }
   g.restore();
 }
-function drawPersonShadow(p: typeof player, step: number) {
+function drawPersonShadow(p: StreetPerson, step: number) {
   // Grounded contact shadow directly beneath feet
   g.fillStyle = 'rgba(18, 14, 24, 0.48)';
   g.beginPath();
@@ -1212,19 +1221,28 @@ function drawPersonShadow(p: typeof player, step: number) {
     g.restore();
   }
 }
-function person(p: typeof player, umbrellaIdx = -1) {
+function person(p: StreetPerson, umbrellaIdx = -1) {
   g.save();
   g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
-  const step = p.moving
-    ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
-    : 0;
+  const pose =
+    p.facing && p.img.naturalWidth
+      ? streetPose(p.img, p.facing, p.stride, p.moving)
+      : null;
+  const step = pose
+    ? pose.step
+    : p.moving
+      ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(p.stride / 3) % 8]
+      : 0;
   if (!paintingLightMask) drawPersonShadow(p, step);
   g.scale(p.dir, 1);
   if (p.img.naturalWidth) {
     const w = (PERSON * p.img.width) / p.img.height;
     const h = p.img.height,
-      bob = Math.abs(step) === 2 ? 1 : 0;
-    if (!p.moving) g.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
+      bob = pose?.bob ?? (Math.abs(step) === 2 ? 1 : 0);
+    if (pose) {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(pose.frame, -12, -PERSON, 24, PERSON);
+    } else if (!p.moving) g.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
     else {
       for (const side of [-1, 1]) {
         g.save();
@@ -1246,7 +1264,10 @@ function person(p: typeof player, umbrellaIdx = -1) {
       }
       g.drawImage(p.img, 0, 0, p.img.width, h * 0.75, -w / 2, -36 + bob, w, 27);
     }
-    const uProg = 'umbrella' in p ? (p as (typeof walkers)[number]).umbrella.progress : umbrellaProgress;
+    const uProg =
+      'umbrella' in p
+        ? (p as (typeof walkers)[number]).umbrella.progress
+        : umbrellaProgress;
     if ('pause' in p && Number(p.pause) > 0 && !uProg) {
       const hand = Math.round(Math.sin(last * 0.007));
       rect(4, -18 + hand, 6, 8, '#242536');
@@ -1259,7 +1280,8 @@ function person(p: typeof player, umbrellaIdx = -1) {
         litCtx.clearRect(0, 0, 64, 64);
         litCtx.save();
         litCtx.translate(32, 54);
-        litCtx.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
+        if (pose) litCtx.drawImage(pose.frame, -12, -PERSON, 24, PERSON);
+        else litCtx.drawImage(p.img, -w / 2, -PERSON, w, PERSON);
         litCtx.globalCompositeOperation = 'source-atop';
         litCtx.fillStyle = '#ffd28a';
         litCtx.fillRect(-32, -54, 64, 64);
@@ -1282,15 +1304,23 @@ function person(p: typeof player, umbrellaIdx = -1) {
   }
   g.restore();
 }
-function roomFocus(axis: 'x' | 'y') {
-  return axis === 'x'
-    ? 24 + 0.58 * player.x
-    : 40 + ((player.y - 12) / (548 - 12)) * 182;
+function placeAtDoor(entering: boolean) {
+  inside = entering;
+  umbrellaProgress = 0;
+  player.x = 0;
+  player.y = inside ? 512 : 68;
+  player.facing = inside ? 'up' : 'down';
+  player.dir = 1;
+  player.stride = 0;
+  player.moving = false;
+  const { x, y } = inside ? cafeTarget(player) : player;
+  camera.x = x;
+  camera.y = y;
 }
 
 let last = performance.now();
 function tick(now: number) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
@@ -1298,36 +1328,18 @@ function tick(now: number) {
     Number(!inputLocked && !posing && (keys.has(a) || keys.has(b)));
   const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
     dy = down('s', 'arrowdown') - down('w', 'arrowup');
-  const oldX = player.x,
-    oldY = player.y;
-  if (dx) player.dir = dx;
-  const speed = (185 * dt) / Math.max(1, Math.hypot(dx, dy));
-  if (inside) {
-    const x = player.x + dx * speed,
-      y = player.y + dy * speed;
-    const free = (a: number, b: number) =>
-      Math.abs(a) < 378 &&
-      b > 12 &&
-      b < 548 &&
-      !furniture.some(
-        ([u, v, w, d]) =>
-          a > u - 11 && a < u + w + 11 && b > v - d - 10 && b < v + 10,
-      );
-    if (free(x, player.y)) player.x = x;
-    if (free(player.x, y)) player.y = y;
-  } else {
-    const nx = Math.max(-850, Math.min(850, player.x + dx * speed));
-    const ny = Math.max(10, Math.min(665, player.y + dy * speed));
-    if (!isOutdoorBlocked(nx, player.y)) player.x = nx;
-    if (!isOutdoorBlocked(player.x, ny)) player.y = ny;
-  }
-  const distance = Math.hypot(player.x - oldX, player.y - oldY);
-  player.moving = distance > 0;
-  player.stride += distance * 0.58;
-  for (const axis of ['x', 'y'] as const)
-    camera[axis] +=
-      ((inside ? roomFocus(axis) : player[axis]) - camera[axis]) *
-      (1 - Math.exp(-9 * dt));
+  const trafficBoxes = inside ? [] : trafficSolids();
+  const next = moveActor(
+    player,
+    { x: dx, y: dy },
+    dt,
+    inside ? cafeBounds : streetBounds,
+    inside ? roomSolids : [...streetSolids, ...trafficBoxes],
+  );
+  Object.assign(player, next);
+  player.dir = player.facing === 'left' ? -1 : 1;
+  const target = inside ? cafeTarget(player) : player;
+  Object.assign(camera, followCamera(camera, target, dt));
   if (!inside) {
     for (let i = 0; i < chatUmbrellas.length; i++) {
       chatUmbrellas[i] = stepStaggeredUmbrella(
@@ -1337,13 +1349,12 @@ function tick(now: number) {
         rain ? pickOpenDelay : pickCloseDelay,
       );
     }
-    traffic(dt);
+    traffic(dt, trafficBoxes);
   }
   emitStateChange(false);
   draw();
   requestAnimationFrame(tick);
 }
-
 function minimap() {
   g.save();
   g.translate(c.width - 210, 24);
@@ -1466,6 +1477,9 @@ const furniture: Piece[] = [
   [-57, 473, 28, 27, 35, 'plant'],
 ];
 furniture.sort((a, b) => a[1] - b[1]);
+const roomSolids = furniture.map(([x, y, w, d]) =>
+  expand({ x0: x, x1: x + w, y0: y - d, y1: y }, 11, 10),
+);
 function floorRug(x: number, y: number, w: number, d: number) {
   g.save();
   g.transform(1, 0, 0.36, 0.62, 0, 0);
@@ -1892,12 +1906,14 @@ const riders = Array.from({ length: 6 }, (_, i) => {
     img: walkers[(motor ? [7, 1, 4] : [5, 0, 6])[k]].img,
   };
 });
-function ride(dt: number) {
+function ride(dt: number, people: StreetPerson[]) {
   for (const bike of riders) {
-    const waiting = [player, ...walkers].some((p) => {
-      const ahead = (p.x - bike.x) * bike.dir;
-      return ahead >= 0 && ahead < 64 && Math.abs(p.y - bike.y) < 43;
-    });
+    const waiting = mustYield(
+      bikeBox(bike),
+      bike.dir * bike.speed * dt,
+      people,
+      24,
+    );
     const following = riders.some((other) => {
       if (other === bike || other.dir !== bike.dir) return false;
       const ahead = (other.x - bike.x) * bike.dir;
@@ -1910,7 +1926,14 @@ function ride(dt: number) {
     if (bike.dir * bike.x > loopHalf) bike.x -= bike.dir * loopHalf * 2;
   }
 }
-function traffic(dt: number) {
+function traffic(dt: number, trafficBoxes: ColBox[]) {
+  const isOutdoorBlocked = (x: number, y: number) => {
+    const point = { x, y };
+    return (
+      trafficBoxes.some((b) => contains(b, point)) ||
+      walkerSolids.some((b) => contains(b, point))
+    );
+  };
   for (const p of walkers) {
     p.umbrella = stepStaggeredUmbrella(
       p.umbrella,
@@ -1935,20 +1958,21 @@ function traffic(dt: number) {
       d = Math.hypot(dx, dy);
     if (dx) p.dir = Math.sign(dx);
     const step = dt * 66;
+    const ratio = d > step ? step / d : 1;
+    const target = { x: p.x + dx * ratio, y: p.y + dy * ratio };
+    if (trafficBoxes.some((b) => contains(b, target))) continue;
     if (d <= step) {
-      if (!isOutdoorBlocked(x, y, 8, 4)) {
-        p.x = x;
-        p.y = y;
-      }
+      if (isOutdoorBlocked(x, y)) continue;
+      p.x = x;
+      p.y = y;
       p.index = next;
       if (y <= 10) p.wait = 3;
       if (next === 2 || next === 8) p.pause = 1.5 + noise(x) * 2;
     } else {
-      const vx = (dx / d) * step;
-      const vy = (dy / d) * step;
-      const nx = p.x + vx;
-      const ny = p.y + vy;
-      if (!isOutdoorBlocked(nx, ny, 8, 4)) {
+      const { x: nx, y: ny } = target;
+      const vx = nx - p.x;
+      const vy = ny - p.y;
+      if (!isOutdoorBlocked(nx, ny)) {
         p.x = nx;
         p.y = ny;
         p.moving = true;
@@ -1964,7 +1988,7 @@ function traffic(dt: number) {
           [p.x - px, p.y - py],
         ];
         for (const [cx, cy] of candidates) {
-          if (!isOutdoorBlocked(cx, cy, 8, 4)) {
+          if (!isOutdoorBlocked(cx, cy)) {
             p.x = cx;
             p.y = cy;
             p.moving = true;
@@ -1975,13 +1999,11 @@ function traffic(dt: number) {
       }
     }
   }
-  ride(dt);
+  const people = [player, ...walkers.filter((p) => p.wait <= 0)];
+  ride(dt, people);
   for (const car of cars) {
-    const blocked = [...walkers, player].some((p) => {
-      const ahead = (p.x - car.x) * car.dir;
-      return ahead >= 0 && ahead < 106 && Math.abs(p.y - car.y) < 61;
-    });
-    if (!blocked) car.x += dt * 168 * car.dir;
+    const dx = dt * 168 * car.dir;
+    if (!mustYield(carBox(car, car.dir < 0), dx, people, 26)) car.x += dx;
     if (car.x * car.dir > 1750) car.x = -1750 * car.dir;
   }
 }
@@ -2085,7 +2107,7 @@ function drawTraffic(lightMask?: CanvasRenderingContext2D) {
     layers.push(propLayer);
   }
   layers.push({ y: 375 / 0.62, paint: () => chat() });
-  const addWalker = (p: typeof player, idx: number) =>
+  const addWalker = (p: StreetPerson, idx: number) =>
     layers.push({
       y: p.y,
       paint: () => person(p, idx),
@@ -2547,12 +2569,14 @@ function contactShadows() {
   }
 }
 function foreground() {
-  // Separate foreground moves a little faster than the street and leaves
-  // the focus area clear when the player reaches the opposite pavement.
+  // Fixed street anchors. Fade near obstructions instead of dragging the
+  // terrace along with the camera when crossing the road.
+  const fade = Math.max(0, Math.min(1, (camera.y - 160) / 155));
+  if (fade >= 1) return;
   g.save();
-  const y = 196 + Math.max(0, camera.y - 200) * 0.72;
-  g.translate(-0.075 * camera.x, y);
-  const viewAxis = camera.x + 0.36 * camera.y + 0.075 * camera.x;
+  g.globalAlpha *= 1 - fade * fade * (3 - 2 * fade);
+  g.translate(0, 196);
+  const viewAxis = camera.x + 0.36 * camera.y;
   const viewHalfW = c.width / (2 * WORLD_SCALE) + 920;
   for (let i = -2; i <= 2; i++) {
     const x = i * 1210;
@@ -3818,14 +3842,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
       }
     },
     toggleInsideCafe() {
-      if (toggleInsideCafeDoor()) return inside;
-      inside = !inside;
-      umbrellaProgress = 0;
-      player.x = 0;
-      player.y = inside ? 512 : 68;
-      camera.x = inside ? roomFocus('x') : player.x;
-      camera.y = inside ? roomFocus('y') : player.y;
-      emitStateChange(true);
+      toggleInsideCafeDoor();
       return inside;
     },
     onInteract(listener) {
@@ -3848,12 +3865,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement) {
         period = Math.max(0, Math.min(3, Math.round(p)));
         rain = r;
         if (typeof isIn === 'boolean' && isIn !== inside) {
-          inside = isIn;
-          umbrellaProgress = 0;
-          player.x = 0;
-          player.y = inside ? 512 : 68;
-          camera.x = inside ? roomFocus('x') : player.x;
-          camera.y = inside ? roomFocus('y') : player.y;
+          placeAtDoor(isIn);
         }
         emitStateChange(true);
       },
