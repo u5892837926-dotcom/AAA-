@@ -382,3 +382,70 @@ describe('新游戏流程接入 · 存档与行动', () => {
     expect(DAY_ONE_GOALS.lodging.feedback).toBe('行李放下了，今晚有地方睡。');
   });
 });
+
+describe('山茶咖啡 · 大宇首班邀约', () => {
+  const run = (s: GameState, action = 'cafe_parttime') =>
+    executeStreetShopAction(s, config, 'camellia_cafe', action);
+  const fresh = () => completeDayOneGoal(startDayOne(legacySave()), 'lodging').state;
+  const first = () => run(fresh()).state;
+  it('首班让柜台本人记住你，保留王婶与刘站长的原有工作进度', () => {
+    const s = fresh();
+    const worked = run(s);
+    expect(worked.ok).toBe(true);
+    expect(worked.state.npcFavorability?.old_classmate).toBe(25);
+    expect(worked.state.wangArc).toBeDefined();
+    expect(worked.state.liuArc).toBeDefined();
+    expect(worked.state.dayuShift?.status).toBe('offered');
+    expect(worked.state.dayuShift?.receipt).toContain('大宇好感 +5');
+    expect(worked.state.logs.some(l => l.text.includes('山茶咖啡吧台'))).toBe(true);
+    expect(dayOneStatus(worked.state).next).toBe('met');
+  });
+  it('接团单只占一次兼职，额外酬劳按实际收入结算，不自动结季', () => {
+    const s = first();
+    const ordinary = run(s);
+    const order = run(s, 'dayu_order');
+    expect(order.ok).toBe(true);
+    expect(order.cashDelta).toBe(ordinary.cashDelta + 300);
+    expect(order.state.statsSummary.totalEarned).toBe(ordinary.state.statsSummary.totalEarned + 300);
+    expect(order.state.partTimeIncomeThisTurn).toBe(ordinary.state.partTimeIncomeThisTurn! + 300);
+    expect(order.state.partTimeCountThisTurn).toBe(2);
+    expect(order.state.turn).toBe(s.turn);
+    expect(order.state.clockMinutes).toBe(s.clockMinutes! + 180);
+    expect(order.state.npcFavorability?.old_classmate).toBe(28);
+    expect(dayOneStatus(order.state).done).toBe(true);
+    expect(run(order.state,'dayu_lesson').ok).toBe(false);
+  });
+  it('手冲课与团单互斥，兼职满员时仍能学，跨午夜保留季度', () => {
+    const s = { ...first(), clockMinutes: 1430, partTimeCountThisTurn: 2 };
+    expect(run(s,'dayu_order')).toMatchObject({ok:false,state:s});
+    const lesson = run(s,'dayu_lesson');
+    expect(lesson.ok).toBe(true);
+    expect(lesson.state.skills.cooking).toBe(s.skills.cooking + 1);
+    expect(lesson.state.stats.stress).toBe(s.stats.stress - 5);
+    expect(lesson.state.stats.energy).toBe(s.stats.energy);
+    expect(lesson.state.cash).toBe(s.cash);
+    expect(lesson.state.turn).toBe(s.turn);
+    expect(lesson.state.clockMinutes).toBe(35);
+    expect(lesson.state.npcFavorability?.old_classmate).toBe(31);
+    expect(run(lesson.state,'dayu_lesson').ok).toBe(false);
+    expect(dayOneStatus(lesson.state).done).toBe(true);
+  });
+  it('不能抢先领单，失败不消耗时间或给好感，旧档不重开引导', () => {
+    const s = fresh();
+    expect(run(s,'dayu_lesson')).toMatchObject({ok:false,state:s});
+    const tired = { ...s, stats: {...s.stats,energy:0} };
+    expect(run(tired)).toMatchObject({ok:false,state:tired});
+    expect(run(legacySave()).state.dayuShift).toBeUndefined();
+  });
+  it('暂不答复可存读档，重复普通班不反复加好感', async () => {
+    vi.stubGlobal('localStorage', createMemoryStorage());
+    const s = first();
+    await persistStreetState(s);
+    const saved = (await loadOrCreateStreetSession(config)).state;
+    expect(saved.dayuShift).toEqual(s.dayuShift);
+    const next = run(saved).state;
+    expect(next.npcFavorability?.old_classmate).toBe(25);
+    expect(next.dayuShift?.status).toBe('offered');
+    expect(run(next,'dayu_lesson').ok).toBe(true);
+  });
+});

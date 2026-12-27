@@ -1083,6 +1083,12 @@ export interface GameState {
   wangArc?: WangArcState;
   liuArc?: LiuArcState;
   chenArc?: ChenArcState;
+  /** One invitation, saved across visits and quarter boundaries. */
+  dayuShift?: {
+    status: 'offered' | 'order' | 'lesson';
+    receipt: string;
+    turn: number;
+  };
   zhouArc?: ZhouArcState;
   homeState?: HomeState;
   neighborState?: NeighborState;
