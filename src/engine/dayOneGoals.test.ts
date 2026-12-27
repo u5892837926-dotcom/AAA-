@@ -1,3 +1,5 @@
+import { settleBusinessesForQuarter } from "./businessEngine";
+import { getRngFromState } from "./gameLoop";
 import { getHomeAccessStatus } from './homeEngine';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -450,4 +452,31 @@ describe('山茶咖啡 · 大宇首班邀约', () => {
     expect(next.dayuShift?.status).toBe('offered');
     expect(run(next,'dayu_lesson').ok).toBe(true);
   });
+});
+
+it('首日小费、团单与兼职加成按实收记账，跨夜存读档不重发，季末只扣生活费', async () => {
+  vi.stubGlobal('localStorage', createMemoryStorage());
+  const s = await resetStreetSession(config, 'auto', SETUP);
+  const tipped = { ...config, parttime: config.parttime.map(job => job.id !== 'night_helper' ? job :
+    { ...job, events: job.events.filter(e => e.id === 'helper_meal_bonus').map(e => ({ ...e, probability: 1 })) }) };
+  const work = (st: GameState, id: string) => executeStreetShopAction(st, tipped, 'camellia_cafe', id);
+  const first = work(s, 'cafe_parttime');
+  expect(first.cashDelta).toBe(3000);
+  expect(first.state.clockMinutes).toBe(s.clockMinutes! + 180);
+  const order = work({ ...first.state, clockMinutes: 1380 }, 'dayu_order');
+  expect(order.state.clockMinutes).toBe(120);
+  expect(order.state.turn).toBe(s.turn);
+  const income = order.state.cash - s.cash;
+  expect(income).toBe(6300);
+  expect(order.state.statsSummary.totalEarned - s.statsSummary.totalEarned).toBe(income);
+  await persistStreetState(order.state);
+  const saved = (await loadOrCreateStreetSession(config)).state;
+  expect(saved.partTimeIncomeThisTurn).toBe(income);
+  expect(work(saved, 'dayu_order')).toMatchObject({ ok: false, state: saved });
+  const end = settleBusinessesForQuarter(saved, config, getRngFromState(saved));
+  expect(end.lastQuarterSummary?.partTimeIncome).toBe(income);
+  expect(end.cash).toBe(saved.cash - end.lastQuarterSummary!.livingCost);
+  const boosted = work({ ...first.state, wangArc: { ...first.state.wangArc!, stage: 'resolved_decline' } }, 'cafe_parttime');
+  expect(boosted.cashDelta).toBe(3450);
+  expect(boosted.state.partTimeIncomeThisTurn).toBe(boosted.state.cash - s.cash);
 });

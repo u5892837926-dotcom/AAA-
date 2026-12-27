@@ -1454,6 +1454,9 @@ export function executeStreetShopAction(
         next = {
           ...next,
           cash: next.cash + bonus,
+          // Delivery uses this wrapper too, but does not consume a part-time slot.
+          ...((next.partTimeCountThisTurn ?? 0) > (state.partTimeCountThisTurn ?? 0)
+            ? { partTimeIncomeThisTurn: (next.partTimeIncomeThisTurn ?? 0) + bonus } : {}),
           statsSummary: {
             ...next.statsSummary,
             totalEarned: next.statsSummary.totalEarned + bonus,
