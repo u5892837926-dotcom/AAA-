@@ -1,3 +1,4 @@
+import { settleMinigameOutcome, validateMinigameLaunch, type MinigamePlayOutcome } from './minigameEngine';
 import type {
   GameConfigBundle,
   GameState,
@@ -1412,6 +1413,30 @@ export interface StreetActionResult {
   message: string;
   cashDelta: number;
   state: GameState;
+}
+
+export const STREET_RIDE = {
+  minigameId: 'delivery', careerId: 'delivery', locationId: 'delivery_hub', deliveryZone: 'low_residence',
+} as const;
+
+export function settleStreetRide(state: GameState, config: GameConfigBundle, outcome: MinigamePlayOutcome) {
+  const check = validateMinigameLaunch(state, config, STREET_RIDE);
+  if (!check.ok) return { ok: false as const, state, message: check.reason ?? '暂不可接单' };
+  const result = settleMinigameOutcome(state, config, STREET_RIDE, outcome, getRngFromState(state));
+  if (!result.ok) return { ok: false as const, state, message: result.message };
+  const timed = advanceClockForAction(result.state, 'delivery_ride', 'work', config.clock);
+  const job = completeDayOneGoal(timed, 'job');
+  const delta = (key: 'energy' | 'stamina' | 'stress') => {
+    const value = timed.stats[key] - state.stats[key];
+    return (value > 0 ? '+' : '') + value;
+  };
+  const detail = [
+    outcome.skipped ? '跳过骑行 · B 档' : '鲜花送达',
+    formatClock(state.clockMinutes ?? 510) + ' → ' + formatClock(timed.clockMinutes ?? 510),
+    '精力 ' + delta('energy'), '体力 ' + delta('stamina'), '压力 ' + delta('stress'),
+    job.changed ? '✓ 第一份活到手' : '',
+  ].filter(Boolean).join(' · ');
+  return { ...result, ok: true as const, state: job.state, report: { ...result.report, streetRideDetail: detail } };
 }
 
 export function executeStreetShopAction(

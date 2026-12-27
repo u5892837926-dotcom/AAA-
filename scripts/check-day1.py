@@ -89,6 +89,42 @@ with sync_playwright() as pw:
         return page.evaluate('window.cameraMatrix')
     street = camera()
     assert abs(street[0]-min(1600/730,900/462)) < .001, street
+    if os.getenv('DAYU_ROUTE') == 'delivery':
+        for key,n in [('a',59),('a',36),('w',7),('s',5),('d',11),('w',10),('e',2),('w',19),('a',18),('e',2)]:
+            walk(key,n)
+        save_shot(page,tick,'florist')
+        def choose(label):
+            page.locator('button').filter(has_text=label).first.click(force=True)
+            page.wait_for_timeout(450)
+            tick(3)
+        choose('注册「城市外卖员」')
+        rider = state()
+        assert rider['cash'] == start - 300 and 'day1_job' not in rider['flags']
+        choose('电动车派送')
+        save_shot(page,tick,'riding')
+        for i in range(65):
+            if page.locator('.ride-receipt').count():
+                break
+            page.keyboard.press(['w','Space','s','s','w'][i%5])
+            tick(14)
+            page.wait_for_timeout(570)
+        page.wait_for_timeout(600)
+        tick(35)
+        receipt = page.locator('.ride-receipt').inner_text()
+        print(receipt)
+        save_shot(page,tick,'delivery-receipt')
+        paid = state()
+        for s in (rider,paid):
+            print(s['cash'],s['clockMinutes'],s['turn'],s['flags'],s['stats'],s['careerState']['careers']['delivery'])
+        assert '第一份活到手' in receipt and 'day1_job' in paid['flags']
+        assert 'day1_lodging' not in paid['flags'] and paid['turn'] == rider['turn']
+        assert paid['clockMinutes'] == (rider['clockMinutes'] + 240) % 1440
+        assert paid['stats']['energy'] == rider['stats']['energy'] - 1
+        assert paid['cash'] > rider['cash']
+        choose('确认结算并返回')
+        assert state()['cash'] == paid['cash'] and not errors, errors
+        browser.close()
+        raise SystemExit(0)
     walk("d",14)
     walk("w",22)
     walk("e",2)

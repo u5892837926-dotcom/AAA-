@@ -547,7 +547,7 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({
             <small>东桥快送　/　派送回执</small>
             <div className="ride-grade">{report.grade}</div>
             <h2>{report.headline}</h2>
-            <p>{report.skipped ? '已跳过骑行 · B 档 ×1.0' : report.subline}</p>
+            <p>{report.streetRideDetail ?? (report.skipped ? '已跳过骑行 · B 档 ×1.0' : report.subline)}</p>
             <div className="ride-pay"><CashTotal value={report.cashDelta}/></div>
             <div className="settlement-lines">
               <span>职业经验 <b>+{report.xpGained}</b></span>

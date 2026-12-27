@@ -1,3 +1,4 @@
+import { settleStreetRide } from './streetSession';
 import { settleBusinessesForQuarter } from "./businessEngine";
 import { getRngFromState } from "./gameLoop";
 import { getHomeAccessStatus } from './homeEngine';
@@ -479,4 +480,30 @@ it('首日小费、团单与兼职加成按实收记账，跨夜存读档不重�
   const boosted = work({ ...first.state, wangArc: { ...first.state.wangArc!, stage: 'resolved_decline' } }, 'cafe_parttime');
   expect(boosted.cashDelta).toBe(3450);
   expect(boosted.state.partTimeIncomeThisTurn).toBe(boosted.state.cash - s.cash);
+});
+
+it('先送花再租房，注册不算工作，骑行只结算一次并保留首日进度', async () => {
+  vi.stubGlobal('localStorage', createMemoryStorage());
+  const s = await resetStreetSession(config, 'auto', SETUP);
+  expect(settleStreetRide(s, config, { score: 85 })).toMatchObject({ ok: false, state: s });
+  const registered = executeStreetShopAction(s, config, 'nanfeng_florist', 'florist_unlock_delivery').state;
+  expect(registered.cash).toBe(s.cash - 300);
+  expect(registered.flags).not.toContain('day1_job');
+  const ride = settleStreetRide(registered, config, { score: 85 });
+  if (!ride.ok) throw new Error(ride.message);
+  expect(ride.report.streetRideDetail).toContain('第一份活到手');
+  expect(ride.state.cash).toBe(registered.cash + ride.report.cashDelta);
+  expect(ride.report.cashDelta).toBeGreaterThan(0);
+  expect(ride.state.stats.energy).toBe(registered.stats.energy - 1);
+  expect(ride.state.clockMinutes).toBe(registered.clockMinutes! + 240);
+  expect(ride.state.turn).toBe(s.turn);
+  expect(ride.state.flags).not.toContain('day1_lodging');
+  await persistStreetState(ride.state);
+  const saved = (await loadOrCreateStreetSession(config)).state;
+  expect(saved.flags).toContain('day1_job');
+  const repeat = settleStreetRide(saved, config, { score: 50, skipped: true });
+  if (!repeat.ok) throw new Error(repeat.message);
+  expect(repeat.report.streetRideDetail).not.toContain('第一份活到手');
+  const last = completeDayOneGoal(completeDayOneGoal(registered, 'lodging').state, 'met').state;
+  expect(settleStreetRide(last, config, { score: 50, skipped: true }).state.flags).toContain('day1_done');
 });

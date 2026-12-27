@@ -2,10 +2,10 @@ import { playChapter } from './chapters';
 import { conversation } from './conversation';
 import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
-import { getRngFromState } from '../engine/gameLoop';
+import { STREET_RIDE, settleStreetRide } from '../engine/streetSession';
 import {
   getCareerStageInfo,
-  settleMinigameOutcome,
+  type MinigameSettlementReport,
   validateMinigameLaunch,
 } from '../engine/minigameEngine';
 import { createElement } from 'react';
@@ -43,7 +43,7 @@ import { DAY_ONE_COPY } from './introStory';
 import { runNewGameFlow } from './newGameFlow';
 import { pixelAudio, type AudioPeriod } from '../engine/audio';
 import {
-  advanceClockForAction,
+
   confirmQuarterClock,
   getShopHours,
   pauseReasonFor,
@@ -1633,12 +1633,7 @@ export class StreetOverlay {
 
   private racing = false;
   private ride() {
-    const launch = {
-      minigameId: 'delivery',
-      careerId: 'delivery',
-      locationId: 'delivery_hub',
-      deliveryZone: 'low_residence',
-    } as const;
+    const launch = STREET_RIDE;
     const check = validateMinigameLaunch(this.state, this.config, launch);
     if (!check.ok) {
       this.showToast(check.reason ?? '暂不可接单');
@@ -1670,7 +1665,7 @@ export class StreetOverlay {
     }
     host.append(button('dq-outline', 'Esc · 返回柜台', close));
     document.addEventListener('keydown', escape, true);
-    const render = (report: ReturnType<typeof settleMinigameOutcome>['report'] | null) => {
+    const render = (report: MinigameSettlementReport | null) => {
       root.render(
         createElement(MinigameOverlay, {
           launch,
@@ -1680,19 +1675,7 @@ export class StreetOverlay {
           onCompletePlay: (outcome) => {
             if (settled || !this.racing) return;
             settled = true;
-            const outcomeRes = settleMinigameOutcome(
-              this.state,
-              this.config,
-              launch,
-              outcome,
-              getRngFromState(this.state),
-            );
-            const res = outcomeRes.ok
-              ? {
-                  ...outcomeRes,
-                  state: advanceClockForAction(outcomeRes.state, 'delivery_ride', 'work', this.config.clock),
-                }
-              : outcomeRes;
+            const res = settleStreetRide(this.state, this.config, outcome);
             this.action(res, '电动车派送');
             if (res.ok) render(res.report);
             else close();
