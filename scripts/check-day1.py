@@ -205,6 +205,33 @@ with sync_playwright() as pw:
         print(page.locator('body').inner_text()[-500:])
         assert '本季兼职 2/2' in page.locator('body').inner_text()
         save_shot(page,tick,'quarter-preview')
+        if os.getenv('CHECK_NIGHT'):
+            for name in ('evening','morning'):
+                prev = state()
+                click('回屋睡一觉')
+                wake = state()
+                print(name,wake['stats'],page.locator('body').inner_text()[-130:])
+                assert wake['turn'] == prev['turn'] and wake['cash'] == prev['cash']
+                assert wake['clockMinutes'] == (prev['clockMinutes'] + 480) % 1440
+                assert wake['partTimeCountThisTurn'] == 2
+                save_shot(page,tick,name)
+            page.keyboard.press('Escape')
+            tick(3)
+            walk('e',2)
+            print(page.locator('body').inner_text()[-180:])
+            save_shot(page,tick,'early-shop')
+            page.reload()
+            page.wait_for_timeout(2500)
+            tick(6)
+            page.locator('[data-menu-id=continue]').first.click(force=True)
+            page.wait_for_timeout(1100)
+            tick(6)
+            for field in ['clockMinutes','stats','cash','turn','homeState','flags']:
+                assert state()[field] == wake[field], field
+            save_shot(page,tick,'reloaded')
+            for key,n in [('d',14),('w',22),('e',2),('w',8),('a',12)]:
+                walk(key,n)
+            save_shot(page,tick,'morning-neighbors')
         assert state()['turn'] == before['turn']
     assert not errors, errors
     browser.close()
