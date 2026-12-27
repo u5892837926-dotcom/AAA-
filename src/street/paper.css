@@ -38,3 +38,21 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 @keyframes check-in{from{transform:scale(2);opacity:0}}
 #street-ui:not(.reduce) .urgent{animation:heartbeat 1.4s infinite}
 .paper-check{animation:check-in .38s var(--ease);color:var(--seal)}
+
+#street-ui .dq-panel.dq-phone{border:9px solid var(--ink)!important;border-radius:32px;overflow:hidden}
+#street-ui .dq-panel.dq-phone .dq-lock{background:linear-gradient(transparent 15%,#1c130973),url('./night.jpg') center/cover!important}
+#street-ui .dq-panel.dq-phone .dq-lock :is(strong,p,span,b,button){color:var(--sheet)!important;text-shadow:0 1px 4px var(--ink)}
+#street-ui .dq-panel.dq-phone .dq-lock button{background:#20180bd6!important}
+#street-ui .dq-app svg{stroke:var(--seal);stroke-linecap:round;rotate:-4deg}
+#street-ui:not(.reduce) .dq-phone .dq-count{animation:heartbeat 1.5s infinite;background:var(--seal);color:var(--sheet)!important}
+#street-ui .quest-columns :is(.main,.sub,.quest-step,.reward,.quest-info){background:transparent;border-color:var(--edge)}
+#street-ui .dq-goals :is(.main,.sub){border-left:4px solid var(--seal);background:var(--fiber);box-shadow:var(--light)}
+#street-ui .dq-goals .sub{border-left-color:var(--leaf)}
+.quest-info progress{width:100%;accent-color:var(--leaf);height:12px}
+#street-ui .pack-body :is(.pack-grid,.pack-slot,.pack-info,.pack-slot b){background:var(--fiber);border:1px solid var(--edge)}
+#street-ui .pack-body .pack-slot[data-tier=jade]{border:2px solid var(--leaf)}
+#street-ui .pack-body .pack-slot[data-tier=gold]{border:2px solid var(--seal);box-shadow:inset 0 0 0 2px var(--gold)}
+.pack-slot img{filter:drop-shadow(0 3px 3px #362b2040)}
+.pack-slot.dragging{opacity:.4}
+#street-ui .pack-slot.chosen img{animation:check-in .24s var(--ease)}
+

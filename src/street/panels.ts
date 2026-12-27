@@ -57,6 +57,15 @@ export function taskPanel(
     const line = el('div', 'quest-step', t.next);
     if (!t.steps) line.append(el('b', '', t.progress));
     right.append(line);
+    const ratio = t.progress.replaceAll(',', '').match(/(\d+)\s*\/\s*[^\d]*(\d+)/);
+    if (ratio && Number(ratio[2])) {
+      const bar = el('progress');
+      bar.max = Number(ratio[2]);
+      bar.value = Number(ratio[1]);
+      bar.setAttribute('aria-label', t.title);
+      right.append(bar);
+    }
+    if (!panel.closest('.reduce')) right.animate([{opacity:0,translate:'-10px 0'}, {opacity:1,translate:'0 0'}],260);
     for (const step of t.steps ?? []) right.append(el('div', 'quest-step', '◇　' + step));
     if (t.reward) {
       const reward = el('div', 'reward', t.reward);
