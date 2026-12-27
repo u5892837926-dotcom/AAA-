@@ -1,3 +1,4 @@
+import { paperWipe } from '../street/chapters';
 import {hdInput,viewPose,vehicleBlocks,removeShear,livingInput} from '../engine/viewMotion';
 import '../styles/district.css';
 import {stepUmbrella} from '../engine/umbrella';
@@ -338,6 +339,7 @@ export const CityMap: React.FC<CityMapProps> = ({
         const enterId = pendingCrossEnterLocIdRef.current;
         pendingCrossEnterLocIdRef.current = null;
         if (config.interiors?.some((r) => r.id === enterId)) {
+          paperWipe(canvasRef.current);
           setEnteredLocId(enterId);
         } else {
           setEnteredLocId(null);
@@ -504,6 +506,7 @@ export const CityMap: React.FC<CityMapProps> = ({
         heroWalkRef.current.destPoint = null;
         setIsMoving(false);
         setOpenLocId(null);
+        paperWipe(canvasRef.current);
         setEnteredLocId(loc.id);
       } else {
         setOpenLocId((prev) => (prev === loc.id ? null : loc.id));
@@ -1082,6 +1085,7 @@ export const CityMap: React.FC<CityMapProps> = ({
 
   const handleExitInterior = useCallback(
     (loc: LocationDef | null) => {
+      paperWipe(document.querySelector<HTMLCanvasElement>('.city-map-frame canvas'));
       pixelAudio.play('move');
       setEnteredLocId(null);
       setOpenLocId(null);

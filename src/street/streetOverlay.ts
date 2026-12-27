@@ -1,3 +1,4 @@
+import { playChapter } from './chapters';
 import { conversation } from './conversation';
 import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
@@ -129,6 +130,7 @@ export class StreetOverlay {
   private goalCheckedUntil = 0;
   private lastCompletedGoals = 0;
   private clockIsPaused = false;
+  private closeChapter?: () => void;
   private dayOneFeedback?: string;
   private dayOneOutro?: string;
   private dayOneLeaving = false;
@@ -451,6 +453,7 @@ export class StreetOverlay {
   }
 
   destroy(): void {
+    this.closeChapter?.();
     for (const u of this.unsubs) u();
     this.clearDayOneTimers();
     this.cashFloatHost.replaceChildren();
@@ -931,14 +934,29 @@ export class StreetOverlay {
         },
       });
     } else if (kind === 'event') {
-      eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
+      const present = () => {
+        this.closeChapter = undefined;
+        this.overlay.classList.remove('off');
+        eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
+      };
+      if (previous !== 'event') {
+        this.overlay.classList.add('off');
+        this.closeChapter = playChapter('event', this.state, this.config, present);
+      } else if (!this.closeChapter) present();
     } else if (kind === 'report') {
       reportPanel(this.panel, this.state, this.config, () => {
-        // 季度结算：玩家主动确认后才把城市时钟推进到新季度清晨。
-        this.state = confirmQuarterClock(acknowledgeReport(this.state), this.config.clock);
-        this.syncTime();
-        void this.save();
-        this.openDrawer({ kind: 'none' });
+        // Keep the unacknowledged report in the save until the page has been turned.
+        if (this.closeChapter) return;
+        const ended = this.state.phase === 'ended';
+        this.overlay.classList.add('off');
+        this.closeChapter = playChapter(ended ? 'ending' : 'season', this.state, this.config, () => {
+          this.closeChapter = undefined;
+          this.state = acknowledgeReport(this.state);
+          if (!ended) this.state = confirmQuarterClock(this.state, this.config.clock);
+          this.syncTime();
+          void this.save();
+          this.openDrawer({ kind: ended ? 'menu' : 'none' });
+        });
       });
     }
   }

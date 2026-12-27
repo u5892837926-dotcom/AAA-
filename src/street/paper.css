@@ -1,10 +1,4 @@
-:root{
---sheet:#f5e8ca;--edge:#d9c497;--ink:#362b20;--paper-muted:#725d44;--gold:#edbf68;--seal:#a23928;--leaf:#366450;--r:7px;
---rule:1px solid #625034;--light:0 4px 12px #230f073d;--lift:0 16px 55px #190d0966,inset 0 3px var(--gold);
---title:bold 1.55em 'STKaiti','KaiTi',serif;--copy:1em/1.55 'Microsoft YaHei',sans-serif;--figures:bold 1.28em Georgia,serif;--note:.9em;
---ease:cubic-bezier(.18,.81,.22,1);
---fiber:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.42 .89' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' opacity='.18' d='M0 0h170v170H0z'/%3E%3C/svg%3E"),linear-gradient(113deg,#fff5dd,var(--sheet) 61%,#e7d3aa);
-}
+@import './paperTokens.css';
 #street-ui :is(.dq-panel,.dq-drawer,.dq-guide,.dq-hud-seg,.dq-tracker,.dq-dock-btn,.dq-prompt-pill),.ride-stage .ride-receipt.minigame-report-card{
 background:var(--fiber)!important;border:var(--rule)!important;border-radius:var(--r);box-shadow:var(--lift)!important;color:var(--ink)!important;text-shadow:none;
 }

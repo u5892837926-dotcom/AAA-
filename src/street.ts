@@ -1,3 +1,4 @@
+import { paperWipe } from './street/chapters';
 import {
   advanceDriver,
   contactKnockback,
@@ -1210,6 +1211,7 @@ function toggleInsideCafeDoor(): boolean {
     }
     roomIndex=STREET_SHOP_CENTERS.findIndex(s=>s.id===entrance);
   } else if (Math.abs(player.x)>52 || (inside ? player.y < 490 : player.y > 135)) return false;
+  paperWipe(c);
   placeAtDoor(!inside);
   pixelAudio.play('door');
   emitStateChange(true);
@@ -4390,6 +4392,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   });
   const history:string[]=[];
   function arrive(x:number){
+    paperWipe(c);
     placeAtDoor(false);
     player.x=camera.x=x;
     player.y=camera.y=128;

@@ -1,3 +1,4 @@
+import { paperWipe } from './chapters';
 import { registerStreetController, type StreetWorldSnapshot, type StreetShopId } from './streetBridge';
 import {
   DONGQIAO_SHOP_PROFILES as profiles,
@@ -101,6 +102,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
   }
   function cross(fn: () => void) {
     keys.clear();
+    paperWipe(c);
     transition = fn;
     fade = 0.54;
     facing = room ? 'down' : 'up';
@@ -615,11 +617,6 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
         g.fill();
         label(text, u, y, Math.min(size, Math.floor((w - 28) / text.length)), '#ffe1a1');
       }
-    }
-    if (fade) {
-      g.globalAlpha = 1 - Math.abs(fade - 0.27) / 0.27;
-      rect(cam - width / 2, top, width, height, '#100f16');
-      g.globalAlpha = 1;
     }
   }
   let last = performance.now();
