@@ -12,6 +12,7 @@ import {
   showerAtHome,
   sleepAtHome,
   studyAtHomeDesk,
+  orderHomeFurniture,
   upgradeHomeFurniture,
   workAtHomeDesk,
 } from './homeEngine';
@@ -135,20 +136,20 @@ describe('出租屋引擎与三档家具升级', () => {
   it('家具升级 Lv.1 -> Lv.2 -> Lv.3 校验资金、封顶 Lv.3，床铺升级提升体力上限', () => {
     const s0 = makeState();
     const baseCap = computeStaminaMax(s0, config);
-    const u2 = upgradeHomeFurniture(s0, config, 'bed');
+    const u2 = upgradeHomeFurniture(orderHomeFurniture(s0, 'bed').state, config, 'bed');
     expect(u2.ok).toBe(true);
     expect(u2.state.cash).toBe(s0.cash - FURNITURE_CATALOG.bed[1].cost);
     expect(ensureHomeState(u2.state).bedLevel).toBe(2);
     expect(computeStaminaMax(u2.state, config)).toBe(baseCap + 5);
 
-    const u3 = upgradeHomeFurniture(u2.state, config, 'bed');
+    const u3 = upgradeHomeFurniture(orderHomeFurniture(u2.state, 'bed').state, config, 'bed');
     expect(u3.ok).toBe(true);
     expect(ensureHomeState(u3.state).bedLevel).toBe(3);
     expect(computeStaminaMax(u3.state, config)).toBe(baseCap + 12);
 
     const over = upgradeHomeFurniture(u3.state, config, 'bed');
     expect(over.ok).toBe(false);
-    expect(upgradeHomeFurniture(makeState({ cash: 100 }), config, 'desk').ok).toBe(false);
+    expect(orderHomeFurniture(makeState({ cash: 100 }), 'desk').ok).toBe(false);
   });
 
   it('门禁状态覆盖未租房 / 正常租住 / 欠租提醒 / 连欠锁门 / 已退租', () => {
@@ -195,4 +196,16 @@ describe('出租屋引擎与三档家具升级', () => {
     expect(migrated.homeState).toBeUndefined();
     expect(migrated.stats.staminaMax).toBe(beforeCap);
   });
+});
+
+it.each(['bed', 'desk', 'appliance'] as const)('%s 网购先扣款，跨季保留，摆放不重复收费', cat => {
+  const s = makeState();
+  const ordered = orderHomeFurniture(s, cat);
+  expect(ordered.ok).toBe(true);
+  expect(orderHomeFurniture(ordered.state, cat).ok).toBe(false);
+  expect(computeStaminaMax(ordered.state, config)).toBe(computeStaminaMax(s, config));
+  const placed = upgradeHomeFurniture({ ...ordered.state, turn: s.turn + 1 }, config, cat);
+  expect(placed.ok).toBe(true);
+  expect(placed.state.cash).toBe(s.cash - FURNITURE_CATALOG[cat][1].cost);
+  expect(upgradeHomeFurniture(placed.state, config, cat).ok).toBe(false);
 });

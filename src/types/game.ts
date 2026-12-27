@@ -1031,6 +1031,7 @@ export type FurnitureTier = 1 | 2 | 3;
 export type HomeFurnitureCategory = 'bed' | 'desk' | 'appliance';
 
 export interface HomeState {
+  deliveries?: HomeFurnitureCategory[];
   bedLevel: FurnitureTier;
   deskLevel: FurnitureTier;
   applianceLevel: FurnitureTier;

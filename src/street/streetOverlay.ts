@@ -93,6 +93,7 @@ import {
   showerAtHome,
   sleepAtHome,
   studyAtHomeDesk,
+  orderHomeFurniture,
   upgradeHomeFurniture,
   workAtHomeDesk,
 } from '../engine/homeEngine';
@@ -1434,7 +1435,7 @@ export class StreetOverlay {
       },
     );
 
-    body.append(el('div', 'dq-drawer-sub', '家具升级（三档外观与加成）'));
+    body.append(el('div', 'dq-drawer-sub', '网购家居 · 送达后摆放生效'));
     for (const cat of ['bed', 'desk', 'appliance'] as HomeFurnitureCategory[]) {
       const level = cat === 'bed' ? home.bedLevel : cat === 'desk' ? home.deskLevel : home.applianceLevel;
       const curSpec = FURNITURE_CATALOG[cat][level - 1];
@@ -1448,12 +1449,13 @@ export class StreetOverlay {
         );
       } else {
         const nextSpec = FURNITURE_CATALOG[cat][level];
+        const delivered = home.deliveries?.includes(cat);
         addHomeBtn(
-          `升级${FURNITURE_LABELS[cat]}至 Lv.${level + 1}「${nextSpec.name}」`,
+          `${delivered ? "摆放" : "网购"}${FURNITURE_LABELS[cat]}至 Lv.${level + 1}「${nextSpec.name}」`,
           `${nextSpec.appearance} · ${nextSpec.bonusText}`,
-          formatMoney(nextSpec.cost),
-          () => this.action(upgradeHomeFurniture(this.state, this.config, cat), `升级${FURNITURE_LABELS[cat]}`),
-          this.state.cash < nextSpec.cost,
+          delivered ? "已付款" : formatMoney(nextSpec.cost),
+          () => this.action(delivered ? upgradeHomeFurniture(this.state, this.config, cat) : orderHomeFurniture(this.state, cat), `${delivered ? "摆放" : "网购"}${FURNITURE_LABELS[cat]}`),
+          !delivered && this.state.cash < nextSpec.cost,
         );
       }
     }

@@ -117,6 +117,7 @@ export function ensureHomeState(state: GameState): HomeState {
   const existing = state.homeState;
   const reset = !existing || existing.lastResetTurn !== state.turn;
   return {
+    deliveries: existing?.deliveries ?? [],
     bedLevel: existing?.bedLevel ?? 1,
     deskLevel: existing?.deskLevel ?? 1,
     applianceLevel: existing?.applianceLevel ?? 1,
@@ -366,6 +367,28 @@ export function workAtHomeDesk(
   return { ok: true, message: msg, state: next };
 }
 
+export function orderHomeFurniture(
+  state: GameState,
+  category: HomeFurnitureCategory,
+): HomeActionResult {
+  const home = ensureHomeState(state);
+  if (home.deliveries?.includes(category)) return { ok: false, message: '已送达，请先摆放。', state };
+  const field =
+    category === 'bed' ? 'bedLevel' : category === 'desk' ? 'deskLevel' : 'applianceLevel';
+  const current = home[field];
+  if (current >= 3) {
+    return { ok: false, message: `${FURNITURE_LABELS[category]}已升至最高 Lv.3`, state };
+  }
+  const nextSpec = FURNITURE_CATALOG[category][current];
+  if (state.cash < nextSpec.cost) {
+    return { ok: false, message: `升级「${nextSpec.name}」需 ${formatMoney(nextSpec.cost)}`, state };
+  }
+  const message = `网购「${nextSpec.name}」-${formatMoney(nextSpec.cost)}，已送到门口，摆放后生效。`;
+  const next = { ...state, cash: state.cash - nextSpec.cost,
+    homeState: { ...home, deliveries: [...(home.deliveries ?? []), category] } };
+  return { ok: true, message, state: appendHomeLog(next, 'info', message) };
+}
+
 export function upgradeHomeFurniture(
   state: GameState,
   config: GameConfigBundle,
@@ -379,15 +402,10 @@ export function upgradeHomeFurniture(
     return { ok: false, message: `${FURNITURE_LABELS[category]}已升至最高 Lv.3`, state };
   }
   const nextSpec = FURNITURE_CATALOG[category][current];
-  if (state.cash < nextSpec.cost) {
-    return { ok: false, message: `升级「${nextSpec.name}」需 ${formatMoney(nextSpec.cost)}`, state };
-  }
-  const nextHome: HomeState = { ...home, [field]: (current + 1) as FurnitureTier };
-  let next: GameState = {
-    ...state,
-    cash: state.cash - nextSpec.cost,
-    homeState: nextHome,
-  };
+  if (!home.deliveries?.includes(category)) return { ok: false, message: '请先网购家具。', state };
+  const nextHome: HomeState = { ...home, [field]: (current + 1) as FurnitureTier,
+    deliveries: home.deliveries.filter(item => item !== category) };
+  let next: GameState = { ...state, homeState: nextHome };
   const staminaMax = computeStaminaMax(next, config);
   next = {
     ...next,
@@ -397,7 +415,7 @@ export function upgradeHomeFurniture(
       stamina: Math.min(staminaMax, next.stats.stamina + (category === 'bed' ? 5 : 0)),
     },
   };
-  const msg = `${FURNITURE_LABELS[category]}升至 Lv.${current + 1}「${nextSpec.name}」（-${formatMoney(nextSpec.cost)}）`;
+  const msg = `${FURNITURE_LABELS[category]}升至 Lv.${current + 1}「${nextSpec.name}」（已摆放）`;
   next = appendHomeLog(next, 'info', `【家居升级】${msg} · ${nextSpec.bonusText}`);
   return { ok: true, message: msg, state: next };
 }
