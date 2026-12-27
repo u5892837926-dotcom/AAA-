@@ -1070,6 +1070,31 @@ let menuSavedMinute = 720;
 let menuSavedRain = false;
 let lastFootstepBucket = 0;
 function applyCamera(ctx: CanvasRenderingContext2D) {
+  if (zone === 'residential' && !inside) {
+    const scale = Math.min(c.width / 1380, c.height / 640);
+    const camX = Math.max(-180, Math.min(220, camera.x * 0.25));
+    ctx.setTransform(
+      scale,
+      0,
+      0,
+      scale,
+      Math.round(c.width / 2 - scale * camX),
+      Math.round(c.height / 2 - scale * 4),
+    );
+    return;
+  }
+  if (inside && homeInside) {
+    const scale = Math.min(c.width / 960, c.height / 620);
+    ctx.setTransform(
+      scale,
+      0,
+      0,
+      scale,
+      Math.round(c.width / 2 - scale * 45),
+      Math.round(c.height / 2 - scale * 70),
+    );
+    return;
+  }
   const scale=streetScale();
   const depth = sandbox && !inside
     ? Math.min(365,Math.max(99,.62*camera.y) + Math.min(0,camera.y-64)*.88)
@@ -1135,6 +1160,7 @@ function isKioskOpenAt(m: number): boolean {
 function enterHomeRoom() {
   if (menuViewMode) return;
   paperWipe(c);
+  doorNotice = null;
   zone = 'residential';
   inside = true;
   homeInside = true;
@@ -1156,6 +1182,7 @@ function enterHomeRoom() {
 function leaveHomeRoom() {
   if (menuViewMode) return;
   paperWipe(c);
+  doorNotice = null;
   zone = 'residential';
   inside = false;
   homeInside = false;
@@ -1177,6 +1204,7 @@ function enterResidentialZone(alleyIdx = 2) {
   if (menuViewMode) return;
   lastAlleyIndex = Math.max(0, Math.min(streetLanes.length - 1, alleyIdx));
   paperWipe(c);
+  doorNotice = null;
   inside = false;
   homeInside = false;
   zone = 'residential';
@@ -1197,6 +1225,7 @@ function enterResidentialZone(alleyIdx = 2) {
 function leaveResidentialZone() {
   if (menuViewMode) return;
   paperWipe(c);
+  doorNotice = null;
   inside = false;
   homeInside = false;
   zone = 'street';
@@ -1559,26 +1588,7 @@ function drawPersonShadow(p: StreetPerson, step: number) {
   let dx = -16;
   let dy = 8;
   let alpha = rain ? 0.18 : 0.36;
-  if (inside && homeInside) {
-    drawHomeRoom({
-      ctx: g,
-      width: c.width,
-      height: c.height,
-      nowMs: last,
-      sky: sky(),
-      rain,
-      levels: {
-        bedLevel: homeVisualState.bedLevel,
-        deskLevel: homeVisualState.deskLevel,
-        applianceLevel: homeVisualState.applianceLevel,
-      },
-      playerY: player.y,
-      nearStation: resolveHomeStation(player.x, player.y),
-      wood: material.wood,
-      rug: material.rug,
-      drawPlayer: () => person(player, -1),
-    });
-  } else if (inside) {
+  if (inside) {
     dx = -8 - 10 * (1 - s.night);
     dy = 6 + 3 * (1 - s.night);
     alpha = 0.24 + 0.08 * (1 - s.night);
@@ -1847,6 +1857,7 @@ function tick(now: number) {
 }
 let trackedShopX: number | undefined;
 function minimap() {
+  if (inside && homeInside) return;
   if (zone === 'residential' && !inside) {
     g.save();
     g.translate(c.width - 210, sandbox ? 112 : 24);
@@ -2556,7 +2567,7 @@ function warnTraffic(){
   if(!menuViewMode&&!inputLocked&&pixelAudio.play('horn'))horns++;
 }
 function contactFeedback(){
-  if(doorNotice){
+  if(doorNotice && zone !== 'residential'){
     if(last>=doorNotice.until) doorNotice=null;
     else if(!inside && !menuViewMode){
       const remain=(doorNotice.until-last)/1400;

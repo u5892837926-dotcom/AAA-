@@ -21,6 +21,7 @@ import {
   advanceStreetQuarter,
   clockMinutesFromPeriod,
   executeStreetShopAction,
+  getChenStreetActions,
   getStreetHudSummary,
   getStreetShopActions,
   periodFromClockMinutes,
@@ -41,7 +42,6 @@ import { runNewGameFlow } from './newGameFlow';
 import { pixelAudio, type AudioPeriod } from '../engine/audio';
 import {
   advanceClockForAction,
-  advanceClockForSleep,
   confirmQuarterClock,
   getShopHours,
   pauseReasonFor,
@@ -113,13 +113,14 @@ import {
 } from '../engine/neighborEngine';
 import { buyShopItem, getInventoryState } from '../engine/inventoryEngine';
 import { getNpcFavorability } from '../engine/npcEngine';
-import { ensureChenArc } from '../engine/chenArcEngine';
+import { ensureChenArc, getChenDialogue } from '../engine/chenArcEngine';
 import type { HomeFurnitureCategory, NeighborId } from '../types/game';
 import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
   | { kind: 'none' }
   | { kind: 'shop' | 'talk'; shopId: StreetShopId }
   | { kind: 'home' }
+  | { kind: 'landlord' }
   | { kind: 'neighbor'; neighborId: NeighborId }
   | { kind: 'phone' | 'tasks' | 'event' | 'report' }
   | { kind: 'career' | 'map' | 'bag' | 'log' }
@@ -411,6 +412,8 @@ export class StreetOverlay {
           this.openDrawer({ kind: 'home' });
         } else if (snap.nearHomeDoor) {
           this.tryEnterHome();
+        } else if (snap.nearLandlordBoard) {
+          this.openDrawer({ kind: 'landlord' });
         } else if (snap.nearNeighborId) {
           this.openNeighbor(snap.nearNeighborId);
         } else if (snap.nearKiosk) {
@@ -724,6 +727,10 @@ export class StreetOverlay {
       this.tryEnterHome();
       return;
     }
+    if (this.snapshot.nearLandlordBoard) {
+      this.openDrawer({ kind: 'landlord' });
+      return;
+    }
     if (this.snapshot.room === 'home' && this.snapshot.canExitCafe) {
       this.controller.leaveHome?.();
       return;
@@ -1033,6 +1040,7 @@ export class StreetOverlay {
     if (!modal) {
       if (this.drawer.kind === 'map' || this.drawer.kind === 'log') this.renderExtra(this.drawer.kind);
       else if (this.drawer.kind === 'home') this.renderHomeDrawer();
+      else if (this.drawer.kind === 'landlord') this.renderLandlordDrawer();
       else if (this.drawer.kind === 'neighbor') this.renderNeighborDrawer(this.drawer.neighborId);
       else if (this.drawer.kind === 'shop' || this.drawer.kind === 'talk')
         this.renderShopDrawer(this.drawer.shopId);
@@ -1138,6 +1146,68 @@ export class StreetOverlay {
     closeBtn.addEventListener('click', () => this.openDrawer({ kind: 'none' }));
     head.append(info, closeBtn);
     return head;
+  }
+
+  private renderLandlordDrawer(): void {
+    const access = getHomeAccessStatus(this.state);
+    const statusMap = {
+      unrented: '未租房',
+      renting: '正常租住',
+      arrears_warning: '欠租提醒',
+      arrears_locked: '连欠锁门',
+      evicted: '已退租',
+    };
+    const favor = getNpcFavorability(this.state, 'landlord');
+    this.drawerEl.append(
+      this.createDrawerHeader(
+        `陈姐 · ${statusMap[access.status]}`,
+        `2号楼招租处 · 好感 ${favor}`,
+      ),
+    );
+    const body = el('div', 'dq-drawer-body');
+    const headCard = el('div', 'dq-card');
+    const row = el('div', 'dq-card-row');
+    const portrait = el('img');
+    portrait.src = './assets/portraits/npcs/landlord.png';
+    portrait.alt = '陈姐';
+    portrait.style.width = '52px';
+    portrait.style.height = '52px';
+    portrait.style.imageRendering = 'pixelated';
+    const copyCol = el('div');
+    copyCol.style.flex = '1';
+    copyCol.append(
+      el('strong', undefined, '陈姐（包租婆）'),
+      el('div', 'dq-action-detail', access.notice),
+    );
+    row.style.gap = '10px';
+    row.style.alignItems = 'center';
+    row.append(portrait, copyCol);
+    headCard.append(row);
+    body.append(headCard);
+    body.append(el('div', 'dq-quote', `「${getChenDialogue(this.state)}」`));
+
+    const actions = getChenStreetActions(this.state, this.config);
+    for (const act of actions) {
+      const btn = el('button', 'dq-action-btn');
+      btn.type = 'button';
+      btn.disabled = act.disabled;
+      const top = el('div', 'dq-action-top');
+      top.append(el('strong', undefined, act.label));
+      if (act.rewardTag) top.append(el('span', 'dq-tag sage', act.rewardTag));
+      btn.append(top, el('div', 'dq-action-detail', act.detail));
+      const tags = el('div', 'dq-tags');
+      if (act.costTag) tags.append(el('span', 'dq-tag', act.costTag));
+      if (act.disabledReason) tags.append(el('span', 'dq-tag terra', act.disabledReason));
+      if (tags.childElementCount > 0) btn.append(tags);
+      btn.addEventListener('click', () => {
+        this.action(
+          executeStreetShopAction(this.state, this.config, 'qinghe_store', act.id),
+          act.label.replace(/^【.*?】/, ''),
+        );
+      });
+      body.append(btn);
+    }
+    this.drawerEl.append(body);
   }
 
   private renderNeighborDrawer(neighborId: NeighborId): void {
@@ -1782,13 +1852,13 @@ export class StreetOverlay {
     if (this.controller.side)
       body.append(
         button('dq-action-btn', '回屋睡一觉 · 推进 8 小时（不跨季度）', () => {
-          const dayOne = completeDayOneGoal(this.state, 'lodging');
-          this.state = advanceClockForSleep(dayOne.state, this.config.clock);
-          if (dayOne.changed) this.showDayOneFeedback(dayOne.feedback ?? '', !!dayOne.finished);
-          this.syncTime();
-          void this.save();
-          this.renderAll();
-          this.showToast('睡了一觉 · ' + clockLabel(this.state.clockMinutes) + ' · 新季度再来结算');
+          const access = getHomeAccessStatus(this.state);
+          if (!access.allowed) {
+            this.showToast(access.notice);
+            return;
+          }
+          const res = sleepAtHome(this.state, this.config);
+          this.action(res, '回屋睡觉');
         }),
         button('dq-action-btn', '保存并返回主菜单', async () => {
           if (await this.save()) location.replace('./street.html');

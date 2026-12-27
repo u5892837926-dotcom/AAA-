@@ -242,11 +242,11 @@ export function drawHomeRoom(params: {
       ground(-342, 198 - d + 16, 48, 22, '#fff9ee', b === 3 ? 33 : 26);
       if (b === 3) ground(-282, 198 - d + 16, 48, 22, '#fff9ee', 33);
       if (b >= 2) {
-        // Nightstand + warm bedside lamp on Lv.3
-        box(-352 + w + 8, 124, 34, 30, 26, '#6e4730', '#a67550', '#442d20');
+        // Nightstand + warm bedside lamp on Lv.3 (kept clear of kitchen below)
+        box(-352 + w + 6, 102, 30, 26, 24, '#6e4730', '#a67550', '#442d20');
         if (b === 3) {
-          const lx = -352 + w + 25 + 0.36 * 112;
-          const ly = 0.62 * 112 - 38;
+          const lx = -352 + w + 21 + 0.36 * 92;
+          const ly = 0.62 * 92 - 34;
           rect(lx - 2, ly + 4, 4, 10, '#443228');
           rect(lx - 8, ly - 8, 16, 12, '#ffe199');
           halo(lx, ly - 2, 48, '#ffbe5566');
@@ -332,19 +332,19 @@ export function drawHomeRoom(params: {
       if (app >= 2) {
         rect(u + 54, v - 14, 28, 8, '#1e2226');
         rect(u + 92, v - 22, 24, 18, '#f0eae0'); // rice cooker
-        // Mini-fridge (Lv.2) or tall fridge (Lv.3)
-        const fh = app === 3 ? 104 : 64;
-        box(-208, 386, 46, 46, fh, '#e2eaee', '#f6f8fa', '#b4c2c9');
+        // Mini-fridge (Lv.2) or tall fridge (Lv.3), sized clear of the tag & bed
+        const fh = app === 3 ? 74 : 52;
+        box(-202, 386, 40, 42, fh, '#e2eaee', '#f6f8fa', '#b4c2c9');
       }
       if (app === 3) {
         // Range hood + warm under-cabinet strip
-        box(-348, 368, 118, 28, 24, '#aeb8be', '#cdd4d8', '#7d868c', 92);
-        rect(u + 12, v - 48, 108, 3, '#ffe49e');
-        halo(u + 66, v - 36, 48, '#ffd47855');
+        box(-348, 368, 118, 28, 22, '#aeb8be', '#cdd4d8', '#7d868c', 82);
+        rect(u + 12, v - 42, 108, 3, '#ffe49e');
+        halo(u + 66, v - 32, 44, '#ffd47855');
       }
       // Soy sauce bottle
       rect(u + 8, v - 18, 5, 14, '#5a3222');
-      tag(`小厨房 Lv.${app} · 做饭 E`, u + 76, v - (app === 3 ? 68 : 34), nearStation === 'kitchen');
+      tag(`小厨房 Lv.${app} · 做饭 E`, u + 76, v - (app === 3 ? 84 : 34), nearStation === 'kitchen');
     },
   });
 

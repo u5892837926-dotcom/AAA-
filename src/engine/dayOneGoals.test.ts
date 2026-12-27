@@ -205,7 +205,25 @@ describe('第一天目标链 · 状态机', () => {
     ]);
     expect(day1.every((g) => g.group === 0 && !g.complete)).toBe(true);
     expect(tracked(list)[0].id).toBe('day1_lodging');
-    expect(tracked(list)[0].place).toBe('qinghe_store');
+    expect(tracked(list)[0].place).toBe('residential');
+  });
+
+  it('找陈姐租房完成「先找住处」，退租锁门、续租重新开门', async () => {
+    const s = await resetStreetSession(config, 'auto', SETUP);
+    const rented = executeStreetShopAction(s, config, 'qinghe_store', 'chen_view_room');
+    expect(rented.ok).toBe(true);
+    expect(rented.state.flags).toContain(DAY_ONE_FLAGS.lodging);
+    expect(rented.state.chenArc?.renting).toBe(true);
+
+    const movedOut = executeStreetShopAction(rented.state, config, 'qinghe_store', 'chen_move_out');
+    expect(movedOut.ok).toBe(true);
+    expect(movedOut.state.chenArc?.renting).toBe(false);
+    expect(movedOut.state.flags).toContain('chen_vacated');
+
+    const reRented = executeStreetShopAction(movedOut.state, config, 'qinghe_store', 'chen_re_rent');
+    expect(reRented.ok).toBe(true);
+    expect(reRented.state.chenArc?.renting).toBe(true);
+    expect(reRented.state.flags).not.toContain('chen_vacated');
   });
 
   it('逐条完成：反馈文案、下一条补位、第三条后整条链清空', () => {

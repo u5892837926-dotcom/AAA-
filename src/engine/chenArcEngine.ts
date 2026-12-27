@@ -114,7 +114,9 @@ export type ChenInteractionId =
   | 'chen_sublet_take'
   | 'chen_sublet_intro'
   | 'chen_sublet_decline'
-  | 'chen_broker_intro';
+  | 'chen_broker_intro'
+  | 'chen_move_out'
+  | 'chen_re_rent';
 
 export interface ChenArcResult {
   ok: boolean;
@@ -610,6 +612,46 @@ export function interactWithChen(
     };
     next = appendArcLog(next, 'risk', `【群租中介】${notice}`);
     return { ok: true, message: `群租中介：介绍费 +${formatMoney(fee)} · 热度 +2`, state: next };
+  }
+
+  if (actionId === 'chen_move_out') {
+    if (!arc.renting) return { ok: false, message: '目前没有在租的顶楼单间。', state };
+    let next: GameState = {
+      ...state,
+      flags: addArcFlag(state.flags, 'chen_vacated'),
+      chenArc: {
+        ...arc,
+        renting: false,
+        memoryNotes: pushArcMemory(arc.memoryNotes, `第 ${state.turn} 季：退租交还顶楼单间钥匙。`),
+      },
+    };
+    next = appendArcLog(next, 'info', '【退租】把顶楼单间钥匙交还给陈姐，不再按季扣租。');
+    return { ok: true, message: '已退租，顶楼单间钥匙已交还陈姐。', state: next };
+  }
+
+  if (actionId === 'chen_re_rent') {
+    if (arc.stage === 'unmet') return { ok: false, message: '请先去二号楼看房签约。', state };
+    if (arc.renting) return { ok: false, message: '当前已在租住顶楼单间。', state };
+    const rent = arc.rentMonthly || CHEN_RENT_MONTHLY;
+    if (state.cash < rent) {
+      return { ok: false, message: `续租需先付本月房租 ${formatMoney(rent)}`, state };
+    }
+    let next: GameState = {
+      ...addCash(state, -rent),
+      flags: state.flags.filter((f) => f !== 'chen_vacated'),
+      chenArc: {
+        ...arc,
+        renting: true,
+        arrearsCount: 0,
+        rentGrace: false,
+        memoryNotes: pushArcMemory(
+          arc.memoryNotes,
+          `第 ${state.turn} 季：向陈姐重新续租顶楼单间（-${formatMoney(rent)}）。`,
+        ),
+      },
+    };
+    next = appendArcLog(next, 'info', `【续租】重新向陈姐租下顶楼单间（-${formatMoney(rent)}）。`);
+    return { ok: true, message: `续租成功（-${formatMoney(rent)}），顶楼单间重新开门。`, state: next };
   }
 
   return { ok: false, message: '未知互动', state };

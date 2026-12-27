@@ -452,19 +452,72 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     g.restore();
   }
 
-  // Ground warm light pools at dusk/night
+  // Ground warm light pools & emissive lit windows drawn AFTER ambient multiply
   if (sky.lightAlpha > 0.04) {
     g.save();
+    for (const [bi, b] of RESIDENTIAL_BUILDINGS.entries()) {
+      const left = b.centerX - b.width / 2;
+      for (let fl = 1; fl < b.floors; fl++) {
+        const fy = -fl * FLOOR_H;
+        for (let col = 0; col < 3; col++) {
+          const wx = left + 26 + col * 62;
+          const wy = fy - 46;
+          const isPlayerWindow = bi === 2 && fl === b.floors - 1 && col === 1;
+          const winSeed = bi * 41 + fl * 17 + col * 7;
+          const litProb = isPlayerWindow ? (renting ? 1 : 0) : noise(winSeed) > 0.32 ? 1 : 0;
+          const litLevel = isPlayerWindow
+            ? renting
+              ? Math.max(sky.lightAlpha, sky.night * 0.95)
+              : 0
+            : litProb * Math.max(0, (sky.lightAlpha - 0.08) / 0.92);
+          if (litLevel <= 0.12) continue;
+          const cool = !isPlayerWindow && noise(winSeed + 3) > 0.72;
+          const pane = isPlayerWindow ? '#ffd37a' : cool ? '#a8e4ff' : '#ffcf7d';
+          g.globalAlpha = Math.min(0.95, litLevel * 0.95);
+          rect(wx, wy, 38, 30, pane);
+          rect(wx + 18, wy, 2, 30, '#362b2d');
+          rect(wx, wy + 14, 38, 2, '#362b2d');
+          if (isPlayerWindow) {
+            rect(wx + 14, wy + 18, 10, 12, '#8e512c66');
+          }
+          g.globalCompositeOperation = 'screen';
+          halo(wx + 19, wy + 15, isPlayerWindow ? 44 : 28, isPlayerWindow ? '#ffbe55cc' : cool ? '#7ecfff66' : '#ffae4888');
+          g.globalCompositeOperation = 'source-over';
+        }
+      }
+      // Stairwell glow & plaque accent
+      g.globalAlpha = Math.min(0.95, sky.lightAlpha);
+      rect(b.centerX - 10, -46, 20, 12, '#ffd88a');
+      rect(b.centerX - 4, -64, 8, 5, '#ffe89c');
+    }
+    if (kioskOpen) {
+      const k = RESIDENTIAL_KIOSK;
+      const left = k.centerX - k.width / 2;
+      g.globalAlpha = Math.min(0.92, sky.lightAlpha * 0.92);
+      rect(left + 19, -37, k.width - 38, 28, '#ffd47fdd');
+      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
+      for (let bt = 0; bt < 4; bt++) {
+        rect(left + 26 + bt * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][bt]);
+      }
+      rect(left + 100, -28, 26, 12, '#c89b66');
+      rect(left + 106, -38, 20, 10, '#d8ad78');
+      g.globalCompositeOperation = 'screen';
+      halo(k.centerX, -22, 68, '#ffbe5599', 0.65);
+      // Kiosk upstairs window
+      g.globalCompositeOperation = 'source-over';
+      rect(k.centerX - 22, -106, 44, 26, '#ffc870cc');
+      rect(k.centerX - 1, -106, 2, 26, '#362b2d');
+    }
     g.globalCompositeOperation = 'screen';
     g.globalAlpha = sky.lightAlpha;
     for (const b of RESIDENTIAL_BUILDINGS) {
-      halo(b.centerX, 16, 82, '#ffb4545c', 0.45);
-      halo(b.centerX, -61, 32, '#ffd080aa');
+      halo(b.centerX, 16, 86, '#ffb45478', 0.45);
+      halo(b.centerX, -61, 36, '#ffd080cc');
     }
     if (kioskOpen) {
-      halo(RESIDENTIAL_KIOSK.centerX, 18, 92, '#ffbc5e66', 0.48);
+      halo(RESIDENTIAL_KIOSK.centerX, 22, 102, '#ffbc5e88', 0.5);
     }
-    halo(projX(-90, 286), projY(286) - 6, 70, '#ffae4e38', 0.5);
+    halo(projX(-90, 286), projY(286) - 6, 76, '#ffae4e44', 0.5);
     g.restore();
   }
 
