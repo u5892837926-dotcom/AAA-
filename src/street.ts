@@ -54,11 +54,14 @@ import {
   carBox,
   cafeBounds,
   cafeTarget,
+  cameraTransform,
   contains,
   expand,
   followCamera,
+  homeIndoorTarget,
   moveActor,
   projectStep,
+  sandboxScaleFor,
   slide,
   streetBounds,
   type Facing,
@@ -259,7 +262,7 @@ function sky():SkyState{
 let doorNotice:{text:string,x:number,until:number}|null=null;
 const PERSON = 36;
 const actorSize = () => sandbox ? sandboxScale.person : PERSON;
-const streetScale=()=>sandbox?Math.min(c.height/462,c.width/730):WORLD_SCALE;
+const streetScale=()=>sandbox?sandboxScaleFor({width:c.width,height:c.height}):WORLD_SCALE;
 const carScale = () => sandbox ? sandboxScale.vehicle : 1;
 function streetCar(ctx:CanvasRenderingContext2D,van:boolean,dir:number,paint:number,distance=0){
  ctx.save();
@@ -1070,36 +1073,10 @@ let menuSavedMinute = 720;
 let menuSavedRain = false;
 let lastFootstepBucket = 0;
 function applyCamera(ctx: CanvasRenderingContext2D) {
-  if (zone === 'residential' && !inside) {
-    const scale = Math.min(c.width / 1380, c.height / 640);
-    const camX = Math.max(-180, Math.min(220, camera.x * 0.25));
-    ctx.setTransform(
-      scale,
-      0,
-      0,
-      scale,
-      Math.round(c.width / 2 - scale * camX),
-      Math.round(c.height / 2 - scale * 4),
-    );
-    return;
-  }
-  if (inside && homeInside) {
-    const scale = Math.min(c.width / 960, c.height / 620);
-    ctx.setTransform(
-      scale,
-      0,
-      0,
-      scale,
-      Math.round(c.width / 2 - scale * 45),
-      Math.round(c.height / 2 - scale * 70),
-    );
-    return;
-  }
-  const scale=streetScale();
-  const depth = sandbox && !inside
-    ? Math.min(365,Math.max(99,.62*camera.y) + Math.min(0,camera.y-64)*.88)
-    : .62*camera.y;
-  ctx.setTransform(scale,0,0,scale,Math.round(c.width/2-scale*(camera.x+.36*camera.y)),Math.round(c.height/2-scale*depth));
+  // The residential courtyard and the rental home reuse the street and shop
+  // projections unchanged: one fixed sandbox zoom, slanted top-down view.
+  const t=cameraTransform({width:c.width,height:c.height},streetScale(),sandbox,inside,camera);
+  ctx.setTransform(t.scale,0,0,t.scale,t.x,t.y);
 }
 const PERF_ON =
   typeof location !== 'undefined' &&
@@ -1157,6 +1134,11 @@ function isKioskOpenAt(m: number): boolean {
   const norm = ((m % 1440) + 1440) % 1440;
   return norm >= 390 && norm < 1350;
 }
+// Shops frame with cafeTarget; the rental home shares it except at its south
+// doorway, where the view eases down to keep the hero above the HUD.
+function indoorTarget(p: {x:number; y:number}) {
+  return homeInside ? homeIndoorTarget(p) : cafeTarget(p);
+}
 function enterHomeRoom() {
   if (menuViewMode) return;
   paperWipe(c);
@@ -1172,7 +1154,7 @@ function enterHomeRoom() {
   player.dir = 1;
   player.stride = 0;
   player.moving = false;
-  const t = cafeTarget(player);
+  const t = indoorTarget(player);
   camera.x = t.x;
   camera.y = t.y;
   keys.clear();
@@ -1838,7 +1820,7 @@ function tick(now: number) {
     lastFootstepBucket = stepBucket;
     pixelAudio.play('footstep');
   }
-  const target = inside ? cafeTarget(player) : player;
+  const target = inside ? indoorTarget(player) : player;
   Object.assign(camera, followCamera(camera, target, dt));
   if (!inside && zone === 'street') {
     for (let i = 0; i < chatUmbrellas.length; i++) {

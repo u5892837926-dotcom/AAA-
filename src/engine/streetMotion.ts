@@ -180,3 +180,38 @@ export function followCamera(camera: Point, target: Point, dt: number) {
   const follow = (a: number, b: number) => (Math.abs(a - b) < 0.01 ? b : a + (b - a) * blend);
   return { x: follow(camera.x, target.x), y: follow(camera.y, target.y) };
 }
+
+// Street, residential courtyard, shops and the rental home share one locked
+// sandbox projection: fixed zoom fitted to this reference frame, slanted
+// top-down view, no wheel or pinch scaling. Scale depends on the viewport only.
+export const SANDBOX_FRAME = { width: 730, height: 462 };
+export function sandboxScaleFor(view: { width: number; height: number }) {
+  return Math.min(view.height / SANDBOX_FRAME.height, view.width / SANDBOX_FRAME.width);
+}
+export function cameraTransform(
+  view: { width: number; height: number },
+  scale: number,
+  sandbox: boolean,
+  inside: boolean,
+  camera: Point,
+) {
+  const depth =
+    sandbox && !inside
+      ? Math.min(365, Math.max(99, 0.62 * camera.y) + Math.min(0, camera.y - 64) * 0.88)
+      : 0.62 * camera.y;
+  return {
+    scale,
+    x: Math.round(view.width / 2 - scale * (camera.x + shear * camera.y)),
+    y: Math.round(view.height / 2 - scale * depth),
+  };
+}
+
+// Shop interiors frame the room with cafeTarget. The rental home reuses the
+// same cafeBounds coordinates and framing; only near its south doorway does
+// the view ease downwards (without shifting sideways) so the hero stays above
+// the street HUD and rent receipt.
+export function homeIndoorTarget(p: Point) {
+  const t = cafeTarget(p);
+  const extra = Math.max(0, p.y - t.y - 182);
+  return { x: t.x - shear * extra, y: t.y + extra };
+}

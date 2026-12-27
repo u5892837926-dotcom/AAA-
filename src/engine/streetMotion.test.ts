@@ -4,14 +4,17 @@ import {
   bikeBox,
   cafeBounds,
   cafeTarget,
+  cameraTransform,
   carBox,
   contains,
   expand,
   followCamera,
+  homeIndoorTarget,
   moveActor,
   mustYield,
   projectStep,
   requestedStep,
+  sandboxScaleFor,
   slide,
   streetBounds,
 } from './streetMotion';
@@ -179,5 +182,56 @@ describe('fixed camera', () => {
     expect(at(60, 1).y).toBeGreaterThan(0);
     expect(at(60, 1).y).toBeLessThan(300);
     expect(at(60, 120)).toEqual(b);
+  });
+});
+describe('shared camera for street, courtyard and interiors', () => {
+  const view = { width: 1440, height: 900 };
+  const zoom = sandboxScaleFor(view);
+
+  it('locks one zoom for the street, residential courtyard, shops and home', () => {
+    expect(zoom).toBe(Math.min(900 / 462, 1440 / 730));
+    expect(zoom).toBeCloseTo(1.948, 3);
+    // Same hero height on screen in every scene, and hero ≈ 2/3 of a doorway.
+    const hero = sandboxScale.person * zoom;
+    expect(hero).toBeCloseTo(83.77, 1);
+    expect((sandboxScale.doorway * zoom) / hero).toBeCloseTo(1.5, 1);
+    // Zoom follows the viewport only; camera position never changes scale.
+    for (const camera of [
+      { x: 0, y: 128 },
+      { x: 10, y: 260 },
+      { x: 0, y: 505 },
+    ]) {
+      const outside = cameraTransform(view, zoom, true, false, camera);
+      const indoors = cameraTransform(view, zoom, true, true, camera);
+      expect(outside.scale).toBe(zoom);
+      expect(indoors.scale).toBe(zoom);
+    }
+    expect(sandboxScaleFor({ width: 1280, height: 720 })).toBe(
+      Math.min(720 / 462, 1280 / 730),
+    );
+  });
+
+  it('keeps the rental home on the shop indoor framing away from the doorway', () => {
+    for (const p of [
+      { x: 0, y: 280 },
+      { x: -150, y: 200 },
+      { x: 0, y: 310 },
+      { x: 120, y: 150 },
+    ]) {
+      expect(homeIndoorTarget(p)).toEqual(cafeTarget(p));
+    }
+  });
+
+  it('lifts the hero above the bottom HUD at the home doorway without sideways drift', () => {
+    const door = { x: 0, y: 505 };
+    const shop = cafeTarget(door);
+    const home = homeIndoorTarget(door);
+    expect(home.y).toBeGreaterThan(shop.y);
+    // Projected screen column matches the shop camera: only vertical framing moves.
+    expect(home.x + 0.36 * home.y).toBeCloseTo(shop.x + 0.36 * shop.y);
+    const t = cameraTransform(view, zoom, true, true, home);
+    const heroFeet = t.y + zoom * 0.62 * door.y;
+    expect(heroFeet).toBeLessThan(view.height * 0.8);
+    expect(heroFeet).toBeGreaterThan(view.height * 0.5);
   });
 });

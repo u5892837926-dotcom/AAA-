@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 import os
-ARTIFACT_DIR = Path("docs/residential")
+ARTIFACT_DIR = Path(os.getenv("RES_ARTIFACT_DIR", "docs/residential"))
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 def save_shot(page, tick, name: str):
     page.mouse.move(10, 360)
@@ -113,6 +113,9 @@ with sync_playwright() as pw:
     page.evaluate("__streetPerf.setMinute(1290); __streetPerf.setPlayerPos(10, 260)")
     tick(12)
     save_shot(page, tick, "res-night")
+    page.evaluate("__streetPerf.setMinute(840); __streetPerf.setPlayerPos(406, 80)")
+    tick(25)
+    save_shot(page, tick, "shop")
 
     # 5. Neighbor NPC screenshots (Qin @07:00, Mei @09:00, Ma @14:00)
     page.evaluate("__streetPerf.setMinute(420)")

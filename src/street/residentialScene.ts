@@ -200,15 +200,38 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     if (pat) {
       pat.setTransform(new DOMMatrix().scale(0.24));
       g.fillStyle = pat;
-      g.fillRect(-900, -40, 1850, 520);
+      g.fillRect(-1270, -260, 2510, 1230);
     }
     g.restore();
   }
-  // Courtyard concrete inner plaza + walkway leading south to Dongqiao alley
-  ground(-680, 10, 1360, 415, '#9d958436');
-  ground(-105, 10, 210, 415, '#b8af9930');
-  ground(-640, 108, 1280, 6, '#e7dec966');
-  ground(-640, 340, 1280, 5, '#e7dec944');
+  // Patched brick apron, storm channel and a narrower footpath into the alley.
+  g.save();
+  g.transform(1,0,.36,.62,0,0);
+  rect(-690,-50,1380,550,'#44382336');
+  for (let row=0;row<33;row++) {
+    const y=row*14-20;
+    const start=row%2 ? -707 : -690;
+    for(let x=start;x<690;x+=37){
+      const wear=noise(row*313+x);
+      if(y>90 && Math.abs(x)>100 && wear<.77) continue;
+      rect(x,y,36,13,wear>.63?'#976a4d42':'#bdae9357');
+      rect(x,y+12,36,1,'#352a2659');
+      rect(x,y,34,1,'#efdebb47');
+    }
+  }
+  for(const y of [38,48]) rect(-680,y,1360,3,'#302c2a99');
+  for(let x=-666;x<670;x+=149){
+    rect(x,38,35,13,'#403c37');
+    for(let j=0;j<8;j++) rect(x+2+j*4,39,2,11,'#88816d');
+  }
+  for(const x of [-103,103]) rect(x,93,4,356,'#463b3380');
+  for (const cx of [-260,50]){
+    for(const x of [cx-35,cx+35]) line(x,172,x+36,212,'#251a286e',3);
+    line(cx+1,212,cx+70,212,'#271b296e',3);
+    for(let n=0;n<4;n++) line(cx+12+n*16,208,cx-3+n*16,192,'#21172550',11);
+  }
+  g.restore();
+  const lamps=[[-298,160],[91,168],[368,271]];
   // Subtle paving cracks & fallen leaves
   for (let i = 0; i < 160; i++) {
     const lx = -650 + noise(i * 3) * 1300;
@@ -226,6 +249,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     const bx = j * 210 + 40;
     const bh = 250 + Math.floor(noise(j + 13) * 3) * 65;
     box(bx - 60, -210, 180, 80, bh, '#5a5f6c', '#747278', '#3c404b');
+    for(let row=0;row<5;row++) for(let col=0;col<5;col++) {
+      const x=bx-125+col*34,y=-155-row*49;
+      rect(x,y,21,26,'#393f4b');
+      rect(x+2,y+2,16,20,sky.night>.4 && noise(j*7+row*3+col)>.57?'#efbd7a':'#717a86');
+      rect(x+9,y,2,24,'#424753');
+    }
     rect(bx - 60 + 0.36 * -210, -210 * 0.62 - bh, 180, bh, '#232c4244');
   }
 
@@ -252,9 +281,47 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       g.drawImage(face, 0, 0, face.width, face.height, left, -h, b.width, h);
       g.restore();
     }
+    // Wrap the same masonry around the west return in the building projection.
+    g.save();
+    g.translate(left, 0);
+    g.transform(.36, .62, 0, 1, 0, 0);
+    rect(-depth, -h, depth, h, pal.wall);
+    if (face.naturalWidth) g.drawImage(face, -depth, -h, depth, h);
+    rect(-depth, -h, depth, h, '#20182c87');
+    for (let level = 1; level < b.floors; level++) {
+      const top = -level * FLOOR_H - 44;
+      rect(-67, top, 27, 27, '#201e29');
+      rect(-65, top + 2, 22, 22, '#596372');
+      rect(-54, top, 3, 26, '#282431');
+      rect(-depth, top+44, depth, 4, '#443738');
+    }
+    rect(-15,-h,6,h,'#403939');
+    rect(-13,-h,2,h,'#ab9d8c');
+    g.restore();
+    for (let j=0;j<4;j++) {
+      rect(left,-h+9*j,b.width,9,['#30182688','#30182658','#30182629','#30182612'][j]);
+    }
+    rect(left,-14,b.width,14,'#69584d');
+    rect(left,-15,b.width,2,'#eed9b1');
     // Parapet & rooftop water tank + railing
     box(left - 3, 2, b.width + 6, 8, 8, pal.trim, '#c8b698', '#3d363e', h);
-    box(left + 32, -26, 42, 34, 32, '#8fa0a4', '#c5d0ce', '#485458', h + 2);
+    if (bi === 1) {
+      box(left+105,-22,84,38,8,'#263741','#5c8796','#35424c',h);
+      for(let j=0;j<16;j++) line(left+94+j*5,-h-54,left+98+j*5,-h-21,'#97bcc3',3);
+      box(left+109,-49,88,14,15,'#ccd6d5','#f1e3ce','#586974',h+24);
+      textAt('太阳能',left+134,-h-57,9,'#824036');
+    } else {
+      for(const dx of (bi ? [44] : [74,146])) {
+        const x=left+dx, y=-h-21;
+        rect(x-18,y-32,36,32,'#75858a');
+        rect(x-14,y-32,9,32,'#c6d0ca');
+        for(let j=0;j<4;j++) rect(x-18,y-30+j*9,36,2,'#43505a');
+        g.beginPath(); g.ellipse(x,y-32,18,6,0,0,Math.PI*2);
+        g.fillStyle='#cad3ca'; g.fill();
+        rect(x-7,y-35,14,5,'#5a676a');
+        line(x+15,y,x+22,y+10,'#343642',3);
+      }
+    }
     for (let r = 0; r < b.width - 16; r += 22) {
       rect(left + 8 + r, -h - 14, 2, 14, '#363238');
     }
@@ -304,31 +371,65 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
           rect(wx, wy, 38, 30, mixColor('#4a5f78', '#1b2438', sky.night));
           rect(wx + 2, wy + 2, 12, 24, '#ffffff14');
         }
+        const fabric=['#477b70','#b6654a','#607aa0'][bi];
+        const fold = 5 + Math.floor(noise(winSeed)*6);
+        for (const dx of [0,38-fold]) {
+          rect(wx+dx,wy,fold,30,fabric);
+          rect(wx+dx+2,wy,2,30,'#ffe7bc66');
+          rect(wx+dx+fold-2,wy,2,30,'#271c3155');
+        }
         // Mullions & sill
         rect(wx + 18, wy, 2, 30, '#362b2d');
         rect(wx, wy + 14, 38, 2, '#362b2d');
         rect(wx - 3, wy + 30, 44, 3, '#a08c78');
 
-        // Laundry / balcony rail on middle storeys
-        if ((bi + fl + col) % 3 === 1 && fl < b.floors - 1) {
-          for (let rx = wx - 2; rx <= wx + 38; rx += 6) {
-            rect(rx, wy + 20, 1.5, 11, '#393238');
-          }
-          rect(wx - 4, wy + 19, 46, 2, '#4a4347');
+        if (!bi) {
+          for(let k=0;k<7;k++) rect(wx+k*6,wy-2,1.5,34,'#343235');
+          for(const dy of [5,24]) rect(wx-2,wy+dy,42,2,'#474241');
         }
       }
-      // Wall AC condenser box
-      const acX = left + b.width - 28;
+      const bx=left+(bi===2?82:18);
+      rect(bx-2,fy,121,9,'#35223956');
+      box(bx,9,115,10,5,pal.trim,'#f4dfbe','#524449',-fy+4);
+      if (bi===1) {
+        line(bx,fy-35,bx+114,fy-33,'#443533',1);
+        for(let k=0;k<4;k++){
+          const x=bx+9+k*26;
+          const color=['#eee0c4','#41607a','#d59145','#aa4744'][(k+fl)%4];
+          rect(x,fy-34,15,23,color);
+          rect(x-4,fy-33,23,7,color);
+          rect(x+2,fy-28,2,16,'#38253144');
+          rect(x+5,fy-34,5,3,'#483743');
+        }
+      } else if(bi===2) {
+        for(let k=0;k<3;k++) drawProp(2,bx+16+k*38,fy,32,24+k*3);
+      }
+      for(let k=0;k<=10;k++) rect(bx+4+k*11,fy-17,2,17,'#312e33');
+      rect(bx+2,fy-18,116,3,pal.accent);
+      rect(bx+2,fy-18,116,1,'#edd5af');
+      const acX=left+[195,fl%2?2:195,5][bi];
       rect(acX, fy - 24, 22, 15, '#c8c6bc');
       rect(acX + 2, fy - 22, 11, 11, '#444b52');
       rect(acX + 15, fy - 21, 5, 9, '#888a84');
+      for(let j=0;j<4;j++) rect(acX+2,fy-21+j*3,11,1,'#a2a6a3');
+      rect(acX,fy-9,23,3,'#21182788');
+      line(acX+18,fy-24,acX+21,fy-38,'#665448',2);
     }
 
+    for(const dx of [10,b.width-63]){
+      rect(left+dx,-53,53,31,'#726050');
+      rect(left+dx+2,-51,49,27,'#354144');
+      for(let bar=0;bar<7;bar++) rect(left+dx+4+bar*7,-51,2,27,'#a49a85');
+    }
     // Ground floor doorway & plaque
     const doorX = b.centerX - 24;
     rect(doorX - 4, -56, 56, 56, '#3c2b26');
     rect(doorX, -52, 48, 52, bi === 2 && renting ? '#6f4c36' : '#4a3d38');
     rect(doorX + 23, -52, 2, 52, '#2a1f1e');
+    if (bi!==1) for(const dx of [-14,52]){
+      rect(doorX+dx,-54,10,51,'#a82c1d');
+      [...(dx<0?'平安如意':'福满家门')].forEach((ch,i)=>textAt(ch,doorX+dx+5,-43+i*12,9,'#ffd588'));
+    }
     // Warm stairwell window above door
     if (sky.lightAlpha > 0.08) {
       rect(doorX + 14, -46, 20, 12, `rgba(255, 206, 120, ${(0.25 + 0.65 * sky.lightAlpha).toFixed(2)})`);
@@ -343,8 +444,19 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     textAt(plaqueText, b.centerX, -64, 11, '#fff3d0');
 
     // Stairwell sconce light & doorway steps
-    box(doorX - 6, 8, 60, 10, 4, '#6b6258', '#beb3a2', '#4a433d');
-    rect(b.centerX - 4, -64, 8, 5, '#ffd07c');
+    ground(left,0,b.width,30,'#30202a66');
+    for(let i=0;i<3;i++) {
+      box(doorX-16+i*4,28-i*9,80-i*8,10,3,'#68564a','#bca991','#443e38',i*3);
+    }
+    const planter=left+6;
+    box(planter,12,56,12,11,'#955338','#532f25','#563830');
+    for(let n=0;n<3;n++) drawProp(2,planter+12+n*16,-2,24,20+n*4);
+    g.save();
+    g.translate(left+b.width-37,7);
+    shade(0,1,31,5,.55);
+    drawBike(g,true,materials.parked,0,true);
+    g.restore();
+    rect(b.centerX - 4, -60, 8, 4, '#ffd07c');
     // Subtle red rent notice paper on building2 when unrented
     if (bi === 1) {
       rect(doorX + 54, -42, 18, 22, '#f0d8a8');
@@ -359,6 +471,14 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     const left = k.centerX - k.width / 2;
     const h = k.floors * FLOOR_H + 6;
     box(left, 0, k.width, 82, h, '#bfb29c', '#7a7066', '#4a4146');
+    // The shop has a tiled return and a striped canvas hood below the sign.
+    g.save();
+    g.transform(.36,.62,0,1,left,0);
+    if(materials.brick.naturalWidth) g.drawImage(materials.brick,-82,-h,82,h);
+    rect(-82,-h,82,h,'#1b162a91');
+    g.restore();
+    box(left-3,3,k.width+6,10,5,'#794732','#d5a16a','#543c36',h);
+    rect(left,-h,k.width,11,'#39253359');
     // Upper living floor window
     const uLit = Math.max(0, (sky.lightAlpha - 0.1) / 0.9);
     rect(k.centerX - 24, -108, 48, 30, '#362b2d');
@@ -375,7 +495,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     rect(left - 6, -74, k.width + 12, 24, '#2b201a');
     rect(left - 4, -72, k.width + 8, 20, '#386359');
     rect(left - 2, -70, k.width + 4, 1.5, '#f0d394');
-    textAt(k.label, k.centerX, -58, 13, '#fff3cf');
+    textAt('马 叔 小 卖 部', k.centerX, -57, 15, '#ffdf98');
+    textAt('烟酒',left+15,-58,9);
+    textAt('日杂',left+k.width-15,-58,9);
+    for(let i=0;i<6;i++) rect(left+17+i*25,-106,3,28,'#4b3b35');
+    drawProp(2,left+28,-78,36,30);
+    drawProp(2,left+147,-78,39,33);
     // Awning stripes
     for (let sx = left - 6; sx < left + k.width + 4; sx += 16) {
       rect(sx, -50, 16, 10, (Math.floor((sx - left) / 16) % 2 === 0 ? '#a83c30' : '#eadec4'));
@@ -390,14 +515,27 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         28,
         sky.lightAlpha > 0.1 ? '#ffca75cc' : '#4a3d31',
       );
-      // Little counter shelf + soda bottles + express parcels
-      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
-      for (let b = 0; b < 4; b++) {
-        rect(left + 26 + b * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][b]);
+      const goods=['#cf4532','#f6ca6c','#53835e','#f7e2bc','#4e84ab'];
+      for(let tier=0;tier<3;tier++){
+        const y=-30+tier*11;
+        rect(left+18,y,141,2,'#b48a55');
+        for(let col=0;col<17;col++){
+          const x=left+20+col*8;
+          const glass=col>10 || tier===2;
+          const color=goods[(col*7+tier)%5];
+          rect(x,y-7,6,7,glass?'#3b3324':color);
+          if(glass) rect(x+2,y-9,3,3,'#6f3921');
+          rect(x,y-5,6,3,glass?color:'#f8e9ac');
+          rect(x+1,y-6,1,5,'#ffffff66');
+        }
       }
-      // Express parcel box stack
-      rect(left + 100, -28, 26, 12, '#c89b66');
-      rect(left + 106, -38, 20, 10, '#d8ad78');
+      box(left+17,5,91,9,13,'#905533','#e2b67e','#4e3527');
+      textAt('烟 酒 · 饮 料',left+64,0,9);
+      box(left+114,10,53,26,23,'#c4d6d1','#e1edeb','#354347');
+      ground(left+117,-13,46,18,'#468a9b',23);
+      ground(left+139,-13,2,18,'#f2f5dd',23);
+      rect(left+119,-12,40,14,'#377d99');
+      textAt('冰 棒',left+139,-2,10);
     } else {
       rect(left + 16, -40, k.width - 32, 39, '#5e6569');
       for (let y = -36; y < -2; y += 5) rect(left + 18, y, k.width - 36, 1, '#3d4246');
@@ -411,6 +549,10 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     line(left + 12, 2, left + 16, -24, '#b83226', 3);
     rect(left + 9, 1, 10, 3, '#2d292a');
     rect(left + 11, -26, 10, 2.5, '#2d292a');
+    line(left+15,-15,left+3,-14,'#272024');
+    line(left+3,-14,left+2,3,'#272024');
+    for(const dx of [0,15]) box(left+80+dx,24,4,5,11,'#a23321','#ed6544');
+    box(left+78,25,23,14,3,'#933124','#ec6042','#70291d',10);
     // Express pickup tag
     rect(left + 18, -50, 82, 12, '#222120d8');
     textAt('快递代收 · 2元', left + 59, -41, 8, '#ffdf9e');
@@ -423,6 +565,15 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
   rect(projX(0, 395) - 52, projY(395) - 16, 104, 18, '#6a4636');
   textAt('↓ 返回东桥街  E', projX(0, 395), projY(395) - 3, 11, '#ffecc6');
 
+  // Low foreground walls frame the south passage instead of a hard paving cutoff.
+  for(const x of [-690,85]){
+    box(x,455,605,25,32,'#735046','#ac8669','#583d38');
+    for(let j=0;j<25;j++){
+      const bx=x+24*j;
+      ground(bx,430,1.5,25,'#775447',32);
+      if(j%3===1) drawProp(2,projX(bx,446),projY(446)-28,60,42);
+    }
+  }
   // Wet ground sheen when raining
   if (rain) {
     ground(-680, 12, 1360, 405, '#28456838');
@@ -474,7 +625,10 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
           const cool = !isPlayerWindow && noise(winSeed + 3) > 0.72;
           const pane = isPlayerWindow ? '#ffd37a' : cool ? '#a8e4ff' : '#ffcf7d';
           g.globalAlpha = Math.min(0.95, litLevel * 0.95);
-          rect(wx, wy, 38, 30, pane);
+          // Screen light through the glass without painting over curtains or rails.
+          g.globalCompositeOperation='screen';
+          g.globalAlpha *= .38;
+          rect(wx+8, wy, 22, 24, pane);
           rect(wx + 18, wy, 2, 30, '#362b2d');
           rect(wx, wy + 14, 38, 2, '#362b2d');
           if (isPlayerWindow) {
@@ -488,19 +642,11 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       // Stairwell glow & plaque accent
       g.globalAlpha = Math.min(0.95, sky.lightAlpha);
       rect(b.centerX - 10, -46, 20, 12, '#ffd88a');
-      rect(b.centerX - 4, -64, 8, 5, '#ffe89c');
+      rect(b.centerX - 4, -60, 8, 4, '#ffe89c');
     }
     if (kioskOpen) {
       const k = RESIDENTIAL_KIOSK;
-      const left = k.centerX - k.width / 2;
       g.globalAlpha = Math.min(0.92, sky.lightAlpha * 0.92);
-      rect(left + 19, -37, k.width - 38, 28, '#ffd47fdd');
-      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
-      for (let bt = 0; bt < 4; bt++) {
-        rect(left + 26 + bt * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][bt]);
-      }
-      rect(left + 100, -28, 26, 12, '#c89b66');
-      rect(left + 106, -38, 20, 10, '#d8ad78');
       g.globalCompositeOperation = 'screen';
       halo(k.centerX, -22, 68, '#ffbe5599', 0.65);
       // Kiosk upstairs window
@@ -512,12 +658,17 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     g.globalAlpha = sky.lightAlpha;
     for (const b of RESIDENTIAL_BUILDINGS) {
       halo(b.centerX, 16, 86, '#ffb45478', 0.45);
-      halo(b.centerX, -61, 36, '#ffd080cc');
+      halo(b.centerX, -58, 21, '#ffd080cc');
     }
     if (kioskOpen) {
+      const sign=RESIDENTIAL_KIOSK.centerX;
+      textAt('马 叔 小 卖 部', sign,-57,15,'#ffedbb');
+      halo(sign,-60,85,'#ffbd6266',.24);
       halo(RESIDENTIAL_KIOSK.centerX, 22, 102, '#ffbc5e88', 0.5);
     }
-    halo(projX(-90, 286), projY(286) - 6, 76, '#ffae4e44', 0.5);
+    for (const [x,y] of lamps){
+      halo(projX(x,y),projY(y),rain?123:105,'#ffbf64d8',rain?.53:.42);
+    }
     g.restore();
   }
 
@@ -525,6 +676,17 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
   type Layer = { y: number; paint: () => void };
   const layers: Layer[] = [];
 
+  for(const [x,y] of lamps) layers.push({y,paint:()=>{
+    const u=projX(x,y), v=projY(y);
+    shade(u,v,11,4,.5);
+    rect(u-3,v-92,6,92,'#34373a');
+    rect(u-2,v-88,1,85,'#ad9871');
+    rect(u-6,v-11,12,11,'#393637');
+    rect(u-9,v-102,18,14,'#322e2c');
+    rect(u-6,v-100,12,10,sky.lightAlpha>.25?'#fff2ab':'#ddd2ad');
+    rect(u-11,v-104,22,3,'#574938');
+    if(sky.lightAlpha>.1) halo(u,v-95,34,'#ffb244bb');
+  }});
   // Drying racks (晾衣杆)
   for (const [ri, cx] of [-260, 50].entries()) {
     const wy = 172;
