@@ -94,3 +94,30 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 #street-ui .dq-panel .dq-lock-notice svg{stroke:var(--gold)}
 #street-ui .dq-tracker .paper-check{color:var(--seal)!important}
 
+
+/* Prologue and the first page of the player's dossier. */
+dialog.dq-intro{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;overflow:hidden}
+.dq-intro [hidden]{display:none}
+.dq-intro-stage{width:100%;gap:clamp(14px,6vh,75px)}
+.dq-intro-art{width:min(86vw,125vh,1340px);aspect-ratio:900/440;overflow:hidden;mask-image:radial-gradient(ellipse 66% 72%,black 56%,transparent 100%)}
+.dq-intro-art svg{filter:none}
+.dq-intro-caption,.dq-intro-narration{font-family:KaiTi,STKaiti,serif;font-size:clamp(16px,2vw,36px);text-wrap:balance}
+.dq-intro-caption{letter-spacing:.2em}
+.dq-intro-dot.on{background:var(--sheet)}
+.dq-intro-dot.on:not(:has(+ .on)){background:var(--gold)}
+.dq-intro:not([data-step=opening]){background:radial-gradient(ellipse,#3a3024,#110f0b 85%);perspective:1100px}
+.dq-intro .dq-intro-panel{background:var(--fiber);border:var(--rule);box-shadow:var(--lift);color:var(--ink);border-radius:var(--r);animation:dossier-in .44s var(--ease) both;--slide:42px}
+.dq-intro.reverse .dq-intro-panel{--slide:-42px}
+.dq-intro[data-step=confirm] .dq-intro-panel{animation:dossier-flip .78s var(--ease) both;transform-origin:center 30%}
+.dq-intro[data-step=confirm] .dq-intro-kicker:after{content:'东桥街  ／  居民档案';float:right;color:var(--seal)}
+.dq-intro .dq-intro-panel :is(strong,h2,input,button){color:var(--ink)}
+.dq-intro .dq-intro-panel :is(span,.dq-intro-hint,.dq-intro-sub,.dq-intro-counter){color:var(--paper-muted)}
+.dq-intro .dq-intro-panel :is(.dq-intro-kicker,.bad,.dq-intro-card-sub){color:var(--seal)}
+.dq-intro .dq-intro-panel :is(input,button,.dq-intro-row){border-color:var(--edge);border-radius:var(--r)}
+.dq-intro .dq-intro-panel :is(input:focus,button:focus-visible){outline:2px solid var(--seal)}
+.dq-intro .dq-intro-panel :is(.dq-primary-btn,button.selected,button:enabled:hover){background:var(--gold);box-shadow:var(--light)}
+.dq-intro .dq-intro-panel .dq-intro-card-flaw.selected{border-color:var(--seal)}
+@keyframes dossier-in{from{opacity:0;transform:translateX(var(--slide)) scale(.98)}}
+@keyframes dossier-flip{from{opacity:0;transform:translateY(-36px) rotateX(-76deg) rotateZ(-3deg)}70%{transform:rotateX(5deg)}to{opacity:1;transform:none}}
+.dq-intro.still .dq-intro-panel{animation:none}
+

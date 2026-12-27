@@ -1,3 +1,5 @@
+import { openingArt } from './openingArt';
+import type { Foley } from '../engine/openingSound';
 import type { GameConfigBundle } from '../types/game';
 import { pixelAudio } from '../engine/audio';
 import type { StreetNewGameSetup } from '../engine/streetSession';
@@ -26,102 +28,15 @@ export interface NewGameFlowOptions {
 type FlowStep = 'opening' | 'name' | 'origin' | 'talent' | 'confirm';
 const STEP_ORDER: FlowStep[] = ['name', 'origin', 'talent', 'confirm'];
 
-const STROKE = 'fill="none" stroke="#f2ecdc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+const cues: Partial<Record<OpeningShot['id'], Foley>> = {
+  arrive: 'station', florist: 'shutter', cafe: 'grinder', night_stall: 'fryer', liu: 'platform',
+};
 
-/** 黑底白描静帧：每镜一张极简线稿 */
-const SHOT_ART: Record<OpeningShot['id'], string> = {
-  depart: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <path d="M0 132 Q60 104 120 128 T240 122 T320 134"/>
-    <path d="M150 180 L166 132 M196 180 L176 132"/>
-    <path d="M176 132 L170 62 M162 62 H186 M162 62 Q170 52 186 62"/>
-    <ellipse cx="176" cy="150" rx="34" ry="5" stroke-opacity=".45"/>
-    <path d="M168 132 L128 176" stroke-opacity=".8"/>
-    <path d="M150 96 Q110 82 78 100 L76 150 Q110 162 150 150 Z" stroke-opacity=".75"/>
-    <path d="M196 132 L226 176" stroke-opacity=".8"/>
-    <path d="M214 94 Q252 80 284 98 L286 148 Q252 160 214 148 Z" stroke-opacity=".55"/>
-    <circle cx="286" cy="114" r="3" fill="#d9534a" stroke="none"/><circle cx="286" cy="126" r="3" fill="#d9534a" stroke="none"/>
-    <path d="M296 118 Q306 112 316 116" stroke-opacity=".5"/>
-  </svg>`,
-  arrive: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <path d="M0 150 H320" stroke-opacity=".6"/>
-    <rect x="176" y="86" width="104" height="48" rx="6"/>
-    <path d="M184 96 H214 V114 H184 Z M222 96 H252 V114 H222 Z M262 96 H272 V114 H262 Z"/>
-    <circle cx="198" cy="138" r="7"/><circle cx="260" cy="138" r="7"/>
-    <path d="M280 120 Q300 118 314 128 M284 130 Q300 130 310 138" stroke-opacity=".55"/>
-    <path d="M70 150 V60 H96 V150 M64 60 H102 M72 78 H94 M72 92 H94" />
-    <text x="83" y="74" text-anchor="middle" font-size="10" fill="#f2ecdc" stroke="none">东桥</text>
-    <path d="M112 150 V104 M104 104 H120 M112 104 L112 150" stroke-opacity=".85"/>
-    <rect x="124" y="128" width="30" height="22" rx="2" stroke-opacity=".85"/>
-    <path d="M124 136 H154 M128 128 V124 H150 V128" stroke-opacity=".85"/>
-    <rect x="40" y="112" width="40" height="24" rx="2" stroke-opacity=".7"/>
-    <path d="M46 118 H74 M46 124 H64 M46 130 H70" stroke-opacity=".5"/>
-  </svg>`,
-  pockets: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <path d="M120 52 Q128 96 160 112 Q192 96 200 52" />
-    <path d="M112 54 L126 50 L124 84 L112 80 Z M208 54 L194 50 L196 84 L208 80 Z" stroke-opacity=".7"/>
-    <circle cx="150" cy="118" r="7"/><circle cx="168" cy="124" r="6"/><circle cx="158" cy="134" r="5"/><circle cx="176" cy="112" r="5"/>
-    <path d="M146 114 L152 118 M170 120 L166 126" stroke-opacity=".5"/>
-    <path d="M52 40 Q96 70 90 132 Q86 160 60 172 M268 40 Q224 70 230 132 Q234 160 260 172" stroke-opacity=".45"/>
-    <path d="M0 160 Q80 150 160 160 T320 158" stroke-opacity=".4"/>
-    <path d="M226 58 L232 50 L238 58 M232 50 V66" stroke-opacity=".6"/>
-  </svg>`,
-  florist: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <rect x="60" y="40" width="130" height="110" stroke-opacity=".8"/>
-    <path d="M60 40 H190 V76 H60 Z" fill="#f2ecdc" fill-opacity=".08"/>
-    <path d="M60 76 H190 M60 84 H190 M60 92 H190 M60 100 H190 M60 108 H190 M60 116 H190 M60 124 H190 M60 132 H190 M60 140 H190" stroke-opacity=".35"/>
-    <rect x="76" y="96" width="22" height="22" rx="2"/>
-    <path d="M80 96 L84 70 L92 70 L96 96 M82 70 L78 56 M90 70 L96 54 M86 70 V50" stroke-opacity=".85"/>
-    <circle cx="78" cy="54" r="4"/><circle cx="96" cy="52" r="4"/><circle cx="86" cy="48" r="4"/>
-    <path d="M104 100 L120 100 L116 118 H108 Z"/>
-    <path d="M214 150 V108 Q214 96 226 96 Q238 96 238 108 V150" />
-    <circle cx="226" cy="84" r="9"/>
-    <path d="M238 100 Q248 94 254 104" stroke-opacity=".8"/>
-    <path d="M196 150 H270" />
-    <circle cx="150" cy="160" r="2" fill="#f2ecdc" stroke="none"/><circle cx="164" cy="166" r="1.6" fill="#f2ecdc" stroke="none"/>
-  </svg>`,
-  cafe: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <rect x="52" y="34" width="130" height="104" rx="3"/>
-    <rect x="64" y="46" width="106" height="80" rx="2" stroke-opacity=".8" fill="#ffcb58" fill-opacity=".12"/>
-    <path d="M64 126 H170" stroke-opacity=".6"/>
-    <path d="M92 126 V104 H126 V126 M100 104 V92 H118 V104" stroke-opacity=".85"/>
-    <path d="M134 100 H146 V112 Q140 118 134 112 Z M146 104 Q152 104 152 108 Q152 112 146 112" stroke-opacity=".85"/>
-    <path d="M138 94 Q134 88 138 82 M143 94 Q139 88 143 82" stroke-opacity=".7"/>
-    <path d="M82 140 Q108 132 134 140" stroke-opacity=".5"/>
-    <rect x="212" y="92" width="52" height="14" rx="2"/>
-    <path d="M238 92 V80 M230 80 H246 M226 80 V70 H250 V80" />
-    <path d="M212 150 H286 M222 150 V132 H276 V150" stroke-opacity=".7"/>
-    <path d="M212 60 Q232 50 252 60 T292 60" stroke-opacity=".4"/>
-  </svg>`,
-  night_stall: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <path d="M0 152 H320" stroke-opacity=".6"/>
-    <path d="M64 152 V54 M52 54 H76 M52 54 Q64 44 76 54" />
-    <circle cx="64" cy="62" r="4" fill="#ffcb58" stroke="none"/>
-    <path d="M64 70 L150 96 L150 142 L64 120 Z" stroke-opacity=".18" fill="#ffcb58" fill-opacity=".06"/>
-    <rect x="150" y="104" width="104" height="34" rx="3"/>
-    <circle cx="170" cy="146" r="8"/><circle cx="236" cy="146" r="8"/>
-    <path d="M162 104 V92 H186 V104 M196 104 V94 H222 V104" stroke-opacity=".85"/>
-    <path d="M160 84 Q166 74 172 84 M176 82 Q182 72 188 82 M164 70 Q172 58 180 70" stroke-opacity=".7"/>
-    <path d="M236 104 L262 74 M240 100 L266 70 M244 104 L270 78" stroke-opacity=".85"/>
-    <path d="M270 104 Q282 86 296 104" stroke-opacity=".6"/>
-    <path d="M284 150 V128 Q284 120 292 120 Q300 120 300 128 V150" stroke-opacity=".8"/>
-    <circle cx="292" cy="112" r="6" stroke-opacity=".8"/>
-    <path d="M306 104 L312 96 M308 100 L314 104" stroke-opacity=".6"/>
-  </svg>`,
-  liu: `<svg viewBox="0 0 320 180" ${STROKE}>
-    <path d="M0 152 H320" stroke-opacity=".6"/>
-    <rect x="64" y="52" width="112" height="100" />
-    <path d="M56 52 H184 L176 38 H64 Z" stroke-opacity=".8"/>
-    <rect x="80" y="70" width="46" height="30" stroke-opacity=".85"/>
-    <circle cx="103" cy="85" r="10"/><path d="M103 85 V78 M103 85 L110 88" stroke-opacity=".8"/>
-    <path d="M140 70 H160 V140 H140 Z" stroke-opacity=".6"/>
-    <path d="M186 152 V104 Q186 92 198 92 Q210 92 210 104 V152"/>
-    <circle cx="198" cy="80" r="9"/>
-    <path d="M210 108 H222 V118 H210 M222 110 Q228 110 228 114 Q228 118 222 118" stroke-opacity=".85"/>
-    <path d="M214 104 Q210 98 214 92" stroke-opacity=".55"/>
-    <path d="M188 124 H208 M188 130 H208" stroke-opacity=".45"/>
-    <path d="M230 152 V96 H262 V152 M238 96 V88 H254 V96" stroke-opacity=".7"/>
-  </svg>`,
-  landing: '',
+// Camera keys use percentages so cropping is independent of device density.
+const moves: Record<OpeningShot['id'], [number, number, number]> = {
+  depart: [2, -2, 1.12], arrive: [-3, 3, 1.08], pockets: [0, -1, 1.16],
+  florist: [2, -2, 1.09], cafe: [-2, 1, 1.12], night_stall: [3, -3, 1.09],
+  liu: [-1, 2, 1.13], landing: [0, 0, 1],
 };
 
 /**
@@ -145,11 +60,17 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
     positiveIds: [],
   };
 
-  const container = el('div', 'dq-intro');
+  const container = el('dialog', 'dq-intro');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || !!document.querySelector('#street-ui.reduce');
+  container.classList.toggle('still', reduced);
   container.setAttribute('role', 'dialog');
   container.setAttribute('aria-modal', 'true');
   container.setAttribute('aria-label', '新游戏开场');
   document.body.append(container);
+  container.addEventListener('cancel', e => e.preventDefault());
+  container.showModal();
+  let skippable = false;
+  let stopCue: (() => void) | undefined;
 
   const timers: number[] = [];
   let settled = false;
@@ -166,7 +87,8 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
     if (settled) return;
     settled = true;
     clearTimers();
-    window.removeEventListener('keydown', onKeyDown);
+    stopCue?.();
+    container.close();
     container.remove();
     resolveFlow(setup);
   };
@@ -180,6 +102,12 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
   };
 
   const goto = (step: FlowStep) => {
+    if (state.step === 'opening') {
+      stopCue?.();
+      stopCue = undefined;
+      clearTimers();
+    } else pixelAudio.play('page');
+    container.classList.toggle('reverse', STEP_ORDER.indexOf(step) < STEP_ORDER.indexOf(state.step));
     state.step = step;
     render();
   };
@@ -192,18 +120,19 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (settled) return;
-    if (e.key === 'Escape') {
+    e.stopPropagation();
+    if (e.key === 'Escape' && !e.repeat) {
       e.preventDefault();
       if (state.step === 'opening') skipOpening();
       else back();
     }
   };
-  window.addEventListener('keydown', onKeyDown);
+  container.addEventListener('keydown', onKeyDown);
 
   /* ------------------------------ 开场 8 镜 ------------------------------ */
 
   const skipOpening = () => {
-    if (state.step !== 'opening') return;
+    if (!skippable || state.step !== 'opening') return;
     clickSound();
     clearTimers();
     goto('name');
@@ -221,20 +150,36 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
     for (let i = 0; i < OPENING_SHOTS.length; i++) progress.append(el('i', 'dq-intro-dot'));
     const skip = el('button', 'dq-intro-skip dq-intro-skip-hidden', OPENING_SKIP_LABEL);
     skip.type = 'button';
+    skip.disabled = true;
     skip.addEventListener('click', skipOpening);
     container.append(stage, progress, skip);
 
     const dots = Array.from(progress.children) as HTMLElement[];
     const showShot = (shot: OpeningShot) => {
       dots.forEach((d, i) => d.classList.toggle('on', i <= shot.index - 1));
-      art.innerHTML = SHOT_ART[shot.id];
+      stopCue?.();
+      const cue = cues[shot.id];
+      stopCue = cue ? pixelAudio.openingSound(cue) : undefined;
+      art.innerHTML = openingArt(shot.id);
+      art.setAttribute('role','img');
+      art.setAttribute('aria-label',shot.scene);
+      const duration = shot.toMs - shot.fromMs;
+      const [start, end, zoom] = moves[shot.id];
+      if (!reduced) art.firstElementChild?.animate([
+        {transform: 'translateX(' + start + '%) scale(1.06)'},
+        {transform: 'translateX(' + end + '%) scale(' + zoom + ')'},
+      ], {duration, fill:'forwards', easing:'linear'});
+      if (shot.transition === 'fade') stage.animate([{opacity:1},{opacity:0}],
+        {delay:duration-650, duration:650});
+      progress.hidden = !!shot.caption;
+      skip.hidden = !!shot.caption;
       art.dataset.shot = shot.id;
       stage.dataset.shot = shot.id;
       narration.textContent = shot.narration;
-      narration.style.animationDelay = `${shot.narrationAtMs}ms`;
       narration.style.animation = 'none';
       void narration.offsetWidth;
       narration.style.animation = '';
+      narration.style.animationDelay = shot.narrationAtMs + 'ms';
       narration.classList.toggle('dq-intro-caption-only', !shot.narration);
       if (shot.caption) {
         caption.textContent = shot.caption;
@@ -246,12 +191,16 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
       }
     };
 
-    for (const shot of OPENING_SHOTS) {
+    for (const shot of OPENING_SHOTS.slice(1)) {
       timers.push(window.setTimeout(() => showShot(shot), shot.fromMs));
     }
     timers.push(window.setTimeout(() => goto('name'), OPENING_TOTAL_MS));
     timers.push(
-      window.setTimeout(() => skip.classList.remove('dq-intro-skip-hidden'), OPENING_SKIP_DELAY_MS),
+      window.setTimeout(() => {
+        skippable = true;
+        skip.disabled = false;
+        skip.classList.remove('dq-intro-skip-hidden');
+      }, OPENING_SKIP_DELAY_MS),
     );
     showShot(OPENING_SHOTS[0]);
   };
@@ -544,6 +493,7 @@ export function runNewGameFlow(opts: NewGameFlowOptions): Promise<StreetNewGameS
   };
 
   const render = () => {
+    container.dataset.step = state.step;
     if (state.step === 'opening') renderOpening();
     else if (state.step === 'name') renderName();
     else if (state.step === 'origin') renderOrigin();

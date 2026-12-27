@@ -1,3 +1,4 @@
+import { playFoley, type Foley } from './openingSound';
 export type AmbientZone = 'traffic' | 'park' | 'nightmarket' | 'harbor';
 export type AudioScene = 'menu' | 'street' | 'interior';
 export type AudioPeriod = 0 | 1 | 2 | 3;
@@ -718,6 +719,10 @@ class PixelAudioEngine {
     if (inBar === 3) {
       this.scheduleMusicNote(ctx, dest, chord.notes[0] * 2, t + beatSec * 0.02, beatSec * 0.75, 'sine', 0.016);
     }
+  }
+
+  public openingSound(cue: Foley) {
+    if (this.ctx && this.ambientBus) return playFoley(this.ctx, this.ambientBus, cue);
   }
 
   public unlock(): void {
