@@ -204,11 +204,34 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     }
     g.restore();
   }
-  // Courtyard concrete inner plaza + walkway leading south to Dongqiao alley
-  ground(-680, 10, 1360, 415, '#9d958436');
-  ground(-105, 10, 210, 415, '#b8af9930');
-  ground(-640, 108, 1280, 6, '#e7dec966');
-  ground(-640, 340, 1280, 5, '#e7dec944');
+  // Patched brick apron, storm channel and a narrower footpath into the alley.
+  g.save();
+  g.transform(1,0,.36,.62,0,0);
+  rect(-690,-50,1380,550,'#44382336');
+  for (let row=0;row<33;row++) {
+    const y=row*14-20;
+    const start=row%2 ? -707 : -690;
+    for(let x=start;x<690;x+=37){
+      const wear=noise(row*313+x);
+      if(y>90 && Math.abs(x)>100 && wear<.77) continue;
+      rect(x,y,36,13,wear>.63?'#976a4d42':'#bdae9357');
+      rect(x,y+12,36,1,'#352a2659');
+      rect(x,y,34,1,'#efdebb47');
+    }
+  }
+  for(const y of [38,48]) rect(-680,y,1360,3,'#302c2a99');
+  for(let x=-666;x<670;x+=149){
+    rect(x,38,35,13,'#403c37');
+    for(let j=0;j<8;j++) rect(x+2+j*4,39,2,11,'#88816d');
+  }
+  for(const x of [-103,103]) rect(x,93,4,356,'#463b3380');
+  for (const cx of [-260,50]){
+    for(const x of [cx-35,cx+35]) line(x,172,x+36,212,'#251a286e',3);
+    line(cx+1,212,cx+70,212,'#271b296e',3);
+    for(let n=0;n<4;n++) line(cx+12+n*16,208,cx-3+n*16,192,'#21172550',11);
+  }
+  g.restore();
+  const lamps=[[-298,160],[91,168],[368,271]];
   // Subtle paving cracks & fallen leaves
   for (let i = 0; i < 160; i++) {
     const lx = -650 + noise(i * 3) * 1300;
@@ -415,8 +438,19 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     textAt(plaqueText, b.centerX, -64, 11, '#fff3d0');
 
     // Stairwell sconce light & doorway steps
-    box(doorX - 6, 8, 60, 10, 4, '#6b6258', '#beb3a2', '#4a433d');
-    rect(b.centerX - 4, -64, 8, 5, '#ffd07c');
+    ground(left,0,b.width,30,'#30202a66');
+    for(let i=0;i<3;i++) {
+      box(doorX-16+i*4,28-i*9,80-i*8,10,3,'#68564a','#bca991','#443e38',i*3);
+    }
+    const planter=left+6;
+    box(planter,12,56,12,11,'#955338','#532f25','#563830');
+    for(let n=0;n<3;n++) drawProp(2,planter+12+n*16,-2,24,20+n*4);
+    g.save();
+    g.translate(left+b.width-37,7);
+    shade(0,1,31,5,.55);
+    drawBike(g,true,materials.parked,0,true);
+    g.restore();
+    rect(b.centerX - 4, -60, 8, 4, '#ffd07c');
     // Subtle red rent notice paper on building2 when unrented
     if (bi === 1) {
       rect(doorX + 54, -42, 18, 22, '#f0d8a8');
@@ -563,7 +597,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       // Stairwell glow & plaque accent
       g.globalAlpha = Math.min(0.95, sky.lightAlpha);
       rect(b.centerX - 10, -46, 20, 12, '#ffd88a');
-      rect(b.centerX - 4, -64, 8, 5, '#ffe89c');
+      rect(b.centerX - 4, -60, 8, 4, '#ffe89c');
     }
     if (kioskOpen) {
       const k = RESIDENTIAL_KIOSK;
@@ -592,7 +626,9 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     if (kioskOpen) {
       halo(RESIDENTIAL_KIOSK.centerX, 22, 102, '#ffbc5e88', 0.5);
     }
-    halo(projX(-90, 286), projY(286) - 6, 76, '#ffae4e44', 0.5);
+    for (const [x,y] of lamps){
+      halo(projX(x,y),projY(y),rain?123:105,'#ffbf64d8',rain?.53:.42);
+    }
     g.restore();
   }
 
@@ -600,6 +636,17 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
   type Layer = { y: number; paint: () => void };
   const layers: Layer[] = [];
 
+  for(const [x,y] of lamps) layers.push({y,paint:()=>{
+    const u=projX(x,y), v=projY(y);
+    shade(u,v,11,4,.5);
+    rect(u-3,v-92,6,92,'#34373a');
+    rect(u-2,v-88,1,85,'#ad9871');
+    rect(u-6,v-11,12,11,'#393637');
+    rect(u-9,v-102,18,14,'#322e2c');
+    rect(u-6,v-100,12,10,sky.lightAlpha>.25?'#fff2ab':'#ddd2ad');
+    rect(u-11,v-104,22,3,'#574938');
+    if(sky.lightAlpha>.1) halo(u,v-95,34,'#ffb244bb');
+  }});
   // Drying racks (晾衣杆)
   for (const [ri, cx] of [-260, 50].entries()) {
     const wy = 172;
