@@ -465,8 +465,9 @@ export function drawHomeRoom(params: {
   for (const l of layers) l.paint();
 
   // Exit label
-  rect(-36, 316, 72, 16, '#251812da');
-  textAt('出口 ↓ E', 0, 328, 11, '#fff0c8');
+  const exitX = 0.36 * 540;
+  rect(exitX - 36, 328, 72, 16, '#251812da');
+  textAt('出口 ↓ E', exitX, 340, 11, '#fff0c8');
 
   // Subtle ambient indoor tint
   g.save();
