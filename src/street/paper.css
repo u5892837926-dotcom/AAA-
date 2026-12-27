@@ -1,0 +1,22 @@
+:root{
+--sheet:#f5e8ca;--edge:#d9c497;--ink:#362b20;--muted:#725d44;--gold:#edbf68;--seal:#a23928;--leaf:#366450;--r:7px;
+--rule:1px solid #625034;--light:0 4px 12px #230f073d;--lift:0 16px 55px #190d0966,inset 0 3px var(--gold);
+--title:bold 1.55em 'STKaiti','KaiTi',serif;--copy:1em/1.55 'Microsoft YaHei',sans-serif;--figures:bold 1.28em Georgia,serif;--note:.9em;
+--ease:cubic-bezier(.18,.81,.22,1);
+--fiber:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.42 .89' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' opacity='.18' d='M0 0h170v170H0z'/%3E%3C/svg%3E"),linear-gradient(113deg,#fff5dd,var(--sheet) 61%,#e7d3aa);
+}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide,.dq-hud-seg,.dq-tracker,.dq-dock-btn,.dq-prompt-pill),.ride-stage .ride-receipt.minigame-report-card{
+background:var(--fiber)!important;border:var(--rule)!important;border-radius:var(--r);box-shadow:var(--lift)!important;color:var(--ink)!important;text-shadow:none;
+}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide,.dq-tracker,.dq-hud-seg,.dq-dock-btn,.dq-prompt-pill) :is(p,button,small,span,strong,div,b,h2,h3,summary,em,label,article){color:var(--ink)!important;text-shadow:none}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) :is(header,.dq-drawer-head,.dq-panel-head,.dq-phone-head,.dq-confirm,.dq-apps,.dq-card,.dq-memo,.dq-tag,.dq-line,.dq-section,.dq-action-btn,.dq-choice,.dq-contact,.dq-bubble,.dq-outline,.dq-screen,.dq-profile,.dq-totals,.dq-totals>div,.dq-lock-notice,.dq-app,.dq-icon,.dq-primary-btn,.dq-close-btn,.dq-danger-btn,.dq-scroll,.dq-drawer-body,.dq-btn-row,.dq-quote,.dq-cta,.speaker button){background:#93642710!important;border-color:var(--edge)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) h2{font:var(--title)}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) p{font:var(--copy)}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) small{font-size:var(--note);color:var(--muted)!important}
+#street-ui button{transition:translate .18s var(--ease),box-shadow .2s,background-color .2s}
+#street-ui button:enabled:hover{translate:0 -2px;box-shadow:var(--light)}
+#street-ui button:enabled:active{translate:0 1px;box-shadow:none}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) button:is(.chosen,.selected,.dq-primary-btn,.dq-cta,:enabled:hover){background:var(--gold)!important;border-color:var(--muted)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) svg{stroke:var(--muted)}
+#street-ui .dq-overlay{background:#1c130bbe;backdrop-filter:blur(5px)}
+#street-ui .dq-panel :is(.dq-scroll,.dq-screen){scrollbar-color:var(--muted) var(--sheet)}
