@@ -1,0 +1,81 @@
+@import './paperTokens.css';
+
+/* The two edges of the paper move at different speeds as it crosses the lens. */
+.dq-wipe,.dq-wipe canvas,.dq-wipe-paper{position:fixed;inset:0;pointer-events:none}
+.dq-wipe{z-index:2500;overflow:hidden}
+.dq-wipe-paper{background:var(--fiber);box-shadow:var(--lift);animation:wipe-across .62s var(--ease) both}
+@keyframes wipe-across{
+  0%{clip-path:polygon(-25% 0,-5% 0,-25% 100%,-45% 100%);opacity:0}
+  47%{clip-path:polygon(0 0,130% 0,110% 100%,-20% 100%);opacity:1}
+  100%{clip-path:polygon(125% 0,145% 0,125% 100%,105% 100%);opacity:.8}
+}
+dialog.dq-chapter{
+  width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;
+  border:none;overflow:auto;background:transparent;color:var(--sheet);box-sizing:border-box;
+  font-family:KaiTi, STKaiti, serif;isolation:isolate;text-align:center;user-select:none;
+}
+dialog.dq-chapter[open]{display:grid;place-items:center}
+dialog.dq-chapter::backdrop{background:#130f09bc;backdrop-filter:blur(8px);animation:chapter-fade .3s both}
+.dq-chapter h2,.dq-chapter p,.dq-chapter small{margin:0;color:inherit;font-family:inherit}
+.dq-chapter .dq-chapter-next{
+  font:600 18px/1.5 'Microsoft YaHei',sans-serif;border:0;border-radius:var(--r);
+  background:transparent;color:inherit;letter-spacing:.14em;padding:12px 26px;
+  cursor:pointer;transition:translate .2s var(--ease),background .2s
+}
+.dq-chapter-next:hover{translate:0 -2px}
+.dq-chapter-next:focus-visible{outline:2px solid var(--gold)}
+.dq-chapter[data-season=春]{--season:var(--spring)}
+.dq-chapter[data-season=夏]{--season:var(--summer)}
+.dq-chapter[data-season=秋]{--season:var(--autumn)}
+.dq-chapter[data-season=冬]{--season:var(--winter)}
+.dq-ribbon{
+  position:absolute;inset:31% -6%;background:var(--season);rotate:-4deg;
+  border-block:5px double var(--gold);animation:season-band 1.35s var(--ease) both;z-index:-1
+}
+.dq-chapter.chapter-season{overflow:hidden;perspective:1050px}
+.dq-calendar{
+  --bind:clamp(46px,8vh,74px);position:relative;width:min(520px,90vw);border:var(--rule);
+  background:var(--fiber);color:var(--ink);border-radius:var(--r);
+  box-shadow:0 4px var(--edge),0 5px var(--paper-muted),0 10px var(--sheet),0 13px var(--edge),var(--lift);
+  animation:calendar-in .42s var(--ease) both
+}
+.dq-binding{
+  height:var(--bind);display:grid;place-items:center;font:600 clamp(14px,2vh,20px) 'Microsoft YaHei',sans-serif;
+  color:var(--sheet);background:var(--season);border-radius:var(--r) var(--r) 0 0;border-bottom:4px double var(--gold)
+}
+.dq-binding:before,.dq-binding:after{
+  content:'';position:absolute;top:-18px;left:14%;height:32px;width:12px;border-radius:8px;
+  background:linear-gradient(90deg,var(--paper-muted),var(--sheet),var(--paper-muted));box-shadow:0 4px 0 2px var(--ink)
+}
+.dq-binding:after{left:auto;right:14%}
+.dq-calendar-flip{position:absolute;pointer-events:none;inset:var(--bind) 0 0;background:var(--fiber);transform-origin:top;
+  animation:flip-leaf .64s .1s var(--ease) both;box-shadow:var(--lift)}
+.dq-calendar-print{display:flex;gap:6%;align-items:center;justify-content:center;margin:0 6%;
+  padding:clamp(18px,7vh,68px) 0;border-bottom:1px dashed var(--paper-muted)}
+.dq-calendar-print h2{display:flex;align-items:baseline;gap:.32em;font-size:clamp(32px,5vw,69px);animation:date-drop .54s .38s var(--ease) backwards}
+.dq-calendar-print strong{font:normal 1.52em Georgia,serif;color:var(--season)}
+.dq-season-mark{font-size:clamp(24px,4vw,43px);color:var(--seal);border:5px double;padding:3px 6px;rotate:-7deg;animation:date-drop .45s .48s both}
+.dq-calendar .dq-chapter-next{margin:1em;color:var(--season);animation:chapter-fade .34s .75s backwards}
+.dq-calendar .dq-chapter-next:hover{background:var(--gold)}
+.dq-event-card{padding:3vh 4vw;max-width:min(80vw,920px);animation:chapter-out .38s 1.28s forwards}
+.dq-event-card small,.dq-credits small{display:block;letter-spacing:.32em;font-size:18px;color:var(--gold);margin-bottom:32px}
+.dq-event-card h2{
+  display:inline-block;padding:.4em .6em;letter-spacing:.1em;font-size:clamp(28px,4.5vw,66px);line-height:1.3;
+  border:8px double var(--seal);color:var(--seal);background:var(--fiber);rotate:-3deg;text-wrap:balance;
+  box-shadow:var(--lift);animation:date-drop .5s var(--ease) both
+}
+dialog.dq-chapter.chapter-ending{background:var(--night);animation:chapter-fade .5s both}
+.dq-credits{width:min(1020px,90vw);padding:6vh 0;line-height:1.85;animation:chapter-fade .8s both}
+.dq-credits h2{font-size:clamp(32px,4.5vw,64px);letter-spacing:.22em;line-height:1.2;margin:0 0 5vh}
+.dq-credits p{font-size:clamp(17px,1.7vw,27px);margin:.42em auto;text-wrap:balance;animation:credit-line .82s var(--ease) both}
+.dq-credits .dq-last-line{margin-top:4vh;color:var(--gold);font-size:clamp(20px,2.1vw,34px)}
+.dq-credits .dq-chapter-next{margin-top:4vh;font-size:15px;color:var(--edge);animation:chapter-fade .44s both}
+.dq-chapter.still *{animation:none!important}
+.dq-chapter.still :is(.dq-calendar-flip,.dq-ribbon){display:none}
+@keyframes chapter-fade{from{opacity:0}}
+@keyframes chapter-out{to{opacity:0;translate:0 -10px}}
+@keyframes season-band{from{translate:-110% 0}40%,56%{translate:0 0}to{translate:110% 0}}
+@keyframes flip-leaf{from{transform:rotateX(0)}to{transform:rotateX(156deg);opacity:0}}
+@keyframes calendar-in{from{opacity:0;transform:translateY(22px) rotateX(9deg)}}
+@keyframes date-drop{0%{opacity:0;transform:translateY(-58px) scale(1.4)}60%{opacity:1;transform:translateY(3px) scale(.95)}100%{transform:none}}
+@keyframes credit-line{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}

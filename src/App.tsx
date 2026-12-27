@@ -1,3 +1,4 @@
+import { chapterSequence, playChapter } from './street/chapters';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CareerId, GameConfigBundle, GameState, MapId, SkillKey } from './types/game';
 import { type AmbientZone, pixelAudio } from './engine/audio';
@@ -259,6 +260,7 @@ export function App() {
     if (screen !== 'playing' || playingView !== 'map' || !gameState) return;
     if (gameState.phase === 'event' || gameState.phase === 'ended') return;
     const t = window.setInterval(() => {
+      if (document.querySelector('dialog.dq-chapter[open]')) return;
       setGameState((prev) =>
         prev
           ? {
@@ -386,6 +388,14 @@ export function App() {
 
   const updateState = (next: GameState, toastMsg?: string) => {
     syncMilestonesAndAudio(gameState, next);
+    if (gameState && config && gameState.seed === next.seed) {
+      const pending = chapterSequence(gameState, next);
+      const advance = () => {
+        const chapter = pending.shift();
+        if (chapter) playChapter(chapter, next, config, advance);
+      };
+      advance();
+    }
     if (next.phase !== 'summary') {
       setDismissedSettlementTurn(null);
     }

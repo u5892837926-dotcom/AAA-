@@ -138,15 +138,38 @@ export function backpack(
         def?.effects?.energyDelta;
       info.append(
         usable
-          ? button('dq-cta', '使用', () => use(slot.itemId, name))
+          ? button('dq-cta', '使用', () => {
+              use(slot.itemId, name);
+              if (!panel.closest('.reduce')) panel.animate([{scale:'.98',opacity:.7},{scale:'1',opacity:1}],300);
+            })
           : el('strong', '', def?.category === 'gift' ? '在人物互动中赠送' : '随身携带 · 不可直接使用'),
       );
     });
+    cell.dataset.tier = (def?.price ?? 0) >= 2000 ? 'gold' : (def?.price ?? 0) >= 500 ? 'jade' : 'plain';
+    cell.draggable = true;
+    image.draggable = false;
+    cell.ondragstart = e => {
+      e.dataTransfer?.setData('text/plain',slot.itemId);
+      cell.classList.add('dragging');
+    };
+    cell.ondragend = () => cell.classList.remove('dragging');
     cell.dataset.item = slot.itemId;
     cell.setAttribute('aria-label', name + ' × ' + slot.quantity);
     cell.append(image, el('span', '', name), el('b', '', '×' + slot.quantity));
     grid.append(cell);
   }
+  grid.ondragover = e => e.preventDefault();
+  grid.ondrop = e => {
+    e.preventDefault();
+    const from = grid.querySelector('.dragging');
+    const to = (e.target as Element).closest('.pack-slot');
+    if (!from || !to || from === to) return;
+    const marker = document.createComment('slot');
+    to.replaceWith(marker);
+    from.replaceWith(to);
+    marker.replaceWith(from);
+    (from as HTMLElement).click();
+  };
   body.append(grid, info);
   panel.append(head, body);
 }

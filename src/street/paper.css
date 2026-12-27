@@ -1,0 +1,117 @@
+@import './paperTokens.css';
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide,.dq-hud-seg,.dq-tracker,.dq-dock-btn,.dq-prompt-pill),.ride-stage .ride-receipt.minigame-report-card{
+background:var(--fiber)!important;border:var(--rule)!important;border-radius:var(--r);box-shadow:var(--lift)!important;color:var(--ink)!important;text-shadow:none;
+}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide,.dq-tracker,.dq-hud-seg,.dq-dock-btn,.dq-prompt-pill) :is(p,button,small,span,strong,div,b,h2,h3,summary,em,label,article){color:var(--ink)!important;text-shadow:none}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) :is(header,.dq-drawer-head,.dq-panel-head,.dq-phone-head,.dq-confirm,.dq-apps,.dq-card,.dq-memo,.dq-tag,.dq-line,.dq-section,.dq-action-btn,.dq-choice,.dq-contact,.dq-bubble,.dq-outline,.dq-screen,.dq-profile,.dq-totals,.dq-totals>div,.dq-lock-notice,.dq-app,.dq-icon,.dq-primary-btn,.dq-close-btn,.dq-danger-btn,.dq-scroll,.dq-drawer-body,.dq-btn-row,.dq-quote,.dq-cta,.speaker button){background:#93642710!important;border-color:var(--edge)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) h2{font:var(--title)}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) p{font:var(--copy)}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) small{font-size:var(--note);color:var(--paper-muted)!important}
+#street-ui button{transition:translate .18s var(--ease),box-shadow .2s,background-color .2s}
+#street-ui button:enabled:hover{translate:0 -2px;box-shadow:var(--light)}
+#street-ui button:enabled:active{translate:0 1px;box-shadow:none}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) button:is(.chosen,.selected,.dq-primary-btn,.dq-cta,:enabled:hover){background:var(--gold)!important;border-color:var(--paper-muted)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) svg{stroke:var(--paper-muted)}
+#street-ui .dq-overlay{background:#1c130bbe;backdrop-filter:blur(5px)}
+#street-ui .dq-panel :is(.dq-scroll,.dq-screen){scrollbar-color:var(--paper-muted) var(--sheet)}
+#street-ui.side .paper-clock:first-child{order:5;margin:0 0 0 auto}
+#street-ui .paper-clock [data-sky]:before{content:attr(data-sky);color:var(--seal);margin-right:.25em}
+#street-ui.side .paper-vitals{order:-3;position:relative;padding:.45em 1em .45em 5em;height:auto;gap:.28em}
+.paper-vitals img{position:absolute;left:.7em;top:.55em;width:3.6em;height:4em;object-fit:cover;object-position:top;background:var(--edge);border:2px double var(--paper-muted);border-radius:50%;image-rendering:pixelated}
+#street-ui .paper-vitals .dq-hud-label{display:flex;align-items:center;justify-content:space-between;width:14em;font-size:.91em;font-weight:700}
+.paper-vitals .dq-hud-label:after{content:'';width:8em;height:.58em;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 9%,var(--sheet) 9% 10%),linear-gradient(90deg,var(--bar,var(--leaf)) var(--pct),var(--edge) var(--pct))}
+.paper-vitals .dq-micro-row:first-of-type{--bar:var(--gold)}
+.paper-vitals .dq-micro-row:last-child,.urgent{--bar:var(--seal)}
+#street-ui .dq-tracker{rotate:-.5deg;box-shadow:var(--light)!important}
+.dq-tracker:before{content:'';position:absolute;top:-7px;left:39%;width:22%;height:16px;background:var(--gold);opacity:.72;rotate:3deg}
+#street-ui .dq-tracker button{background:transparent;border-color:var(--edge)}
+#street-ui .dq-tracker svg,#street-ui .dq-dock-btn svg{stroke:var(--seal)}
+#street-ui .dq-hud-bar .dq-cash-float{background:var(--ink);color:var(--gold)!important;padding:.25em .6em;animation-timing-function:var(--ease)}
+.dq-cash-float svg{width:1em;height:1em;stroke:currentColor;fill:none}
+@keyframes heartbeat{50%{opacity:.48}}
+@keyframes check-in{from{transform:scale(2);opacity:0}}
+#street-ui:not(.reduce) .urgent{animation:heartbeat 1.4s infinite}
+.paper-check{animation:check-in .38s var(--ease);color:var(--seal)}
+
+#street-ui .dq-panel.dq-phone{border:9px solid var(--ink)!important;border-radius:32px;overflow:hidden}
+#street-ui .dq-panel.dq-phone .dq-lock{background:linear-gradient(transparent 15%,#1c130973),url('./night.jpg') center/cover!important}
+#street-ui .dq-panel.dq-phone .dq-lock :is(strong,p,span,b,button){color:var(--sheet)!important;text-shadow:0 1px 4px var(--ink)}
+#street-ui .dq-panel.dq-phone .dq-lock button{background:#20180bd6!important}
+#street-ui .dq-app svg{stroke:var(--seal);stroke-linecap:round;rotate:-4deg}
+#street-ui:not(.reduce) .dq-phone .dq-count{animation:heartbeat 1.5s infinite;background:var(--seal);color:var(--sheet)!important}
+#street-ui .quest-columns :is(.main,.sub,.quest-step,.reward,.quest-info){background:transparent;border-color:var(--edge)}
+#street-ui .dq-goals :is(.main,.sub){border-left:4px solid var(--seal);background:var(--fiber);box-shadow:var(--light)}
+#street-ui .dq-goals .sub{border-left-color:var(--leaf)}
+.quest-info progress{width:100%;accent-color:var(--leaf);height:12px}
+#street-ui .pack-body :is(.pack-grid,.pack-slot,.pack-info,.pack-slot b){background:var(--fiber);border:1px solid var(--edge)}
+#street-ui .pack-body .pack-slot[data-tier=jade]{border:2px solid var(--leaf)}
+#street-ui .pack-body .pack-slot[data-tier=gold]{border:2px solid var(--seal);box-shadow:inset 0 0 0 2px var(--gold)}
+.pack-slot img{filter:drop-shadow(0 3px 3px #362b2040)}
+.pack-slot.dragging{opacity:.4}
+#street-ui .pack-slot.chosen img{animation:check-in .24s var(--ease)}
+
+
+#street-ui .conversation .speaker{background:transparent;border-color:var(--edge)}
+#street-ui .speaker img{border:4px double var(--paper-muted);background:var(--edge);box-shadow:var(--light)}
+#street-ui .speaker strong{background:var(--gold);padding:2px 10px;border-radius:var(--r)}
+#street-ui .speaker p{min-height:3.2em}
+.speaker button:after{content:' ▸';display:inline-block;animation:nudge .85s infinite alternate}
+@keyframes nudge{to{translate:4px 0}}
+#street-ui .conversation .dq-action-btn:hover{scale:1.025}
+#street-ui .dq-panel .dq-results.dq-scroll{background:repeating-linear-gradient(transparent 0 31px,#9364271f 31px 32px)!important}
+#street-ui .dq-results .quarter-grade em{color:var(--seal)!important;border:4px double currentColor;border-radius:var(--r);animation:stamp .48s var(--ease) both}
+@keyframes stamp{0%,35%{opacity:0;scale:2.4;rotate:14deg}70%{scale:.93;opacity:1}100%{scale:1;rotate:-8deg}}
+#street-ui .dq-results b.gain{color:var(--leaf)!important}
+#street-ui .dq-results b.loss{color:var(--seal)!important}
+#street-ui .dq-event .dq-question .dq-choice{background:var(--fiber)!important;box-shadow:var(--light);margin:8px auto;width:96%;animation:fan .45s var(--ease) backwards;transform-origin:left bottom;--angle:-6deg}
+#street-ui .dq-event .dq-choice:nth-child(odd){--angle:6deg;animation-delay:.06s}
+#street-ui .dq-event .dq-question .dq-choice:enabled:hover{background:var(--gold)!important}
+@keyframes fan{from{opacity:0;rotate:var(--angle);translate:0 20px}}
+
+
+#street-ui .dq-overlay,#street-ui .dq-overlay .dq-panel{transition:opacity .24s var(--ease),visibility .24s var(--ease),translate .24s var(--ease),scale .24s var(--ease)}
+#street-ui .dq-overlay.off .dq-panel{translate:0 18px;scale:.97;opacity:0}
+#street-ui .dq-overlay.off .dq-phone{translate:0 30%}
+#street-ui .dq-drawer:not(.dq-hidden,[inert]),#street-ui .dq-guide,#street-ui .dq-panel>.dq-panel-head{animation:arrive .3s var(--ease)}
+@keyframes arrive{from{opacity:0;translate:0 16px}}
+#street-ui.reduce *,#street-ui.reduce *:after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+
+
+#street-ui .dq-phone .dq-app svg{stroke:var(--sheet);color:var(--sheet);background:var(--leaf)}
+#street-ui .dq-phone .dq-app.messages svg{background:var(--seal)}
+#street-ui .dq-phone .dq-app.wallet svg{background:var(--paper-muted)}
+#street-ui .dq-phone .dq-app.settings svg{background:var(--ink)}
+#street-ui .dq-panel.dq-phone .dq-lock p{background:var(--ink);padding:.18em .7em;border-radius:var(--r)}
+#street-ui .dq-phone .dq-balance{background:var(--edge)}
+#street-ui .dq-panel .dq-goals small,#street-ui .dq-panel .dq-panel-head small{color:var(--seal)!important;font-weight:700}
+#street-ui .dq-panel .dq-icon svg{stroke:var(--ink)}
+#street-ui .dq-panel .dq-lock-notice svg{stroke:var(--gold)}
+#street-ui .dq-tracker .paper-check{color:var(--seal)!important}
+
+
+/* Prologue and the first page of the player's dossier. */
+dialog.dq-intro{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;overflow:hidden}
+.dq-intro [hidden]{display:none}
+.dq-intro-stage{width:100%;gap:clamp(14px,6vh,75px)}
+.dq-intro-art{width:min(86vw,125vh,1340px);aspect-ratio:900/440;overflow:hidden;mask-image:radial-gradient(ellipse 66% 72%,black 56%,transparent 100%)}
+.dq-intro-art svg{filter:none}
+.dq-intro-caption,.dq-intro-narration{font-family:KaiTi,STKaiti,serif;font-size:clamp(16px,2vw,36px);text-wrap:balance}
+.dq-intro-caption{letter-spacing:.2em}
+.dq-intro-dot.on{background:var(--sheet)}
+.dq-intro-dot.on:not(:has(+ .on)){background:var(--gold)}
+.dq-intro:not([data-step=opening]){background:radial-gradient(ellipse,#3a3024,#110f0b 85%);perspective:1100px}
+.dq-intro .dq-intro-panel{background:var(--fiber);border:var(--rule);box-shadow:var(--lift);color:var(--ink);border-radius:var(--r);animation:dossier-in .44s var(--ease) both;--slide:42px}
+.dq-intro.reverse .dq-intro-panel{--slide:-42px}
+.dq-intro[data-step=confirm] .dq-intro-panel{animation:dossier-flip .78s var(--ease) both;transform-origin:center 30%}
+.dq-intro[data-step=confirm] .dq-intro-kicker:after{content:'东桥街  ／  居民档案';float:right;color:var(--seal)}
+.dq-intro .dq-intro-panel :is(strong,h2,input,button){color:var(--ink)}
+.dq-intro .dq-intro-panel :is(span,.dq-intro-hint,.dq-intro-sub,.dq-intro-counter){color:var(--paper-muted)}
+.dq-intro .dq-intro-panel :is(.dq-intro-kicker,.bad,.dq-intro-card-sub){color:var(--seal)}
+.dq-intro .dq-intro-panel :is(input,button,.dq-intro-row){border-color:var(--edge);border-radius:var(--r)}
+.dq-intro .dq-intro-panel :is(input:focus,button:focus-visible){outline:2px solid var(--seal)}
+.dq-intro .dq-intro-panel :is(.dq-primary-btn,button.selected,button:enabled:hover){background:var(--gold);box-shadow:var(--light)}
+.dq-intro .dq-intro-panel .dq-intro-card-flaw.selected{border-color:var(--seal)}
+@keyframes dossier-in{from{opacity:0;transform:translateX(var(--slide)) scale(.98)}}
+@keyframes dossier-flip{from{opacity:0;transform:translateY(-36px) rotateX(-76deg) rotateZ(-3deg)}70%{transform:rotateX(5deg)}to{opacity:1;transform:none}}
+.dq-intro.still .dq-intro-panel{animation:none}
+

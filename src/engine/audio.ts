@@ -1,3 +1,4 @@
+import { playFoley, type Foley } from './openingSound';
 export type AmbientZone = 'traffic' | 'park' | 'nightmarket' | 'harbor';
 export type AudioScene = 'menu' | 'street' | 'interior';
 export type AudioPeriod = 0 | 1 | 2 | 3;
@@ -17,6 +18,8 @@ export type PixelSfxType =
   | 'horn'
   | 'footstep'
   | 'door'
+  | 'stamp'
+  | 'page'
   | 'button'
   | 'phone_open'
   | 'phone_unlock'
@@ -56,6 +59,8 @@ export const MAX_CONCURRENT_SFX = 6;
 const SFX_COOLDOWNS_MS: Partial<Record<PixelSfxType, number>> = {
   hover: 65,
   menu_hover: 70,
+  page: 130,
+  stamp: 350,
   button: 60,
   click: 60,
   horn: 2200,
@@ -716,6 +721,10 @@ class PixelAudioEngine {
     }
   }
 
+  public openingSound(cue: Foley) {
+    if (this.ctx && this.ambientBus) return playFoley(this.ctx, this.ambientBus, cue);
+  }
+
   public unlock(): void {
     if (typeof window === 'undefined') return;
     this.unlocked = true;
@@ -920,6 +929,13 @@ class PixelAudioEngine {
       case 'menu_confirm':
         this.tone(493.88, 523.25, 0.06, { type: 'triangle', gain: 0.065 });
         this.tone(659.25, 659.25, 0.14, { type: 'sine', gain: 0.07, delaySec: 0.055 });
+        break;
+      case 'page':
+        this.noiseBurst(.115, 2350, .065);
+        break;
+      case 'stamp':
+        this.noiseBurst(.08, 580, .15);
+        this.tone(175, 64, .115, {type:'triangle', gain:.1});
         break;
       case 'button':
       case 'click':

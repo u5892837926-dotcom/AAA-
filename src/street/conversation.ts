@@ -28,12 +28,18 @@ export function conversation(
   const words = lines(DONGQIAO_SHOP_PROFILES[id].keeperNote);
   const speech = el('p');
   speech.setAttribute('aria-live', 'polite');
+  let timer = 0, sentence = '';
   const next = button('dq-outline', '', () => {
+    if (speech.textContent !== sentence) {
+      clearInterval(timer);
+      speech.textContent = sentence;
+      return;
+    }
     index = (index + 1) % words.length;
     show();
   });
   function show() {
-    speech.textContent = words[index] + (index === words.length - 1 ? '。' : '，');
+    sentence = words[index] + (index === words.length - 1 ? '。' : '，');
     next.textContent =
       index +
       1 +
@@ -41,8 +47,17 @@ export function conversation(
       words.length +
       '　' +
       (index === words.length - 1 ? '重听' : '下一句') +
-      '　空格 ▸';
-    const line = name + '　' + speech.textContent;
+      '　空格';
+    const line = name + '　' + sentence;
+    speech.textContent = sentence;
+    if (!document.querySelector('#street-ui.reduce')) {
+      let i = 1;
+      speech.textContent = sentence.slice(0,i);
+      timer = window.setInterval(() => {
+        if (!speech.isConnected || ++i >= sentence.length) clearInterval(timer);
+        speech.textContent = sentence.slice(0,i);
+      }, 32);
+    }
     if (history && history[0] !== line) {
       history.unshift(line);
       history.splice(80);

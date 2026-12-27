@@ -1,3 +1,4 @@
+import { playChapter } from './chapters';
 import { conversation } from './conversation';
 import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
@@ -126,8 +127,10 @@ export class StreetOverlay {
   private focusNpc?: string;
   private saves: Promise<boolean> = Promise.resolve(true);
   private lastUnreadCount = 0;
+  private goalCheckedUntil = 0;
   private lastCompletedGoals = 0;
   private clockIsPaused = false;
+  private closeChapter?: () => void;
   private dayOneFeedback?: string;
   private dayOneOutro?: string;
   private dayOneLeaving = false;
@@ -138,6 +141,7 @@ export class StreetOverlay {
   /** 第一天目标完成反馈：面板顶部停留 2.5 秒；第三条 2 秒后换成收尾句，随后淡出。 */
   private showDayOneFeedback(text: string, finished: boolean, withSound = true): void {
     this.clearDayOneTimers();
+    this.goalCheckedUntil = performance.now() + 1500;
     this.dayOneFeedback = text;
     this.dayOneOutro = undefined;
     this.dayOneLeaving = false;
@@ -289,7 +293,14 @@ export class StreetOverlay {
     const rowStam = el('div', 'dq-micro-row');
     this.hudStamEl = el('span', 'dq-hud-label');
     rowStam.append(this.hudStamEl, stamTrack);
-    segVitals.append(rowAp, rowStam);
+    segVitals.classList.add('paper-vitals');
+    const portrait=el('img');
+    portrait.src='./assets/sprites/hero/hero.png';
+    const stressRow=el('div','dq-micro-row');
+    stressRow.append(this.pressure);
+    rowStam.replaceChildren(this.hudStamEl);
+    segVitals.append(portrait,rowAp,rowStam,stressRow);
+    segTime.classList.add('paper-clock');
 
     this.saveBadgeEl = el('span', 'dq-save-badge', this.saveStatusText);
     this.hudBar.append(
@@ -442,6 +453,7 @@ export class StreetOverlay {
   }
 
   destroy(): void {
+    this.closeChapter?.();
     for (const u of this.unsubs) u();
     this.clearDayOneTimers();
     this.cashFloatHost.replaceChildren();
@@ -468,6 +480,7 @@ export class StreetOverlay {
     };
     const fallbackTimer = window.setTimeout(cleanup, 1400);
     floatEl.addEventListener('animationend', cleanup, { once: true });
+    floatEl.prepend(icon('wallet'));
     this.cashFloatHost.append(floatEl);
   }
 
@@ -533,6 +546,12 @@ export class StreetOverlay {
       head.append(button('', '指引 H', () => this.guide()));
     head.append(fold);
     this.tracker.append(head);
+    if (performance.now() < this.goalCheckedUntil)
+    {
+      const mark = el('b', 'paper-check', '✓');
+      head.prepend(mark);
+      window.setTimeout(() => mark.remove(), 1500);
+    }
     if (this.dayOneFeedback) this.tracker.append(el('div', 'dq-day1-feedback', this.dayOneFeedback));
     else if (this.dayOneOutro) {
       const outro = el('div', 'dq-day1-outro', this.dayOneOutro);
@@ -586,6 +605,7 @@ export class StreetOverlay {
     if (this.phonePage.app === 'lock' && page.app !== 'lock') {
       pixelAudio.play('phone_unlock');
     }
+    if (page.app !== this.phonePage.app) pixelAudio.play('page');
     this.phonePage = page;
     if (page.app === 'messages' && page.id) {
       this.state = readThread(this.state, page.id);
@@ -667,6 +687,7 @@ export class StreetOverlay {
       this.spawnCashFloat(delta);
     }
     if (nextCompleted > this.lastCompletedGoals) {
+      this.goalCheckedUntil = performance.now() + 1500;
       pixelAudio.play('task_complete');
     }
     if (favDelta > 0) {
@@ -697,6 +718,7 @@ export class StreetOverlay {
     this.renderDrawer();
   }
 
+  private pressure = el('span','dq-hud-label');
   private renderHud(): void {
     const hud = getStreetHudSummary(this.state, this.config);
     const periodLabel = PERIOD_LABELS[periodFromClockMinutes(this.state.clockMinutes)];
@@ -707,8 +729,7 @@ export class StreetOverlay {
     this.hudCashEl.textContent = hud.cashText;
     this.hudCareerLabelEl.textContent = `职业 · Lv.${hud.careerLevel}`;
     this.hudCareerNameEl.textContent = hud.careerLabel;
-    this.hudApEl.textContent = `精力 ${hud.energy}/${hud.energyMax}`;
-    this.hudStamEl.textContent = `体力 ${hud.stamina}`;
+
     this.hudStamFillEl.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
     this.hudStamFillEl.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
     if (this.controller.side) {
@@ -721,8 +742,21 @@ export class StreetOverlay {
         this.weather;
       this.hudCareerLabelEl.textContent = hud.careerLabel;
       this.hudCareerNameEl.textContent = 'Lv. ' + hud.careerLevel;
-      this.hudStamEl.textContent = '体力 ' + hud.stamina;
+      this.hudPeriodEl.dataset.sky=this.snapshot.rain?'☂':this.snapshot.period===3?'☾':'☀';
     }
+    const meter=(node:HTMLElement,label:string,value:number,max:number,high=false)=>{
+      const fraction=value/Math.max(max,1);
+      const display=label+' '+value+(label==='精力'?'/'+max:'');
+      if(node.textContent!==display){
+        node.textContent=display;
+        if(!this.root.classList.contains('reduce')) node.animate([{transform:'translateY(-3px)'},{transform:'none'}],300);
+      }
+      node.style.setProperty('--pct',Math.min(100,fraction*100)+'%');
+      node.classList.toggle('urgent',high?fraction>=.8:fraction<=.25);
+    }
+    meter(this.hudApEl,'精力',hud.energy,hud.energyMax);
+    meter(this.hudStamEl,'体力',hud.stamina,hud.staminaMax);
+    meter(this.pressure,'压力',this.state.stats.stress,100,true);
     this.saveBadgeEl.textContent = this.saveStatusText;
   }
 
@@ -808,6 +842,22 @@ export class StreetOverlay {
 
   private renderDrawer(): void {
     const kind = this.drawer.kind;
+    const previous = this.root.dataset.openPanel;
+    this.root.dataset.openPanel = kind;
+    if (previous !== kind) {
+      if (kind === 'report') window.setTimeout(() => {
+        if (this.panel.isConnected && this.drawer.kind === 'report') pixelAudio.play('stamp');
+      }, 335);
+      if (['bag','tasks','event','menu','log','career'].includes(kind)) pixelAudio.play('page');
+      if (kind === 'none' && previous && !this.drawerEl.classList.contains('dq-hidden')) {
+        const ghost = this.drawerEl.cloneNode(true) as HTMLElement;
+        ghost.inert = true;
+        ghost.setAttribute('aria-hidden','true');
+        ghost.style.pointerEvents = 'none';
+        this.drawerEl.after(ghost);
+        ghost.animate([{opacity:1},{opacity:0,translate:'0 12px'}],180).finished.finally(() => ghost.remove());
+      }
+    }
     const modal =
       kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
     this.controller.setInputLocked(kind !== 'none');
@@ -884,14 +934,29 @@ export class StreetOverlay {
         },
       });
     } else if (kind === 'event') {
-      eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
+      const present = () => {
+        this.closeChapter = undefined;
+        this.overlay.classList.remove('off');
+        eventPanel(this.panel, this.state, this.config, (id) => this.handleAdvanceQuarter(id));
+      };
+      if (previous !== 'event') {
+        this.overlay.classList.add('off');
+        this.closeChapter = playChapter('event', this.state, this.config, present);
+      } else if (!this.closeChapter) present();
     } else if (kind === 'report') {
       reportPanel(this.panel, this.state, this.config, () => {
-        // 季度结算：玩家主动确认后才把城市时钟推进到新季度清晨。
-        this.state = confirmQuarterClock(acknowledgeReport(this.state), this.config.clock);
-        this.syncTime();
-        void this.save();
-        this.openDrawer({ kind: 'none' });
+        // Keep the unacknowledged report in the save until the page has been turned.
+        if (this.closeChapter) return;
+        const ended = this.state.phase === 'ended';
+        this.overlay.classList.add('off');
+        this.closeChapter = playChapter(ended ? 'ending' : 'season', this.state, this.config, () => {
+          this.closeChapter = undefined;
+          this.state = acknowledgeReport(this.state);
+          if (!ended) this.state = confirmQuarterClock(this.state, this.config.clock);
+          this.syncTime();
+          void this.save();
+          this.openDrawer({ kind: ended ? 'menu' : 'none' });
+        });
       });
     }
   }

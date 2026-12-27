@@ -57,6 +57,15 @@ export function taskPanel(
     const line = el('div', 'quest-step', t.next);
     if (!t.steps) line.append(el('b', '', t.progress));
     right.append(line);
+    const ratio = t.progress.replaceAll(',', '').match(/(\d+)\s*\/\s*[^\d]*(\d+)/);
+    if (ratio && Number(ratio[2])) {
+      const bar = el('progress');
+      bar.max = Number(ratio[2]);
+      bar.value = Number(ratio[1]);
+      bar.setAttribute('aria-label', t.title);
+      right.append(bar);
+    }
+    if (!panel.closest('.reduce')) right.animate([{opacity:0,translate:'-10px 0'}, {opacity:1,translate:'0 0'}],260);
     for (const step of t.steps ?? []) right.append(el('div', 'quest-step', '◇　' + step));
     if (t.reward) {
       const reward = el('div', 'reward', t.reward);
@@ -105,6 +114,7 @@ export function eventPanel(
   const body = el('div', 'dq-scroll dq-question');
   panel.append(heading(evt?.title ?? '事件已失效', dateLabel(s.turn) + '　/　请亲自决定'), body);
   if (evt) body.append(el('p', 'dq-story', evt.description));
+  let committed = false;
   let available = false;
   for (const ch of evt?.choices ?? []) {
     const check = checkChoiceRequirement(s, ch, c);
@@ -117,7 +127,14 @@ export function eventPanel(
     ]
       .filter(Boolean)
       .join(' · ');
-    const option = button('dq-choice', ch.label, () => choose(ch.id), !check.ok);
+    const option = button('dq-choice', ch.label, () => {
+      if (committed) return;
+      committed = true;
+      const finish = () => { if (body.isConnected) choose(ch.id); };
+      if (panel.closest('.reduce')) return finish();
+      option.animate([{transform:'none'}, {transform:'translateY(-44px) scale(.8)', opacity:0}],
+        {duration:250,fill:'forwards'}).finished.then(finish, finish);
+    }, !check.ok);
     if (hint) option.append(el('small', '', hint));
     body.append(option);
   }
@@ -145,7 +162,7 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
   grade.append(el('em', '', net > 0 ? '盈' : net < 0 ? '亏' : '平'), el('small', '', '现金收支'));
   balance.append(grade);
   rollCash(cash, s.cash);
-  balance.append(amount, el('b', '', '本季净变化　' + signed(net)));
+  balance.append(amount, el('b', net > 0 ? 'gain' : net < 0 ? 'loss' : '', '本季净变化　' + signed(net)));
   body.append(balance);
   const line = (name: string, value: string, cls = '') => {
     const row = el('div', 'dq-line', name);
@@ -159,7 +176,7 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
     ['其中分红与抽成', v.dividend],
   ] as const) {
     const cell = el('div');
-    cell.append(el('small', '', title), el('b', '', formatMoney(n)));
+    cell.append(el('small', '', title), el('b', title === '支出' ? 'loss' : 'gain', formatMoney(n)));
     columns.append(cell);
   }
   body.append(columns);

@@ -3,6 +3,7 @@ import './street-panels.css';
 import './street-menu.css';
 import './side.css';
 import './intro.css';
+import './paper.css';
 import { startSide } from './side';
 import { startStreetDemo } from '../street';
 import { installAutoplayUnlock, pixelAudio } from '../engine/audio';
