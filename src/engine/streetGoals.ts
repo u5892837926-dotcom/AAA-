@@ -60,6 +60,12 @@ export function goals(s: GameState, c: GameConfigBundle) {
         priority: 40 - i,
       });
     }
+  if (s.dayuShift?.status === 'offered')
+    list.push({
+      group: 0, id: 'dayu_invite', priority: 39.5, title: '大宇等你回话',
+      detail: '团单多拿 ¥300，或免费学手冲。只能选一项，离开后可回来再答。',
+      next: '山茶咖啡 · 到吧台按 E', place: cafe, progress: '二选一',
+    });
   if (reserve)
     list.push({
       group: 0,

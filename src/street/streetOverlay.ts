@@ -610,8 +610,9 @@ export class StreetOverlay {
     } else if (next.kind === 'phone') {
       this.phonePage = { app: 'lock' };
     }
-    // 第一天：跟街上任何一位店主/街坊说上话（打开交谈或店铺对话）就算认识第一个人。
-    if ((next.kind === 'talk' || next.kind === 'shop') && next.shopId) {
+    // The café counter has a real conversation choice after the first shift.
+    const atCounter = next.kind === 'shop' && next.shopId === 'camellia_cafe';
+    if (!atCounter && (next.kind === 'talk' || next.kind === 'shop') && next.shopId) {
       const res = completeDayOneGoal(this.state, 'met');
       if (res.changed) {
         this.state = res.state;
@@ -669,7 +670,10 @@ export class StreetOverlay {
       !delivery.xp &&
       list.some((t) => t.id === 'delivery');
     const selected = tracked(list, first ? 'delivery' : this.pinned, this.focusNpc);
-    if (first) this.controller.markShop('nanfeng_florist');
+    const lead = selected[0];
+    if (!this.pinned && (lead?.id === 'dayu_invite' || lead?.id.startsWith('day1_')))
+      this.controller.markShop(lead.place);
+    else if (first) this.controller.markShop('nanfeng_florist');
     if (!selected.length) this.tracker.append(el('p', '', '本轮已结束 · M 查看存档'));
     for (const [i, t] of selected.entries()) {
       const row = button('dq-track-row', '', () => {
@@ -841,7 +845,11 @@ export class StreetOverlay {
     this.lastUnreadCount = nextUnread;
     this.lastCompletedGoals = nextCompleted;
     if (dayOneHit)
-      this.showDayOneFeedback(DAY_ONE_GOALS[dayOneHit].feedback, dayOneFinished, false);
+      this.showDayOneFeedback(
+        dayOneHit === 'job' && next.dayuShift?.status === 'offered'
+          ? '大宇留了个机会，回山茶咖啡吧台答复他。'
+          : DAY_ONE_GOALS[dayOneHit].feedback,
+        dayOneFinished, false);
 
     this.syncHomeVisuals();
     this.syncTime();
@@ -1492,6 +1500,16 @@ export class StreetOverlay {
       el('span', 'dq-tag', `兼职 ${this.state.partTimeCountThisTurn ?? 0}/2`),
     );
     body.append(metaRow);
+    const shift = this.state.dayuShift;
+    if (shopId === 'camellia_cafe' && shift) {
+      const slip = el('div', 'dq-quote');
+      slip.append(
+        el('strong', '', shift.status === 'offered' ? '大宇的邀约 · 两项选一，可稍后回复' :
+          shift.status === 'lesson' ? '手冲课已完成 · 团单交给了别人' : '团单已交货 · 已含 ¥300 加班费'),
+        el('div', '', '第 ' + shift.turn + ' 季 · ' + shift.receipt),
+      );
+      body.append(slip);
+    }
 
     for (const act of actions) {
       const btn = el('button', 'dq-action-btn');

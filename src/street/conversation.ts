@@ -25,7 +25,13 @@ export function conversation(
     el('strong', '', name),
     el('span', '', contact.favorLabel + '  ·  ' + contact.favorability),
   );
-  const words = lines(DONGQIAO_SHOP_PROFILES[id].keeperNote);
+  const dayu = id === 'camellia_cafe' ? state.dayuShift?.status : undefined;
+  const words = dayu ? {
+    offered: ['刚才那排杯子码得真齐！', '楼上订了二十杯。你想接单，还是跟我学手冲？'],
+    order: ['二十杯，一杯没洒。加班费跟工钱一块儿转了！', '今天辛苦了，坐会儿再走吧。'],
+    lesson: ['这杯你自己冲的，尝尝看。', '下次水别太烫，豆子的甜味就出来了。'],
+  }[dayu] : lines(DONGQIAO_SHOP_PROFILES[id].keeperNote);
+  if (dayu) index = 0;
   const speech = el('p');
   speech.setAttribute('aria-live', 'polite');
   let timer = 0, sentence = '';
@@ -39,7 +45,7 @@ export function conversation(
     show();
   });
   function show() {
-    sentence = words[index] + (index === words.length - 1 ? '。' : '，');
+    sentence = dayu ? words[index] : words[index] + (index === words.length - 1 ? '。' : '，');
     next.textContent =
       index +
       1 +

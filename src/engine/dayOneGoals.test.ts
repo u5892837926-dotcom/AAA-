@@ -413,6 +413,7 @@ describe('山茶咖啡 · 大宇首班邀约', () => {
     expect(order.state.clockMinutes).toBe(s.clockMinutes! + 180);
     expect(order.state.npcFavorability?.old_classmate).toBe(28);
     expect(dayOneStatus(order.state).done).toBe(true);
+    expect(goals(order.state, config).some(g => g.id === 'dayu_invite')).toBe(false);
     expect(run(order.state,'dayu_lesson').ok).toBe(false);
   });
   it('手冲课与团单互斥，兼职满员时仍能学，跨午夜保留季度', () => {
@@ -443,6 +444,7 @@ describe('山茶咖啡 · 大宇首班邀约', () => {
     await persistStreetState(s);
     const saved = (await loadOrCreateStreetSession(config)).state;
     expect(saved.dayuShift).toEqual(s.dayuShift);
+    expect(tracked(goals(saved, config))[0]).toMatchObject({ id: 'dayu_invite', place: 'camellia_cafe' });
     const next = run(saved).state;
     expect(next.npcFavorability?.old_classmate).toBe(25);
     expect(next.dayuShift?.status).toBe('offered');

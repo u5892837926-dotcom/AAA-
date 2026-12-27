@@ -51,7 +51,7 @@ export const DAY_ONE_GOALS: Record<DayOneGoalKey, DayOneGoalCopy> = {
     id: 'day1_job',
     title: '去店里问问，找第一份活。',
     detail: '街上的店都缺人手，进店接一份零工，先把饭钱挣出来。',
-    hint: '进店接一份零工',
+    hint: '山茶咖啡 · 吧台按 E 接零工',
     place: 'camellia_cafe',
     doneProgress: '第一份活到手',
     todoProgress: '0 / 1',
