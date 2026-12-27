@@ -61,6 +61,7 @@ export function migrateSaveState(raw: GameState, config?: GameConfigBundle): Gam
     ...(raw.wangArc ? { wangArc: raw.wangArc } : {}),
     ...(raw.liuArc ? { liuArc: raw.liuArc } : {}),
     ...(raw.chenArc ? { chenArc: raw.chenArc } : {}),
+    ...(raw.zhouArc ? { zhouArc: raw.zhouArc } : {}),
     ...(raw.audioPreferences ? { audioPreferences: raw.audioPreferences } : {}),
     skills: {
       ...raw.skills,

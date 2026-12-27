@@ -56,7 +56,7 @@ export function getZhouBranch(state: GameState): ZhouBranch | undefined {
 
 export function isZhouRetired(state: GameState): boolean {
   const arc = (state as GameState & { zhouArc?: { stage?: string } }).zhouArc;
-  return arc?.stage === 'retired' || state.flags.includes('zhou_retired');
+  return (arc?.stage as string | undefined) === 'retired' || state.flags.includes('zhou_retired');
 }
 
 /** 老周线节点 4「一句提醒」是否已触发（熟人提醒预警节点用）。 */

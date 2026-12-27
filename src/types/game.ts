@@ -963,6 +963,35 @@ export interface ChenArcState extends NpcArcBaseState<ChenArcBranch> {
   arrearsByWork: boolean;
 }
 
+export type ZhouArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_a'
+  | 'resolved_b'
+  | 'resolved_c'
+  | 'resolved_d';
+
+export type ZhouArcBranch = 'a' | 'b' | 'c' | 'd';
+
+export interface ZhouArcState extends NpcArcBaseState<ZhouArcBranch> {
+  stage: ZhouArcStage;
+  /** 累计从老周线拿到的收入（协管补贴、队长补贴、线人费、卖消息等） */
+  totalEarned: number;
+  /** 已完成节点：meet / patrol / favor / reminder / handover */
+  nodesDone: string[];
+  /** 治安协管强度 */
+  patrolMode: 'none' | 'regular' | 'occasional';
+  /** 协管已完成的季度数 */
+  patrolQuarters: number;
+  /** 灰色渠道直接进账（如把提醒卖给外人），与 routeLedger 非法/灰色路线累计合并计算 */
+  grayIncomeTotal: number;
+  /** 被罚没 / 翻旧账次数 */
+  fineCount: number;
+  /** 节点 6 交棒选择 */
+  handoverChoice?: 'captain' | 'informant' | 'decline';
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -1028,6 +1057,7 @@ export interface GameState {
   wangArc?: WangArcState;
   liuArc?: LiuArcState;
   chenArc?: ChenArcState;
+  zhouArc?: ZhouArcState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
   routeLedger?: Record<string, RouteLedgerEntry>;
   /** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */

@@ -73,7 +73,27 @@ import {
   sendGiftToChenViaPhone,
   type ChenInteractionId,
 } from './chenArcEngine';
-import type { ChenArcBranch, LiuArcBranch, WangArcBranch } from '../types/game';
+import {
+  ZHOU_NPC_ID,
+  chooseZhouOpportunityBranch,
+  clearZhouUnreadNotice,
+  ensureZhouArc,
+  evaluateZhouArcOnQuarterAdvance,
+  getZhouArcOverview,
+  getZhouDialogue,
+  getZhouGrayIncome,
+  getZhouGrayThreshold,
+  interactWithZhou,
+  isZhouFavorAvailable,
+  isZhouHandoverAvailable,
+  isZhouMeetAvailable,
+  isZhouOpportunityReady,
+  isZhouPatrolAvailable,
+  isZhouReminderAvailable,
+  sendGiftToZhouViaPhone,
+  type ZhouInteractionId,
+} from './zhouArcEngine';
+import type { ChenArcBranch, LiuArcBranch, WangArcBranch, ZhouArcBranch } from '../types/game';
 import type { DifficultyLevel } from './settings';
 import { completeDayOneGoal, dayOneStatus, startDayOne } from './dayOneGoals';
 import { normalizePlayerName } from '../street/introStory';
@@ -359,6 +379,218 @@ export function getStreetShopActions(
         [ptTag, liuMods.cafeExpressMultiplier > 1 ? '站点外带 +20%' : undefined]
           .filter(Boolean)
           .join(' · ') || undefined;
+      // 老周（片区民警 · 东桥街巡了十六年）：节点 1–6、夜里那批货四分支、日常对话池
+      const zhouArc = ensureZhouArc(state);
+      const zhouVisited = state.npcVisitedTurns ?? {};
+      const zhouActions: StreetShopActionView[] = [];
+      if (isZhouMeetAvailable(state)) {
+        zhouActions.push(
+          {
+            id: 'zhou_meet_honest',
+            kind: 'shop',
+            label: '【照面】老实报上名字和来处',
+            detail: '老周：「新来的？叫什么，从哪儿来。」「街上过了十一点，别在巷子里蹲着。有事打我电话。」',
+            rewardTag: '老周好感 +4',
+            disabled: false,
+          },
+          {
+            id: 'zhou_meet_vague',
+            kind: 'shop',
+            label: '【照面】含糊两句带过',
+            detail: '老周没再多问，把你的脸记下了。',
+            rewardTag: '老周好感 -3',
+            disabled: false,
+          },
+          {
+            id: 'zhou_meet_chat',
+            kind: 'shop',
+            label: '【照面】顺势打听夜市几点收摊',
+            detail: '老周：「十一点前后。你问这个做什么？」',
+            rewardTag: '老周好感 +2',
+            disabled: false,
+          },
+        );
+      }
+      if (isZhouPatrolAvailable(state)) {
+        zhouActions.push(
+          {
+            id: 'zhou_patrol_accept',
+            kind: 'shop',
+            label: '【治安协管】接下协管',
+            detail: '老周：「夜市那头缺个看灯的。一晚六十到九十，你来不来？」「不用你抓人，看着点，有事喊我。」',
+            costTag: '-8 体力/晚',
+            rewardTag: '每季 2–4 晚 · 每晚 ¥60–90 · 好感+10',
+            disabled: state.stats.stamina < 8,
+            disabledReason: state.stats.stamina < 8 ? '体力不足' : undefined,
+          },
+          {
+            id: 'zhou_patrol_decline',
+            kind: 'shop',
+            label: '【治安协管】婉拒',
+            detail: '老周摆摆手，没往心里去。',
+            rewardTag: '好感不变',
+            disabled: false,
+          },
+          {
+            id: 'zhou_patrol_occasional',
+            kind: 'shop',
+            label: '【治安协管】只答应偶尔帮忙',
+            detail: '每季抽一晚去夜市看灯。',
+            costTag: '-8 体力',
+            rewardTag: '每季 1 晚 · 好感+4',
+            disabled: state.stats.stamina < 8,
+            disabledReason: state.stats.stamina < 8 ? '体力不足' : undefined,
+          },
+        );
+      }
+      if (isZhouFavorAvailable(state, config)) {
+        zhouActions.push(
+          {
+            id: 'zhou_favor_stop',
+            kind: 'shop',
+            label: '【第一份人情】就此收手',
+            detail: '老周：「这回我当没看见。别让我看见第二回。」',
+            rewardTag: '好感+8 · 灰色行动被查概率降低',
+            disabled: false,
+          },
+          {
+            id: 'zhou_favor_report',
+            kind: 'shop',
+            label: '【第一份人情】继续做，但提前跟他报备',
+            detail: '灰色收益 -10%，被查时优先轻放。',
+            rewardTag: '好感+3 · 下季灰色收益 -10%',
+            disabled: false,
+          },
+          {
+            id: 'zhou_favor_silent',
+            kind: 'shop',
+            label: '【第一份人情】什么也不说，继续干',
+            detail: '老周的目光在你背上停了一会儿。',
+            rewardTag: '好感-5 · 热度+1',
+            disabled: false,
+          },
+        );
+      }
+      if (isZhouReminderAvailable(state, config)) {
+        zhouActions.push(
+          {
+            id: 'zhou_tip_heed',
+            kind: 'shop',
+            label: '【一句提醒】领情，照做',
+            detail: '老周：「明晚街面上要查。你的摊子，早点收。」',
+            rewardTag: '好感+5',
+            disabled: false,
+          },
+          {
+            id: 'zhou_tip_tell',
+            kind: 'shop',
+            label: '【一句提醒】转告街坊',
+            detail: '老周：「我信你才说这一句。」之后不再给提醒。',
+            rewardTag: '声望+3 · 好感-2',
+            disabled: false,
+          },
+          {
+            id: 'zhou_tip_sell',
+            kind: 'shop',
+            label: '【一句提醒】把消息卖给外人（灰色）',
+            detail: '一次性 ¥200–¥500；老周察觉后好感 -15，后续风险 +。',
+            rewardTag: '+¥200~500 · 好感-15',
+            disabled: false,
+          },
+        );
+      }
+      if (zhouArc.stage === 'opportunity_ready' || isZhouOpportunityReady(state, config)) {
+        const ready = zhouArc.stage === 'opportunity_ready';
+        const notReadyHint = '推至下季由老周正式开口';
+        zhouActions.push(
+          {
+            id: 'zhou_branch_a',
+            kind: 'career',
+            label: '【夜里那批货】A 收手，把线断干净',
+            detail: `灰色存货与渠道一次性损失 ¥2,000–¥5,000；正规产业成本 -5%（清白证明）；老周（${ZHOU_NPC_ID}）好感 +20；解锁治安协管队长。`,
+            rewardTag: '好感+20 · 清白证明 · 队长补贴',
+            disabled: !ready,
+            disabledReason: ready ? undefined : notReadyHint,
+          },
+          {
+            id: 'zhou_branch_b',
+            kind: 'career',
+            label: '【夜里那批货】B 请老周睁一只眼（人情）',
+            detail: '条件：好感 ≥70，且协管 ≥1 季或帮过街坊。本次免查，灰色收益保留 ¥1,500–¥4,000；此后 25%/35% 概率被翻旧账。',
+            rewardTag: '+¥1,500~4,000 · 好感-10',
+            disabled:
+              !ready ||
+              getNpcFavorability(state, ZHOU_NPC_ID) < 70 ||
+              (zhouArc.patrolQuarters < 1 && !state.flags.includes('zhou_helped_neighbor')),
+            disabledReason: !ready
+              ? notReadyHint
+              : getNpcFavorability(state, ZHOU_NPC_ID) < 70
+                ? '需老周好感 ≥70'
+                : '需协管 ≥1 季或帮过街坊',
+          },
+          {
+            id: 'zhou_branch_c',
+            kind: 'career',
+            label: '【夜里那批货】C 秉公办理，自己走完流程',
+            detail: '罚款 ¥1,000–¥3,000；灰色存货没收；热度清零；解锁合规资质（正规产业成本 -5%）。',
+            costTag: '-¥1,000~3,000',
+            rewardTag: '好感+10 · 热度清零 · 合规资质',
+            disabled: !ready || state.cash < 1000,
+            disabledReason: !ready ? notReadyHint : state.cash < 1000 ? '罚款至少需 ¥1,000' : undefined,
+          },
+          {
+            id: 'zhou_branch_d',
+            kind: 'career',
+            label: '【夜里那批货】D 硬扛或拉街坊一起（对抗）',
+            detail: '灰色线被端，损失 ¥3,000–¥8,000；下一季行动力减半；老周好感 -30；王阿姨等街坊好感 -10。',
+            rewardTag: '损失 ¥3,000~8,000 · 好感-30',
+            disabled: !ready,
+            disabledReason: ready ? undefined : notReadyHint,
+          },
+        );
+      }
+      if (isZhouHandoverAvailable(state)) {
+        const line = '老周：「再过一年我就退了。这条街，得靠眼睛多的人盯着。你愿不愿意接？」';
+        zhouActions.push(
+          {
+            id: 'zhou_handover_captain',
+            kind: 'career',
+            label: '【交棒】接协管队长',
+            detail: line,
+            rewardTag: '每季补贴 ¥300~500 · 好感+12',
+            disabled: false,
+          },
+          {
+            id: 'zhou_handover_informant',
+            kind: 'career',
+            label: '【交棒】只当线人，不挂名',
+            detail: line,
+            rewardTag: '每季 ¥150~300 · 好感+6',
+            disabled: false,
+          },
+          {
+            id: 'zhou_handover_decline',
+            kind: 'career',
+            label: '【交棒】不接',
+            detail: `${line}你说这条街还得靠他自己多盯两年。`,
+            rewardTag: '好感不变',
+            disabled: false,
+          },
+        );
+      }
+      if (zhouArc.stage !== 'unmet' && (zhouVisited.zhou_chat ?? -1) !== state.turn) {
+        zhouActions.push({
+          id: 'zhou_chat',
+          kind: 'rest',
+          label: '跟老周唠两句',
+          detail: `老周：「${getZhouDialogue(state)}」`,
+          rewardTag:
+            zhouArc.stage === 'acquainted'
+              ? `灰色收入 ${formatMoney(getZhouGrayIncome(state, config))} / 门槛 ${formatMoney(getZhouGrayThreshold(state))}`
+              : '日常对话',
+          disabled: false,
+        });
+      }
       return [
         getPartTimeView(
           state,
@@ -388,6 +620,7 @@ export function getStreetShopActions(
           disabled: state.stats.energy < 1,
           disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
         },
+        ...zhouActions,
       ];
     }
 
@@ -1232,6 +1465,17 @@ export function executeStreetShopAction(
   };
 
   if (shopId === 'camellia_cafe') {
+    if (actionId.startsWith('zhou_')) {
+      const zhouBranchByAction: Record<string, ZhouArcBranch | undefined> = {
+        zhou_branch_a: 'a',
+        zhou_branch_b: 'b',
+        zhou_branch_c: 'c',
+        zhou_branch_d: 'd',
+      };
+      const zBranch = zhouBranchByAction[actionId];
+      if (zBranch) return finish(chooseZhouOpportunityBranch(state, config, zBranch, rng));
+      return finish(interactWithZhou(state, config, actionId as ZhouInteractionId, rng));
+    }
     if (actionId === 'cafe_parttime') {
       return applyWorkBonusAndArc(
         performPartTimeJob(state, config, 'night_helper', rng),
@@ -1442,10 +1686,41 @@ export {
   clearWangUnreadNotice as clearStreetWangUnread,
   clearLiuUnreadNotice as clearStreetLiuUnread,
   clearChenUnreadNotice as clearStreetChenUnread,
+  clearZhouUnreadNotice as clearStreetZhouUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
+  getZhouArcOverview,
 };
+
+export function chooseStreetZhouBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: ZhouArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseZhouOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetZhouGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToZhouViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetChenBranch(
   state: GameState,
@@ -1581,27 +1856,35 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: liu.state, notice: null }
       : evaluateChenArcOnQuarterAdvance(liu.state, config);
+  const zhou =
+    raw.phase === 'ended'
+      ? { state: chen.state, notice: null }
+      : evaluateZhouArcOnQuarterAdvance(chen.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
   const chenDelta = chen.state.cash - liu.state.cash;
+  const zhouDelta = zhou.state.cash - chen.state.cash;
   const next = recordChange(
     settled,
-    chen.state,
+    zhou.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
       { turn, label: '刘站长 · 抽成与补贴', amount: liuDelta, dividend: true },
       { turn, label: '陈姐 · 房租与分成', amount: chenDelta, dividend: chenDelta >= 0 },
+      { turn, label: '老周 · 协管与补贴', amount: zhouDelta, dividend: zhouDelta >= 0 },
     ].map((r) =>
-      r.amount < 0 && !r.label.startsWith('陈姐')
+      r.amount < 0 && !r.label.startsWith('陈姐') && !r.label.startsWith('老周')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice].filter((s): s is string => !!s);
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice].filter(
+    (s): s is string => !!s,
+  );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);
 }
 
