@@ -200,7 +200,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     if (pat) {
       pat.setTransform(new DOMMatrix().scale(0.24));
       g.fillStyle = pat;
-      g.fillRect(-900, -40, 1850, 520);
+      g.fillRect(-1270, -260, 2510, 1230);
     }
     g.restore();
   }
@@ -249,6 +249,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     const bx = j * 210 + 40;
     const bh = 250 + Math.floor(noise(j + 13) * 3) * 65;
     box(bx - 60, -210, 180, 80, bh, '#5a5f6c', '#747278', '#3c404b');
+    for(let row=0;row<5;row++) for(let col=0;col<5;col++) {
+      const x=bx-125+col*34,y=-155-row*49;
+      rect(x,y,21,26,'#393f4b');
+      rect(x+2,y+2,16,20,sky.night>.4 && noise(j*7+row*3+col)>.57?'#efbd7a':'#717a86');
+      rect(x+9,y,2,24,'#424753');
+    }
     rect(bx - 60 + 0.36 * -210, -210 * 0.62 - bh, 180, bh, '#232c4244');
   }
 
@@ -465,6 +471,14 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     const left = k.centerX - k.width / 2;
     const h = k.floors * FLOOR_H + 6;
     box(left, 0, k.width, 82, h, '#bfb29c', '#7a7066', '#4a4146');
+    // The shop has a tiled return and a striped canvas hood below the sign.
+    g.save();
+    g.transform(.36,.62,0,1,left,0);
+    if(materials.brick.naturalWidth) g.drawImage(materials.brick,-82,-h,82,h);
+    rect(-82,-h,82,h,'#1b162a91');
+    g.restore();
+    box(left-3,3,k.width+6,10,5,'#794732','#d5a16a','#543c36',h);
+    rect(left,-h,k.width,11,'#39253359');
     // Upper living floor window
     const uLit = Math.max(0, (sky.lightAlpha - 0.1) / 0.9);
     rect(k.centerX - 24, -108, 48, 30, '#362b2d');
@@ -481,7 +495,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     rect(left - 6, -74, k.width + 12, 24, '#2b201a');
     rect(left - 4, -72, k.width + 8, 20, '#386359');
     rect(left - 2, -70, k.width + 4, 1.5, '#f0d394');
-    textAt(k.label, k.centerX, -58, 13, '#fff3cf');
+    textAt('马 叔 小 卖 部', k.centerX, -57, 15, '#ffdf98');
+    textAt('烟酒',left+15,-58,9);
+    textAt('日杂',left+k.width-15,-58,9);
+    for(let i=0;i<6;i++) rect(left+17+i*25,-106,3,28,'#4b3b35');
+    drawProp(2,left+28,-78,36,30);
+    drawProp(2,left+147,-78,39,33);
     // Awning stripes
     for (let sx = left - 6; sx < left + k.width + 4; sx += 16) {
       rect(sx, -50, 16, 10, (Math.floor((sx - left) / 16) % 2 === 0 ? '#a83c30' : '#eadec4'));
@@ -496,14 +515,27 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         28,
         sky.lightAlpha > 0.1 ? '#ffca75cc' : '#4a3d31',
       );
-      // Little counter shelf + soda bottles + express parcels
-      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
-      for (let b = 0; b < 4; b++) {
-        rect(left + 26 + b * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][b]);
+      const goods=['#cf4532','#f6ca6c','#53835e','#f7e2bc','#4e84ab'];
+      for(let tier=0;tier<3;tier++){
+        const y=-30+tier*11;
+        rect(left+18,y,141,2,'#b48a55');
+        for(let col=0;col<17;col++){
+          const x=left+20+col*8;
+          const glass=col>10 || tier===2;
+          const color=goods[(col*7+tier)%5];
+          rect(x,y-7,6,7,glass?'#3b3324':color);
+          if(glass) rect(x+2,y-9,3,3,'#6f3921');
+          rect(x,y-5,6,3,glass?color:'#f8e9ac');
+          rect(x+1,y-6,1,5,'#ffffff66');
+        }
       }
-      // Express parcel box stack
-      rect(left + 100, -28, 26, 12, '#c89b66');
-      rect(left + 106, -38, 20, 10, '#d8ad78');
+      box(left+17,5,91,9,13,'#905533','#e2b67e','#4e3527');
+      textAt('烟 酒 · 饮 料',left+64,0,9);
+      box(left+114,10,53,26,23,'#c4d6d1','#e1edeb','#354347');
+      ground(left+117,-13,46,18,'#468a9b',23);
+      ground(left+139,-13,2,18,'#f2f5dd',23);
+      rect(left+119,-12,40,14,'#377d99');
+      textAt('冰 棒',left+139,-2,10);
     } else {
       rect(left + 16, -40, k.width - 32, 39, '#5e6569');
       for (let y = -36; y < -2; y += 5) rect(left + 18, y, k.width - 36, 1, '#3d4246');
@@ -517,6 +549,10 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     line(left + 12, 2, left + 16, -24, '#b83226', 3);
     rect(left + 9, 1, 10, 3, '#2d292a');
     rect(left + 11, -26, 10, 2.5, '#2d292a');
+    line(left+15,-15,left+3,-14,'#272024');
+    line(left+3,-14,left+2,3,'#272024');
+    for(const dx of [0,15]) box(left+80+dx,24,4,5,11,'#a23321','#ed6544');
+    box(left+78,25,23,14,3,'#933124','#ec6042','#70291d',10);
     // Express pickup tag
     rect(left + 18, -50, 82, 12, '#222120d8');
     textAt('快递代收 · 2元', left + 59, -41, 8, '#ffdf9e');
@@ -529,6 +565,15 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
   rect(projX(0, 395) - 52, projY(395) - 16, 104, 18, '#6a4636');
   textAt('↓ 返回东桥街  E', projX(0, 395), projY(395) - 3, 11, '#ffecc6');
 
+  // Low foreground walls frame the south passage instead of a hard paving cutoff.
+  for(const x of [-690,85]){
+    box(x,455,605,25,32,'#735046','#ac8669','#583d38');
+    for(let j=0;j<25;j++){
+      const bx=x+24*j;
+      ground(bx,430,1.5,25,'#775447',32);
+      if(j%3===1) drawProp(2,projX(bx,446),projY(446)-28,60,42);
+    }
+  }
   // Wet ground sheen when raining
   if (rain) {
     ground(-680, 12, 1360, 405, '#28456838');
@@ -601,15 +646,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     }
     if (kioskOpen) {
       const k = RESIDENTIAL_KIOSK;
-      const left = k.centerX - k.width / 2;
       g.globalAlpha = Math.min(0.92, sky.lightAlpha * 0.92);
-      rect(left + 19, -37, k.width - 38, 28, '#ffd47fdd');
-      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
-      for (let bt = 0; bt < 4; bt++) {
-        rect(left + 26 + bt * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][bt]);
-      }
-      rect(left + 100, -28, 26, 12, '#c89b66');
-      rect(left + 106, -38, 20, 10, '#d8ad78');
       g.globalCompositeOperation = 'screen';
       halo(k.centerX, -22, 68, '#ffbe5599', 0.65);
       // Kiosk upstairs window
@@ -621,9 +658,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     g.globalAlpha = sky.lightAlpha;
     for (const b of RESIDENTIAL_BUILDINGS) {
       halo(b.centerX, 16, 86, '#ffb45478', 0.45);
-      halo(b.centerX, -61, 36, '#ffd080cc');
+      halo(b.centerX, -58, 21, '#ffd080cc');
     }
     if (kioskOpen) {
+      const sign=RESIDENTIAL_KIOSK.centerX;
+      textAt('马 叔 小 卖 部', sign,-57,15,'#ffedbb');
+      halo(sign,-60,85,'#ffbd6266',.24);
       halo(RESIDENTIAL_KIOSK.centerX, 22, 102, '#ffbc5e88', 0.5);
     }
     for (const [x,y] of lamps){

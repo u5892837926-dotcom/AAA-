@@ -189,6 +189,33 @@ export function drawHomeRoom(params: {
   rect(winX, winY + winH / 2 - 1, winW, 2, '#4a3225');
   rect(winX - 6, winY + winH, winW + 12, 4, '#b89f82');
 
+  const oval=(x:number,y:number,w:number,h:number,color:string)=>{
+    g.fillStyle=color;
+    g.beginPath();
+    g.ellipse(x,y,w,h,0,0,Math.PI*2);
+    g.fill();
+  };
+  // Paper travel print, pinholes and a round enamel clock.
+  g.save();
+  g.translate(46,0);
+  rect(-296,-106,65,83,'#62422e33');
+  rect(-299,-109,64,82,'#f5e4bd');
+  rect(-293,-103,52,50,'#8da9a4');
+  oval(-256,-90,9,9,'#da6338');
+  for(let j=0;j<52;j++){
+    const h=17+Math.sin(j*.13)*8+Math.cos(j*.32)*4;
+    rect(-293+j,-53-h,1,h,'#3c655a');
+  }
+  textAt('东 桥 印 象',-267,-36,10,'#833524');
+  for(const x of [-294,-240]) oval(x,-105,2,2,'#70402d');
+  g.restore();
+  oval(193,-52,25,25,'#623e2d');
+  oval(193,-52,21,21,'#fff2cd');
+  for(let i=0;i<12;i++) oval(193+17*Math.sin(i*Math.PI/6),-52+17*Math.cos(i*Math.PI/6),1,1,'#573a29');
+  g.strokeStyle='#432c21';
+  g.lineWidth=2.5;
+  g.beginPath();g.moveTo(182,-58);g.lineTo(193,-52);g.lineTo(199,-66);g.stroke();
+  oval(193,-52,2,2,'#b84223');
   // Top-floor wall-mounted AC unit (appliance Lv.3!)
   if (levels.applianceLevel === 3) {
     rect(-250, -162, 86, 26, '#f0eee8');
@@ -237,10 +264,21 @@ export function drawHomeRoom(params: {
       box(-352, 198, w, d, b === 3 ? 28 : 22, frame, '#f0eadb', '#3f302c');
       // Headboard
       box(-352, 198 - d + 12, w, 12, b === 3 ? 58 : b === 2 ? 44 : 28, b === 3 ? '#a07258' : frame, frame, '#3f302c');
-      // Blanket & pillows
-      ground(-346, 198 - d + 42, w - 12, d - 44, blanket, b === 3 ? 29 : 23);
-      ground(-342, 198 - d + 16, 48, 22, '#fff9ee', b === 3 ? 33 : 26);
-      if (b === 3) ground(-282, 198 - d + 16, 48, 22, '#fff9ee', 33);
+      const z = b === 3 ? 28 : 22;
+      const seam = 198-d+44;
+      box(-350,198,w-4,d-14,6,'#c7aa8e','#f7e8cf','#b89779',z);
+      box(-349,199,w-6,d-43,9,'#493d42',blanket,'#433443',z+5);
+      for(let i=0;i<w-14;i+=17) {
+        ground(-345+i,seam,3,d-45,'#fff7dc5c',z+14);
+        ground(-341+i,seam,2,d-45,'#39263842',z+14);
+      }
+      for(let i=0;i<d-47;i+=15) ground(-349,seam+i,w-6,2,'#f9dcad50',z+14);
+      box(-350,seam+9,w-5,12,4,'#ab8b67','#f1d8ae','#664639',z+14);
+      for(const x of (b===3?[-337,-268]:[-352+w/2-29])){
+        box(x,seam-3,58,23,8,'#d4bfa6','#fff6df','#c7ac92',z+6);
+        ground(x+4,seam-23,50,17,'#fffcf2',z+15);
+        ground(x+9,seam-24,2,19,'#dcc194',z+15);
+      }
       if (b >= 2) {
         // Nightstand + warm bedside lamp on Lv.3 (kept clear of kitchen below)
         box(-352 + w + 6, 102, 30, 26, 24, '#6e4730', '#a67550', '#442d20');
@@ -252,7 +290,7 @@ export function drawHomeRoom(params: {
           halo(lx, ly - 2, 48, '#ffbe5566');
         }
       }
-      tag(`床铺 Lv.${b} · 睡觉 E`, -268 + 0.36 * 118, 0.62 * 118 - 44, nearStation === 'bed');
+      tag(`床铺 Lv.${b} · 睡觉 E`, -268 + 0.36 * 118, 0.62 * (198-d) - (b===3?66:46), nearStation === 'bed');
     },
   });
 
@@ -283,18 +321,23 @@ export function drawHomeRoom(params: {
       const top = dk === 3 ? '#6b4732' : dk === 2 ? '#b88858' : '#e6e8ec';
       const leg = dk === 3 ? '#3b2820' : dk === 2 ? '#785032' : '#96a0a8';
       const w = dk === 3 ? 190 : dk === 2 ? 156 : 124;
-      box(152, 116, w, 58, 36, leg, top, '#3c2e28');
+      for(const x of [156,152+w-11]) for(const y of [69,115])
+        box(x,y,7,7,33,leg,top,'#483328');
+      box(152,116,w,58,5,leg,top,'#3c2e28',32);
+      box(152+w-41,114,39,49,14,leg,top,'#483328',18);
+      rect(152+w-26+0.36*114,43,13,2,'#e5ba67');
       const u = 152 + 0.36 * 116;
       const v = 0.62 * 116 - 36;
       if (dk === 1) {
         // Blue plastic stool + notepad
         box(196, 152, 26, 22, 18, '#3d74b0', '#5492d4', '#2c5380');
-        rect(u + 24, v - 6, 24, 10, '#fff7dc');
+        ground(188,83,39,27,'#fff7dc',38);
+        ground(207,83,1,27,'#b49675',38);
+        for(let i=0;i<5;i++) ground(191,87+i*4,13,1,'#94745d',38);
       } else if (dk === 2) {
         // Wood chair + glowing lamp + books
         box(212, 152, 32, 26, 20, '#6c472d', '#a27048', '#462c1c');
-        rect(u + 20, v - 22, 18, 22, '#2d3b42');
-        rect(u + 22, v - 28, 14, 8, '#ffe088');
+
         halo(u + 29, v - 20, 32, '#ffd06655');
         rect(u + 68, v - 14, 24, 6, '#9c4034');
         rect(u + 70, v - 20, 22, 6, '#3a6c5a');
@@ -309,8 +352,19 @@ export function drawHomeRoom(params: {
           rect(u + mx + 6, v - 26, 36, 3, '#bce8ffaa');
           halo(u + mx + 26, v - 25, 28, '#66c4ee44');
         }
-        rect(u + 150, v - 26, 16, 10, '#ffe499');
+
         halo(u + 158, v - 20, 36, '#ffd27755');
+      }
+      const lx=u+(dk===3?154:3);
+      oval(lx,v-20,10,4,'#323a33');
+      rect(lx-1,v-51,3,31,'#364e45');
+      rect(lx-8,v-55,16,6,'#346859');
+      rect(lx-13,v-49,26,7,'#427e68');
+      oval(lx,v-42,11,3,'#ffea9b');
+      halo(lx,v-33,36,'#ffe69480');
+      for(let i=0;i<3;i++){
+        const x=152+w-33+i*2;
+        box(x,106,25,16,4,'#ebd4ad',['#b54030','#49675d','#40608b'][i],'#533122',37+i*4);
       }
       tag(`书桌 Lv.${dk} · 学习/接单 E`, u + w / 2, v - 50, nearStation === 'desk');
     },
@@ -326,12 +380,30 @@ export function drawHomeRoom(params: {
       box(-352, 388, 152, 58, 42, frontColor, counterColor, '#343638');
       const u = -352 + 0.36 * 388;
       const v = 0.62 * 388 - 42;
-      // Induction stove(s) + kettle/pot
-      rect(u + 18, v - 14, 28, 8, '#1e2226');
-      rect(u + 24, v - 26, 16, 14, '#c46a46');
+      for(let j=0;j<3;j++){
+        rect(u+4+j*49,v+4,45,34,'#22171844');
+        rect(u+6+j*49,v+6,41,30,frontColor);
+        rect(u+22+j*49,v+9,12,3,'#d5c8ac');
+      }
+      ground(-345,338,90,43,'#252631',43);
+      for(const dx of [16,57]){
+        oval(u+dx,v-17,17,9,'#9ca4a2');
+        oval(u+dx,v-17,14,7,'#191d28');
+        oval(u+dx,v-17,10,5,'#5085bb');
+        oval(u+dx,v-3,4,2,'#afae9b');
+      }
+      rect(u-5,v-29,42,4,'#281a17');
+      rect(u+2,v-32,28,15,'#a53f26');
+      oval(u+16,v-18,14,5,'#a53f26');
+      oval(u+16,v-32,15,6,'#e8d2a6');
+      oval(u+16,v-36,5,3,'#362826');
+      rect(u+64,v-23,22,3,'#522e1e');
+      oval(u+57,v-21,16,8,'#14161e');
+      oval(u+57,v-23,12,5,'#5b514a');
       if (app >= 2) {
-        rect(u + 54, v - 14, 28, 8, '#1e2226');
-        rect(u + 92, v - 22, 24, 18, '#f0eae0'); // rice cooker
+        rect(u + 92, v - 22, 24, 18, '#f0eae0');
+        oval(u+104,v-22,12,5,'#c2b39d');
+        rect(u+99,v-14,10,5,'#463527');
         // Mini-fridge (Lv.2) or tall fridge (Lv.3), sized clear of the tag & bed
         const fh = app === 3 ? 74 : 52;
         box(-202, 386, 40, 42, fh, '#e2eaee', '#f6f8fa', '#b4c2c9');
@@ -344,7 +416,7 @@ export function drawHomeRoom(params: {
       }
       // Soy sauce bottle
       rect(u + 8, v - 18, 5, 14, '#5a3222');
-      tag(`小厨房 Lv.${app} · 做饭 E`, u + 76, v - (app === 3 ? 84 : 34), nearStation === 'kitchen');
+      tag(`小厨房 Lv.${app} · 做饭 E`, u + 76, v - (app === 3 ? 96 : 50), nearStation === 'kitchen');
     },
   });
 
