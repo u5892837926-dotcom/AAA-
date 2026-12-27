@@ -26,7 +26,7 @@ export interface DayOneGoalCopy {
   detail: string;
   /** 常驻任务行右侧的行动提示 */
   hint: string;
-  place?: StreetShopId;
+  place?: StreetShopId | 'residential';
   doneProgress: string;
   todoProgress: string;
   feedback: string;

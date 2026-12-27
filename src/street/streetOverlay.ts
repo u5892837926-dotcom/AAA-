@@ -343,7 +343,9 @@ export class StreetOverlay {
           this.snapshot.inside !== snap.inside ||
           prevPeriod !== snap.period ||
           this.snapshot.rain !== snap.rain;
-        if (!this.snapshot.inside && snap.inside) this.visit(snap.room ?? 'camellia_cafe');
+        if (!this.snapshot.inside && snap.inside && snap.room && snap.room !== 'home') {
+          this.visit(snap.room);
+        }
         this.snapshot = snap;
         if (envChanged) this.syncAudioEnvironment();
         if (roomChanged) this.renderTracker();
@@ -597,7 +599,12 @@ export class StreetOverlay {
     this.pinned = t.id === this.pinned ? undefined : t.id;
     this.openDrawer({ kind: 'none' });
     this.showToast(
-      this.pinned && t.place ? '已标记 · ' + DONGQIAO_SHOP_PROFILES[t.place].name : '已取消标记',
+      this.pinned && t.place
+        ? '已标记 · ' +
+            (t.place === 'residential'
+              ? '生活区（陈姐三栋楼）'
+              : DONGQIAO_SHOP_PROFILES[t.place].name)
+        : '已取消标记',
     );
   }
 
@@ -617,6 +624,14 @@ export class StreetOverlay {
   }
 
   private triggerContextAction(): void {
+    if (this.snapshot.alleyPortal !== undefined) {
+      this.controller.enterResidential?.();
+      return;
+    }
+    if (this.snapshot.canExitResidential) {
+      this.controller.leaveResidential?.();
+      return;
+    }
     if (this.snapshot.entrance || this.snapshot.canEnterCafe || this.snapshot.canExitCafe) {
       this.controller.toggleInsideCafe();
       return;
@@ -804,10 +819,26 @@ export class StreetOverlay {
     }
 
     let label: string | null = null;
-    if (this.snapshot.entrance) {
+    if (this.snapshot.alleyPortal !== undefined) {
+      label = '进入生活区（陈姐三栋楼）';
+    } else if (this.snapshot.canExitResidential) {
+      label = '返回东桥街';
+    } else if (this.snapshot.nearHomeDoor) {
+      label = '3号楼 · 进入出租屋（顶楼单间）';
+    } else if (this.snapshot.nearLandlordBoard) {
+      label = '2号楼 · 找陈姐（租房与交租）';
+    } else if (this.snapshot.nearNeighborName) {
+      label = `与${this.snapshot.nearNeighborName}搭话`;
+    } else if (this.snapshot.nearKiosk) {
+      label = '马叔小卖部';
+    } else if (this.snapshot.entrance) {
       label = '进入' + DONGQIAO_SHOP_PROFILES[this.snapshot.entrance].name;
     } else if (this.snapshot.canExitCafe) {
-      label = '走出' + DONGQIAO_SHOP_PROFILES[this.snapshot.room ?? 'camellia_cafe'].name;
+      const room = this.snapshot.room;
+      label =
+        room === 'home'
+          ? '走出出租屋'
+          : '走出' + DONGQIAO_SHOP_PROFILES[room ?? 'camellia_cafe'].name;
     } else if (this.snapshot.canEnterCafe) {
       label = '进入山茶咖啡';
     } else if (this.snapshot.nearCafeBar) {
@@ -1106,7 +1137,22 @@ export class StreetOverlay {
         );
         grid.append(b);
       }
-      body.append(grid, this.districtButton());
+      body.append(grid);
+      if (this.controller.enterResidential && this.controller.leaveResidential) {
+        const inRes = this.snapshot.zone === 'residential';
+        body.append(
+          button(
+            'dq-action-btn',
+            inRes ? '返回东桥商业街（免费步行）' : '生活区 · 陈姐三栋楼（免费步行前往）',
+            () => {
+              if (inRes) this.controller.leaveResidential?.();
+              else this.controller.enterResidential?.();
+              this.openDrawer({ kind: 'none' });
+            },
+          ),
+        );
+      }
+      body.append(this.districtButton());
       return;
     }
     if (kind === 'log') {

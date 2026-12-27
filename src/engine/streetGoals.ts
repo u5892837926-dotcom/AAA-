@@ -20,7 +20,7 @@ export interface Goal {
   detail: string;
   next: string;
   progress: string;
-  place?: StreetShopId;
+  place?: StreetShopId | 'residential';
   reward?: string;
   commission?: 'accept' | 'claim' | 'active';
   complete?: boolean;

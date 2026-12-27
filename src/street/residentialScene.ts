@@ -1,0 +1,702 @@
+import {
+  RESIDENTIAL_BUILDINGS,
+  RESIDENTIAL_KIOSK,
+  type NeighborNpcId,
+} from '../engine/residentialMotion';
+import { mixColor, type SkyState } from '../engine/cityClock';
+import type { Facing } from '../engine/streetMotion';
+import { drawBike } from '../streetVehicles';
+import { streetPose } from './heroFrames';
+import { layoutNearbyLabels } from './nameLabels';
+
+export interface ResidentialNeighborRender {
+  id: NeighborNpcId;
+  name: string;
+  activity: string;
+  x: number;
+  y: number;
+  facing: Facing;
+  img: HTMLImageElement;
+  spriteKey?: 'elder' | 'mei' | 'ma';
+}
+
+export interface ResidentialDrawParams {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  nowMs: number;
+  sky: SkyState;
+  rain: boolean;
+  renting: boolean;
+  kioskOpen: boolean;
+  trackedTargetX?: number;
+  player: {
+    x: number;
+    y: number;
+    facing: Facing;
+    stride: number;
+    moving: boolean;
+    img: HTMLImageElement;
+  };
+  neighbors: readonly ResidentialNeighborRender[];
+  materials: {
+    paving: HTMLImageElement;
+    tile: HTMLImageElement;
+    brick: HTMLImageElement;
+    foliage: HTMLImageElement;
+    drinks: HTMLImageElement;
+    snacks: HTMLImageElement;
+    parked: HTMLImageElement;
+    props: HTMLImageElement;
+  };
+  drawPlayer: () => void;
+  paintRainCurtain: (near: boolean) => void;
+  drawDoorNotice?: () => void;
+}
+
+const PERSON = 36;
+const FLOOR_H = 66;
+
+function projX(x: number, y: number): number {
+  return x + 0.36 * y;
+}
+function projY(y: number): number {
+  return 0.62 * y;
+}
+function noise(i: number): number {
+  const v = Math.sin(i * 74.371 + 3.24) * 9452;
+  return v - Math.floor(v);
+}
+
+export function drawResidentialScene(params: ResidentialDrawParams): void {
+  const {
+    ctx: g,
+    width,
+    height,
+    nowMs,
+    sky,
+    rain,
+    renting,
+    kioskOpen,
+    player,
+    neighbors,
+    materials,
+    drawPlayer,
+    paintRainCurtain,
+  } = params;
+
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const ground = (x: number, y: number, w: number, d: number, color: string, z = 0) => {
+    g.save();
+    g.transform(1, 0, 0.36, 0.62, x + 0.36 * y, 0.62 * y - z);
+    rect(0, 0, w, d, color);
+    g.restore();
+  };
+  const box = (
+    x: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    front: string,
+    top: string,
+    side = '#6b5344',
+    z = 0,
+  ) => {
+    g.save();
+    g.translate(x + 0.36 * y, 0.62 * y - z);
+    g.save();
+    g.transform(0.36, 0.62, 0, 1, 0, 0);
+    rect(-d, -h, d, h, side);
+    g.restore();
+    rect(0, -h, w, h, front);
+    rect(0, -1, w, 1, '#26171d55');
+    rect(0, -h, 1, h, '#3d262b44');
+    g.restore();
+    ground(x, y - d, w, d, top, z + h);
+  };
+  const halo = (x: number, y: number, r: number, color: string, ratio = 1) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(1, ratio);
+    const base = color.slice(0, 7);
+    const alpha = color.length === 9 ? parseInt(color.slice(7, 9), 16) / 255 : 1;
+    const at = (factor: number) =>
+      base +
+      Math.round(Math.max(0, Math.min(1, alpha * factor)) * 255)
+        .toString(16)
+        .padStart(2, '0');
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    glow.addColorStop(0, at(1));
+    glow.addColorStop(0.35, at(0.45));
+    glow.addColorStop(1, base + '00');
+    g.fillStyle = glow;
+    g.fillRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  };
+  const textAt = (t: string, x: number, y: number, size = 12, color = '#fff5d8') => {
+    g.fillStyle = color;
+    g.font =
+      size <= 14
+        ? size + 'px "Fusion Pixel 12px Proportional zh_hans",sans-serif'
+        : 'bold ' + size + 'px "Microsoft Yahei",sans-serif';
+    g.textAlign = 'center';
+    g.fillText(t, x, y);
+  };
+  const shade = (x: number, y: number, w: number, h: number, alpha: number) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(w, h);
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    grad.addColorStop(0, `rgba(12,9,22,${alpha})`);
+    grad.addColorStop(1, 'rgba(12,9,22,0)');
+    g.fillStyle = grad;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  };
+  const line = (x0: number, y0: number, x1: number, y1: number, color: string, w = 2) => {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  };
+  const drawProp = (index: number, x: number, y: number, w: number, h: number) => {
+    const atlas = materials.props;
+    if (!atlas.naturalWidth) return;
+    const [sx, sy, sw, sh] = [
+      [0, 7, 517, 512],
+      [530, 45, 472, 479],
+      [1028, 0, 508, 533],
+      [16, 641, 475, 320],
+      [513, 598, 510, 350],
+      [1096, 566, 367, 416],
+    ][index];
+    g.drawImage(atlas, sx, sy, sw, sh, x - w / 2, y - h, w, h);
+  };
+
+  // Sky / far background matching Dongqiao courtyard mood
+  const skyTop = mixColor('#899cae', '#1a2342', sky.night);
+  const skyBottom = mixColor('#c9bda8', '#2a3354', sky.night);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = g.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, skyTop);
+  bg.addColorStop(1, skyBottom);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, width, height);
+  g.restore();
+
+  // Courtyard ground slab
+  ground(-1200, -450, 2600, 1150, '#5a554c');
+  if (materials.paving.naturalWidth) {
+    g.save();
+    g.transform(1, 0, 0.36, 0.62, 0, 0);
+    const pat = g.createPattern(materials.paving, 'repeat');
+    if (pat) {
+      pat.setTransform(new DOMMatrix().scale(0.24));
+      g.fillStyle = pat;
+      g.fillRect(-900, -40, 1850, 520);
+    }
+    g.restore();
+  }
+  // Courtyard concrete inner plaza + walkway leading south to Dongqiao alley
+  ground(-680, 10, 1360, 415, '#9d958436');
+  ground(-105, 10, 210, 415, '#b8af9930');
+  ground(-640, 108, 1280, 6, '#e7dec966');
+  ground(-640, 340, 1280, 5, '#e7dec944');
+  // Subtle paving cracks & fallen leaves
+  for (let i = 0; i < 160; i++) {
+    const lx = -650 + noise(i * 3) * 1300;
+    const ly = 24 + noise(i * 7 + 5) * 380;
+    ground(lx, ly, 2 + noise(i) * 5, 2, i % 3 === 0 ? '#bd874a66' : '#3a343833');
+  }
+  // Courtyard low enclosing brick walls (west & east)
+  box(-720, 430, 34, 440, 68, '#6e5245', '#9d8c78', '#423338');
+  box(686, 430, 34, 440, 68, '#6e5245', '#9d8c78', '#423338');
+  // North boundary wall behind apartments
+  ground(-920, -240, 1900, 240, '#2a2d3a55');
+
+  // Distant residential skyline silhouettes behind Chen's three buildings
+  for (let j = -5; j <= 5; j++) {
+    const bx = j * 210 + 40;
+    const bh = 250 + Math.floor(noise(j + 13) * 3) * 65;
+    box(bx - 60, -210, 180, 80, bh, '#5a5f6c', '#747278', '#3c404b');
+    rect(bx - 60 + 0.36 * -210, -210 * 0.62 - bh, 180, bh, '#232c4244');
+  }
+
+  // Draw Chen's three self-built apartment buildings (1/2/3号楼)
+  const buildingPalettes = [
+    { wall: '#c7b8a0', trim: '#705848', side: '#56494c', accent: '#3e5e54' },
+    { wall: '#d2c2a8', trim: '#6f4e42', side: '#4f4348', accent: '#8e4c36' },
+    { wall: '#c2b6a4', trim: '#594e45', side: '#46414c', accent: '#3c556e' },
+  ] as const;
+
+  for (const [bi, b] of RESIDENTIAL_BUILDINGS.entries()) {
+    const pal = buildingPalettes[bi];
+    const left = b.centerX - b.width / 2;
+    const h = b.floors * FLOOR_H + 14;
+    const depth = 92;
+    box(left, 0, b.width, depth, h, pal.wall, '#7d776f', pal.side);
+    const face = bi % 2 === 0 ? materials.tile : materials.brick;
+    if (face.naturalWidth) {
+      g.save();
+      g.beginPath();
+      g.rect(left, -h, b.width, h);
+      g.clip();
+      g.globalAlpha = 0.28;
+      g.drawImage(face, 0, 0, face.width, face.height, left, -h, b.width, h);
+      g.restore();
+    }
+    // Parapet & rooftop water tank + railing
+    box(left - 3, 2, b.width + 6, 8, 8, pal.trim, '#c8b698', '#3d363e', h);
+    box(left + 32, -26, 42, 34, 32, '#8fa0a4', '#c5d0ce', '#485458', h + 2);
+    for (let r = 0; r < b.width - 16; r += 22) {
+      rect(left + 8 + r, -h - 14, 2, 14, '#363238');
+    }
+    rect(left + 6, -h - 14, b.width - 12, 2, '#4a454d');
+    if (bi === 2) {
+      // Rooftop laundry line + potted plant for player's top-floor apartment
+      line(left + 95, -h - 22, left + 185, -h - 22, '#2a2428', 1.4);
+      for (let k = 0; k < 4; k++) {
+        rect(left + 105 + k * 18, -h - 21, 11, 12, ['#d87a5e', '#f0e2c8', '#5b8aa2', '#e0b868'][k]);
+      }
+      drawProp(2, left + 195, -h - 2, 34, 32);
+    }
+
+    // Horizontal floor ledges + AC units + balconies + windows
+    for (let fl = 1; fl < b.floors; fl++) {
+      const fy = -fl * FLOOR_H;
+      rect(left, fy, b.width, 4, '#594b4588');
+      // Windows across each storey (4 bays; bay 2 on building3 top floor is player's room!)
+      for (let col = 0; col < 3; col++) {
+        const wx = left + 26 + col * 62;
+        const wy = fy - 46;
+        const isPlayerWindow = bi === 2 && fl === b.floors - 1 && col === 1;
+        const winSeed = bi * 41 + fl * 17 + col * 7;
+        const litProb = isPlayerWindow ? (renting ? 1 : 0) : noise(winSeed) > 0.32 ? 1 : 0;
+        const litLevel = isPlayerWindow
+          ? renting
+            ? Math.max(sky.lightAlpha, sky.night * 0.95)
+            : 0
+          : litProb * Math.max(0, (sky.lightAlpha - 0.08) / 0.92);
+        const cool = !isPlayerWindow && noise(winSeed + 3) > 0.72;
+
+        rect(wx - 2, wy - 2, 42, 34, '#362b2d');
+        if (litLevel > 0.05) {
+          const glowColor = isPlayerWindow
+            ? '#ffbe55'
+            : cool
+              ? '#8cd2eb'
+              : '#ffb862';
+          rect(wx, wy, 38, 30, mixColor('#283447', glowColor, litLevel));
+          if (litLevel > 0.3) {
+            rect(wx + 2, wy + 2, 10, 26, '#fff2c455');
+            if (isPlayerWindow) {
+              rect(wx + 14, wy + 18, 10, 12, '#7d442344');
+            }
+          }
+        } else {
+          rect(wx, wy, 38, 30, mixColor('#4a5f78', '#1b2438', sky.night));
+          rect(wx + 2, wy + 2, 12, 24, '#ffffff14');
+        }
+        // Mullions & sill
+        rect(wx + 18, wy, 2, 30, '#362b2d');
+        rect(wx, wy + 14, 38, 2, '#362b2d');
+        rect(wx - 3, wy + 30, 44, 3, '#a08c78');
+
+        // Laundry / balcony rail on middle storeys
+        if ((bi + fl + col) % 3 === 1 && fl < b.floors - 1) {
+          for (let rx = wx - 2; rx <= wx + 38; rx += 6) {
+            rect(rx, wy + 20, 1.5, 11, '#393238');
+          }
+          rect(wx - 4, wy + 19, 46, 2, '#4a4347');
+        }
+      }
+      // Wall AC condenser box
+      const acX = left + b.width - 28;
+      rect(acX, fy - 24, 22, 15, '#c8c6bc');
+      rect(acX + 2, fy - 22, 11, 11, '#444b52');
+      rect(acX + 15, fy - 21, 5, 9, '#888a84');
+    }
+
+    // Ground floor doorway & plaque
+    const doorX = b.centerX - 24;
+    rect(doorX - 4, -56, 56, 56, '#3c2b26');
+    rect(doorX, -52, 48, 52, bi === 2 && renting ? '#6f4c36' : '#4a3d38');
+    rect(doorX + 23, -52, 2, 52, '#2a1f1e');
+    // Warm stairwell window above door
+    if (sky.lightAlpha > 0.08) {
+      rect(doorX + 14, -46, 20, 12, `rgba(255, 206, 120, ${(0.25 + 0.65 * sky.lightAlpha).toFixed(2)})`);
+    } else {
+      rect(doorX + 14, -46, 20, 12, '#3a4b5d');
+    }
+    // Building plaque
+    rect(b.centerX - 58, -78, 116, 20, '#2a1c17');
+    rect(b.centerX - 56, -76, 112, 16, pal.accent);
+    const plaqueText =
+      bi === 1 ? '2号楼 · 陈姐招租' : bi === 2 ? (renting ? '3号楼 · 我的家' : '3号楼 · 顶楼空房') : '1号楼 · 老住户';
+    textAt(plaqueText, b.centerX, -64, 11, '#fff3d0');
+
+    // Stairwell sconce light & doorway steps
+    box(doorX - 6, 8, 60, 10, 4, '#6b6258', '#beb3a2', '#4a433d');
+    rect(b.centerX - 4, -64, 8, 5, '#ffd07c');
+    // Subtle red rent notice paper on building2 when unrented
+    if (bi === 1) {
+      rect(doorX + 54, -42, 18, 22, '#f0d8a8');
+      textAt('租', doorX + 63, -27, 11, '#9d2d20');
+    }
+    shade(b.centerX, 6, b.width * 0.72, 12, 0.45);
+  }
+
+  // Ma's convenience kiosk (马叔小卖部)
+  {
+    const k = RESIDENTIAL_KIOSK;
+    const left = k.centerX - k.width / 2;
+    const h = k.floors * FLOOR_H + 6;
+    box(left, 0, k.width, 82, h, '#bfb29c', '#7a7066', '#4a4146');
+    // Upper living floor window
+    const uLit = Math.max(0, (sky.lightAlpha - 0.1) / 0.9);
+    rect(k.centerX - 24, -108, 48, 30, '#362b2d');
+    rect(
+      k.centerX - 22,
+      -106,
+      44,
+      26,
+      uLit > 0.05 ? mixColor('#2e3c4f', '#ffb964', uLit) : mixColor('#4a5f78', '#1b2438', sky.night),
+    );
+    rect(k.centerX - 1, -106, 2, 26, '#362b2d');
+
+    // Kiosk awning + fascia sign
+    rect(left - 6, -74, k.width + 12, 24, '#2b201a');
+    rect(left - 4, -72, k.width + 8, 20, '#386359');
+    rect(left - 2, -70, k.width + 4, 1.5, '#f0d394');
+    textAt(k.label, k.centerX, -58, 13, '#fff3cf');
+    // Awning stripes
+    for (let sx = left - 6; sx < left + k.width + 4; sx += 16) {
+      rect(sx, -50, 16, 10, (Math.floor((sx - left) / 16) % 2 === 0 ? '#a83c30' : '#eadec4'));
+    }
+    // Open counter window or shuttered roll-up door
+    if (kioskOpen) {
+      rect(left + 16, -40, k.width - 32, 34, '#2b201b');
+      rect(
+        left + 19,
+        -37,
+        k.width - 38,
+        28,
+        sky.lightAlpha > 0.1 ? '#ffca75cc' : '#4a3d31',
+      );
+      // Little counter shelf + soda bottles + express parcels
+      rect(left + 14, -16, k.width - 28, 5, '#8f6240');
+      for (let b = 0; b < 4; b++) {
+        rect(left + 26 + b * 12, -26, 7, 10, ['#e85842', '#4db876', '#f2b844', '#5094d8'][b]);
+      }
+      // Express parcel box stack
+      rect(left + 100, -28, 26, 12, '#c89b66');
+      rect(left + 106, -38, 20, 10, '#d8ad78');
+    } else {
+      rect(left + 16, -40, k.width - 32, 39, '#5e6569');
+      for (let y = -36; y < -2; y += 5) rect(left + 18, y, k.width - 36, 1, '#3d4246');
+      rect(k.centerX - 30, -24, 60, 15, '#2b1e19');
+      textAt('已打烊', k.centerX, -13, 10, '#f2cc88');
+    }
+    // Small crate stacks & bicycle air pump outside kiosk
+    if (materials.drinks.naturalWidth) g.drawImage(materials.drinks, left - 2, -16, 22, 18);
+    if (materials.snacks.naturalWidth) g.drawImage(materials.snacks, left + k.width - 20, -16, 22, 18);
+    // Leaning bicycle air pump (打气筒)
+    line(left + 12, 2, left + 16, -24, '#b83226', 3);
+    rect(left + 9, 1, 10, 3, '#2d292a');
+    rect(left + 11, -26, 10, 2.5, '#2d292a');
+    // Express pickup tag
+    rect(left + 18, -50, 82, 12, '#222120d8');
+    textAt('快递代收 · 2元', left + 59, -41, 8, '#ffdf9e');
+    shade(k.centerX, 6, k.width * 0.72, 12, 0.45);
+  }
+
+  // Painted south return arch ground cues (walk back to Dongqiao Street)
+  ground(-68, 376, 136, 38, '#5b4c4255');
+  rect(projX(0, 395) - 54, projY(395) - 18, 108, 22, '#2b1d17dd');
+  rect(projX(0, 395) - 52, projY(395) - 16, 104, 18, '#6a4636');
+  textAt('↓ 返回东桥街  E', projX(0, 395), projY(395) - 3, 11, '#ffecc6');
+
+  // Wet ground sheen when raining
+  if (rain) {
+    ground(-680, 12, 1360, 405, '#28456838');
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 48; i++) {
+      const rx = -620 + noise(i * 11) * 1240;
+      const ry = 40 + noise(i * 17 + 3) * 330;
+      const t = (nowMs * 0.0014 + noise(i + 7)) % 1;
+      g.strokeStyle = '#cfeaff';
+      g.lineWidth = 0.8;
+      g.globalAlpha = (1 - t) * 0.55;
+      g.beginPath();
+      g.ellipse(projX(rx, ry), projY(ry), 2 + 7 * t, (2 + 7 * t) * 0.34, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Ambient multiply tint over static backdrop & buildings
+  if (sky.ambientAlpha > 0.004) {
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.globalAlpha = sky.ambientAlpha;
+    g.fillStyle = mixColor(sky.tint, '#ffffff', rain ? 0.1 : 0);
+    g.fillRect(-2000, -1000, 4000, 2000);
+    g.restore();
+  }
+
+  // Ground warm light pools at dusk/night
+  if (sky.lightAlpha > 0.04) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = sky.lightAlpha;
+    for (const b of RESIDENTIAL_BUILDINGS) {
+      halo(b.centerX, 16, 82, '#ffb4545c', 0.45);
+      halo(b.centerX, -61, 32, '#ffd080aa');
+    }
+    if (kioskOpen) {
+      halo(RESIDENTIAL_KIOSK.centerX, 18, 92, '#ffbc5e66', 0.48);
+    }
+    halo(projX(-90, 286), projY(286) - 6, 70, '#ffae4e38', 0.5);
+    g.restore();
+  }
+
+  // Y-sorted dynamic courtyard props, neighbors & player
+  type Layer = { y: number; paint: () => void };
+  const layers: Layer[] = [];
+
+  // Drying racks (晾衣杆)
+  for (const [ri, cx] of [-260, 50].entries()) {
+    const wy = 172;
+    layers.push({
+      y: wy,
+      paint: () => {
+        const u = projX(cx, wy);
+        const v = projY(wy);
+        shade(u, v, 48, 8, 0.42);
+        // Twin T-posts
+        rect(u - 36, v - 48, 3, 48, '#53585e');
+        rect(u + 33, v - 48, 3, 48, '#53585e');
+        rect(u - 40, v - 48, 80, 3, '#8d969d');
+        // Swaying laundry items
+        const colors = ri === 0
+          ? ['#d66b52', '#f2e8d4', '#5c8ca6', '#e6c572']
+          : ['#7aa088', '#e8dfd0', '#c76878', '#526f90'];
+        for (let k = 0; k < 4; k++) {
+          const sway = Math.round(Math.sin(nowMs * 0.0022 + k * 1.1 + ri) * (rain ? 3 : 1.5));
+          const sx = u - 29 + k * 16;
+          rect(sx, v - 45, 12, 4, '#4e4844');
+          g.beginPath();
+          g.moveTo(sx, v - 44);
+          g.lineTo(sx + 12, v - 44);
+          g.lineTo(sx + 12 + sway, v - 22 + (k % 2) * 4);
+          g.lineTo(sx + sway, v - 22 + (k % 2) * 4);
+          g.closePath();
+          g.fillStyle = colors[k];
+          g.fill();
+        }
+      },
+    });
+  }
+
+  // E-bike charging shed (电动车棚)
+  layers.push({
+    y: 298,
+    paint: () => {
+      const x0 = -536;
+      const wy = 296;
+      const w = 136;
+      const d = 52;
+      const u = projX(x0, wy);
+      const v = projY(wy);
+      shade(u + w / 2, v, 86, 16, 0.45);
+      // 4 parked bikes/e-bikes
+      for (let i = 0; i < 4; i++) {
+        g.save();
+        g.translate(u + 18 + i * 32, v - 8 - (i % 2) * 7);
+        drawBike(g, i !== 1, materials.parked, 0, true);
+        // Tiny charging LED glowing at dusk/night
+        if (i !== 1) {
+          rect(-4, -18, 3, 3, sky.lightAlpha > 0.2 ? (i === 0 ? '#55ff88' : '#ff5a44') : '#2c7d46');
+          if (sky.lightAlpha > 0.2) {
+            halo(-2, -16, 8, i === 0 ? '#55ff8888' : '#ff5a4488');
+          }
+        }
+        g.restore();
+      }
+      // Steel frame posts
+      for (const px of [u + 4, u + w - 8]) {
+        rect(px, v - 56, 4, 56, '#394650');
+      }
+      // Slanted translucent blue shed roof
+      g.save();
+      g.transform(1, 0, 0.36, 0.62, x0 + 0.36 * (wy - d), 0.62 * (wy - d) - 56);
+      rect(0, 0, w, d, '#3d6988cc');
+      for (let s = 8; s < w; s += 14) rect(s, 0, 2, d, '#9ac9e566');
+      rect(0, d - 3, w, 3, '#2c4152');
+      g.restore();
+      textAt('电动车棚', u + w / 2 + 6, v - 61, 10, '#e8f4ff');
+    },
+  });
+
+  // Elders' chess corner (老人下棋点)
+  layers.push({
+    y: 304,
+    paint: () => {
+      const cx = -90;
+      const wy = 290;
+      const u = projX(cx, wy);
+      const v = projY(wy);
+      // Courtyard shade tree
+      shade(projX(cx - 38, wy - 20), projY(wy - 20), 68, 20, 0.5);
+      drawProp(0, projX(cx - 38, wy - 20), projY(wy - 20), 116, 126);
+      // Stone round table + 4 stools + Xiangqi board
+      shade(u, v + 2, 42, 11, 0.45);
+      for (const [dx, dy] of [[-26, -6], [26, -6], [-18, 12], [20, 12]]) {
+        rect(u + dx - 7, v + dy - 12, 14, 12, '#8b8a82');
+        g.fillStyle = '#c8c4b8';
+        g.beginPath();
+        g.ellipse(u + dx, v + dy - 12, 8, 4, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      rect(u - 7, v - 22, 14, 22, '#7d7b74');
+      g.fillStyle = '#cec9bc';
+      g.beginPath();
+      g.ellipse(u, v - 22, 24, 11, 0, 0, Math.PI * 2);
+      g.fill();
+      // Xiangqi board grid
+      rect(u - 12, v - 28, 24, 12, '#d9b574');
+      g.strokeStyle = '#5c3c22';
+      g.lineWidth = 0.8;
+      g.strokeRect(u - 11, v - 27, 22, 10);
+      line(u - 11, v - 22, u + 11, v - 22, '#5c3c22', 0.8);
+      for (let gx = -6; gx <= 6; gx += 4) line(u + gx, v - 27, u + gx, v - 17, '#5c3c22', 0.6);
+      // Vintage radio + enamel mug
+      rect(u + 14, v - 32, 9, 7, '#6b3b28');
+      rect(u + 15, v - 30, 5, 3, '#e5d4a6');
+      rect(u - 18, v - 28, 5, 5, '#f2eee4');
+      rect(u - 18, v - 28, 5, 1.5, '#3d6ea2');
+      textAt('下棋点', u, v - 42, 10, '#fff2cf');
+    },
+  });
+
+  // Trash sorting station (垃圾分类站)
+  layers.push({
+    y: 298,
+    paint: () => {
+      const x0 = 372;
+      const wy = 296;
+      const w = 122;
+      const u = projX(x0, wy);
+      const v = projY(wy);
+      shade(u + w / 2, v, 72, 12, 0.45);
+      // Back shelter posts
+      rect(u + 4, v - 44, 3, 44, '#3e4a52');
+      rect(u + w - 7, v - 44, 3, 44, '#3e4a52');
+      // 4 color-coded sorting bins
+      const bins = [
+        { body: '#2e6da8', lid: '#4a90d4', ch: '回' },
+        { body: '#3c8552', lid: '#5bb474', ch: '厨' },
+        { body: '#b03d34', lid: '#dc6052', ch: '害' },
+        { body: '#5a6066', lid: '#838b92', ch: '他' },
+      ];
+      for (const [i, b] of bins.entries()) {
+        const bx = u + 12 + i * 26;
+        rect(bx, v - 26, 20, 26, b.body);
+        rect(bx - 1, v - 30, 22, 5, b.lid);
+        textAt(b.ch, bx + 10, v - 10, 9, '#fff7e6');
+      }
+      // Shelter canopy & sign
+      rect(u, v - 48, w, 12, '#2d4b60');
+      rect(u + 2, v - 46, w - 4, 8, '#3b6a8a');
+      textAt('垃圾分类', u + w / 2, v - 39, 9, '#fff3cf');
+    },
+  });
+
+  // Tracked building marker pin (Day-1 lodging -> 2号楼陈姐门厅)
+  if (params.trackedTargetX !== undefined) {
+    const tx = projX(params.trackedTargetX, 42);
+    const ty = projY(42) - 82 + Math.sin(nowMs * 0.005) * 4;
+    layers.push({
+      y: 48,
+      paint: () => {
+        g.beginPath();
+        g.moveTo(tx - 7, ty - 12);
+        g.lineTo(tx + 7, ty - 12);
+        g.lineTo(tx, ty);
+        g.closePath();
+        g.fillStyle = '#ffd068';
+        g.fill();
+        g.strokeStyle = '#3a2210';
+        g.lineWidth = 1.5;
+        g.stroke();
+      },
+    });
+  }
+
+  // Scheduled neighborhood NPCs (秦伯 / 梅姨 / 马叔)
+  for (const n of neighbors) {
+    layers.push({
+      y: n.y,
+      paint: () => {
+        const u = projX(n.x, n.y);
+        const v = projY(n.y);
+        // Prop next to Mei (folding vegetable prep table) or Qin (radio on stool)
+        if (n.spriteKey === 'mei') {
+          rect(u + 14, v - 18, 28, 18, '#7a5a3f');
+          rect(u + 12, v - 20, 32, 4, '#c7a474');
+          rect(u + 18, v - 24, 10, 5, '#59a65e');
+          rect(u + 30, v - 23, 8, 4, '#d65e46');
+        } else if (n.spriteKey === 'elder' && !rain) {
+          rect(u + 16, v - 11, 10, 7, '#6b3a24');
+          rect(u + 17, v - 9, 6, 3, '#e8d7aa');
+        }
+        g.save();
+        g.translate(u, v);
+        g.fillStyle = '#120e1888';
+        g.beginPath();
+        g.ellipse(0, 0, 11, 4, 0, 0, Math.PI * 2);
+        g.fill();
+        if (n.img.naturalWidth) {
+          const moving = n.spriteKey === 'elder' && n.activity.includes('太极');
+          const { frame } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
+          g.imageSmoothingEnabled = false;
+          const sway = moving ? Math.sin(nowMs * 0.0025) * 1.5 : 0;
+          g.drawImage(frame, -15 + sway, -PERSON * 1.15, 30, PERSON * 1.15);
+        }
+        g.restore();
+      },
+    });
+  }
+
+  // Player
+  layers.push({ y: player.y, paint: drawPlayer });
+  layers.sort((a, b) => a.y - b.y);
+  for (const l of layers) l.paint();
+
+  // Neighbor proximity nameplates (using shared non-overlapping layout)
+  const labelCandidates: Array<{ name: string; x: number; y: number }> = [];
+  for (const n of neighbors) {
+    if (Math.hypot(player.x - n.x, player.y - n.y) <= 135) {
+      labelCandidates.push({
+        name: `${n.name} · ${n.activity}`,
+        x: projX(n.x, n.y),
+        y: projY(n.y) - 56,
+      });
+    }
+  }
+  for (const lbl of layoutNearbyLabels(labelCandidates, projX(player.x, player.y))) {
+    rect(lbl.x - lbl.width / 2, lbl.y, lbl.width, lbl.height, '#231812d0');
+    textAt(lbl.name, lbl.x, lbl.y + 13, 11, '#fff0c8');
+  }
+
+  if (rain) paintRainCurtain(true);
+  if (params.drawDoorNotice) params.drawDoorNotice();
+}

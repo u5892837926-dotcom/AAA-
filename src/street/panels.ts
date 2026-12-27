@@ -73,9 +73,10 @@ export function taskPanel(
       right.append(reward);
     }
     if (t.place && !t.complete) {
+      const placeName = t.place === 'residential' ? '生活区（陈姐三栋楼）' : shops[t.place].name;
       const btn = button(
         'dq-outline',
-        (pin === t.id ? '取消标记' : '标记') + '　' + shops[t.place].name,
+        (pin === t.id ? '取消标记' : '标记') + '　' + placeName,
         () => actions.mark(t),
       );
       btn.prepend(icon('pin'));

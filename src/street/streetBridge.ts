@@ -1,3 +1,6 @@
+import type { Facing } from '../engine/streetMotion';
+import type { NeighborNpcId } from '../engine/residentialMotion';
+
 export type StreetShopId =
   | 'nanfeng_florist'
   | 'dongqiao_books'
@@ -5,6 +8,27 @@ export type StreetShopId =
   | 'rihe_bakery'
   | 'qinghe_store'
   | 'dongqiao_fruit';
+
+export type StreetZone = 'street' | 'residential';
+export type HomeStationId = 'bed' | 'desk' | 'kitchen' | 'bathroom' | 'wardrobe';
+export type StreetRoomId = StreetShopId | 'home';
+
+export interface ResidentialVisualNeighbor {
+  id: NeighborNpcId;
+  name: string;
+  activity: string;
+  x: number;
+  y: number;
+  facing: Facing;
+}
+
+export interface HomeVisualState {
+  renting: boolean;
+  bedLevel: 1 | 2 | 3;
+  deskLevel: 1 | 2 | 3;
+  applianceLevel: 1 | 2 | 3;
+  activeNeighbors?: ResidentialVisualNeighbor[];
+}
 
 export interface StreetShopCenterSpec {
   id: StreetShopId;
@@ -44,12 +68,21 @@ export interface StreetWorldSnapshot extends StreetProximityInfo {
   inside: boolean;
   period: number;
   rain: boolean;
-  room?: StreetShopId;
+  zone?: StreetZone;
+  room?: StreetRoomId;
   entrance?: StreetShopId;
   speakerShop?: StreetShopId;
   minute?: number;
   /** Business-hours state per shop (continuous city clock). */
   shopsOpen?: Partial<Record<StreetShopId, boolean>>;
+  alleyPortal?: number;
+  canExitResidential?: boolean;
+  nearHomeDoor?: boolean;
+  nearLandlordBoard?: boolean;
+  nearKiosk?: boolean;
+  homeStation?: HomeStationId;
+  nearNeighborId?: NeighborNpcId;
+  nearNeighborName?: string;
 }
 
 export interface StreetRuntimeController {
@@ -62,12 +95,18 @@ export interface StreetRuntimeController {
     talking: () => boolean;
     history: string[];
   };
-  markShop(id?: StreetShopId): void;
+  markShop(id?: StreetShopId | 'residential'): void;
   getSnapshot(): StreetWorldSnapshot;
   /** Sets the continuous city clock (minutes after midnight). */
   setTime?(minute: number): void;
   /** Freezes / resumes natural city-clock drift (bag, settings, long talks, plot choices). */
   setClockPaused?(paused: boolean): void;
+  enterResidential?: () => void;
+  leaveResidential?: () => void;
+  enterHome?: () => void;
+  leaveHome?: () => void;
+  setHomeVisualState?: (visual: HomeVisualState) => void;
+  showDoorNotice?: (text: string) => void;
   setInputLocked(locked: boolean): void;
   setHudDelegated(delegated: boolean): void;
   setMenuMode(enabled: boolean): void;

@@ -1,5 +1,17 @@
 import { paperWipe } from './street/chapters';
 import {
+  RESIDENTIAL_BOUNDS,
+  RESIDENTIAL_BUILDINGS,
+  RESIDENTIAL_KIOSK,
+  RESIDENTIAL_LANDLORD_DOOR,
+  RESIDENTIAL_SOLIDS,
+  RESIDENTIAL_SPAWN,
+  alleyReturnPoint,
+  isAtAlleyPortal,
+  resolveResidentialProximity,
+} from './engine/residentialMotion';
+import { drawResidentialScene, type ResidentialNeighborRender } from './street/residentialScene';
+import {
   advanceDriver,
   contactKnockback,
   crossing,
@@ -65,7 +77,9 @@ import {
   STREET_SHOP_CENTERS,
   registerStreetController,
   resolveStreetProximity,
+  type HomeVisualState,
   type StreetWorldSnapshot,
+  type StreetZone,
 } from './street/streetBridge';
 // The standalone demo installs its input and loop explicitly. React supplies
 // its own canvas, clock and controls for the district and indoor views.
@@ -1089,6 +1103,72 @@ function perfStats(arr: number[]) {
   const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
   return { avg: Number(avg.toFixed(2)), p95: Number(p95.toFixed(2)) };
 }
+let zone: StreetZone = 'street';
+let lastAlleyIndex = 2;
+let homeVisualState: HomeVisualState = {
+  renting: false,
+  bedLevel: 1,
+  deskLevel: 1,
+  applianceLevel: 1,
+  activeNeighbors: [],
+};
+const neighborSprites = {
+  neighbor_qin: sprite('walkers/elder'),
+  neighbor_mei: sprite('walkers/auntie_navy'),
+  neighbor_ma: sprite('npcs/old_hai'),
+} as const;
+let trackedResidentialX: number | undefined;
+function getResidentialNeighbors(): ResidentialNeighborRender[] {
+  return (homeVisualState.activeNeighbors ?? []).map((n) => ({
+    ...n,
+    img: neighborSprites[n.id],
+    spriteKey: n.id === 'neighbor_qin' ? 'elder' : n.id === 'neighbor_mei' ? 'mei' : 'ma',
+  }));
+}
+function isKioskOpenAt(m: number): boolean {
+  const norm = ((m % 1440) + 1440) % 1440;
+  return norm >= 390 && norm < 1350;
+}
+function enterResidentialZone(alleyIdx = 2) {
+  if (menuViewMode) return;
+  lastAlleyIndex = Math.max(0, Math.min(streetLanes.length - 1, alleyIdx));
+  paperWipe(c);
+  inside = false;
+  zone = 'residential';
+  resetContactFeedback();
+  umbrellaProgress = 0;
+  player.x = RESIDENTIAL_SPAWN.x;
+  player.y = RESIDENTIAL_SPAWN.y;
+  player.facing = 'up';
+  player.dir = 1;
+  player.stride = 0;
+  player.moving = false;
+  camera.x = player.x;
+  camera.y = player.y;
+  keys.clear();
+  pixelAudio.play('door');
+  emitStateChange(true);
+}
+function leaveResidentialZone() {
+  if (menuViewMode) return;
+  paperWipe(c);
+  inside = false;
+  zone = 'street';
+  resetContactFeedback();
+  umbrellaProgress = 0;
+  const pt = alleyReturnPoint(lastAlleyIndex);
+  player.x = pt.x;
+  player.y = pt.y;
+  player.facing = 'down';
+  player.dir = 1;
+  player.stride = 0;
+  player.moving = false;
+  camera.x = player.x;
+  camera.y = player.y;
+  keys.clear();
+  pixelAudio.play('door');
+  emitStateChange(true);
+}
 function draw() {
   const tStart = PERF_ON ? performance.now() : 0;
   applyCamera(g);
@@ -1102,6 +1182,45 @@ function draw() {
     const t1 = PERF_ON ? performance.now() : 0;
     lighting();
     if (PERF_ON) perfRec('lighting', performance.now() - t1);
+  } else if (zone === 'residential') {
+    drawResidentialScene({
+      ctx: g,
+      width: c.width,
+      height: c.height,
+      nowMs: last,
+      sky: sky(),
+      rain,
+      renting: homeVisualState.renting,
+      kioskOpen: isKioskOpenAt(minute),
+      trackedTargetX: trackedResidentialX,
+      player,
+      neighbors: getResidentialNeighbors(),
+      materials: {
+        paving: material.paving,
+        tile: material.tile,
+        brick: material.brick,
+        foliage: material.foliage,
+        drinks: material.drinks,
+        snacks: material.snacks,
+        parked: material.parked,
+        props: material.props,
+      },
+      drawPlayer: () => person(player, -1),
+      paintRainCurtain: rainCurtain,
+      drawDoorNotice: () => {
+        if (!doorNotice) return;
+        if (last >= doorNotice.until) { doorNotice = null; return; }
+        const remain = (doorNotice.until - last) / 1400;
+        const u = player.x + 0.36 * player.y;
+        const v = 0.62 * player.y - 68;
+        const msgW = Math.max(128, doorNotice.text.length * 13 + 24);
+        g.save();
+        g.globalAlpha = Math.min(1, remain * 3);
+        rect(u - msgW / 2, v - 14, msgW, 22, '#231812eb');
+        textAt(doorNotice.text, u, v + 2, 12, '#ffd591');
+        g.restore();
+      },
+    });
   } else {
     renderLitOutdoors();
   }
@@ -1163,6 +1282,32 @@ let lastDiscreteKey = '';
 const interactListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 const changeListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 function getWorldSnapshot(): StreetWorldSnapshot {
+  if (zone === 'residential' && !inside) {
+    const rprox = resolveResidentialProximity(player.x, player.y, getResidentialNeighbors());
+    return {
+      x: player.x,
+      y: player.y,
+      inside: false,
+      zone: 'residential',
+      period,
+      rain,
+      minute: sandbox ? Math.floor(minute) : undefined,
+      shopsOpen: sandbox
+        ? Object.fromEntries(STREET_SHOP_CENTERS.map((shop) => [shop.id, isShopOpenAt(shop.id, minute)]))
+        : undefined,
+      nearestShopId: null,
+      nearestShopName: null,
+      canEnterCafe: false,
+      canExitCafe: false,
+      nearCafeBar: false,
+      canExitResidential: rprox.canExitToStreet,
+      nearHomeDoor: rprox.nearHomeDoor,
+      nearLandlordBoard: rprox.nearLandlordBoard,
+      nearKiosk: rprox.nearKiosk,
+      nearNeighborId: rprox.nearestNeighbor?.id,
+      nearNeighborName: rprox.nearestNeighbor?.name,
+    };
+  }
   const prox = resolveStreetProximity(player.x, player.y, inside);
   if (sandbox && inside) {
     const site=STREET_SHOP_CENTERS[roomIndex];
@@ -1173,10 +1318,13 @@ function getWorldSnapshot(): StreetWorldSnapshot {
   const nearby = sandbox && !inside && !prox.nearestShopId
     ? walkers.findIndex((p,i) => i < centers.length && p.wait <= 0 && Math.hypot(player.x-p.x,player.y-p.y)<48)
     : -1;
+  const alleyPortal = sandbox && !inside ? isAtAlleyPortal(player.x, player.y) ?? undefined : undefined;
   return {
     x: player.x,
     y: player.y,
     inside,
+    zone: 'street',
+    alleyPortal,
     speakerShop: STREET_SHOP_CENTERS[nearby]?.id,
     minute:sandbox?Math.floor(minute):undefined,
     shopsOpen:sandbox?Object.fromEntries(STREET_SHOP_CENTERS.map((shop)=>[shop.id,isShopOpenAt(shop.id,minute)])):undefined,
@@ -1190,7 +1338,7 @@ function getWorldSnapshot(): StreetWorldSnapshot {
 function emitStateChange(force = false) {
   const snap = getWorldSnapshot();
   const openKey = sandbox ? STREET_SHOP_CENTERS.map((shop) => (isShopOpenAt(shop.id, minute) ? '1' : '0')).join('') : '';
-  const discreteKey = `${snap.inside}|${snap.period}|${snap.rain}|${snap.nearestShopId ?? ''}|${snap.canEnterCafe}|${snap.canExitCafe}|${snap.nearCafeBar}|${snap.minute ?? ''}|${openKey}`;
+  const discreteKey = `${snap.zone ?? 'street'}|${snap.inside}|${snap.room ?? ''}|${snap.period}|${snap.rain}|${snap.nearestShopId ?? ''}|${snap.canEnterCafe}|${snap.canExitCafe}|${snap.nearCafeBar}|${snap.alleyPortal ?? ''}|${snap.canExitResidential ?? ''}|${snap.nearHomeDoor ?? ''}|${snap.nearLandlordBoard ?? ''}|${snap.nearKiosk ?? ''}|${snap.nearNeighborId ?? ''}|${snap.homeStation ?? ''}|${snap.minute ?? ''}|${openKey}`;
   const now = performance.now();
   if (!force && discreteKey === lastDiscreteKey && now - lastNotifyTime < 120) {
     return;
@@ -1519,15 +1667,23 @@ function tick(now: number) {
     Number(!inputLocked && !posing && knockLeft <= 0 && (keys.has(a) || keys.has(b)));
   const dx = down('d', 'arrowright') - down('a', 'arrowleft'),
     dy = down('s', 'arrowdown') - down('w', 'arrowup');
-  const trafficBoxes = inside ? [] : trafficSolids();
-  const bounds = inside ? cafeBounds : sandbox ? alleyBounds(player) : streetBounds;
+  const trafficBoxes = inside || zone === 'residential' ? [] : trafficSolids();
+  const bounds = inside
+    ? cafeBounds
+    : zone === 'residential'
+      ? RESIDENTIAL_BOUNDS
+      : sandbox
+        ? alleyBounds(player)
+        : streetBounds;
   const solids = inside
     ? sandbox
       ? [...rooms[roomIndex].solids, { x0: -118, x1: -69, y0: 115, y1: 186 }]
       : rooms[roomIndex].solids
-    : [...geometry.streetSolids, ...trafficBoxes];
+    : zone === 'residential'
+      ? RESIDENTIAL_SOLIDS
+      : [...geometry.streetSolids, ...trafficBoxes];
   let next = moveActor(player, { x: dx, y: dy }, dt, bounds, solids);
-  if (!inside && !inputLocked && !menuViewMode) {
+  if (!inside && zone === 'street' && !inputLocked && !menuViewMode) {
     const hitIndex = trafficBoxes.findIndex((b) => findTouchedBox(next, [b]) !== null);
     const hitBox = hitIndex >= 0 ? trafficBoxes[hitIndex] : null;
     if (hitBox && !touching && last >= contactCooldownUntil) {
@@ -1544,7 +1700,7 @@ function tick(now: number) {
   } else {
     touching = false;
   }
-  if (knockLeft > 0 && !inside && !menuViewMode) {
+  if (knockLeft > 0 && !inside && zone === 'street' && !menuViewMode) {
     const stepDt = Math.min(dt, knockLeft);
     const weight = (knockLeft - stepDt * 0.5) / KNOCK_DURATION;
     const pushed = slide(
@@ -1565,7 +1721,7 @@ function tick(now: number) {
   }
   const target = inside ? cafeTarget(player) : player;
   Object.assign(camera, followCamera(camera, target, dt));
-  if (!inside) {
+  if (!inside && zone === 'street') {
     for (let i = 0; i < chatUmbrellas.length; i++) {
       chatUmbrellas[i] = stepStaggeredUmbrella(
         chatUmbrellas[i],
@@ -1582,6 +1738,38 @@ function tick(now: number) {
 }
 let trackedShopX: number | undefined;
 function minimap() {
+  if (zone === 'residential' && !inside) {
+    g.save();
+    g.translate(c.width - 210, sandbox ? 112 : 24);
+    rect(0, 0, 186, 104, '#151715bb');
+    g.strokeStyle = '#ffffff55';
+    g.strokeRect(0.5, 0.5, 185, 103);
+    const rx = (x: number) => 93 + x * 0.12;
+    const ry = (y: number) => 22 + y * 0.17;
+    // Buildings + kiosk
+    for (const [bi, b] of RESIDENTIAL_BUILDINGS.entries()) {
+      rect(rx(b.centerX - b.width / 2), 10, b.width * 0.12, 16, bi === 2 && homeVisualState.renting ? '#c98842aa' : '#d6c4a355');
+    }
+    rect(rx(RESIDENTIAL_KIOSK.centerX - RESIDENTIAL_KIOSK.width / 2), 13, RESIDENTIAL_KIOSK.width * 0.12, 13, '#4c8e7caa');
+    // Courtyard features
+    rect(rx(-540), ry(245), 18, 12, '#4a7a9caa');
+    rect(rx(-145), ry(255), 14, 12, '#8fa37caa');
+    rect(rx(365), ry(245), 16, 12, '#5a82a6aa');
+    // South exit arch
+    rect(rx(-55), 90, 14, 6, '#ffd080aa');
+    if (trackedResidentialX !== undefined) {
+      const tx = rx(trackedResidentialX);
+      g.strokeStyle = '#ffbf6b';
+      g.lineWidth = 2;
+      g.strokeRect(tx - 12, 9, 24, 18);
+    }
+    g.fillStyle = '#ffcb58';
+    g.beginPath();
+    g.arc(rx(player.x), ry(player.y), 4, 0, 7);
+    g.fill();
+    g.restore();
+    return;
+  }
   g.save();
   g.translate(c.width - 210, sandbox?112:24);
   rect(0, 0, 186, 104, '#151715bb');
@@ -2170,6 +2358,24 @@ function room() {
 }
 function enterDemo(e: KeyboardEvent) {
   if (inputLocked || e.repeat || e.key.toLowerCase() !== 'e') return;
+  if (zone === 'street' && !inside && sandbox) {
+    const portal = isAtAlleyPortal(player.x, player.y);
+    if (portal !== null) {
+      enterResidentialZone(portal);
+      return;
+    }
+  }
+  if (zone === 'residential' && !inside) {
+    const snap = getWorldSnapshot();
+    if (snap.canExitResidential) {
+      leaveResidentialZone();
+      return;
+    }
+    if (snap.nearHomeDoor || snap.nearLandlordBoard || snap.nearKiosk || snap.nearNeighborId) {
+      for (const listener of interactListeners) listener(snap);
+    }
+    return;
+  }
   if (toggleInsideCafeDoor()) return;
   const snap = getWorldSnapshot();
   if (snap.nearestShopId !== null || snap.speakerShop) {
@@ -4393,6 +4599,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   const history:string[]=[];
   function arrive(x:number){
     paperWipe(c);
+    zone='street';
     placeAtDoor(false);
     player.x=camera.x=x;
     player.y=camera.y=128;
@@ -4435,7 +4642,26 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
       if (locked) keys.clear();
     },
     markShop(id) {
+      if (id === 'residential') {
+        trackedShopX = streetLanes[2];
+        trackedResidentialX = RESIDENTIAL_LANDLORD_DOOR.x;
+        return;
+      }
+      trackedResidentialX = undefined;
       trackedShopX = STREET_SHOP_CENTERS.find((shop) => shop.id === id)?.centerX;
+    },
+    enterResidential() {
+      enterResidentialZone(lastAlleyIndex);
+    },
+    leaveResidential() {
+      leaveResidentialZone();
+    },
+    setHomeVisualState(visual) {
+      homeVisualState = visual;
+      emitStateChange(true);
+    },
+    showDoorNotice(text) {
+      doorNotice = { text, x: player.x, until: last + 2200 };
     },
     setHudDelegated(delegated) {
       hudDelegated = delegated;
@@ -4449,6 +4675,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
         inputLocked = true;
         keys.clear();
         resetContactFeedback();
+        zone = 'street';
         if (inside) placeAtDoor(false);
         minute = clockMinutesFromPeriod(2); // golden dusk with warm shop lights, lamps & festoons
         period = 2;
@@ -4499,6 +4726,13 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   if (PERF_ON) {
     (window as unknown as Record<string, unknown>).__streetPerf = {
       reset: perfReset,
+      enterResidential: () => enterResidentialZone(lastAlleyIndex),
+      leaveResidential: () => leaveResidentialZone(),
+      setPlayerPos(x: number, y: number) {
+        player.x = camera.x = x;
+        player.y = camera.y = y;
+        emitStateChange(true);
+      },
       setMinute(m: number) {
         minute = ((m % 1440) + 1440) % 1440;
         period = periodFromClockMinutes(minute);

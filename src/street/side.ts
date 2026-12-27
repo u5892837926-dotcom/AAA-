@@ -188,7 +188,7 @@ export function startSide(c: HTMLCanvasElement, initial: number) {
       talking: () => !!dialogue.length || fade > 0,
       history,
     },
-    markShop: (id) => (pin = id),
+    markShop: (id) => (pin = id === 'residential' ? undefined : id),
     getSnapshot: snapshot,
     setInputLocked: (v) => {
       locked = v;
