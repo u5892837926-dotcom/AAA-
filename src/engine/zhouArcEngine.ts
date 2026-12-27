@@ -79,8 +79,16 @@ export function getZhouFavorTier(favor: number): ZhouFavorTier {
   return 'high';
 }
 
+import { NEIGHBOR_PROFILES } from '../data/neighbors';
+
 export function getZhouDialogue(state: GameState, rng?: Rng): string {
-  const pool = ZHOU_DIALOGUE[getZhouFavorTier(getNpcFavorability(state, ZHOU_NPC_ID))];
+  const pool = [...ZHOU_DIALOGUE[getZhouFavorTier(getNpcFavorability(state, ZHOU_NPC_ID))]];
+  if (
+    state.neighborState?.met?.neighbor_ma ||
+    getNpcFavorability(state, 'neighbor_ma') >= 30
+  ) {
+    pool.push(NEIGHBOR_PROFILES.neighbor_ma.crossover.line);
+  }
   const r = rng ?? getRngFromState(state);
   return pool[r.int(0, pool.length - 1)];
 }

@@ -96,14 +96,31 @@ import {
   upgradeHomeFurniture,
   workAtHomeDesk,
 } from '../engine/homeEngine';
-import { getInventoryState } from '../engine/inventoryEngine';
+import {
+  KIOSK_SHELF_ITEM_IDS,
+  NEIGHBOR_FOLLOWUP_COPY,
+  NEIGHBOR_PROFILES,
+} from '../data/neighbors';
+import {
+  claimNeighborFollowup,
+  ensureNeighborState,
+  getActiveNeighborsAt,
+  getNeighborCrossoverQuote,
+  getNeighborDialogue,
+  getNeighborFavorLabel,
+  resolveNeighborEventChoice,
+  talkToNeighbor,
+} from '../engine/neighborEngine';
+import { buyShopItem, getInventoryState } from '../engine/inventoryEngine';
+import { getNpcFavorability } from '../engine/npcEngine';
 import { ensureChenArc } from '../engine/chenArcEngine';
-import type { HomeFurnitureCategory } from '../types/game';
+import type { HomeFurnitureCategory, NeighborId } from '../types/game';
 import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
   | { kind: 'none' }
   | { kind: 'shop' | 'talk'; shopId: StreetShopId }
   | { kind: 'home' }
+  | { kind: 'neighbor'; neighborId: NeighborId }
   | { kind: 'phone' | 'tasks' | 'event' | 'report' }
   | { kind: 'career' | 'map' | 'bag' | 'log' }
   | { kind: 'menu' };
@@ -379,6 +396,10 @@ export class StreetOverlay {
             clockMinutes: clockMinutesFromPeriod(snap.period),
           };
         }
+        const mBucket = Math.floor((snap.minute ?? this.state.clockMinutes ?? 510) / 10);
+        if (envChanged || mBucket !== this.lastNeighborMinuteBucket) {
+          this.syncHomeVisuals();
+        }
         this.renderHud();
         this.renderPrompt();
       }),
@@ -390,6 +411,12 @@ export class StreetOverlay {
           this.openDrawer({ kind: 'home' });
         } else if (snap.nearHomeDoor) {
           this.tryEnterHome();
+        } else if (snap.nearNeighborId) {
+          this.openNeighbor(snap.nearNeighborId);
+        } else if (snap.nearKiosk) {
+          const m = snap.minute ?? this.state.clockMinutes ?? 510;
+          if (m >= 390 && m < 1350) this.openNeighbor('neighbor_ma');
+          else this.showToast('马叔小卖部已打烊 · 营业 06:30–22:30');
         } else if (snap.speakerShop) this.openDrawer({ kind: 'talk', shopId: snap.speakerShop });
         else if (snap.nearestShopId) {
           this.openDrawer({ kind: 'shop', shopId: snap.nearestShopId });
@@ -480,14 +507,25 @@ export class StreetOverlay {
     this.syncHomeVisuals();
   }
 
+  private neighborLineText = '';
+  private lastNeighborMinuteBucket = -1;
   private syncHomeVisuals(): void {
     const home = ensureHomeState(this.state);
+    const minute = this.snapshot.minute ?? this.state.clockMinutes ?? 510;
+    const rain = this.snapshot.rain;
+    this.lastNeighborMinuteBucket = Math.floor(minute / 10);
     this.controller.setHomeVisualState?.({
       renting: ensureChenArc(this.state).renting,
       bedLevel: home.bedLevel,
       deskLevel: home.deskLevel,
       applianceLevel: home.applianceLevel,
+      activeNeighbors: getActiveNeighborsAt(minute, rain),
     });
+  }
+
+  private openNeighbor(neighborId: NeighborId): void {
+    this.neighborLineText = getNeighborDialogue(this.state, neighborId);
+    this.openDrawer({ kind: 'neighbor', neighborId });
   }
 
   private tryEnterHome(): void {
@@ -692,6 +730,16 @@ export class StreetOverlay {
     }
     if (this.snapshot.room === 'home' && this.snapshot.homeStation) {
       this.openDrawer({ kind: 'home' });
+      return;
+    }
+    if (this.snapshot.nearNeighborId) {
+      this.openNeighbor(this.snapshot.nearNeighborId);
+      return;
+    }
+    if (this.snapshot.nearKiosk) {
+      const m = this.snapshot.minute ?? this.state.clockMinutes ?? 510;
+      if (m >= 390 && m < 1350) this.openNeighbor('neighbor_ma');
+      else this.showToast('马叔小卖部已打烊 · 营业 06:30–22:30');
       return;
     }
     if (this.snapshot.entrance || this.snapshot.canEnterCafe || this.snapshot.canExitCafe) {
@@ -985,6 +1033,7 @@ export class StreetOverlay {
     if (!modal) {
       if (this.drawer.kind === 'map' || this.drawer.kind === 'log') this.renderExtra(this.drawer.kind);
       else if (this.drawer.kind === 'home') this.renderHomeDrawer();
+      else if (this.drawer.kind === 'neighbor') this.renderNeighborDrawer(this.drawer.neighborId);
       else if (this.drawer.kind === 'shop' || this.drawer.kind === 'talk')
         this.renderShopDrawer(this.drawer.shopId);
       else if (kind === 'career') this.renderCareerDrawer();
@@ -1089,6 +1138,134 @@ export class StreetOverlay {
     closeBtn.addEventListener('click', () => this.openDrawer({ kind: 'none' }));
     head.append(info, closeBtn);
     return head;
+  }
+
+  private renderNeighborDrawer(neighborId: NeighborId): void {
+    const profile = NEIGHBOR_PROFILES[neighborId];
+    const ns = ensureNeighborState(this.state);
+    const favor = getNpcFavorability(this.state, neighborId);
+    const tierLabel = getNeighborFavorLabel(favor);
+    const crossover = getNeighborCrossoverQuote(this.state, neighborId);
+
+    this.drawerEl.append(
+      this.createDrawerHeader(`${profile.name} · ${tierLabel} (${favor})`, `${profile.role} · ${profile.scheduleSummary}`),
+    );
+    const body = el('div', 'dq-drawer-body');
+    const headCard = el('div', 'dq-card');
+    const row = el('div', 'dq-card-row');
+    const portrait = el('img');
+    portrait.src = './assets/' + profile.portraitKey + '.png';
+    portrait.alt = profile.name;
+    portrait.style.width = '52px';
+    portrait.style.height = '52px';
+    portrait.style.imageRendering = 'pixelated';
+    const copyCol = el('div');
+    copyCol.style.flex = '1';
+    copyCol.append(
+      el('strong', undefined, `${profile.name}（${profile.age}岁）`),
+      el('div', 'dq-action-detail', profile.bio),
+    );
+    row.style.gap = '10px';
+    row.style.alignItems = 'center';
+    row.append(portrait, copyCol);
+    headCard.append(row);
+    body.append(headCard);
+
+    body.append(el('div', 'dq-quote', this.neighborLineText || getNeighborDialogue(this.state, neighborId)));
+    body.append(
+      button('dq-action-btn', `和${profile.name}搭句话（每日 +2 好感）`, () => {
+        const res = talkToNeighbor(this.state, neighborId);
+        this.neighborLineText = res.message.replace(/^[^：]+：/, '').replace(/（好感 \+2）$/, '');
+        this.action(res, `和${profile.name}聊天`);
+      }),
+    );
+
+    if (crossover) {
+      const cCard = el('div', 'dq-card');
+      cCard.append(
+        el('strong', undefined, `${crossover.speaker}提起${profile.name}`),
+        el('div', 'dq-action-detail', `「${crossover.line}」`),
+      );
+      body.append(cCard);
+    }
+
+    const followups = ns.pendingFollowups.filter((f) =>
+      neighborId === 'neighbor_mei'
+        ? f === 'mei_radish' || f === 'mei_mungbean'
+        : neighborId === 'neighbor_ma'
+          ? f === 'ma_repay_soy'
+          : false,
+    );
+    if (followups.length > 0) {
+      body.append(el('div', 'dq-drawer-sub', '邻里后续'));
+      for (const fid of followups) {
+        const fcopy = NEIGHBOR_FOLLOWUP_COPY[fid];
+        const btn = el('button', 'dq-action-btn');
+        btn.type = 'button';
+        const top = el('div', 'dq-action-top');
+        top.append(el('strong', undefined, fcopy.title), el('span', 'dq-tag gold', fcopy.buttonLabel));
+        btn.append(top);
+        btn.addEventListener('click', () => {
+          this.action(claimNeighborFollowup(this.state, this.config, fid), fcopy.title);
+        });
+        body.append(btn);
+      }
+    }
+
+    const openEvents = profile.events.filter((ev) => !ns.eventsDone.includes(ev.id));
+    if (openEvents.length > 0) {
+      body.append(el('div', 'dq-drawer-sub', '邻里小事件'));
+      for (const ev of openEvents) {
+        const evCard = el('div', 'dq-card');
+        evCard.append(el('strong', undefined, ev.title), el('div', 'dq-action-detail', ev.triggerText));
+        for (const ch of ev.choices) {
+          const btn = el('button', 'dq-action-btn');
+          btn.type = 'button';
+          btn.disabled =
+            (!!ch.cashDelta && ch.cashDelta < 0 && this.state.cash < Math.abs(ch.cashDelta)) ||
+            (!!ch.staminaDelta && ch.staminaDelta < 0 && this.state.stats.stamina < Math.abs(ch.staminaDelta));
+          const tags: string[] = [];
+          if (ch.cashDelta) tags.push(`现金 ${ch.cashDelta > 0 ? '+' : ''}¥${ch.cashDelta}`);
+          if (ch.staminaDelta) tags.push(`体力 ${ch.staminaDelta}`);
+          if (ch.stressDelta) tags.push(`压力 ${ch.stressDelta}`);
+          tags.push(`好感 ${ch.favorDelta >= 0 ? '+' : ''}${ch.favorDelta}`);
+          const top = el('div', 'dq-action-top');
+          top.append(el('strong', undefined, ch.label), el('span', 'dq-tag sage', tags.join(' · ')));
+          btn.append(top);
+          btn.addEventListener('click', () => {
+            this.action(
+              resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id),
+              ev.title,
+            );
+          });
+          evCard.append(btn);
+        }
+        body.append(evCard);
+      }
+    }
+
+    if (neighborId === 'neighbor_ma') {
+      body.append(el('div', 'dq-drawer-sub', '马叔小卖部货架'));
+      for (const itemId of KIOSK_SHELF_ITEM_IDS) {
+        const item = this.config.items.find((i) => i.id === itemId);
+        if (!item) continue;
+        const btn = el('button', 'dq-action-btn');
+        btn.type = 'button';
+        btn.disabled = this.state.cash < item.price;
+        const top = el('div', 'dq-action-top');
+        top.append(
+          el('strong', undefined, `${item.icon} ${item.name}`),
+          el('span', 'dq-tag gold', formatMoney(item.price)),
+        );
+        btn.append(top, el('div', 'dq-action-detail', item.description));
+        btn.addEventListener('click', () => {
+          this.action(buyShopItem(this.state, this.config, itemId), `小卖部购买${item.name}`);
+        });
+        body.append(btn);
+      }
+    }
+
+    this.drawerEl.append(body);
   }
 
   private renderHomeDrawer(): void {

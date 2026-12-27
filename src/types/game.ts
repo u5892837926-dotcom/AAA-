@@ -1041,6 +1041,17 @@ export interface HomeState {
   lastResetTurn?: number;
 }
 
+export type NeighborId = 'neighbor_qin' | 'neighbor_mei' | 'neighbor_ma';
+export type NeighborFollowupId = 'mei_radish' | 'mei_mungbean' | 'ma_repay_soy';
+
+export interface NeighborState {
+  met: Partial<Record<NeighborId, boolean>>;
+  eventsDone: string[];
+  pendingFollowups: NeighborFollowupId[];
+  maDebtYuan: number;
+  talkedTurn: Partial<Record<NeighborId, number>>;
+}
+
 export interface AudioPreferences {
   music: number; // 0..100
   effects: number; // 0..100
@@ -1073,6 +1084,7 @@ export interface GameState {
   chenArc?: ChenArcState;
   zhouArc?: ZhouArcState;
   homeState?: HomeState;
+  neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
   routeLedger?: Record<string, RouteLedgerEntry>;
   /** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */

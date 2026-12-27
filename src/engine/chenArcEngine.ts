@@ -77,8 +77,22 @@ export function getChenFavorTier(favor: number): ChenFavorTier {
   return 'high';
 }
 
+import { NEIGHBOR_PROFILES } from '../data/neighbors';
+
 export function getChenDialogue(state: GameState, rng?: Rng): string {
-  const pool = CHEN_DIALOGUE[getChenFavorTier(getNpcFavorability(state, CHEN_NPC_ID))];
+  const pool = [...CHEN_DIALOGUE[getChenFavorTier(getNpcFavorability(state, CHEN_NPC_ID))]];
+  if (
+    state.neighborState?.met?.neighbor_qin ||
+    getNpcFavorability(state, 'neighbor_qin') >= 30
+  ) {
+    pool.push(NEIGHBOR_PROFILES.neighbor_qin.crossover.line);
+  }
+  if (
+    state.neighborState?.met?.neighbor_mei ||
+    getNpcFavorability(state, 'neighbor_mei') >= 30
+  ) {
+    pool.push(NEIGHBOR_PROFILES.neighbor_mei.crossover.line);
+  }
   const r = rng ?? getRngFromState(state);
   return pool[r.int(0, pool.length - 1)];
 }
