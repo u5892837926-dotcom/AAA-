@@ -831,5 +831,89 @@
       ],
       "priority": 80
     }
+  },
+  {
+    "id": "ending_chen_keys",
+    "title": "钥匙串",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "那串黄铜钥匙挂在腰间，走起路来响得像整条街的心跳",
+    "epilogue": "整栋承包满两季，你没拖欠过陈姐一分保底。有天傍晚在青禾商店门口碰见，她从腰间那串磨得发亮的黄铜钥匙里摘下一半，按进你掌心。后来三栋楼的租客换了一茬又一茬，街口多出修车摊和早餐摊，顶楼漏雨的瓦片你闭着眼都知道在哪块。退休那年你把楼道里的灯泡挨个换了一遍，站到马路对面回头看，每扇窗都亮着。\n\n东桥街的灯，后来是你一间间点亮的。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_keys"
+      ],
+      "priority": 38
+    }
+  },
+  {
+    "id": "ending_chen_lamp",
+    "title": "留灯",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "三栋楼没卖，房租没涨，老住户还在楼道里打招呼",
+    "epilogue": "你没劝她卖楼，替她找了靠谱代管，三栋老楼就这么留了下来。你的房租一直停在每月三百，陈姐没事还爱来串门，顺手把锅里多蒸的红薯塞给你。老周路过时笑着说「这样最好，都是熟面孔」。城市外头一年一个样，只有东桥街尾这几栋楼慢半拍，晚归的人推开单元门，头顶总有一盏不灭的感应灯。\n\n楼道里那盏灯没熄，街口的人也就没散。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_lamp"
+      ],
+      "priority": 34
+    }
+  },
+  {
+    "id": "ending_chen_phone_changed",
+    "title": "换号码",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "招租纸贴满街口那年，陈姐跟着儿子去了外地",
+    "epilogue": "你拿了那笔介绍费，把三栋楼转手介绍给了收房的人。没过多久，铁门刷了新漆，隔断墙砌了一道又一道，沿街房租跟着涨了一成半。陈姐收拾完东西那天没跟人道别，只托阿凯转交了退押金的零钱。后来有年过节你想起来拨那个旧号码，听筒里只剩冰冷的空号提示，老周见了你也只是点个头便走开。\n\n介绍费早花完了，手机里那个名字再也没打通过。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_phone_changed"
+      ],
+      "priority": 35
+    }
+  },
+  {
+    "id": "ending_zhou_guardian",
+    "title": "守街人",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "老周退下来那天，把这条街的夜巡交给了眼睛多的人",
+    "epilogue": "夜里那批货的关头你没糊涂，该断的线断干净，该走的流程走到底。老周拍着你肩膀说「你是条汉子」，临退休前把治安协管的担子交到了你手里。后来夜市干净了，路灯比从前多亮半小时，谁家孩子晚归、哪间铺子忘锁卷帘门，街坊第一个想起的都是你。偶尔在山茶咖啡碰到穿便装的老周，两人喝完一杯茶，谁也不提当年的惊险。\n\n老周把街交出去那天没多说话，只是巷口的灯亮到了后半夜。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_guardian"
+      ],
+      "priority": 37
+    }
+  },
+  {
+    "id": "ending_zhou_favor_debt",
+    "title": "人情账",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "他说「就这一次」，之后再也没主动递过一句提醒",
+    "epilogue": "那晚你开口请老周睁一只眼，他沉默了很久，只回了一句「就这一次」。那笔钱保住了，可巷口渐渐多了外地牌照的车，街坊背地里开始议论。后来老周被上级约谈，临走前在街口抽完半支烟，只留下一句「街还是那条街」。往后几十年你再没碰过那条线，可每次路过派出所门口，心里总像压着一张没盖章的欠条。\n\n钱账能一笔笔清，欠老周的那一次，到退休也没还完。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_favor_debt"
+      ],
+      "priority": 36
+    }
+  },
+  {
+    "id": "ending_zhou_siren",
+    "title": "警灯",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "巷口装起摄像头，红蓝巡逻灯每晚准时扫过二楼窗帘",
+    "epilogue": "那批货你选了硬扛，灰色线被连根端掉，夜市整顿了一整季，街坊看你的眼神也跟着冷了下来。老周和你的梁子从此结实了，片区查得比哪儿都勤，巷口新装的高清探头对着马路闪红点。就算后来你熬到退休没再出大事，半夜听见远处的警笛声，手指还是会下意识攥紧床单。\n\n巷口装上摄像头以后，红蓝警灯再没从你窗前移开过。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_siren"
+      ],
+      "priority": 39
+    }
   }
 ]

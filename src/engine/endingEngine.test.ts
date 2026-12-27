@@ -243,3 +243,54 @@ describe('中局结局', () => {
     expect(checkMidgameEnding(s, config)?.id).toBe('ending_tycoon');
   });
 });
+
+describe('陈姐与老周六个小结局', () => {
+  const cases = [
+    ['chen_ending_keys', 'ending_chen_keys', '钥匙串', '东桥街的灯，后来是你一间间点亮的。'],
+    ['chen_ending_lamp', 'ending_chen_lamp', '留灯', '楼道里那盏灯没熄，街口的人也就没散。'],
+    ['chen_ending_phone_changed', 'ending_chen_phone_changed', '换号码', '介绍费早花完了，手机里那个名字再也没打通过。'],
+    ['zhou_ending_guardian', 'ending_zhou_guardian', '守街人', '老周把街交出去那天没多说话，只是巷口的灯亮到了后半夜。'],
+    ['zhou_ending_favor_debt', 'ending_zhou_favor_debt', '人情账', '钱账能一笔笔清，欠老周的那一次，到退休也没还完。'],
+    ['zhou_ending_siren', 'ending_zhou_siren', '警灯', '巷口装上摄像头以后，红蓝警灯再没从你窗前移开过。'],
+  ] as const;
+
+  it('六个标记分别命中对应退休小结局，且带落点句', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.includes('\n\n'), flag).toBe(true);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+    }
+  });
+
+  it('六个小结局均不会在中途提前结束游戏', () => {
+    for (const [flag] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+
+  it('高资产主线与帝国结局优先级仍高于六个角色小结局', () => {
+    const allFlags = cases.map(([flag]) => flag);
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 16_000_000, reputation: 50, heat: 10, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_tycoon');
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 9_000_000, reputation: 40, heat: 10, category: 'legal', flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_legal_empire');
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 3_500_000, reputation: 15, heat: 20, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_financial_freedom');
+  });
+});
