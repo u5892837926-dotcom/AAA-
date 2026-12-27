@@ -376,6 +376,7 @@ export class StreetOverlay {
 
     this.unsubs.push(
       this.controller.onStateChange((snap) => {
+        const walked = snap.zone !== this.snapshot.zone && !!snap.zone && !!this.snapshot.zone;
         const prevPeriod = this.snapshot.period;
         const roomChanged = this.snapshot.room !== snap.room;
         const envChanged =
@@ -396,6 +397,12 @@ export class StreetOverlay {
             ...this.state,
             clockMinutes: clockMinutesFromPeriod(snap.period),
           };
+        }
+        if (walked && snap.minute !== undefined) {
+          this.state = { ...this.state, clockMinutes: (snap.minute + 10) % 1440 };
+          this.syncTime();
+          void this.save();
+          this.showToast('步行穿过巷子 · 10 分钟');
         }
         const mBucket = Math.floor((snap.minute ?? this.state.clockMinutes ?? 510) / 10);
         if (envChanged || mBucket !== this.lastNeighborMinuteBucket) {
@@ -1582,7 +1589,7 @@ export class StreetOverlay {
         body.append(
           button(
             'dq-action-btn',
-            inRes ? '返回东桥商业街（免费步行）' : '生活区 · 陈姐三栋楼（免费步行前往）',
+            inRes ? '返回东桥商业街（步行 10 分钟）' : '生活区 · 陈姐三栋楼（步行 10 分钟）',
             () => {
               if (inRes) this.controller.leaveResidential?.();
               else this.controller.enterResidential?.();

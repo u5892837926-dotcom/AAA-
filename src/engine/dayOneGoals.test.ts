@@ -302,17 +302,22 @@ describe('新游戏流程接入 · 存档与行动', () => {
     expect(dayOneStatus(fresh).active).toBe(true);
   });
 
-  it('青禾商店「打听附近租房」：完成找住处，完成后动作消失', async () => {
+  it('青禾商店「打听附近租房」：只给线索，签约才完成', async () => {
     const s = await resetStreetSession(config, 'auto', SETUP);
     const before = getStreetShopActions(s, config, 'qinghe_store');
     expect(before.some((a) => a.id === 'store_ask_room')).toBe(true);
 
     const res = executeStreetShopAction(s, config, 'qinghe_store', 'store_ask_room');
     expect(res.ok).toBe(true);
-    expect(res.state.flags).toContain(DAY_ONE_FLAGS.lodging);
+    expect(res.state.flags).not.toContain(DAY_ONE_FLAGS.lodging);
     expect(res.message).toContain('顶楼单间');
     expect(res.message).toContain('陈姐');
-    expect(dayOneStatus(res.state).next).toBe('job');
+    expect(dayOneStatus(res.state).next).toBe('lodging');
+    const rent = (cash: number) => executeStreetShopAction({ ...res.state, cash }, config, 'qinghe_store', 'chen_view_room');
+    expect(dayOneStatus(rent(899).state).completed.lodging).toBe(false);
+    const signed = rent(900);
+    expect(signed.state.chenArc?.renting).toBe(true);
+    expect(dayOneStatus(signed.state).next).toBe('job');
 
     const after = getStreetShopActions(res.state, config, 'qinghe_store');
     expect(after.some((a) => a.id === 'store_ask_room')).toBe(false);
@@ -350,8 +355,8 @@ describe('新游戏流程接入 · 存档与行动', () => {
     await persistStreetState(res.state);
     const restored = (await loadOrCreateStreetSession(config)).state;
     expect(restored.playerName).toBe('陈小满');
-    expect(restored.flags).toContain(DAY_ONE_FLAGS.lodging);
-    expect(dayOneStatus(restored).completed.lodging).toBe(true);
+    expect(restored.flags).toContain('room_tip');
+    expect(dayOneStatus(restored).completed.lodging).toBe(false);
 
     const oldRaw: GameState = {
       ...legacySave(),

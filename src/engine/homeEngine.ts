@@ -213,8 +213,6 @@ export function sleepAtHome(state: GameState, config: GameConfigBundle): HomeAct
     homeState: { ...home, sleepsThisTurn: (home.sleepsThisTurn ?? 0) + 1 },
   };
   next = applyStressDelta(next, config, stressDelta);
-  const dayOne = completeDayOneGoal(next, 'lodging');
-  next = dayOne.state;
   const msg =
     energyGain > 0
       ? `睡了一觉（+8 小时）· 精力 +${energyGain} · 体力 +${stamGain} · 压力 ${stressDelta}`

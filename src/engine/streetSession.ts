@@ -905,14 +905,14 @@ export function getStreetShopActions(
       };
       const dayOne = dayOneStatus(state);
       const room: StreetShopActionView[] =
-        dayOne.active && !dayOne.completed.lodging
+        dayOne.active && !dayOne.completed.lodging && !state.flags.includes('room_tip')
           ? [
               {
                 id: 'store_ask_room',
                 kind: 'shop',
                 label: '打听附近租房',
                 detail: '初来乍到，先跟阿凯问问附近哪儿有房出租。',
-                rewardTag: '安顿住处',
+                rewardTag: '租房线索',
                 disabled: false,
               },
             ]
@@ -1555,14 +1555,13 @@ export function executeStreetShopAction(
       return finish(chenRes);
     }
     if (actionId === 'store_ask_room') {
-      const res = completeDayOneGoal(state, 'lodging');
-      if (!res.changed)
-        return finish({ ok: false, message: '住处已经安顿好了，不用再打听。', state });
+      const day = dayOneStatus(state);
+      if (!day.active || day.completed.lodging || state.flags.includes('room_tip'))
+        return finish({ ok: false, message: '已经打听过了。', state });
       return finish({
         ok: true,
-        message:
-          '阿凯：街尾往里第三栋，陈姐的自建房有间顶楼单间，四百五一个月，押一付一。你先去把行李放下。',
-        state: res.state,
+        message: '阿凯：穿过巷子去生活区，2号楼找陈姐。3号楼的顶楼单间，月租四百五，押一付一。',
+        state: { ...state, flags: [...state.flags, 'room_tip'] },
       });
     }
     if (actionId === 'store_pack') {
