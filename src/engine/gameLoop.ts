@@ -12,6 +12,7 @@ import {
   getCareerState,
 } from './careerEngine';
 import { checkMidgameEnding, resolveRetirementEnding } from './endingEngine';
+import { applyBlackTechZhouIntervention, blackTechEndingNote } from './blackTechEngine';
 import { drawQuarterEvent } from './eventEngine';
 import { clamp, getAgeAndQuarter, getNetWorth } from './formatters';
 import {
@@ -323,6 +324,8 @@ export function advanceToEventPhase(
   }
 
   next = settleBusinessesForQuarter(next, config, rng);
+  // black_tech_ops × 老周线交汇：热度达到 85 时先走巷口约谈（若满足条件），再判结局
+  next = applyBlackTechZhouIntervention(next).state;
   next = settleInventoryForQuarter(next, config);
   next = settleStressAndDiseaseForQuarter(next, config, rng);
 
@@ -338,6 +341,8 @@ export function advanceToEventPhase(
       endingId: midEnding.id,
     };
     next = appendLog(next, 'ending', `触发结局【${midEnding.title}】：${midEnding.subtitle}`);
+    const note = blackTechEndingNote(next, midEnding.id);
+    if (note) next = appendLog(next, 'ending', note);
     return next;
   }
 
@@ -364,11 +369,15 @@ export function startNextQuarter(
   autoAdvanceNext = false,
 ): GameState {
   if (state.phase !== 'summary') return state;
+  // 事件结果可能把热度顶到 85：跨季前同样先走老周交汇规则，再判结局
+  state = applyBlackTechZhouIntervention(state).state;
 
   const midEnding = checkMidgameEnding(state, config);
   if (midEnding) {
     let ended: GameState = { ...state, phase: 'ended', endingId: midEnding.id };
     ended = appendLog(ended, 'ending', `触发结局【${midEnding.title}】`);
+    const note = blackTechEndingNote(ended, midEnding.id);
+    if (note) ended = appendLog(ended, 'ending', note);
     return ended;
   }
 

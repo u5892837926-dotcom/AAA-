@@ -1,0 +1,431 @@
+/* 新游戏流程：黑屏 8 镜 → 取名 → 出身 → 天赋 → 确认 */
+.dq-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #070706;
+  color: #f2ecdc;
+  font-family: var(--dq-font, "Microsoft YaHei", sans-serif);
+  user-select: none;
+}
+
+.dq-intro-stage {
+  position: relative;
+  width: min(880px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.dq-intro-art {
+  width: min(640px, 80vw);
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dq-intro-art svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 12px rgba(255, 245, 216, 0.12));
+}
+
+.dq-intro-narration {
+  min-height: 1.6em;
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #f6f1e2;
+  opacity: 0;
+  animation: dq-intro-fade 0.9s ease forwards;
+}
+
+.dq-intro-narration.dq-intro-caption-only {
+  visibility: hidden;
+}
+
+.dq-intro-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 8vw;
+  font-size: 24px;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: #f6f1e2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dq-intro-caption.show {
+  animation: dq-intro-fade 1.1s ease forwards;
+}
+
+.dq-intro-progress {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.dq-intro-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(246, 241, 226, 0.22);
+}
+
+.dq-intro-dot.on {
+  background: rgba(246, 241, 226, 0.82);
+}
+
+.dq-intro-skip {
+  position: fixed;
+  right: 34px;
+  bottom: 28px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid rgba(246, 241, 226, 0.38);
+  color: rgba(246, 241, 226, 0.86);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: opacity 0.6s ease;
+}
+
+.dq-intro-skip:hover {
+  border-color: rgba(246, 241, 226, 0.9);
+  color: #fff;
+}
+
+.dq-intro-skip-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dq-intro-panel {
+  width: min(560px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 28px 30px;
+  background: rgba(22, 21, 18, 0.96);
+  border: 1px solid rgba(255, 245, 216, 0.24);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dq-intro-panel-wide {
+  width: min(860px, 94vw);
+}
+
+.dq-intro-kicker {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 245, 216, 0.55);
+}
+
+.dq-intro-prompt {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #ffcb58;
+}
+
+.dq-intro-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(255, 245, 216, 0.06);
+  border: 1px solid rgba(255, 245, 216, 0.34);
+  color: #fff5d8;
+  font: inherit;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  outline: none;
+}
+
+.dq-intro-input:focus {
+  border-color: #ffcb58;
+}
+
+.dq-intro-hint {
+  min-height: 1.4em;
+  font-size: 13px;
+  color: rgba(255, 245, 216, 0.62);
+}
+
+.dq-intro-hint.bad {
+  color: #e28466;
+}
+
+.dq-intro-sub {
+  font-size: 13px;
+  color: rgba(255, 245, 216, 0.62);
+  letter-spacing: 0.04em;
+}
+
+.dq-intro-defaults {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dq-intro-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dq-intro-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgba(255, 245, 216, 0.05);
+  border: 1px solid rgba(255, 245, 216, 0.24);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dq-intro-chip strong {
+  font-size: 16px;
+  color: #fff5d8;
+}
+
+.dq-intro-chip span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 245, 216, 0.6);
+}
+
+.dq-intro-chip:hover,
+.dq-intro-chip:focus-visible {
+  border-color: #ffcb58;
+  background: rgba(255, 203, 88, 0.1);
+}
+
+.dq-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.dq-intro-grid-talent {
+  max-height: 24vh;
+}
+
+.dq-intro-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 10px 12px;
+  background: rgba(255, 245, 216, 0.04);
+  border: 1px solid rgba(255, 245, 216, 0.2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dq-intro-card strong {
+  font-size: 15px;
+  color: #fff5d8;
+}
+
+.dq-intro-card-sub {
+  font-size: 12px;
+  color: #ffcb58;
+}
+
+.dq-intro-card-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 245, 216, 0.66);
+}
+
+.dq-intro-card-meta {
+  font-size: 12px;
+  color: #8ec49a;
+}
+
+.dq-intro-card:hover:not(:disabled),
+.dq-intro-card:focus-visible {
+  border-color: rgba(255, 203, 88, 0.8);
+}
+
+.dq-intro-card.selected {
+  border-color: #ffcb58;
+  background: rgba(255, 203, 88, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 203, 88, 0.45);
+}
+
+.dq-intro-card:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.dq-intro-card-flaw.selected {
+  border-color: #e28466;
+  background: rgba(226, 132, 102, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(226, 132, 102, 0.5);
+}
+
+.dq-intro-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-left: 2px solid #ffcb58;
+  background: rgba(255, 203, 88, 0.06);
+  font-size: 13px;
+}
+
+.dq-intro-preview strong {
+  color: #ffcb58;
+}
+
+.dq-intro-preview span {
+  color: rgba(255, 245, 216, 0.66);
+}
+
+.dq-intro-counter {
+  font-size: 12px;
+  color: rgba(255, 245, 216, 0.6);
+  letter-spacing: 0.06em;
+}
+
+.dq-intro-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgba(255, 245, 216, 0.16);
+  font-size: 14px;
+}
+
+.dq-intro-row span {
+  color: rgba(255, 245, 216, 0.6);
+}
+
+.dq-intro-row strong {
+  color: #fff5d8;
+  font-weight: 600;
+  text-align: right;
+}
+
+.dq-intro-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.dq-intro-actions .dq-outline {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid rgba(255, 245, 216, 0.36);
+  color: #f2ecdc;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dq-intro-actions .dq-primary-btn {
+  padding: 8px 20px;
+  background: #ffcb58;
+  border: 1px solid #ffcb58;
+  color: #201a10;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dq-intro-actions .dq-primary-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dq-intro-actions .dq-outline:hover {
+  border-color: #ffcb58;
+}
+
+@keyframes dq-intro-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 第一天任务面板：完成反馈与收尾句 */
+.dq-day1-feedback,
+.dq-day1-outro {
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  border-left: 2px solid #8ec49a;
+  background: rgba(142, 196, 154, 0.12);
+  color: #dff0e2;
+  animation: dq-day1-in 0.35s ease both;
+}
+
+.dq-day1-outro {
+  border-left-color: #ffcb58;
+  background: rgba(255, 203, 88, 0.12);
+  color: #ffe9b0;
+}
+
+.dq-day1-feedback.leaving,
+.dq-day1-outro.leaving {
+  animation: dq-day1-out 0.6s ease forwards;
+}
+
+@keyframes dq-day1-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dq-day1-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .dq-intro-chips {
+    grid-template-columns: 1fr;
+  }
+}

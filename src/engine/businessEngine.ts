@@ -16,6 +16,8 @@ import { getDifficultyModifiers } from './settings';
 import { getEffectiveStressModifiers } from './stressEngine';
 import { getTalentModifiers } from './talentHelpers';
 import { isRainyQuarter } from './visualMeta';
+import { recordRouteIncome, recordRouteQuarter } from './routeLedger';
+import { BLACK_TECH_FLAGS } from './blackTechEngine';
 
 export interface ActionResult {
   ok: boolean;
@@ -474,6 +476,9 @@ export function settleBusinessesForQuarter(
         invMods.incomeMultiplier *
         stressStage.businessIncomeMultiplier,
     );
+    // 预警事件的路线营收倍率：停工（0）/ 减半（0.5）/ 停三成（0.7）
+    const routeMod = state.routeModifiers?.find((m) => m.routeId === biz.routeId && m.quarters > 0);
+    if (routeMod && routeMod.multiplier !== 1) rev = Math.round(rev * routeMod.multiplier);
 
     const staffWages =
       normalStaff * route.staffWagePerHead + biz.eliteStaffCount * route.staffWagePerHead * 1.65;
@@ -523,6 +528,10 @@ export function settleBusinessesForQuarter(
       lastQuarterNet: net,
     };
   });
+
+  // 收手转正规外包：解锁的「正规外包工作室」每季净收入 ¥12,000–¥25,000
+  const studioIncome = state.flags.includes(BLACK_TECH_FLAGS.studio) ? rng.int(12000, 25000) : 0;
+  if (studioIncome > 0) totalRevenue += studioIncome;
 
   // Living cost & debt interest
   const baseLivingCost = 2400 + Math.floor(state.businesses.length * 600);
@@ -592,6 +601,21 @@ export function settleBusinessesForQuarter(
     netCashFlow + partTimeIncome >= 0 ? 'income' : 'risk',
     `季度清算：产业营收 ${formatMoney(totalRevenue)}${partTimeSnippet}，运营支出 ${formatMoney(totalCost)}，生活开销 ${formatMoney(livingCost)}，净流 ${netCashFlow + partTimeIncome >= 0 ? '+' : ''}${formatMoney(netCashFlow + partTimeIncome)}。`,
   );
+
+  // 路线账本：记录本季各路线实际到账的营收与经营季度数（停工 / 暂停的产业不计）
+  for (const biz of updatedBusinesses) {
+    if (biz.lastQuarterRevenue > 0) {
+      next = recordRouteIncome(next, biz.routeId, biz.lastQuarterRevenue, state.turn);
+      next = recordRouteQuarter(next, biz.routeId, state.turn);
+    }
+  }
+  // 营收倍率（停工 / 减量）消耗一个季度
+  if (state.routeModifiers?.length) {
+    const remaining = state.routeModifiers
+      .map((m) => ({ ...m, quarters: m.quarters - 1 }))
+      .filter((m) => m.quarters > 0);
+    next = { ...next, routeModifiers: remaining };
+  }
 
   return next;
 }

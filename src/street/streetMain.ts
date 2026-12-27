@@ -2,13 +2,19 @@ import './street-ui.css';
 import './street-panels.css';
 import './street-menu.css';
 import './side.css';
+import './intro.css';
 import { startSide } from './side';
 import { startStreetDemo } from '../street';
 import { installAutoplayUnlock, pixelAudio } from '../engine/audio';
 import { loadGameConfig } from '../engine/dataLoader';
 import { formatMoney } from '../engine/formatters';
 import { loadGameAsync } from '../engine/storage';
-import { STREET_SAVE_SLOT, persistStreetState, resetStreetSession } from '../engine/streetSession';
+import {
+  STREET_SAVE_SLOT,
+  persistStreetState,
+  resetStreetSession,
+  type StreetNewGameSetup,
+} from '../engine/streetSession';
 import {
   applySettings,
   dateLabel,
@@ -18,6 +24,7 @@ import {
   mergeAudioPreferences,
 } from './controls';
 import { StreetMainMenu } from './mainMenu';
+import { runNewGameFlow } from './newGameFlow';
 import { onStreetControllerReady } from './streetBridge';
 import { StreetOverlay } from './streetOverlay';
 
@@ -34,6 +41,12 @@ async function bootstrapStreetApp(): Promise<void> {
     const config = await loadGameConfig();
     const params = new URLSearchParams(window.location.search);
     const skipMenu = params.has('skipMenu') || (params.has('classic') && !params.has('menu'));
+    // 调试 / 自动化入口（?skipIntro / ?perf / ?skipMenu / ?classic）不跑开场 8 镜与取名流程。
+    const skipIntro =
+      params.has('skipIntro') ||
+      params.has('perf') ||
+      params.has('skipMenu') ||
+      (params.has('classic') && !params.has('menu'));
 
     const settings = loadSettings();
     const existingSave = await loadGameAsync(STREET_SAVE_SLOT, config);
@@ -47,11 +60,13 @@ async function bootstrapStreetApp(): Promise<void> {
     const stopPreview = !side || !skipMenu ? startStreetDemo(canvas,!classic&&!side) : undefined;
     let starting = false;
     let menu: StreetMainMenu | undefined;
-    const launch = async (fresh: boolean) => {
+    const launch = async (fresh: boolean, setup?: StreetNewGameSetup) => {
       if (starting) return;
       starting = true;
       try {
-        const base = fresh ? await resetStreetSession(config) : existingSave!;
+        const base = fresh
+          ? await resetStreetSession(config, STREET_SAVE_SLOT, setup)
+          : existingSave!;
         const state = { ...base, audioPreferences: extractAudioPreferences(settings) };
         if (!(await persistStreetState(state))) throw new Error('存档写入失败');
         menu?.destroy();
@@ -90,7 +105,15 @@ async function bootstrapStreetApp(): Promise<void> {
         if (existingSave) void launch(false);
       },
       onStart: () => {
-        if (!existingSave || window.confirm('重新开始会覆盖自动存档，确定继续吗？')) void launch(true);
+        if (existingSave && !window.confirm('重新开始会覆盖自动存档，确定继续吗？')) return;
+        if (skipIntro) {
+          void launch(true);
+          return;
+        }
+        // 新游戏流程：黑屏 8 镜（可跳过）→ 取名 → 出身 → 天赋 → 确认 → 进街。
+        void runNewGameFlow({ config }).then((setup) => {
+          if (setup) void launch(true, setup);
+        });
       },
     });
   } catch (err) {

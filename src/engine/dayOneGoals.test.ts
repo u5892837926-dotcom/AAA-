@@ -1,0 +1,348 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameConfigBundle, GameState } from '../types/game';
+import { createNewGame } from './gameLoop';
+import {
+  DAY_ONE_COPY,
+  DAY_ONE_FLAGS,
+  DAY_ONE_GOALS,
+  completeDayOneGoal,
+  dayOneStatus,
+  markDayOneIntroSeen,
+  shouldShowDayOneIntro,
+  startDayOne,
+} from './dayOneGoals';
+import { goals, tracked } from './streetGoals';
+import {
+  executeStreetShopAction,
+  getStreetShopActions,
+  loadOrCreateStreetSession,
+  persistStreetState,
+  resetStreetSession,
+  type StreetNewGameSetup,
+} from './streetSession';
+import { migrateSaveState } from './storage';
+import {
+  CONFIRM_COPY,
+  DAY_ONE_COPY as INTRO_DAY_ONE_COPY,
+  DEFAULT_NAMES,
+  NAME_COPY,
+  OPENING_SHOTS,
+  OPENING_SKIP_DELAY_MS,
+  OPENING_SKIP_LABEL,
+  OPENING_TOTAL_MS,
+  ORIGIN_COPY,
+  TALENT_COPY,
+  normalizePlayerName,
+  validatePlayerName,
+} from '../street/introStory';
+
+function loadConfig(): GameConfigBundle {
+  const dir = path.resolve(process.cwd(), 'public/data');
+  const read = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
+  return {
+    origins: read('origins'),
+    talents: read('talents'),
+    skills: read('skills'),
+    routes: read('routes'),
+    trends: read('trends'),
+    npcs: read('npcs'),
+    events: read('events'),
+    endings: read('endings'),
+    locations: read('locations'),
+    parttime: read('parttime'),
+    stress: read('stress'),
+    items: read('items'),
+    careers: read('careers'),
+    roads: { business: read('roads_business'), living: read('roads_living') },
+    interiors: read('interiors'),
+    clock: read('clock'),
+  };
+}
+
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(key: string) {
+      return map.has(key) ? map.get(key)! : null;
+    },
+    key(index: number) {
+      return Array.from(map.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      map.delete(key);
+    },
+    setItem(key: string, value: string) {
+      map.set(key, String(value));
+    },
+  };
+}
+
+const config = loadConfig();
+const legacySave = () => createNewGame(config, 'urban_village_youth', [], 'normal', 438);
+
+const SETUP: StreetNewGameSetup = {
+  playerName: '陈小满',
+  originId: 'small_town_grind',
+  talentIds: ['photographic_memory', 'bargain_king', 'social_anxiety'],
+  difficulty: 'normal',
+};
+
+describe('开场分镜 · 文本与时间轴', () => {
+  it('8 镜黑屏开场，时长 3/3/4/3/4/4/4/3 秒，合计 28 秒', () => {
+    expect(OPENING_SHOTS).toHaveLength(8);
+    expect(OPENING_TOTAL_MS).toBe(28000);
+    expect(OPENING_SHOTS.map((s) => s.toMs - s.fromMs)).toEqual([
+      3000, 3000, 4000, 3000, 4000, 4000, 4000, 3000,
+    ]);
+    expect(OPENING_SHOTS[0].fromMs).toBe(0);
+    for (let i = 1; i < OPENING_SHOTS.length; i++) {
+      expect(OPENING_SHOTS[i].fromMs, OPENING_SHOTS[i].title).toBe(OPENING_SHOTS[i - 1].toMs);
+    }
+    expect(OPENING_SHOTS.at(-1)!.toMs).toBe(OPENING_TOTAL_MS);
+  });
+
+  it('旁白单句不超过 25 字，最后一镜只有终幕字幕', () => {
+    for (const shot of OPENING_SHOTS.slice(0, 7)) {
+      expect(Array.from(shot.narration).length, shot.title).toBeGreaterThan(0);
+      expect(Array.from(shot.narration).length, shot.title).toBeLessThanOrEqual(25);
+      expect(shot.caption, shot.title).toBeUndefined();
+    }
+    const last = OPENING_SHOTS[7];
+    expect(last.narration).toBe('');
+    expect(last.caption).toBe('东桥街不大，日子得自己一天一天过。');
+    expect(Array.from(last.caption!).length).toBeLessThanOrEqual(25);
+    expect(last.transition).toBe('auto');
+  });
+
+  it('旁白原文可直接进游戏文本池', () => {
+    expect(OPENING_SHOTS.map((s) => s.narration || s.caption)).toEqual([
+      '十八岁那年，我背着包离开了家。',
+      '到站了。没人来接，也没人催。',
+      '兜里没几个钱，脚下却很宽。',
+      '花房先醒，水珠滚在石板上。',
+      '咖啡在煮，有人在等今天开张。',
+      '天黑以后，路灯下还有一口热锅。',
+      '站台的老刘，认得每个早出晚归的人。',
+      '东桥街不大，日子得自己一天一天过。',
+    ]);
+  });
+
+  it('开场 1.5 秒后出现跳过按钮，文案不与旧引导的「跳过」完全重名', () => {
+    expect(OPENING_SKIP_DELAY_MS).toBe(1500);
+    expect(OPENING_SKIP_LABEL).toBe('跳过 ›');
+    expect(OPENING_SKIP_LABEL).not.toBe('跳过');
+  });
+});
+
+describe('取名流程 · 文案与校验', () => {
+  it('引导语与默认名齐全', () => {
+    expect(NAME_COPY.prompt).toBe('先给自己起个名字。往后东桥街的人，都这么叫你。');
+    expect(NAME_COPY.placeholder).toBe('两到六个字，叫得顺口就行');
+    expect(NAME_COPY.emptyHint).toBe('名字空着，街坊可没法喊你。');
+    expect(NAME_COPY.longHint).toBe('名字太长，街坊记不住。');
+    expect(NAME_COPY.defaultHint).toBe('拿不定主意，就看看这几个。');
+    expect(DEFAULT_NAMES.map((d) => d.name)).toEqual(['陈小满', '李冬生', '张明亮']);
+    expect(ORIGIN_COPY.prompt).toBe('挑一个出身。每条路都有人走通，也都不好走。');
+    expect(ORIGIN_COPY.previewHint).toBe('你的起点在这儿。房租、饭钱、工作，都得自己张罗。');
+    expect(ORIGIN_COPY.randomHint).toBe('拿不定主意？让它替你选。');
+    expect(TALENT_COPY.prompt).toBe('挑两个长处，再认一个短板。人嘛，总有不擅长的。');
+    expect(TALENT_COPY.flawHint).toBe('短板不丢人，知道它在哪儿就行。');
+    expect(CONFIRM_COPY.prompt).toBe('行，就这样。十八岁，从东桥街开始。');
+  });
+
+  it('两到六个字合法；留空 / 太短 / 太长各有提示', () => {
+    expect(validatePlayerName('')).toMatchObject({ ok: false, error: NAME_COPY.emptyHint });
+    expect(validatePlayerName('   ')).toMatchObject({ ok: false, error: NAME_COPY.emptyHint });
+    expect(validatePlayerName('陈')).toMatchObject({ ok: false, error: NAME_COPY.shortHint });
+    expect(validatePlayerName('陈小满')).toEqual({ ok: true, name: '陈小满' });
+    expect(validatePlayerName(' 陈小满 ')).toEqual({ ok: true, name: '陈小满' });
+    expect(validatePlayerName('欧阳小二郎当当')).toMatchObject({ ok: false, error: NAME_COPY.longHint });
+    expect(validatePlayerName('一二三四五六')).toMatchObject({ ok: true, name: '一二三四五六' });
+    expect(validatePlayerName('一二三四五六七')).toMatchObject({ ok: false, error: NAME_COPY.longHint });
+  });
+
+  it('normalizePlayerName 只保留合法名字', () => {
+    expect(normalizePlayerName('李冬生')).toBe('李冬生');
+    expect(normalizePlayerName('')).toBeUndefined();
+    expect(normalizePlayerName(undefined)).toBeUndefined();
+    expect(normalizePlayerName('这个名字实在是太长了')).toBeUndefined();
+  });
+});
+
+describe('第一天目标链 · 状态机', () => {
+  it('旧存档没有 day1_started：不出现第一天目标，完成调用也不生效', () => {
+    const s = legacySave();
+    const status = dayOneStatus(s);
+    expect(status.started).toBe(false);
+    expect(status.active).toBe(false);
+    expect(goals(s, config).some((g) => g.id.startsWith('day1_'))).toBe(false);
+    expect(tracked(goals(s, config))[0].id).toBe('reserve');
+    const res = completeDayOneGoal(s, 'lodging');
+    expect(res.changed).toBe(false);
+    expect(res.state).toBe(s);
+    expect(shouldShowDayOneIntro(s)).toBe(false);
+  });
+
+  it('新档：三条目标置顶，第一条是找住处', () => {
+    const s = startDayOne(legacySave());
+    const status = dayOneStatus(s);
+    expect(status).toMatchObject({ started: true, active: true, done: false, next: 'lodging' });
+    const list = goals(s, config);
+    const day1 = list.filter((g) => g.id.startsWith('day1_'));
+    expect(day1.map((g) => g.id)).toEqual(['day1_lodging', 'day1_job', 'day1_met']);
+    expect(day1.map((g) => g.title)).toEqual([
+      '先找个住处，把行李放下。',
+      '去店里问问，找第一份活。',
+      '跟街上的人说上话，记住他叫什么。',
+    ]);
+    expect(day1.every((g) => g.group === 0 && !g.complete)).toBe(true);
+    expect(tracked(list)[0].id).toBe('day1_lodging');
+    expect(tracked(list)[0].place).toBe('qinghe_store');
+  });
+
+  it('逐条完成：反馈文案、下一条补位、第三条后整条链清空', () => {
+    let s = startDayOne(legacySave());
+    const a = completeDayOneGoal(s, 'lodging');
+    expect(a).toMatchObject({ changed: true, finished: false, feedback: '行李放下了，今晚有地方睡。' });
+    s = a.state;
+    expect(dayOneStatus(s).next).toBe('job');
+    expect(tracked(goals(s, config))[0].id).toBe('day1_job');
+    expect(goals(s, config).find((g) => g.id === 'day1_lodging')?.complete).toBe(true);
+
+    const repeat = completeDayOneGoal(s, 'lodging');
+    expect(repeat.changed).toBe(false);
+    expect(repeat.state).toBe(s);
+
+    const b = completeDayOneGoal(s, 'job');
+    expect(b).toMatchObject({ changed: true, finished: false, feedback: '第一份活到手。工钱不多，饭钱够了。' });
+    s = b.state;
+    expect(tracked(goals(s, config))[0].id).toBe('day1_met');
+
+    const c = completeDayOneGoal(s, 'met');
+    expect(c).toMatchObject({ changed: true, finished: true, feedback: '这条街上，有一个人认得你了。' });
+    s = c.state;
+    expect(s.flags).toEqual(expect.arrayContaining([DAY_ONE_FLAGS.done]));
+    expect(dayOneStatus(s)).toMatchObject({ active: false, done: true, next: undefined });
+    expect(goals(s, config).some((g) => g.id.startsWith('day1_'))).toBe(false);
+    expect(tracked(goals(s, config))[0].id).toBe('reserve');
+    expect(completeDayOneGoal(s, 'met').changed).toBe(false);
+  });
+
+  it('开场旁白只提示一次', () => {
+    let s = startDayOne(legacySave());
+    expect(shouldShowDayOneIntro(s)).toBe(true);
+    s = markDayOneIntroSeen(s);
+    expect(shouldShowDayOneIntro(s)).toBe(false);
+    expect(DAY_ONE_COPY.intro).toBe('初来乍到，先把日子安顿下来。');
+    expect(DAY_ONE_COPY.outro).toBe('三件事办完了。剩下的日子，自己安排。');
+    expect(INTRO_DAY_ONE_COPY).toBe(DAY_ONE_COPY);
+  });
+});
+
+describe('新游戏流程接入 · 存档与行动', () => {
+  beforeEach(() => vi.stubGlobal('localStorage', createMemoryStorage()));
+
+  it('带 setup 重开：写入名字 / 出身 / 天赋 / 难度，并开启第一天目标链', async () => {
+    const fresh = await resetStreetSession(config, 'auto', SETUP);
+    expect(fresh.playerName).toBe('陈小满');
+    expect(fresh.originId).toBe('small_town_grind');
+    expect(fresh.talentIds).toEqual(SETUP.talentIds);
+    expect(fresh.difficulty).toBe('normal');
+    expect(fresh.flags).toContain(DAY_ONE_FLAGS.started);
+    expect(dayOneStatus(fresh).active).toBe(true);
+
+    const loaded = await loadOrCreateStreetSession(config);
+    expect(loaded.loadedFromSave).toBe(true);
+    expect(loaded.state.playerName).toBe('陈小满');
+    expect(dayOneStatus(loaded.state).next).toBe('lodging');
+  });
+
+  it('不带 setup 的旧入口保持原样：不写名字、不开第一天', async () => {
+    const fresh = await resetStreetSession(config);
+    expect(fresh.playerName).toBeUndefined();
+    expect(fresh.originId).toBe('urban_village_youth');
+    expect(dayOneStatus(fresh).started).toBe(false);
+  });
+
+  it('非法出身 / 天赋 / 名字回退到安全值', async () => {
+    const fresh = await resetStreetSession(config, 'auto', {
+      playerName: '这名字实在是太长了一点',
+      originId: 'not_an_origin',
+      talentIds: ['photographic_memory', 'nope'],
+    });
+    expect(fresh.originId).toBe('urban_village_youth');
+    expect(fresh.talentIds).toEqual(['photographic_memory']);
+    expect(fresh.playerName).toBeUndefined();
+    expect(dayOneStatus(fresh).active).toBe(true);
+  });
+
+  it('青禾商店「打听附近租房」：完成找住处，完成后动作消失', async () => {
+    const s = await resetStreetSession(config, 'auto', SETUP);
+    const before = getStreetShopActions(s, config, 'qinghe_store');
+    expect(before.some((a) => a.id === 'store_ask_room')).toBe(true);
+
+    const res = executeStreetShopAction(s, config, 'qinghe_store', 'store_ask_room');
+    expect(res.ok).toBe(true);
+    expect(res.state.flags).toContain(DAY_ONE_FLAGS.lodging);
+    expect(res.message).toContain('顶楼单间');
+    expect(res.message).toContain('陈姐');
+    expect(dayOneStatus(res.state).next).toBe('job');
+
+    const after = getStreetShopActions(res.state, config, 'qinghe_store');
+    expect(after.some((a) => a.id === 'store_ask_room')).toBe(false);
+    const again = executeStreetShopAction(res.state, config, 'qinghe_store', 'store_ask_room');
+    expect(again.ok).toBe(false);
+    expect(again.state.flags).toEqual(res.state.flags);
+  });
+
+  it('任意成功的零工/工作动作完成「第一份活」；失败动作不算', async () => {
+    const s = await resetStreetSession(config, 'auto', SETUP);
+    const work = executeStreetShopAction(s, config, 'camellia_cafe', 'cafe_parttime');
+    expect(work.ok).toBe(true);
+    expect(work.state.flags).toContain(DAY_ONE_FLAGS.job);
+    expect(dayOneStatus(work.state).completed).toMatchObject({ lodging: false, job: true, met: false });
+    expect(dayOneStatus(work.state).next).toBe('lodging');
+
+    // 精力耗尽后零工失败，不应误记完成
+    const tired = { ...s, stats: { ...s.stats, energy: 0 } };
+    const failed = executeStreetShopAction(tired, config, 'camellia_cafe', 'cafe_parttime');
+    expect(failed.ok).toBe(false);
+    expect(failed.state.flags).not.toContain(DAY_ONE_FLAGS.job);
+  });
+
+  it('旧存档：青禾商店没有租房动作，工作动作也不会冒出第一天标记', () => {
+    const s = legacySave();
+    expect(getStreetShopActions(s, config, 'qinghe_store').some((a) => a.id === 'store_ask_room')).toBe(false);
+    const work = executeStreetShopAction(s, config, 'camellia_cafe', 'cafe_parttime');
+    expect(work.ok).toBe(true);
+    expect(work.state.flags.some((f) => f.startsWith('day1_'))).toBe(false);
+  });
+
+  it('第一天状态随存档持久化，迁移旧存档不丢字段也不多出第一天', async () => {
+    const s = await resetStreetSession(config, 'auto', SETUP);
+    const res = executeStreetShopAction(s, config, 'qinghe_store', 'store_ask_room');
+    await persistStreetState(res.state);
+    const restored = (await loadOrCreateStreetSession(config)).state;
+    expect(restored.playerName).toBe('陈小满');
+    expect(restored.flags).toContain(DAY_ONE_FLAGS.lodging);
+    expect(dayOneStatus(restored).completed.lodging).toBe(true);
+
+    const oldRaw: GameState = {
+      ...legacySave(),
+      flags: legacySave().flags.filter((f) => !f.startsWith('day1_')),
+    };
+    delete oldRaw.playerName;
+    const migrated = migrateSaveState(oldRaw, config);
+    expect(migrated.playerName).toBeUndefined();
+    expect(dayOneStatus(migrated).active).toBe(false);
+    expect(DAY_ONE_GOALS.lodging.feedback).toBe('行李放下了，今晚有地方睡。');
+  });
+});

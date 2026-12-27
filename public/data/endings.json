@@ -696,5 +696,224 @@
       "maxHeat": 85,
       "priority": 61
     }
+  },
+  {
+    "id": "ending_black_tech_caught",
+    "title": "门被敲响的早上",
+    "tier": "bad",
+    "triggerType": "midgame",
+    "subtitle": "事情是从一个熟客的号码开始的",
+    "epilogue": "事情是从一个熟客的号码开始的。那人先被带走，后面的事你记得不全：做笔录，签字，核对流水，退赔。卡里的数字被一笔笔划走，划到最后，剩下的只够交罚金。街口的议论压低了声音——陈姐没动你的行李，只说「房我先留着，回来还能住」。老周没穿制服来见你，站在楼下，把烟掐了：「我提醒过你。」你走的时候是秋天，东桥街的铺子照常开门，只有一间换了锁。\n\n那笔钱，最后变成了罚单上的一行字。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 150000
+      },
+      "anyOf": [
+        {
+          "minHeat": 100
+        },
+        {
+          "minHeat": 80,
+          "anyOf": [
+            {
+              "maxNpcFavor": {
+                "npcId": "district_cop",
+                "value": 39
+              }
+            },
+            {
+              "zhouBranchIn": [
+                "d"
+              ]
+            }
+          ]
+        },
+        {
+          "minHeat": 85,
+          "requiredFlags": [
+            "black_tech_last_order"
+          ]
+        },
+        {
+          "minHeat": 85,
+          "requiredFlags": [
+            "zhou_heat85_talked",
+            "zhou_branch_b"
+          ]
+        }
+      ],
+      "priority": 101
+    }
+  },
+  {
+    "id": "ending_black_tech_walk_away",
+    "title": "收手的人",
+    "tier": "good",
+    "triggerType": "midgame",
+    "subtitle": "通报里那张界面图撤下来了",
+    "epilogue": "通报里那张界面图撤下来了。你去所里做了最后一次笔录，把该退的退了，该关的关了，剩下的钱在街口盘下一间小门面，招牌上写的是正经外包。街坊不全知道底细，只知道你“以前在网上挣钱”，如今见人就递烟。陈姐来看了两回，把房租从一千二减到八百：「店面是店面，住还是住。」老周退休前从门口路过，往里头望了一眼，没进来，只抬手摆了摆。夜里关灯的时候，你偶尔还会想起那些来钱快的日子，然后把卷帘门拉到底。\n\n收手不是不欠了，是终于肯一笔一笔还。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 150000
+      },
+      "minRouteQuarters": {
+        "routeId": "black_tech_ops",
+        "quarters": 3
+      },
+      "requiredFlags": [
+        "black_tech_exit"
+      ],
+      "minQuartersSinceRouteExit": {
+        "routeId": "black_tech_ops",
+        "quarters": 1
+      },
+      "maxHeat": 45,
+      "excludedRouteIds": [
+        "scam_syndicate"
+      ],
+      "minNetWorth": 250000,
+      "minNetWorthWithFlag": {
+        "flag": "black_tech_last_order",
+        "amount": 350000
+      },
+      "anyOf": [
+        {
+          "minNpcFavor": {
+            "npcId": "district_cop",
+            "value": 45
+          }
+        },
+        {
+          "zhouBranchIn": [
+            "a",
+            "c"
+          ]
+        }
+      ],
+      "priority": 84
+    }
+  },
+  {
+    "id": "ending_black_tech_trapped",
+    "title": "收不了手",
+    "tier": "special",
+    "triggerType": "midgame",
+    "subtitle": "你搬出了东桥街",
+    "epilogue": "你搬出了东桥街。不是搬去更好的地方，是搬去没人问你名字的地方。单子越接越大，来钱越来越顺，你开始习惯把手机扣在桌上，听见敲门声先看猫眼。老周退休了，新来的片警不认得你；陈姐把你住过的那间租给另一个十八岁的孩子，听人说你在外面“混得不错”。钱很多，大多躺在别人的名下，你自己兜里常年只放几百块现金。有天夜里你路过东桥街，看见花房的灯还亮着，没敢走过去。\n\n赚得越多，能回去的路越窄。",
+    "condition": {
+      "routeHistoryIds": [
+        "black_tech_ops"
+      ],
+      "minRouteIncome": {
+        "routeId": "black_tech_ops",
+        "amount": 800000
+      },
+      "minRouteQuarters": {
+        "routeId": "black_tech_ops",
+        "quarters": 5
+      },
+      "minTurn": 8,
+      "minHeat": 55,
+      "maxHeat": 89,
+      "excludedFlags": [
+        "black_tech_exit"
+      ],
+      "excludedRouteIds": [
+        "scam_syndicate"
+      ],
+      "priority": 80
+    }
+  },
+  {
+    "id": "ending_chen_keys",
+    "title": "钥匙串",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "那串黄铜钥匙挂在腰间，走起路来响得像整条街的心跳",
+    "epilogue": "整栋承包满两季，你没拖欠过陈姐一分保底。有天傍晚在青禾商店门口碰见，她从腰间那串磨得发亮的黄铜钥匙里摘下一半，按进你掌心。后来三栋楼的租客换了一茬又一茬，街口多出修车摊和早餐摊，顶楼漏雨的瓦片你闭着眼都知道在哪块。退休那年你把楼道里的灯泡挨个换了一遍，站到马路对面回头看，每扇窗都亮着。\n\n东桥街的灯，后来是你一间间点亮的。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_keys"
+      ],
+      "priority": 38
+    }
+  },
+  {
+    "id": "ending_chen_lamp",
+    "title": "留灯",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "三栋楼没卖，房租没涨，老住户还在楼道里打招呼",
+    "epilogue": "你没劝她卖楼，替她找了靠谱代管，三栋老楼就这么留了下来。你的房租一直停在每月三百，陈姐没事还爱来串门，顺手把锅里多蒸的红薯塞给你。老周路过时笑着说「这样最好，都是熟面孔」。城市外头一年一个样，只有东桥街尾这几栋楼慢半拍，晚归的人推开单元门，头顶总有一盏不灭的感应灯。\n\n楼道里那盏灯没熄，街口的人也就没散。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_lamp"
+      ],
+      "priority": 34
+    }
+  },
+  {
+    "id": "ending_chen_phone_changed",
+    "title": "换号码",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "招租纸贴满街口那年，陈姐跟着儿子去了外地",
+    "epilogue": "你拿了那笔介绍费，把三栋楼转手介绍给了收房的人。没过多久，铁门刷了新漆，隔断墙砌了一道又一道，沿街房租跟着涨了一成半。陈姐收拾完东西那天没跟人道别，只托阿凯转交了退押金的零钱。后来有年过节你想起来拨那个旧号码，听筒里只剩冰冷的空号提示，老周见了你也只是点个头便走开。\n\n介绍费早花完了，手机里那个名字再也没打通过。",
+    "condition": {
+      "requiredFlags": [
+        "chen_ending_phone_changed"
+      ],
+      "priority": 35
+    }
+  },
+  {
+    "id": "ending_zhou_guardian",
+    "title": "守街人",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "老周退下来那天，把这条街的夜巡交给了眼睛多的人",
+    "epilogue": "夜里那批货的关头你没糊涂，该断的线断干净，该走的流程走到底。老周拍着你肩膀说「你是条汉子」，临退休前把治安协管的担子交到了你手里。后来夜市干净了，路灯比从前多亮半小时，谁家孩子晚归、哪间铺子忘锁卷帘门，街坊第一个想起的都是你。偶尔在山茶咖啡碰到穿便装的老周，两人喝完一杯茶，谁也不提当年的惊险。\n\n老周把街交出去那天没多说话，只是巷口的灯亮到了后半夜。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_guardian"
+      ],
+      "priority": 37
+    }
+  },
+  {
+    "id": "ending_zhou_favor_debt",
+    "title": "人情账",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "他说「就这一次」，之后再也没主动递过一句提醒",
+    "epilogue": "那晚你开口请老周睁一只眼，他沉默了很久，只回了一句「就这一次」。那笔钱保住了，可巷口渐渐多了外地牌照的车，街坊背地里开始议论。后来老周被上级约谈，临走前在街口抽完半支烟，只留下一句「街还是那条街」。往后几十年你再没碰过那条线，可每次路过派出所门口，心里总像压着一张没盖章的欠条。\n\n钱账能一笔笔清，欠老周的那一次，到退休也没还完。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_favor_debt"
+      ],
+      "priority": 36
+    }
+  },
+  {
+    "id": "ending_zhou_siren",
+    "title": "警灯",
+    "tier": "bad",
+    "triggerType": "retirement",
+    "subtitle": "巷口装起摄像头，红蓝巡逻灯每晚准时扫过二楼窗帘",
+    "epilogue": "那批货你选了硬扛，灰色线被连根端掉，夜市整顿了一整季，街坊看你的眼神也跟着冷了下来。老周和你的梁子从此结实了，片区查得比哪儿都勤，巷口新装的高清探头对着马路闪红点。就算后来你熬到退休没再出大事，半夜听见远处的警笛声，手指还是会下意识攥紧床单。\n\n巷口装上摄像头以后，红蓝警灯再没从你窗前移开过。",
+    "condition": {
+      "requiredFlags": [
+        "zhou_ending_siren"
+      ],
+      "priority": 39
+    }
   }
 ]
