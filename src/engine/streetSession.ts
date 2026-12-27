@@ -477,6 +477,10 @@ export function getChenStreetActions(
         disabled: state.stats.stamina < 8,
         disabledReason: state.stats.stamina < 8 ? '体力不足' : undefined,
       },
+    );
+  }
+  if (isChenArrearsAvailable(state) || (chenArc.renting && chenArc.arrearsCount > 0)) {
+    chenActions.push(
       {
         id: 'chen_arrears_clear',
         kind: 'shop',

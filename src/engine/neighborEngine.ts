@@ -94,6 +94,10 @@ function setFavor(state: GameState, npcId: string, delta: number): GameState {
 }
 
 export function getNeighborDialogue(state: GameState, id: NeighborId, rng?: Rng): string {
+  if (id === 'neighbor_mei' && getActiveNeighborsAt(state.clockMinutes ?? 510)
+      .some(n => n.id === id && n.activity === '巷口接娃')) {
+    return '「我来接闺女放学。车棚那头拐弯看不见人，你也慢点儿走。」';
+  }
   const tier = getNeighborFavorTier(getNpcFavorability(state, id));
   const pool = NEIGHBOR_PROFILES[id].dialogue[tier];
   const r = rng ?? getRngFromState(state);

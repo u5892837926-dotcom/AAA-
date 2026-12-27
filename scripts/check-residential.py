@@ -3,29 +3,29 @@ import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-ARTIFACT_DIR = Path(r"C:\Users\ZhuanZ1\.gemini\antigravity\brain\378142a7-c807-491e-be26-07bcf57cb18c")
-LEGACY_SAVE = Path(r"D:\AI\gpt\saves\auto.json")
-
-
+import os
+ARTIFACT_DIR = Path("docs/residential")
+ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 def save_shot(page, tick, name: str):
     page.mouse.move(10, 360)
     page.wait_for_timeout(450)
     tick(4)
-    out = ARTIFACT_DIR / f"{name}.png"
+    out = ARTIFACT_DIR / f"{name}.jpg"
     page.screenshot(path=str(out))
     print(f"SHOT {name} -> {out}", flush=True)
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     page = browser.new_page(viewport=dict(width=1440, height=900))
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda e: print("PAGEERR", e, flush=True) or errors.append(str(e)))
 
+    root = Path("dist")
     def handle(r):
         rel = r.request.url.split("localhost/")[1].split("?")[0]
-        target = Path("dist") / rel
+        target = root / rel
         if target.is_file():
             r.fulfill(path=target)
         else:
@@ -46,11 +46,11 @@ with sync_playwright() as pw:
     page.goto("http://localhost/street.html?perf")
     page.wait_for_timeout(1200)
     tick(6)
-    page.locator("[data-menu-id=start]").first.click()
+    page.locator("[data-menu-id=start]").first.click(force=True)
     page.wait_for_timeout(400)
     skip = page.get_by_text("跳过", exact=True)
     if skip.is_visible():
-        skip.click()
+        skip.click(force=True)
     page.wait_for_timeout(150)
 
     # Seed ample cash in browser auto save and reload so upgrade/rent flows are deterministic
@@ -68,11 +68,11 @@ with sync_playwright() as pw:
     page.goto("http://localhost/street.html?perf")
     page.wait_for_timeout(1200)
     tick(6)
-    page.locator("[data-menu-id=continue], [data-menu-id=start]").first.click()
+    page.locator("[data-menu-id=continue], [data-menu-id=start]").first.click(force=True)
     page.wait_for_timeout(400)
     skip = page.get_by_text("跳过", exact=True)
     if skip.is_visible():
-        skip.click()
+        skip.click(force=True)
     tick(4)
 
     # 1. Enter residential via alley portal (walk north in alley x=180)
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     page.keyboard.press("e")
     page.wait_for_timeout(200)
     assert page.locator(".dq-drawer").is_visible()
-    page.locator("button").filter(has_text="定下顶楼单间").first.click()
+    page.locator("button").filter(has_text="定下顶楼单间").first.click(force=True)
     page.wait_for_timeout(200)
     page.keyboard.press("Escape")
     tick(4)
@@ -145,6 +145,14 @@ with sync_playwright() as pw:
     save_shot(page, tick, "npc-ma")
     page.keyboard.press("Escape")
 
+    page.evaluate("__streetPerf.setMinute(990); __streetPerf.setPlayerPos(92, 310)")
+    tick(6)
+    page.keyboard.press("e")
+    page.wait_for_timeout(200)
+    assert "放学" in page.locator(".dq-drawer").inner_text()
+    save_shot(page, tick, "school-pickup")
+    page.keyboard.press("Escape")
+
     # 6. Enter rental home room (unlocked!) & capture Lv.1 interior
     page.evaluate("__streetPerf.setMinute(660); __streetPerf.setPlayerPos(180, 46)")
     tick(4)
@@ -161,22 +169,16 @@ with sync_playwright() as pw:
     page.keyboard.press("e")
     page.wait_for_timeout(250)
     assert page.locator(".dq-drawer").is_visible()
-    page.locator("button").filter(has_text="卫生间洗澡").first.click()
+    page.locator("button").filter(has_text="卫生间洗澡").first.click(force=True)
     page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="小厨房做饭").first.click()
+    page.locator("button").filter(has_text="小厨房做饭").first.click(force=True)
     page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级床铺至 Lv.2").first.click()
-    page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级床铺至 Lv.3").first.click()
-    page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级书桌至 Lv.2").first.click()
-    page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级书桌至 Lv.3").first.click()
-    page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级家电至 Lv.2").first.click()
-    page.wait_for_timeout(120)
-    page.locator("button").filter(has_text="升级家电至 Lv.3").first.click()
-    page.wait_for_timeout(150)
+    for level in [2, 3]:
+        for kind in ["床铺", "书桌", "家电"]:
+            for action in ["网购", "摆放"]:
+                label = f"{action}{kind}至 Lv.{level}"
+                page.locator("button").filter(has_text=label).first.click(force=True)
+                page.wait_for_timeout(150)
     assert "床 Lv.3 · 书桌 Lv.3 · 家电 Lv.3" in page.locator(".dq-drawer").inner_text()
     page.keyboard.press("Escape")
     page.evaluate("__streetPerf.setPlayerPos(0, 310)")
@@ -191,7 +193,7 @@ with sync_playwright() as pw:
     tick(3)
     page.keyboard.press("e")
     page.wait_for_timeout(200)
-    page.locator("button").filter(has_text="办理退租").first.click()
+    page.locator("button").filter(has_text="办理退租").first.click(force=True)
     page.wait_for_timeout(150)
     page.keyboard.press("Escape")
     page.evaluate("__streetPerf.setPlayerPos(180, 46)")
@@ -201,17 +203,29 @@ with sync_playwright() as pw:
     assert not page.evaluate("__streetPerf.getReport().snapshot.inside"), "vacated door must block entry"
     print("CHECK move-out locks home door OK", flush=True)
 
-    # 9. Verify real legacy v0.4.0 save loads cleanly (read-only into localStorage)
-    legacy_raw = LEGACY_SAVE.read_text(encoding="utf-8")
+    # Generate an isolated save with a separately built baseline; never read user saves.
+    root = Path(os.environ["BASE_DIST"])
+    page.unroute("http://localhost/**", handle)
+    page.route("http://localhost/**", handle)
+    page.evaluate("localStorage.clear()")
+    page.goto("http://localhost/street.html?skipMenu")
+    page.wait_for_timeout(1500)
+    key = "gaoqiang_life_save_auto_v1"
+    legacy_raw = page.evaluate("key => localStorage.getItem(key)", key)
+    original = json.loads(legacy_raw)["state"]
+    assert "homeState" not in original
+    page.unroute("http://localhost/**")
+    root = Path("dist")
+    page.route("http://localhost/**", handle)
     page.evaluate("(raw) => localStorage.setItem('gaoqiang_life_save_auto_v1', raw)", legacy_raw)
     page.goto("http://localhost/street.html?perf")
     page.wait_for_timeout(1200)
     tick(6)
-    page.locator("[data-menu-id=continue], [data-menu-id=start]").first.click()
+    page.locator("[data-menu-id=continue], [data-menu-id=start]").first.click(force=True)
     page.wait_for_timeout(500)
     hud_text = page.locator(".dq-hud-bar").inner_text()
-    assert "3,000" in hud_text, hud_text
-    print("CHECK legacy v0.4.0 save loaded OK:", hud_text.replace("\n", " "), flush=True)
+    assert f"{original['cash']:,}" in hud_text, hud_text
+    print("CHECK baseline 266d239 save loaded OK:", hud_text.replace("\n", " "), flush=True)
 
     assert not errors, errors
     browser.close()

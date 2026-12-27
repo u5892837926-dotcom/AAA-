@@ -1,3 +1,4 @@
+import { getHomeAccessStatus } from './homeEngine';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -206,6 +207,18 @@ describe('第一天目标链 · 状态机', () => {
     expect(day1.every((g) => g.group === 0 && !g.complete)).toBe(true);
     expect(tracked(list)[0].id).toBe('day1_lodging');
     expect(tracked(list)[0].place).toBe('residential');
+  });
+
+  it('欠租剧情已结束后再次连欠，仍能在陈姐处结清并解除门禁', async () => {
+    const fresh = await resetStreetSession(config, 'auto', SETUP);
+    const signed = executeStreetShopAction(fresh, config, 'qinghe_store', 'chen_view_room').state;
+    const locked = { ...signed, flags: [...signed.flags, 'chen_arrears', 'chen_rent_hide'],
+      chenArc: { ...signed.chenArc!, arrearsCount: 2, nodesDone: ['view_room', 'arrears'] } };
+    expect(getHomeAccessStatus(locked).allowed).toBe(false);
+    expect(getStreetShopActions(locked, config, 'qinghe_store').some(a => a.id === 'chen_arrears_clear')).toBe(true);
+    const paid = executeStreetShopAction(locked, config, 'qinghe_store', 'chen_arrears_clear');
+    expect(paid.ok).toBe(true);
+    expect(getHomeAccessStatus(paid.state).status).toBe('renting');
   });
 
   it('找陈姐租房完成「先找住处」，退租锁门、续租重新开门', async () => {

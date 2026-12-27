@@ -180,7 +180,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
     age: 46,
     bio: '棉纺厂下岗后，在山茶咖啡对面的超市做理货员。丈夫跑长途，一个月在家没几天，她嘴上说「习惯了」。嘴快心热，楼道里谁家快递到了、谁家灯坏了，都是她先知道。',
     catchphrase: '「顺手的事。」「吃了没，没吃上我这儿盛。」',
-    scheduleSummary: '07:30–11:30 & 15:00–20:30 楼道口择菜',
+    scheduleSummary: '07:30–11:30、15:00–20:30 楼道口择菜，16:00–17:30 去巷口接娃',
     portraitKey: 'portraits/npcs/auntie_wang',
     dialogue: {
       low: [
@@ -271,7 +271,9 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
     },
     schedules: [
       { startMin: 450, endMin: 690, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
-      { startMin: 900, endMin: 1230, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 900, endMin: 960, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 960, endMin: 1050, activity: '巷口接娃', x: 92, y: 325, facing: 'left' },
+      { startMin: 1050, endMin: 1230, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
     ],
   },
   neighbor_ma: {

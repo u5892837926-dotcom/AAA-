@@ -184,3 +184,11 @@ describe('邻里 NPC（秦伯 / 梅姨 / 马叔）时间表与原文对话', () 
     expect(zhouSamples.has(NEIGHBOR_PROFILES.neighbor_ma.crossover.line)).toBe(true);
   });
 });
+
+it('梅姨下午离开楼道去巷口接娃，放学后回楼下', () => {
+  const mei = (m: number) => getActiveNeighborsAt(m).find(n => n.id === 'neighbor_mei');
+  expect(mei(959)?.x).toBe(-160);
+  expect(mei(960)).toMatchObject({ x: 92, y: 325, activity: '巷口接娃' });
+  expect(getNeighborDialogue(makeState({ clockMinutes: 1049 }), 'neighbor_mei')).toContain('放学');
+  expect(mei(1050)?.x).toBe(-160);
+});

@@ -512,15 +512,16 @@ export function interactWithChen(
   }
 
   if (actionId === 'chen_arrears_clear') {
-    if (!isChenArrearsAvailable(state)) return { ok: false, message: '眼下没有欠租要谈。', state };
-    if (state.cash < CHEN_RENT_MONTHLY) {
-      return { ok: false, message: `需 ${formatMoney(CHEN_RENT_MONTHLY)}`, state };
+    if (!isChenArrearsAvailable(state) && !(arc.renting && arc.arrearsCount > 0)) return { ok: false, message: '眼下没有欠租要谈。', state };
+    if (state.cash < arc.rentMonthly) {
+      return { ok: false, message: `需 ${formatMoney(arc.rentMonthly)}`, state };
     }
     const nextFav = clamp(fav + 5, 0, 100);
-    const notice = `第 ${state.turn} 季：欠租风波里当天凑钱把租金结清（-${formatMoney(CHEN_RENT_MONTHLY)}），不欠人情。`;
+    const notice = `第 ${state.turn} 季：欠租风波里当天凑钱把租金结清（-${formatMoney(arc.rentMonthly)}），不欠人情。`;
     let next = setArcNpcFavor(state, CHEN_NPC_ID, nextFav);
     next = {
-      ...addCash(next, -CHEN_RENT_MONTHLY),
+      ...addCash(next, -arc.rentMonthly),
+      flags: next.flags.filter(flag => flag !== 'chen_arrears' && flag !== 'chen_rent_hide'),
       npcVisitedTurns: { ...visited, chen_arrears: state.turn },
       chenArc: {
         ...markNode(arc, 'arrears'),
@@ -529,8 +530,8 @@ export function interactWithChen(
         memoryNotes: pushArcMemory(arc.memoryNotes, notice),
       },
     };
-    next = appendArcLog(next, 'info', `【欠租风波 · 当天结清】-${formatMoney(CHEN_RENT_MONTHLY)}，不欠人情，陈姐好感 +5。`);
-    return { ok: true, message: `当天凑钱结清 -${formatMoney(CHEN_RENT_MONTHLY)} · 陈姐好感 +5`, state: next };
+    next = appendArcLog(next, 'info', `【欠租风波 · 当天结清】-${formatMoney(arc.rentMonthly)}，不欠人情，陈姐好感 +5。`);
+    return { ok: true, message: `当天凑钱结清 -${formatMoney(arc.rentMonthly)} · 陈姐好感 +5`, state: next };
   }
 
   if (actionId === 'chen_sublet_take') {
