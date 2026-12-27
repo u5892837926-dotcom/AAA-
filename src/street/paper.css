@@ -1,5 +1,5 @@
 :root{
---sheet:#f5e8ca;--edge:#d9c497;--ink:#362b20;--muted:#725d44;--gold:#edbf68;--seal:#a23928;--leaf:#366450;--r:7px;
+--sheet:#f5e8ca;--edge:#d9c497;--ink:#362b20;--paper-muted:#725d44;--gold:#edbf68;--seal:#a23928;--leaf:#366450;--r:7px;
 --rule:1px solid #625034;--light:0 4px 12px #230f073d;--lift:0 16px 55px #190d0966,inset 0 3px var(--gold);
 --title:bold 1.55em 'STKaiti','KaiTi',serif;--copy:1em/1.55 'Microsoft YaHei',sans-serif;--figures:bold 1.28em Georgia,serif;--note:.9em;
 --ease:cubic-bezier(.18,.81,.22,1);
@@ -12,18 +12,18 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 #street-ui :is(.dq-panel,.dq-drawer,.dq-guide) :is(header,.dq-drawer-head,.dq-panel-head,.dq-phone-head,.dq-confirm,.dq-apps,.dq-card,.dq-memo,.dq-tag,.dq-line,.dq-section,.dq-action-btn,.dq-choice,.dq-contact,.dq-bubble,.dq-outline,.dq-screen,.dq-profile,.dq-totals,.dq-totals>div,.dq-lock-notice,.dq-app,.dq-icon,.dq-primary-btn,.dq-close-btn,.dq-danger-btn,.dq-scroll,.dq-drawer-body,.dq-btn-row,.dq-quote,.dq-cta,.speaker button){background:#93642710!important;border-color:var(--edge)!important}
 #street-ui :is(.dq-panel,.dq-drawer,.dq-guide) h2{font:var(--title)}
 #street-ui :is(.dq-panel,.dq-drawer,.dq-guide) p{font:var(--copy)}
-#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) small{font-size:var(--note);color:var(--muted)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) small{font-size:var(--note);color:var(--paper-muted)!important}
 #street-ui button{transition:translate .18s var(--ease),box-shadow .2s,background-color .2s}
 #street-ui button:enabled:hover{translate:0 -2px;box-shadow:var(--light)}
 #street-ui button:enabled:active{translate:0 1px;box-shadow:none}
-#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) button:is(.chosen,.selected,.dq-primary-btn,.dq-cta,:enabled:hover){background:var(--gold)!important;border-color:var(--muted)!important}
-#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) svg{stroke:var(--muted)}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) button:is(.chosen,.selected,.dq-primary-btn,.dq-cta,:enabled:hover){background:var(--gold)!important;border-color:var(--paper-muted)!important}
+#street-ui :is(.dq-panel,.dq-drawer,.dq-guide) svg{stroke:var(--paper-muted)}
 #street-ui .dq-overlay{background:#1c130bbe;backdrop-filter:blur(5px)}
-#street-ui .dq-panel :is(.dq-scroll,.dq-screen){scrollbar-color:var(--muted) var(--sheet)}
+#street-ui .dq-panel :is(.dq-scroll,.dq-screen){scrollbar-color:var(--paper-muted) var(--sheet)}
 #street-ui.side .paper-clock:first-child{order:5;margin:0 0 0 auto}
 #street-ui .paper-clock [data-sky]:before{content:attr(data-sky);color:var(--seal);margin-right:.25em}
 #street-ui.side .paper-vitals{order:-3;position:relative;padding:.45em 1em .45em 5em;height:auto;gap:.28em}
-.paper-vitals img{position:absolute;left:.7em;top:.55em;width:3.6em;height:4em;object-fit:cover;object-position:top;background:var(--edge);border:2px double var(--muted);border-radius:50%;image-rendering:pixelated}
+.paper-vitals img{position:absolute;left:.7em;top:.55em;width:3.6em;height:4em;object-fit:cover;object-position:top;background:var(--edge);border:2px double var(--paper-muted);border-radius:50%;image-rendering:pixelated}
 #street-ui .paper-vitals .dq-hud-label{display:flex;align-items:center;justify-content:space-between;width:14em;font-size:.91em;font-weight:700}
 .paper-vitals .dq-hud-label:after{content:'';width:8em;height:.58em;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 9%,var(--sheet) 9% 10%),linear-gradient(90deg,var(--bar,var(--leaf)) var(--pct),var(--edge) var(--pct))}
 .paper-vitals .dq-micro-row:first-of-type{--bar:var(--gold)}
@@ -58,7 +58,7 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 
 
 #street-ui .conversation .speaker{background:transparent;border-color:var(--edge)}
-#street-ui .speaker img{border:4px double var(--muted);background:var(--edge);box-shadow:var(--light)}
+#street-ui .speaker img{border:4px double var(--paper-muted);background:var(--edge);box-shadow:var(--light)}
 #street-ui .speaker strong{background:var(--gold);padding:2px 10px;border-radius:var(--r)}
 #street-ui .speaker p{min-height:3.2em}
 .speaker button:after{content:' ▸';display:inline-block;animation:nudge .85s infinite alternate}
@@ -73,4 +73,24 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 #street-ui .dq-event .dq-choice:nth-child(odd){--angle:6deg;animation-delay:.06s}
 #street-ui .dq-event .dq-question .dq-choice:enabled:hover{background:var(--gold)!important}
 @keyframes fan{from{opacity:0;rotate:var(--angle);translate:0 20px}}
+
+
+#street-ui .dq-overlay,#street-ui .dq-overlay .dq-panel{transition:opacity .24s var(--ease),visibility .24s var(--ease),translate .24s var(--ease),scale .24s var(--ease)}
+#street-ui .dq-overlay.off .dq-panel{translate:0 18px;scale:.97;opacity:0}
+#street-ui .dq-overlay.off .dq-phone{translate:0 30%}
+#street-ui .dq-drawer:not(.dq-hidden,[inert]),#street-ui .dq-guide,#street-ui .dq-panel>.dq-panel-head{animation:arrive .3s var(--ease)}
+@keyframes arrive{from{opacity:0;translate:0 16px}}
+#street-ui.reduce *,#street-ui.reduce *:after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+
+
+#street-ui .dq-phone .dq-app svg{stroke:var(--sheet);color:var(--sheet);background:var(--leaf)}
+#street-ui .dq-phone .dq-app.messages svg{background:var(--seal)}
+#street-ui .dq-phone .dq-app.wallet svg{background:var(--paper-muted)}
+#street-ui .dq-phone .dq-app.settings svg{background:var(--ink)}
+#street-ui .dq-panel.dq-phone .dq-lock p{background:var(--ink);padding:.18em .7em;border-radius:var(--r)}
+#street-ui .dq-phone .dq-balance{background:var(--edge)}
+#street-ui .dq-panel .dq-goals small,#street-ui .dq-panel .dq-panel-head small{color:var(--seal)!important;font-weight:700}
+#street-ui .dq-panel .dq-icon svg{stroke:var(--ink)}
+#street-ui .dq-panel .dq-lock-notice svg{stroke:var(--gold)}
+#street-ui .dq-tracker .paper-check{color:var(--seal)!important}
 

@@ -126,6 +126,7 @@ export class StreetOverlay {
   private focusNpc?: string;
   private saves: Promise<boolean> = Promise.resolve(true);
   private lastUnreadCount = 0;
+  private goalCheckedUntil = 0;
   private lastCompletedGoals = 0;
   private clockIsPaused = false;
   private dayOneFeedback?: string;
@@ -138,6 +139,7 @@ export class StreetOverlay {
   /** 第一天目标完成反馈：面板顶部停留 2.5 秒；第三条 2 秒后换成收尾句，随后淡出。 */
   private showDayOneFeedback(text: string, finished: boolean, withSound = true): void {
     this.clearDayOneTimers();
+    this.goalCheckedUntil = performance.now() + 1500;
     this.dayOneFeedback = text;
     this.dayOneOutro = undefined;
     this.dayOneLeaving = false;
@@ -541,8 +543,12 @@ export class StreetOverlay {
       head.append(button('', '指引 H', () => this.guide()));
     head.append(fold);
     this.tracker.append(head);
-    if(this.dayOneFeedback || list.filter(g=>g.complete).length>this.lastCompletedGoals)
-      head.prepend(el('b','paper-check','✓'));
+    if (performance.now() < this.goalCheckedUntil)
+    {
+      const mark = el('b', 'paper-check', '✓');
+      head.prepend(mark);
+      window.setTimeout(() => mark.remove(), 1500);
+    }
     if (this.dayOneFeedback) this.tracker.append(el('div', 'dq-day1-feedback', this.dayOneFeedback));
     else if (this.dayOneOutro) {
       const outro = el('div', 'dq-day1-outro', this.dayOneOutro);
@@ -596,6 +602,7 @@ export class StreetOverlay {
     if (this.phonePage.app === 'lock' && page.app !== 'lock') {
       pixelAudio.play('phone_unlock');
     }
+    if (page.app !== this.phonePage.app) pixelAudio.play('page');
     this.phonePage = page;
     if (page.app === 'messages' && page.id) {
       this.state = readThread(this.state, page.id);
@@ -677,6 +684,7 @@ export class StreetOverlay {
       this.spawnCashFloat(delta);
     }
     if (nextCompleted > this.lastCompletedGoals) {
+      this.goalCheckedUntil = performance.now() + 1500;
       pixelAudio.play('task_complete');
     }
     if (favDelta > 0) {
@@ -831,6 +839,22 @@ export class StreetOverlay {
 
   private renderDrawer(): void {
     const kind = this.drawer.kind;
+    const previous = this.root.dataset.openPanel;
+    this.root.dataset.openPanel = kind;
+    if (previous !== kind) {
+      if (kind === 'report') window.setTimeout(() => {
+        if (this.panel.isConnected && this.drawer.kind === 'report') pixelAudio.play('stamp');
+      }, 335);
+      if (['bag','tasks','event','menu','log','career'].includes(kind)) pixelAudio.play('page');
+      if (kind === 'none' && previous && !this.drawerEl.classList.contains('dq-hidden')) {
+        const ghost = this.drawerEl.cloneNode(true) as HTMLElement;
+        ghost.inert = true;
+        ghost.setAttribute('aria-hidden','true');
+        ghost.style.pointerEvents = 'none';
+        this.drawerEl.after(ghost);
+        ghost.animate([{opacity:1},{opacity:0,translate:'0 12px'}],180).finished.finally(() => ghost.remove());
+      }
+    }
     const modal =
       kind === 'bag' || kind === 'phone' || kind === 'tasks' || kind === 'event' || kind === 'report';
     this.controller.setInputLocked(kind !== 'none');
