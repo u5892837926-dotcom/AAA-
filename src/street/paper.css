@@ -56,3 +56,21 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 .pack-slot.dragging{opacity:.4}
 #street-ui .pack-slot.chosen img{animation:check-in .24s var(--ease)}
 
+
+#street-ui .conversation .speaker{background:transparent;border-color:var(--edge)}
+#street-ui .speaker img{border:4px double var(--muted);background:var(--edge);box-shadow:var(--light)}
+#street-ui .speaker strong{background:var(--gold);padding:2px 10px;border-radius:var(--r)}
+#street-ui .speaker p{min-height:3.2em}
+.speaker button:after{content:' ▸';display:inline-block;animation:nudge .85s infinite alternate}
+@keyframes nudge{to{translate:4px 0}}
+#street-ui .conversation .dq-action-btn:hover{scale:1.025}
+#street-ui .dq-panel .dq-results.dq-scroll{background:repeating-linear-gradient(transparent 0 31px,#9364271f 31px 32px)!important}
+#street-ui .dq-results .quarter-grade em{color:var(--seal)!important;border:4px double currentColor;border-radius:var(--r);animation:stamp .48s var(--ease) both}
+@keyframes stamp{0%,35%{opacity:0;scale:2.4;rotate:14deg}70%{scale:.93;opacity:1}100%{scale:1;rotate:-8deg}}
+#street-ui .dq-results b.gain{color:var(--leaf)!important}
+#street-ui .dq-results b.loss{color:var(--seal)!important}
+#street-ui .dq-event .dq-question .dq-choice{background:var(--fiber)!important;box-shadow:var(--light);margin:8px auto;width:96%;animation:fan .45s var(--ease) backwards;transform-origin:left bottom;--angle:-6deg}
+#street-ui .dq-event .dq-choice:nth-child(odd){--angle:6deg;animation-delay:.06s}
+#street-ui .dq-event .dq-question .dq-choice:enabled:hover{background:var(--gold)!important}
+@keyframes fan{from{opacity:0;rotate:var(--angle);translate:0 20px}}
+
