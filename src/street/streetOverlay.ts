@@ -289,7 +289,14 @@ export class StreetOverlay {
     const rowStam = el('div', 'dq-micro-row');
     this.hudStamEl = el('span', 'dq-hud-label');
     rowStam.append(this.hudStamEl, stamTrack);
-    segVitals.append(rowAp, rowStam);
+    segVitals.classList.add('paper-vitals');
+    const portrait=el('img');
+    portrait.src='./assets/sprites/hero/hero.png';
+    const stressRow=el('div','dq-micro-row');
+    stressRow.append(this.pressure);
+    rowStam.replaceChildren(this.hudStamEl);
+    segVitals.append(portrait,rowAp,rowStam,stressRow);
+    segTime.classList.add('paper-clock');
 
     this.saveBadgeEl = el('span', 'dq-save-badge', this.saveStatusText);
     this.hudBar.append(
@@ -468,6 +475,7 @@ export class StreetOverlay {
     };
     const fallbackTimer = window.setTimeout(cleanup, 1400);
     floatEl.addEventListener('animationend', cleanup, { once: true });
+    floatEl.prepend(icon('wallet'));
     this.cashFloatHost.append(floatEl);
   }
 
@@ -533,6 +541,8 @@ export class StreetOverlay {
       head.append(button('', '指引 H', () => this.guide()));
     head.append(fold);
     this.tracker.append(head);
+    if(this.dayOneFeedback || list.filter(g=>g.complete).length>this.lastCompletedGoals)
+      head.prepend(el('b','paper-check','✓'));
     if (this.dayOneFeedback) this.tracker.append(el('div', 'dq-day1-feedback', this.dayOneFeedback));
     else if (this.dayOneOutro) {
       const outro = el('div', 'dq-day1-outro', this.dayOneOutro);
@@ -697,6 +707,7 @@ export class StreetOverlay {
     this.renderDrawer();
   }
 
+  private pressure = el('span','dq-hud-label');
   private renderHud(): void {
     const hud = getStreetHudSummary(this.state, this.config);
     const periodLabel = PERIOD_LABELS[periodFromClockMinutes(this.state.clockMinutes)];
@@ -707,8 +718,7 @@ export class StreetOverlay {
     this.hudCashEl.textContent = hud.cashText;
     this.hudCareerLabelEl.textContent = `职业 · Lv.${hud.careerLevel}`;
     this.hudCareerNameEl.textContent = hud.careerLabel;
-    this.hudApEl.textContent = `精力 ${hud.energy}/${hud.energyMax}`;
-    this.hudStamEl.textContent = `体力 ${hud.stamina}`;
+
     this.hudStamFillEl.style.width = `${Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.staminaMax)) * 100))}%`;
     this.hudStamFillEl.style.background = hud.stamina < 30 ? '#e28466' : '#8ec49a';
     if (this.controller.side) {
@@ -721,8 +731,21 @@ export class StreetOverlay {
         this.weather;
       this.hudCareerLabelEl.textContent = hud.careerLabel;
       this.hudCareerNameEl.textContent = 'Lv. ' + hud.careerLevel;
-      this.hudStamEl.textContent = '体力 ' + hud.stamina;
+      this.hudPeriodEl.dataset.sky=this.snapshot.rain?'☂':this.snapshot.period===3?'☾':'☀';
     }
+    const meter=(node:HTMLElement,label:string,value:number,max:number,high=false)=>{
+      const fraction=value/Math.max(max,1);
+      const display=label+' '+value+(label==='精力'?'/'+max:'');
+      if(node.textContent!==display){
+        node.textContent=display;
+        if(!this.root.classList.contains('reduce')) node.animate([{transform:'translateY(-3px)'},{transform:'none'}],300);
+      }
+      node.style.setProperty('--pct',Math.min(100,fraction*100)+'%');
+      node.classList.toggle('urgent',high?fraction>=.8:fraction<=.25);
+    }
+    meter(this.hudApEl,'精力',hud.energy,hud.energyMax);
+    meter(this.hudStamEl,'体力',hud.stamina,hud.staminaMax);
+    meter(this.pressure,'压力',this.state.stats.stress,100,true);
     this.saveBadgeEl.textContent = this.saveStatusText;
   }
 

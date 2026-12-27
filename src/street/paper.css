@@ -20,3 +20,21 @@ background:var(--fiber)!important;border:var(--rule)!important;border-radius:var
 #street-ui :is(.dq-panel,.dq-drawer,.dq-guide) svg{stroke:var(--muted)}
 #street-ui .dq-overlay{background:#1c130bbe;backdrop-filter:blur(5px)}
 #street-ui .dq-panel :is(.dq-scroll,.dq-screen){scrollbar-color:var(--muted) var(--sheet)}
+#street-ui.side .paper-clock:first-child{order:5;margin:0 0 0 auto}
+#street-ui .paper-clock [data-sky]:before{content:attr(data-sky);color:var(--seal);margin-right:.25em}
+#street-ui.side .paper-vitals{order:-3;position:relative;padding:.45em 1em .45em 5em;height:auto;gap:.28em}
+.paper-vitals img{position:absolute;left:.7em;top:.55em;width:3.6em;height:4em;object-fit:cover;object-position:top;background:var(--edge);border:2px double var(--muted);border-radius:50%;image-rendering:pixelated}
+#street-ui .paper-vitals .dq-hud-label{display:flex;align-items:center;justify-content:space-between;width:14em;font-size:.91em;font-weight:700}
+.paper-vitals .dq-hud-label:after{content:'';width:8em;height:.58em;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 9%,var(--sheet) 9% 10%),linear-gradient(90deg,var(--bar,var(--leaf)) var(--pct),var(--edge) var(--pct))}
+.paper-vitals .dq-micro-row:first-of-type{--bar:var(--gold)}
+.paper-vitals .dq-micro-row:last-child,.urgent{--bar:var(--seal)}
+#street-ui .dq-tracker{rotate:-.5deg;box-shadow:var(--light)!important}
+.dq-tracker:before{content:'';position:absolute;top:-7px;left:39%;width:22%;height:16px;background:var(--gold);opacity:.72;rotate:3deg}
+#street-ui .dq-tracker button{background:transparent;border-color:var(--edge)}
+#street-ui .dq-tracker svg,#street-ui .dq-dock-btn svg{stroke:var(--seal)}
+#street-ui .dq-hud-bar .dq-cash-float{background:var(--ink);color:var(--gold)!important;padding:.25em .6em;animation-timing-function:var(--ease)}
+.dq-cash-float svg{width:1em;height:1em;stroke:currentColor;fill:none}
+@keyframes heartbeat{50%{opacity:.48}}
+@keyframes check-in{from{transform:scale(2);opacity:0}}
+#street-ui:not(.reduce) .urgent{animation:heartbeat 1.4s infinite}
+.paper-check{animation:check-in .38s var(--ease);color:var(--seal)}
