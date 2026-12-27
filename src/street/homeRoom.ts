@@ -1,0 +1,406 @@
+import { mixColor, type SkyState } from '../engine/cityClock';
+import { expand, type Box } from '../engine/streetMotion';
+import type { FurnitureTier } from '../types/game';
+import type { HomeStationId } from './streetBridge';
+
+export interface HomeVisualLevels {
+  bedLevel: FurnitureTier;
+  deskLevel: FurnitureTier;
+  applianceLevel: FurnitureTier;
+}
+
+// Solid furniture footprints using the exact cafeBounds coordinate system (-378..378, 12..548)
+export const HOME_SOLIDS: Box[] = [
+  expand({ x0: -355, x1: -185, y0: 45, y1: 205 }, 10, 8), // bed
+  expand({ x0: -135, x1: -25, y0: 20, y1: 95 }, 8, 8), // wardrobe + save diary
+  expand({ x0: 145, x1: 345, y0: 32, y1: 148 }, 10, 8), // desk
+  expand({ x0: -355, x1: -195, y0: 265, y1: 395 }, 10, 8), // kitchen
+  expand({ x0: 185, x1: 360, y0: 255, y1: 425 }, 10, 8), // bathroom
+];
+
+export function resolveHomeStation(x: number, y: number): HomeStationId | null {
+  if (x <= -140 && y <= 235) return 'bed';
+  if (x >= -155 && x <= 25 && y <= 135) return 'wardrobe';
+  if (x >= 100 && y <= 195) return 'desk';
+  if (x <= -140 && y >= 235 && y <= 440) return 'kitchen';
+  if (x >= 140 && y >= 220 && y <= 455) return 'bathroom';
+  return null;
+}
+
+export function drawHomeRoom(params: {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  nowMs: number;
+  sky: SkyState;
+  rain: boolean;
+  levels: HomeVisualLevels;
+  playerY: number;
+  nearStation: HomeStationId | null;
+  wood: HTMLImageElement;
+  rug: HTMLImageElement;
+  drawPlayer: () => void;
+}): void {
+  const { ctx: g, sky, rain, levels, playerY, nearStation, wood, rug, drawPlayer } = params;
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const ground = (x: number, y: number, w: number, d: number, color: string, z = 0) => {
+    g.save();
+    g.transform(1, 0, 0.36, 0.62, x + 0.36 * y, 0.62 * y - z);
+    rect(0, 0, w, d, color);
+    g.restore();
+  };
+  const box = (
+    x: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    front: string,
+    top: string,
+    side = '#5b3f30',
+    z = 0,
+  ) => {
+    g.save();
+    g.translate(x + 0.36 * y, 0.62 * y - z);
+    g.save();
+    g.transform(0.36, 0.62, 0, 1, 0, 0);
+    rect(-d, -h, d, h, side);
+    g.restore();
+    rect(0, -h, w, h, front);
+    rect(0, -1, w, 1, '#26141955');
+    g.restore();
+    ground(x, y - d, w, d, top, z + h);
+  };
+  const halo = (x: number, y: number, r: number, color: string) => {
+    g.save();
+    const base = color.slice(0, 7);
+    const alpha = color.length === 9 ? parseInt(color.slice(7, 9), 16) / 255 : 1;
+    const at = (f: number) =>
+      base +
+      Math.round(Math.max(0, Math.min(1, alpha * f)) * 255)
+        .toString(16)
+        .padStart(2, '0');
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, at(1));
+    grad.addColorStop(0.45, at(0.4));
+    grad.addColorStop(1, base + '00');
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.restore();
+  };
+  const textAt = (t: string, x: number, y: number, size = 11, color = '#fff5d8') => {
+    g.fillStyle = color;
+    g.font = size + 'px "Fusion Pixel 12px Proportional zh_hans",sans-serif';
+    g.textAlign = 'center';
+    g.fillText(t, x, y);
+  };
+  const tag = (label: string, x: number, y: number, active: boolean) => {
+    const w = label.length * 11 + 22;
+    rect(x - w / 2, y - 13, w, 16, active ? '#3a2214f0' : '#1b1414cc');
+    if (active) {
+      g.strokeStyle = '#ffcf73';
+      g.lineWidth = 1;
+      g.strokeRect(x - w / 2, y - 13, w, 16);
+    }
+    textAt(label, x, y - 1, 10, active ? '#ffd878' : '#efe3c6');
+  };
+
+  // Dark outer backdrop matching cafeShell
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = mixColor('#141118', '#090b16', sky.night);
+  g.fillRect(0, 0, params.width, params.height);
+  g.restore();
+
+  // Floor slab (exact cafeBounds dimensions)
+  box(-412, 558, 824, 558, 20, '#3a251f', '#6b4a36', '#1e1620', -20);
+  g.save();
+  g.transform(1, 0, 0.36, 0.62, 0, 0);
+  if (wood.naturalWidth) {
+    const pat = g.createPattern(wood, 'repeat');
+    if (pat) {
+      pat.setTransform(new DOMMatrix().scale(1.8));
+      g.fillStyle = pat;
+      g.fillRect(-402, 0, 804, 554);
+    }
+  } else {
+    rect(-402, 0, 804, 554, '#8d6446');
+  }
+  rect(-402, 0, 804, 554, '#361c1522');
+  // Subtle bathroom cement/tile floor zone
+  rect(180, 250, 215, 200, levels.applianceLevel >= 3 ? '#dce6e8cc' : levels.applianceLevel === 2 ? '#c4ccd0cc' : '#858886bb');
+  if (levels.applianceLevel >= 2) {
+    for (let tx = 180; tx < 395; tx += 22) rect(tx, 250, 1, 200, '#5f748044');
+    for (let ty = 250; ty < 450; ty += 22) rect(180, ty, 215, 1, '#5f748044');
+  }
+  // Rug grows richer with bed tier
+  if (levels.bedLevel >= 2) {
+    if (rug.naturalWidth) g.drawImage(rug, -345, 210, 205, 92);
+    rect(-345, 210, 205, 92, levels.bedLevel === 3 ? '#8c3d3240' : '#4a6b5e35');
+  }
+  if (levels.bedLevel === 3 && rug.naturalWidth) {
+    g.drawImage(rug, -85, 195, 180, 165);
+    rect(-85, 195, 180, 165, '#c48d4e2a');
+  }
+  g.restore();
+
+  // Back plaster wall + side walls
+  box(-412, 0, 824, 20, 196, '#d9cbb4', '#a89278', '#685143');
+  rect(-402, -196, 804, 34, '#e5d9c4');
+  rect(-402, -8, 804, 8, '#6e4e38'); // baseboard
+  // Side walls
+  for (const sx of [-412, 396]) {
+    box(sx, 558, 16, 558, 118, '#7a5943', '#d4be9e', '#584138');
+  }
+  // Framed rooftop window on north wall (center-right above desk/aisle)
+  const winX = 28;
+  const winY = -152;
+  const winW = 104;
+  const winH = 82;
+  rect(winX - 4, winY - 4, winW + 8, winH + 8, '#4a3225');
+  const skyPane = mixColor('#8eb6d8', '#152242', sky.night);
+  rect(winX, winY, winW, winH, skyPane);
+  if (sky.night > 0.35) {
+    rect(winX + 18, winY + 18, 2, 2, '#fff5cc');
+    rect(winX + 74, winY + 14, 2, 2, '#fff5cc');
+    rect(winX + 62, winY + 40, 2, 2, '#fff5cc');
+    rect(winX + 10, winY + 56, 84, 26, '#2b3348');
+    rect(winX + 24, winY + 62, 6, 8, '#ffbe66');
+    rect(winX + 54, winY + 66, 6, 8, '#ffbe66');
+  } else {
+    rect(winX + 10, winY + 58, 84, 24, '#8b999c');
+  }
+  if (rain) {
+    g.strokeStyle = '#d4ebff88';
+    g.lineWidth = 1;
+    for (let i = 0; i < 16; i++) {
+      const rx = winX + ((i * 7 + params.nowMs * 0.02) % winW);
+      const ry = winY + ((i * 19 + params.nowMs * 0.14) % winH);
+      g.beginPath();
+      g.moveTo(rx, ry);
+      g.lineTo(rx - 2, Math.min(winY + winH, ry + 10));
+      g.stroke();
+    }
+  }
+  rect(winX + winW / 2 - 1, winY, 2, winH, '#4a3225');
+  rect(winX, winY + winH / 2 - 1, winW, 2, '#4a3225');
+  rect(winX - 6, winY + winH, winW + 12, 4, '#b89f82');
+
+  // Top-floor wall-mounted AC unit (appliance Lv.3!)
+  if (levels.applianceLevel === 3) {
+    rect(-250, -162, 86, 26, '#f0eee8');
+    rect(-246, -142, 78, 4, '#a8b0b5');
+    rect(-176, -156, 5, 5, '#4ee07a');
+  }
+  // Framed art print & wall shelf on Lv.3 bed / desk
+  if (levels.bedLevel === 3) {
+    rect(-330, -142, 48, 38, '#3f281b');
+    rect(-326, -138, 40, 30, '#e8cfa6');
+    rect(-322, -124, 32, 12, '#6f8e7e');
+    rect(-302, -134, 10, 10, '#df9352');
+  }
+  if (levels.deskLevel === 3) {
+    box(155, -2, 180, 16, 8, '#5a3a28', '#8a5d40', '#3f281d', 98);
+    for (let k = 0; k < 9; k++) {
+      rect(168 + k * 14, -128 - (k % 3) * 4, 10, 22 + (k % 3) * 4, ['#8c3c30', '#3c6258', '#c88d3a', '#48526e'][k % 4]);
+    }
+  }
+  // Hanging warm ceiling light fixture
+  rect(-4, -196, 3, 52, '#3d302a');
+  g.fillStyle = '#c47b3a';
+  g.beginPath();
+  g.arc(-2, -134, 16, Math.PI, Math.PI * 2);
+  g.fill();
+  rect(-10, -134, 16, 5, '#fff4b8');
+  halo(-2, -126, 95, '#ffca6e55');
+
+  // South exit mat
+  ground(-56, 526, 112, 26, '#8a523e');
+  ground(-50, 530, 100, 18, '#5d3228');
+
+  // Y-sorted room furniture stations
+  type Layer = { y: number; paint: () => void };
+  const layers: Layer[] = [];
+
+  // 1. BED (top-left) — clearly distinct Lv.1 / Lv.2 / Lv.3
+  layers.push({
+    y: 205,
+    paint: () => {
+      const b = levels.bedLevel;
+      const w = b === 3 ? 168 : b === 2 ? 152 : 138;
+      const d = b === 3 ? 132 : b === 2 ? 120 : 108;
+      const frame = b === 3 ? '#5e3c2c' : b === 2 ? '#8f5f3c' : '#6c747a';
+      const blanket = b === 3 ? '#d8825a' : b === 2 ? '#5d8a74' : '#6e849e';
+      box(-352, 198, w, d, b === 3 ? 28 : 22, frame, '#f0eadb', '#3f302c');
+      // Headboard
+      box(-352, 198 - d + 12, w, 12, b === 3 ? 58 : b === 2 ? 44 : 28, b === 3 ? '#a07258' : frame, frame, '#3f302c');
+      // Blanket & pillows
+      ground(-346, 198 - d + 42, w - 12, d - 44, blanket, b === 3 ? 29 : 23);
+      ground(-342, 198 - d + 16, 48, 22, '#fff9ee', b === 3 ? 33 : 26);
+      if (b === 3) ground(-282, 198 - d + 16, 48, 22, '#fff9ee', 33);
+      if (b >= 2) {
+        // Nightstand + warm bedside lamp on Lv.3
+        box(-352 + w + 8, 124, 34, 30, 26, '#6e4730', '#a67550', '#442d20');
+        if (b === 3) {
+          const lx = -352 + w + 25 + 0.36 * 112;
+          const ly = 0.62 * 112 - 38;
+          rect(lx - 2, ly + 4, 4, 10, '#443228');
+          rect(lx - 8, ly - 8, 16, 12, '#ffe199');
+          halo(lx, ly - 2, 48, '#ffbe5566');
+        }
+      }
+      tag(`床铺 Lv.${b} · 睡觉 E`, -268 + 0.36 * 118, 0.62 * 118 - 44, nearStation === 'bed');
+    },
+  });
+
+  // 2. WARDROBE + DIARY SAVE POINT (north-center-left)
+  layers.push({
+    y: 95,
+    paint: () => {
+      box(-132, 92, 94, 48, 118, '#7a5136', '#a87552', '#4c3222');
+      const u = -132 + 0.36 * 92;
+      const v = 0.62 * 92;
+      rect(u + 46, v - 114, 2, 110, '#3e271a');
+      rect(u + 39, v - 64, 4, 14, '#e3be76');
+      rect(u + 51, v - 64, 4, 14, '#e3be76');
+      // Suitcase beside wardrobe
+      box(-32, 86, 26, 18, 30, '#9c4b39', '#bc634c', '#5e2e24');
+      // Diary notebook save icon
+      rect(u + 14, v - 126, 16, 10, '#f2e0b4');
+      rect(u + 15, v - 124, 14, 2, '#9d4332');
+      tag('衣柜/日记存档 E', u + 47, v - 128, nearStation === 'wardrobe');
+    },
+  });
+
+  // 3. DESK (top-right) — clearly distinct Lv.1 / Lv.2 / Lv.3
+  layers.push({
+    y: 148,
+    paint: () => {
+      const dk = levels.deskLevel;
+      const top = dk === 3 ? '#6b4732' : dk === 2 ? '#b88858' : '#e6e8ec';
+      const leg = dk === 3 ? '#3b2820' : dk === 2 ? '#785032' : '#96a0a8';
+      const w = dk === 3 ? 190 : dk === 2 ? 156 : 124;
+      box(152, 116, w, 58, 36, leg, top, '#3c2e28');
+      const u = 152 + 0.36 * 116;
+      const v = 0.62 * 116 - 36;
+      if (dk === 1) {
+        // Blue plastic stool + notepad
+        box(196, 152, 26, 22, 18, '#3d74b0', '#5492d4', '#2c5380');
+        rect(u + 24, v - 6, 24, 10, '#fff7dc');
+      } else if (dk === 2) {
+        // Wood chair + glowing lamp + books
+        box(212, 152, 32, 26, 20, '#6c472d', '#a27048', '#462c1c');
+        rect(u + 20, v - 22, 18, 22, '#2d3b42');
+        rect(u + 22, v - 28, 14, 8, '#ffe088');
+        halo(u + 29, v - 20, 32, '#ffd06655');
+        rect(u + 68, v - 14, 24, 6, '#9c4034');
+        rect(u + 70, v - 20, 22, 6, '#3a6c5a');
+      } else {
+        // Dual monitors + ergonomic chair + desk lamp
+        box(228, 154, 38, 30, 24, '#2b323a', '#444f5a', '#1d2228');
+        box(228, 154, 38, 8, 52, '#252c34', '#38414c', '#181d22');
+        for (const mx of [28, 88]) {
+          rect(u + mx, v - 42, 52, 34, '#1b2026');
+          rect(u + mx + 3, v - 39, 46, 28, '#5eb8e0');
+          rect(u + mx + 6, v - 34, 28, 4, '#fff2c2aa');
+          rect(u + mx + 6, v - 26, 36, 3, '#bce8ffaa');
+          halo(u + mx + 26, v - 25, 28, '#66c4ee44');
+        }
+        rect(u + 150, v - 26, 16, 10, '#ffe499');
+        halo(u + 158, v - 20, 36, '#ffd27755');
+      }
+      tag(`书桌 Lv.${dk} · 学习/接单 E`, u + w / 2, v - 50, nearStation === 'desk');
+    },
+  });
+
+  // 4. KITCHENETTE (mid-left) — clearly distinct Lv.1 / Lv.2 / Lv.3
+  layers.push({
+    y: 395,
+    paint: () => {
+      const app = levels.applianceLevel;
+      const counterColor = app === 3 ? '#d8e0e4' : app === 2 ? '#b8b0a0' : '#7a7e82';
+      const frontColor = app === 3 ? '#4c6d64' : app === 2 ? '#8f6948' : '#585c60';
+      box(-352, 388, 152, 58, 42, frontColor, counterColor, '#343638');
+      const u = -352 + 0.36 * 388;
+      const v = 0.62 * 388 - 42;
+      // Induction stove(s) + kettle/pot
+      rect(u + 18, v - 14, 28, 8, '#1e2226');
+      rect(u + 24, v - 26, 16, 14, '#c46a46');
+      if (app >= 2) {
+        rect(u + 54, v - 14, 28, 8, '#1e2226');
+        rect(u + 92, v - 22, 24, 18, '#f0eae0'); // rice cooker
+        // Mini-fridge (Lv.2) or tall fridge (Lv.3)
+        const fh = app === 3 ? 104 : 64;
+        box(-208, 386, 46, 46, fh, '#e2eaee', '#f6f8fa', '#b4c2c9');
+      }
+      if (app === 3) {
+        // Range hood + warm under-cabinet strip
+        box(-348, 368, 118, 28, 24, '#aeb8be', '#cdd4d8', '#7d868c', 92);
+        rect(u + 12, v - 48, 108, 3, '#ffe49e');
+        halo(u + 66, v - 36, 48, '#ffd47855');
+      }
+      // Soy sauce bottle
+      rect(u + 8, v - 18, 5, 14, '#5a3222');
+      tag(`小厨房 Lv.${app} · 做饭 E`, u + 76, v - (app === 3 ? 68 : 34), nearStation === 'kitchen');
+    },
+  });
+
+  // 5. BATHROOM (mid-right) — clearly distinct Lv.1 / Lv.2 / Lv.3
+  layers.push({
+    y: 425,
+    paint: () => {
+      const app = levels.applianceLevel;
+      const wallFront = app === 3 ? '#cbe3ea99' : app === 2 ? '#e2e6e8' : '#969894';
+      const wallTop = app === 3 ? '#eef8fa' : app === 2 ? '#cfd4d8' : '#787a76';
+      box(188, 326, 168, 16, app === 3 ? 98 : app === 2 ? 78 : 56, wallFront, wallTop, '#6e767a');
+      const u = 188 + 0.36 * 326;
+      const v = 0.62 * 326;
+      if (app === 1) {
+        // Cold shower pipe + plastic bucket
+        rect(u + 122, v - 82, 4, 82, '#6c7276');
+        rect(u + 114, v - 84, 16, 4, '#545a5e');
+        rect(u + 34, v + 12, 20, 22, '#c85e4c');
+      } else if (app === 2) {
+        // Electric water heater + red indicator + striped curtain
+        rect(u + 32, v - 76, 44, 24, '#f0f4f6');
+        rect(u + 36, v - 58, 5, 5, '#ff4838');
+        for (let sx = 92; sx < 156; sx += 10) {
+          rect(u + sx, v - 72, 10, 68, Math.floor(sx / 10) % 2 === 0 ? '#6ea6c4' : '#eef5f8');
+        }
+      } else {
+        // Rainfall thermostatic shower + backlit mirror
+        rect(u + 118, v - 94, 4, 94, '#b8c4cc');
+        rect(u + 96, v - 96, 36, 5, '#d4e0e6');
+        g.fillStyle = '#fff5d8ee';
+        g.beginPath();
+        g.arc(u + 46, v - 58, 18, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#a8cad8';
+        g.beginPath();
+        g.arc(u + 46, v - 58, 14, 0, Math.PI * 2);
+        g.fill();
+        halo(u + 46, v - 58, 34, '#fff0c466');
+      }
+      tag(`卫生间 Lv.${app} · 洗澡 E`, u + 84, v - 104, nearStation === 'bathroom');
+    },
+  });
+
+  layers.push({ y: playerY, paint: drawPlayer });
+  layers.sort((a, b) => a.y - b.y);
+  for (const l of layers) l.paint();
+
+  // Exit label
+  rect(-36, 316, 72, 16, '#251812da');
+  textAt('出口 ↓ E', 0, 328, 11, '#fff0c8');
+
+  // Subtle ambient indoor tint
+  g.save();
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = sky.interiorTint;
+  g.globalAlpha = 0.25 + 0.35 * sky.night;
+  g.fillRect(-1200, -600, 2400, 1400);
+  g.restore();
+}

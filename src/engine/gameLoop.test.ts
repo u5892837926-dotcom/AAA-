@@ -92,7 +92,7 @@ describe('东桥街 v4 核心引擎与全系统验证', () => {
     expect(config.locations.filter((l) => l.mapId === 'business').length).toBe(12);
     expect(config.locations.filter((l) => l.mapId === 'living').length).toBe(8);
     expect(config.careers.length).toBe(9);
-    expect(config.items.length).toBe(43);
+    expect(config.items.length).toBe(46);
   });
 
   it('混合式声望与热度档位映射正确', () => {

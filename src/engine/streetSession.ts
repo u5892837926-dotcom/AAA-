@@ -907,6 +907,15 @@ export function getStreetShopActions(
         getItemBuyView(
           state,
           config,
+          'grocery_pack',
+          'store_buy_grocery',
+          '买买菜食材包',
+          '青菜鸡蛋豆腐组合，带回出租屋小厨房做饭不花钱。',
+          1,
+        ),
+        getItemBuyView(
+          state,
+          config,
           'energy_drink',
           'store_buy_energy',
           '买魔瓜功能饮料',
@@ -1537,6 +1546,7 @@ export function executeStreetShopAction(
         { enabled: true, favorGain: 5 },
       );
     }
+    if (actionId === 'store_buy_grocery') return finish(buyShopItem(state, config, 'grocery_pack'));
     if (actionId === 'store_buy_energy') return buyWithStoreMarkup('energy_drink', true);
     if (actionId === 'store_buy_med') return buyWithStoreMarkup('medicine_kit', true);
     if (actionId === 'store_buy_tea') return buyWithStoreMarkup('tea_gift_box', false);

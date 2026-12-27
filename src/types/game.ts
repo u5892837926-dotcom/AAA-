@@ -1027,6 +1027,20 @@ export interface StreetJournal {
   };
 }
 
+export type FurnitureTier = 1 | 2 | 3;
+export type HomeFurnitureCategory = 'bed' | 'desk' | 'appliance';
+
+export interface HomeState {
+  bedLevel: FurnitureTier;
+  deskLevel: FurnitureTier;
+  applianceLevel: FurnitureTier;
+  sleepsThisTurn?: number;
+  cookedThisTurn?: number;
+  showeredThisTurn?: number;
+  deskWorkThisTurn?: number;
+  lastResetTurn?: number;
+}
+
 export interface AudioPreferences {
   music: number; // 0..100
   effects: number; // 0..100
@@ -1058,6 +1072,7 @@ export interface GameState {
   liuArc?: LiuArcState;
   chenArc?: ChenArcState;
   zhouArc?: ZhouArcState;
+  homeState?: HomeState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
   routeLedger?: Record<string, RouteLedgerEntry>;
   /** 路线营收临时倍率（预警事件的停工 / 减量 / 停三成） */

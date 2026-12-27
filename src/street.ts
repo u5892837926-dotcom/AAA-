@@ -2,6 +2,7 @@ import { paperWipe } from './street/chapters';
 import {
   RESIDENTIAL_BOUNDS,
   RESIDENTIAL_BUILDINGS,
+  RESIDENTIAL_HOME_DOOR,
   RESIDENTIAL_KIOSK,
   RESIDENTIAL_LANDLORD_DOOR,
   RESIDENTIAL_SOLIDS,
@@ -10,6 +11,7 @@ import {
   isAtAlleyPortal,
   resolveResidentialProximity,
 } from './engine/residentialMotion';
+import { HOME_SOLIDS, drawHomeRoom, resolveHomeStation } from './street/homeRoom';
 import { drawResidentialScene, type ResidentialNeighborRender } from './street/residentialScene';
 import {
   advanceDriver,
@@ -1104,6 +1106,7 @@ function perfStats(arr: number[]) {
   return { avg: Number(avg.toFixed(2)), p95: Number(p95.toFixed(2)) };
 }
 let zone: StreetZone = 'street';
+let homeInside = false;
 let lastAlleyIndex = 2;
 let homeVisualState: HomeVisualState = {
   renting: false,
@@ -1129,11 +1132,53 @@ function isKioskOpenAt(m: number): boolean {
   const norm = ((m % 1440) + 1440) % 1440;
   return norm >= 390 && norm < 1350;
 }
+function enterHomeRoom() {
+  if (menuViewMode) return;
+  paperWipe(c);
+  zone = 'residential';
+  inside = true;
+  homeInside = true;
+  resetContactFeedback();
+  umbrellaProgress = 0;
+  player.x = 0;
+  player.y = 505;
+  player.facing = 'up';
+  player.dir = 1;
+  player.stride = 0;
+  player.moving = false;
+  const t = cafeTarget(player);
+  camera.x = t.x;
+  camera.y = t.y;
+  keys.clear();
+  pixelAudio.play('door');
+  emitStateChange(true);
+}
+function leaveHomeRoom() {
+  if (menuViewMode) return;
+  paperWipe(c);
+  zone = 'residential';
+  inside = false;
+  homeInside = false;
+  resetContactFeedback();
+  umbrellaProgress = 0;
+  player.x = RESIDENTIAL_HOME_DOOR.x;
+  player.y = RESIDENTIAL_HOME_DOOR.y + 22;
+  player.facing = 'down';
+  player.dir = 1;
+  player.stride = 0;
+  player.moving = false;
+  camera.x = player.x;
+  camera.y = player.y;
+  keys.clear();
+  pixelAudio.play('door');
+  emitStateChange(true);
+}
 function enterResidentialZone(alleyIdx = 2) {
   if (menuViewMode) return;
   lastAlleyIndex = Math.max(0, Math.min(streetLanes.length - 1, alleyIdx));
   paperWipe(c);
   inside = false;
+  homeInside = false;
   zone = 'residential';
   resetContactFeedback();
   umbrellaProgress = 0;
@@ -1153,6 +1198,7 @@ function leaveResidentialZone() {
   if (menuViewMode) return;
   paperWipe(c);
   inside = false;
+  homeInside = false;
   zone = 'street';
   resetContactFeedback();
   umbrellaProgress = 0;
@@ -1174,7 +1220,26 @@ function draw() {
   applyCamera(g);
   g.imageSmoothingEnabled = false;
 
-  if (inside) {
+  if (inside && homeInside) {
+    drawHomeRoom({
+      ctx: g,
+      width: c.width,
+      height: c.height,
+      nowMs: last,
+      sky: sky(),
+      rain,
+      levels: {
+        bedLevel: homeVisualState.bedLevel,
+        deskLevel: homeVisualState.deskLevel,
+        applianceLevel: homeVisualState.applianceLevel,
+      },
+      playerY: player.y,
+      nearStation: resolveHomeStation(player.x, player.y),
+      wood: material.wood,
+      rug: material.rug,
+      drawPlayer: () => person(player, -1),
+    });
+  } else if (inside) {
     if (block.height !== 1900) paintBlock();
     const t0 = PERF_ON ? performance.now() : 0;
     room();
@@ -1282,6 +1347,29 @@ let lastDiscreteKey = '';
 const interactListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 const changeListeners = new Set<(snap: StreetWorldSnapshot) => void>();
 function getWorldSnapshot(): StreetWorldSnapshot {
+  if (inside && homeInside) {
+    const canExitCafe = Math.abs(player.x) <= 52 && player.y >= 490;
+    const homeStation = resolveHomeStation(player.x, player.y) ?? undefined;
+    return {
+      x: player.x,
+      y: player.y,
+      inside: true,
+      zone: 'residential',
+      room: 'home',
+      period,
+      rain,
+      minute: sandbox ? Math.floor(minute) : undefined,
+      shopsOpen: sandbox
+        ? Object.fromEntries(STREET_SHOP_CENTERS.map((shop) => [shop.id, isShopOpenAt(shop.id, minute)]))
+        : undefined,
+      nearestShopId: null,
+      nearestShopName: null,
+      canEnterCafe: false,
+      canExitCafe,
+      nearCafeBar: false,
+      homeStation,
+    };
+  }
   if (zone === 'residential' && !inside) {
     const rprox = resolveResidentialProximity(player.x, player.y, getResidentialNeighbors());
     return {
@@ -1471,7 +1559,26 @@ function drawPersonShadow(p: StreetPerson, step: number) {
   let dx = -16;
   let dy = 8;
   let alpha = rain ? 0.18 : 0.36;
-  if (inside) {
+  if (inside && homeInside) {
+    drawHomeRoom({
+      ctx: g,
+      width: c.width,
+      height: c.height,
+      nowMs: last,
+      sky: sky(),
+      rain,
+      levels: {
+        bedLevel: homeVisualState.bedLevel,
+        deskLevel: homeVisualState.deskLevel,
+        applianceLevel: homeVisualState.applianceLevel,
+      },
+      playerY: player.y,
+      nearStation: resolveHomeStation(player.x, player.y),
+      wood: material.wood,
+      rug: material.rug,
+      drawPlayer: () => person(player, -1),
+    });
+  } else if (inside) {
     dx = -8 - 10 * (1 - s.night);
     dy = 6 + 3 * (1 - s.night);
     alpha = 0.24 + 0.08 * (1 - s.night);
@@ -1676,9 +1783,11 @@ function tick(now: number) {
         ? alleyBounds(player)
         : streetBounds;
   const solids = inside
-    ? sandbox
-      ? [...rooms[roomIndex].solids, { x0: -118, x1: -69, y0: 115, y1: 186 }]
-      : rooms[roomIndex].solids
+    ? homeInside
+      ? HOME_SOLIDS
+      : sandbox
+        ? [...rooms[roomIndex].solids, { x0: -118, x1: -69, y0: 115, y1: 186 }]
+        : rooms[roomIndex].solids
     : zone === 'residential'
       ? RESIDENTIAL_SOLIDS
       : [...geometry.streetSolids, ...trafficBoxes];
@@ -2358,6 +2467,17 @@ function room() {
 }
 function enterDemo(e: KeyboardEvent) {
   if (inputLocked || e.repeat || e.key.toLowerCase() !== 'e') return;
+  if (inside && homeInside) {
+    const snap = getWorldSnapshot();
+    if (snap.canExitCafe) {
+      leaveHomeRoom();
+      return;
+    }
+    if (snap.homeStation) {
+      for (const listener of interactListeners) listener(snap);
+    }
+    return;
+  }
   if (zone === 'street' && !inside && sandbox) {
     const portal = isAtAlleyPortal(player.x, player.y);
     if (portal !== null) {
@@ -4600,6 +4720,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
   function arrive(x:number){
     paperWipe(c);
     zone='street';
+    homeInside=false;
     placeAtDoor(false);
     player.x=camera.x=x;
     player.y=camera.y=128;
@@ -4656,6 +4777,12 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
     leaveResidential() {
       leaveResidentialZone();
     },
+    enterHome() {
+      enterHomeRoom();
+    },
+    leaveHome() {
+      leaveHomeRoom();
+    },
     setHomeVisualState(visual) {
       homeVisualState = visual;
       emitStateChange(true);
@@ -4676,6 +4803,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
         keys.clear();
         resetContactFeedback();
         zone = 'street';
+        homeInside = false;
         if (inside) placeAtDoor(false);
         minute = clockMinutesFromPeriod(2); // golden dusk with warm shop lights, lamps & festoons
         period = 2;
@@ -4728,6 +4856,8 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
       reset: perfReset,
       enterResidential: () => enterResidentialZone(lastAlleyIndex),
       leaveResidential: () => leaveResidentialZone(),
+      enterHome: () => enterHomeRoom(),
+      leaveHome: () => leaveHomeRoom(),
       setPlayerPos(x: number, y: number) {
         player.x = camera.x = x;
         player.y = camera.y = y;

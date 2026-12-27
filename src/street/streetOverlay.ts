@@ -79,10 +79,31 @@ import {
   type StreetWorldSnapshot,
 } from './streetBridge';
 
+import {
+  FURNITURE_CATALOG,
+  FURNITURE_LABELS,
+  HOME_COOK_FALLBACK_COST,
+  HOME_MAX_COOKS,
+  HOME_MAX_DESK_WORK,
+  HOME_MAX_ENERGY_SLEEPS,
+  HOME_MAX_SHOWERS,
+  cookAtHome,
+  ensureHomeState,
+  getHomeAccessStatus,
+  showerAtHome,
+  sleepAtHome,
+  studyAtHomeDesk,
+  upgradeHomeFurniture,
+  workAtHomeDesk,
+} from '../engine/homeEngine';
+import { getInventoryState } from '../engine/inventoryEngine';
+import { ensureChenArc } from '../engine/chenArcEngine';
+import type { HomeFurnitureCategory } from '../types/game';
 import { travel, destination, shops, fare } from './sideState';
 type DrawerMode =
   | { kind: 'none' }
   | { kind: 'shop' | 'talk'; shopId: StreetShopId }
+  | { kind: 'home' }
   | { kind: 'phone' | 'tasks' | 'event' | 'report' }
   | { kind: 'career' | 'map' | 'bag' | 'log' }
   | { kind: 'menu' };
@@ -365,7 +386,11 @@ export class StreetOverlay {
 
     this.unsubs.push(
       this.controller.onInteract((snap) => {
-        if (snap.speakerShop) this.openDrawer({ kind: 'talk', shopId: snap.speakerShop });
+        if (snap.room === 'home' && snap.homeStation) {
+          this.openDrawer({ kind: 'home' });
+        } else if (snap.nearHomeDoor) {
+          this.tryEnterHome();
+        } else if (snap.speakerShop) this.openDrawer({ kind: 'talk', shopId: snap.speakerShop });
         else if (snap.nearestShopId) {
           this.openDrawer({ kind: 'shop', shopId: snap.nearestShopId });
         }
@@ -452,6 +477,31 @@ export class StreetOverlay {
       );
     }
     if (!loadedFromSave && this.controller.side && !this.mandatory) this.guide();
+    this.syncHomeVisuals();
+  }
+
+  private syncHomeVisuals(): void {
+    const home = ensureHomeState(this.state);
+    this.controller.setHomeVisualState?.({
+      renting: ensureChenArc(this.state).renting,
+      bedLevel: home.bedLevel,
+      deskLevel: home.deskLevel,
+      applianceLevel: home.applianceLevel,
+    });
+  }
+
+  private tryEnterHome(): void {
+    const access = getHomeAccessStatus(this.state);
+    if (!access.allowed) {
+      pixelAudio.play('alert');
+      this.controller.showDoorNotice?.(access.notice);
+      this.showToast(access.notice);
+      return;
+    }
+    this.controller.enterHome?.();
+    if (access.status === 'arrears_warning') {
+      this.showToast(access.notice);
+    }
   }
 
   destroy(): void {
@@ -632,6 +682,18 @@ export class StreetOverlay {
       this.controller.leaveResidential?.();
       return;
     }
+    if (this.snapshot.nearHomeDoor) {
+      this.tryEnterHome();
+      return;
+    }
+    if (this.snapshot.room === 'home' && this.snapshot.canExitCafe) {
+      this.controller.leaveHome?.();
+      return;
+    }
+    if (this.snapshot.room === 'home' && this.snapshot.homeStation) {
+      this.openDrawer({ kind: 'home' });
+      return;
+    }
     if (this.snapshot.entrance || this.snapshot.canEnterCafe || this.snapshot.canExitCafe) {
       this.controller.toggleInsideCafe();
       return;
@@ -718,6 +780,7 @@ export class StreetOverlay {
     if (dayOneHit)
       this.showDayOneFeedback(DAY_ONE_GOALS[dayOneHit].feedback, dayOneFinished, false);
 
+    this.syncHomeVisuals();
     this.syncTime();
     void this.save();
     this.renderAll();
@@ -824,7 +887,19 @@ export class StreetOverlay {
     } else if (this.snapshot.canExitResidential) {
       label = '返回东桥街';
     } else if (this.snapshot.nearHomeDoor) {
-      label = '3号楼 · 进入出租屋（顶楼单间）';
+      const access = getHomeAccessStatus(this.state);
+      label = access.allowed ? '3号楼 · 进入出租屋（顶楼单间）' : '3号楼 · 未解锁（去2号楼找陈姐）';
+    } else if (this.snapshot.room === 'home' && this.snapshot.canExitCafe) {
+      label = '走出出租屋';
+    } else if (this.snapshot.room === 'home' && this.snapshot.homeStation) {
+      const names = {
+        bed: '床铺 · 睡觉与升级',
+        desk: '书桌 · 学习与接单',
+        kitchen: '小厨房 · 做饭',
+        bathroom: '卫生间 · 洗澡',
+        wardrobe: '衣柜 · 日记存档与家具',
+      };
+      label = names[this.snapshot.homeStation];
     } else if (this.snapshot.nearLandlordBoard) {
       label = '2号楼 · 找陈姐（租房与交租）';
     } else if (this.snapshot.nearNeighborName) {
@@ -909,6 +984,7 @@ export class StreetOverlay {
     this.drawerEl.replaceChildren();
     if (!modal) {
       if (this.drawer.kind === 'map' || this.drawer.kind === 'log') this.renderExtra(this.drawer.kind);
+      else if (this.drawer.kind === 'home') this.renderHomeDrawer();
       else if (this.drawer.kind === 'shop' || this.drawer.kind === 'talk')
         this.renderShopDrawer(this.drawer.shopId);
       else if (kind === 'career') this.renderCareerDrawer();
@@ -1013,6 +1089,122 @@ export class StreetOverlay {
     closeBtn.addEventListener('click', () => this.openDrawer({ kind: 'none' }));
     head.append(info, closeBtn);
     return head;
+  }
+
+  private renderHomeDrawer(): void {
+    const home = ensureHomeState(this.state);
+    const access = getHomeAccessStatus(this.state);
+    const groceryCount = getInventoryState(this.state).items
+      .filter((s) => s.itemId === 'grocery_pack')
+      .reduce((n, s) => n + s.quantity, 0);
+
+    this.drawerEl.append(
+      this.createDrawerHeader(
+        '出租屋 · 顶楼单间',
+        `床 Lv.${home.bedLevel} · 书桌 Lv.${home.deskLevel} · 家电 Lv.${home.applianceLevel}`,
+      ),
+    );
+    const body = el('div', 'dq-drawer-body');
+    if (access.status === 'arrears_warning') {
+      body.append(el('div', 'dq-quote', access.notice));
+    }
+
+    const addHomeBtn = (label: string, detail: string, tag: string, onClick: () => void, disabled = false) => {
+      const btn = el('button', 'dq-action-btn');
+      btn.type = 'button';
+      btn.disabled = disabled;
+      const top = el('div', 'dq-action-top');
+      top.append(el('strong', undefined, label), el('span', 'dq-tag sage', tag));
+      btn.append(top, el('div', 'dq-action-detail', detail));
+      btn.addEventListener('click', onClick);
+      body.append(btn);
+    };
+
+    const bedSpec = FURNITURE_CATALOG.bed[home.bedLevel - 1];
+    const deskSpec = FURNITURE_CATALOG.desk[home.deskLevel - 1];
+    const appSpec = FURNITURE_CATALOG.appliance[home.applianceLevel - 1];
+
+    addHomeBtn(
+      `睡觉歇息（${home.sleepsThisTurn ?? 0}/${HOME_MAX_ENERGY_SLEEPS} 精力次）`,
+      `当前床铺：${bedSpec.name} · 推进 8 小时（不跨季度）`,
+      bedSpec.bonusText,
+      () => this.action(sleepAtHome(this.state, this.config), '回屋睡觉'),
+    );
+    addHomeBtn(
+      `小厨房做饭（${home.cookedThisTurn ?? 0}/${HOME_MAX_COOKS} 次）`,
+      groceryCount > 0
+        ? `消耗「买菜食材包」×1（库存 ${groceryCount}）· 省钱回状态 · 45 分钟`
+        : `无食材包，临时买菜需 ¥${HOME_COOK_FALLBACK_COST} · 45 分钟`,
+      appSpec.name,
+      () => this.action(cookAtHome(this.state, this.config), '自己做饭'),
+      (home.cookedThisTurn ?? 0) >= HOME_MAX_COOKS,
+    );
+    addHomeBtn(
+      `卫生间洗澡（${home.showeredThisTurn ?? 0}/${HOME_MAX_SHOWERS} 次）`,
+      `免费降压解乏 · 推进 25 分钟`,
+      home.applianceLevel === 3 ? '压力 -24 · 体力 +12' : home.applianceLevel === 2 ? '压力 -16 · 体力 +8' : '压力 -10 · 体力 +4',
+      () => this.action(showerAtHome(this.state, this.config), '洗个澡'),
+      (home.showeredThisTurn ?? 0) >= HOME_MAX_SHOWERS,
+    );
+    addHomeBtn(
+      '书桌自学 · 口才 +1',
+      `当前书桌：${deskSpec.name} · 享居家折扣 · 2 小时`,
+      '口才 +1',
+      () => this.action(studyAtHomeDesk(this.state, this.config, 'eloquence'), '居家学习口才'),
+      this.state.stats.energy < 1,
+    );
+    addHomeBtn(
+      '书桌自学 · 财务 +1',
+      `当前书桌：${deskSpec.name} · 享居家折扣 · 2 小时`,
+      '财务 +1',
+      () => this.action(studyAtHomeDesk(this.state, this.config, 'finance'), '居家学习财务'),
+      this.state.stats.energy < 1,
+    );
+    addHomeBtn(
+      `书桌远程接单（${home.deskWorkThisTurn ?? 0}/${HOME_MAX_DESK_WORK} 次）`,
+      `-1 精力 · -10 体力 · 2.5 小时`,
+      deskSpec.bonusText.split('·')[1]?.trim() ?? '远程收益',
+      () => this.action(workAtHomeDesk(this.state, this.config), '远程接单'),
+      this.state.stats.energy < 1 || (home.deskWorkThisTurn ?? 0) >= HOME_MAX_DESK_WORK,
+    );
+    addHomeBtn(
+      '衣柜日记本 · 立即存档',
+      '记录当前东桥街与出租屋状态至自动存档槽',
+      this.saveStatusText,
+      () => {
+        void this.save().then((ok) => {
+          this.saveStatusText = ok ? '已存档' : '存档失败';
+          this.showToast(ok ? '已在出租屋日记本存档' : '存档失败');
+          this.renderDrawer();
+        });
+      },
+    );
+
+    body.append(el('div', 'dq-drawer-sub', '家具升级（三档外观与加成）'));
+    for (const cat of ['bed', 'desk', 'appliance'] as HomeFurnitureCategory[]) {
+      const level = cat === 'bed' ? home.bedLevel : cat === 'desk' ? home.deskLevel : home.applianceLevel;
+      const curSpec = FURNITURE_CATALOG[cat][level - 1];
+      if (level >= 3) {
+        addHomeBtn(
+          `${FURNITURE_LABELS[cat]} Lv.3 · ${curSpec.name}`,
+          `已达满级 · ${curSpec.bonusText}`,
+          '满级',
+          () => {},
+          true,
+        );
+      } else {
+        const nextSpec = FURNITURE_CATALOG[cat][level];
+        addHomeBtn(
+          `升级${FURNITURE_LABELS[cat]}至 Lv.${level + 1}「${nextSpec.name}」`,
+          `${nextSpec.appearance} · ${nextSpec.bonusText}`,
+          formatMoney(nextSpec.cost),
+          () => this.action(upgradeHomeFurniture(this.state, this.config, cat), `升级${FURNITURE_LABELS[cat]}`),
+          this.state.cash < nextSpec.cost,
+        );
+      }
+    }
+
+    this.drawerEl.append(body);
   }
 
   private renderShopDrawer(shopId: StreetShopId): void {

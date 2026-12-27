@@ -92,9 +92,16 @@ export function computeStaminaMax(state: GameState, config: GameConfigBundle): n
   const physiqueBonus = Math.max(0, effectivePhysique - 10);
   const itemStaminaBonus = invMods.statsBonus.stamina;
   const sh = getStressHealthState(state);
+  const bedBonus = state.homeState
+    ? state.homeState.bedLevel === 3
+      ? 12
+      : state.homeState.bedLevel === 2
+        ? 5
+        : 0
+    : 0;
   const stdPenalty =
     sh.stdStatus === 'active' ? config.stress.disease.stdActiveStaminaCapPenalty : 0;
-  return clamp(baseCap + physiqueBonus + itemStaminaBonus - stdPenalty, 45, 130);
+  return clamp(baseCap + physiqueBonus + itemStaminaBonus + bedBonus - stdPenalty, 45, 130);
 }
 
 export function applyStressDelta(

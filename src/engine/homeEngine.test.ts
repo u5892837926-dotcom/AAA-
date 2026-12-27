@@ -1,0 +1,198 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { GameConfigBundle, GameState } from '../types/game';
+import { createNewGame } from './gameLoop';
+import {
+  FURNITURE_CATALOG,
+  HOME_COOK_FALLBACK_COST,
+  cookAtHome,
+  ensureHomeState,
+  getHomeAccessStatus,
+  showerAtHome,
+  sleepAtHome,
+  studyAtHomeDesk,
+  upgradeHomeFurniture,
+  workAtHomeDesk,
+} from './homeEngine';
+import { addItemToInventory, hasInventoryItem } from './inventoryEngine';
+import { createRng } from './rng';
+import { migrateSaveState } from './storage';
+import { computeStaminaMax } from './stressEngine';
+
+function loadConfig(): GameConfigBundle {
+  const dir = path.resolve(process.cwd(), 'public/data');
+  const read = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
+  return {
+    origins: read('origins'),
+    talents: read('talents'),
+    skills: read('skills'),
+    routes: read('routes'),
+    trends: read('trends'),
+    npcs: read('npcs'),
+    events: read('events'),
+    endings: read('endings'),
+    locations: read('locations'),
+    parttime: read('parttime'),
+    stress: read('stress'),
+    items: read('items'),
+    careers: read('careers'),
+    roads: { business: read('roads_business'), living: read('roads_living') },
+    interiors: read('interiors'),
+    clock: read('clock'),
+  };
+}
+
+const config = loadConfig();
+
+function makeState(over: Partial<GameState> = {}): GameState {
+  const base = createNewGame(config, 'urban_village_youth', [], 'normal', 42);
+  return {
+    ...base,
+    cash: 10000,
+    clockMinutes: 600,
+    stats: { ...base.stats, energy: 1, stamina: 40, stress: 50 },
+    ...over,
+  };
+}
+
+describe('出租屋引擎与三档家具升级', () => {
+  it('睡觉推进 8 小时不跨季度，回精力/体力/降压随床铺档位提升，并限制每季精力恢复次数', () => {
+    const s1 = makeState();
+    const r1 = sleepAtHome(s1, config);
+    expect(r1.ok).toBe(true);
+    expect(r1.state.turn).toBe(s1.turn);
+    expect(r1.state.clockMinutes).toBe(1080);
+    expect(r1.state.stats.energy).toBe(2);
+    expect(r1.state.stats.stamina).toBe(66);
+    expect(r1.state.stats.stress).toBe(44);
+
+    // Lv.3 床铺回满精力、体力 +55、压力 -16
+    const s3 = makeState({
+      homeState: { bedLevel: 3, deskLevel: 1, applianceLevel: 1, sleepsThisTurn: 0, lastResetTurn: 1 },
+    });
+    const r3 = sleepAtHome(s3, config);
+    expect(r3.state.stats.energy).toBe(s3.stats.energyMax);
+    expect(r3.state.stats.stamina).toBe(95);
+    expect(r3.state.stats.stress).toBe(34);
+
+    // 超过每季 2 次后仍可补觉但不额外加精力
+    const capped = makeState({
+      homeState: { bedLevel: 3, deskLevel: 1, applianceLevel: 1, sleepsThisTurn: 2, lastResetTurn: 1 },
+    });
+    const rc = sleepAtHome(capped, config);
+    expect(rc.ok).toBe(true);
+    expect(rc.state.stats.energy).toBe(capped.stats.energy);
+  });
+
+  it('做饭优先消耗买菜食材包（免费），否则扣 ¥22；家电 Lv.2+ 额外打包家常热饭', () => {
+    const noPack = makeState();
+    const rFallback = cookAtHome(noPack, config);
+    expect(rFallback.ok).toBe(true);
+    expect(rFallback.state.cash).toBe(noPack.cash - HOME_COOK_FALLBACK_COST);
+    expect(rFallback.state.clockMinutes).toBe(645);
+    expect(hasInventoryItem(rFallback.state, 'home_meal')).toBe(false);
+
+    const withPack = addItemToInventory(
+      makeState({ homeState: { bedLevel: 1, deskLevel: 1, applianceLevel: 2, lastResetTurn: 1 } }),
+      config,
+      'grocery_pack',
+      1,
+    ).state;
+    const rPack = cookAtHome(withPack, config);
+    expect(rPack.ok).toBe(true);
+    expect(rPack.state.cash).toBe(withPack.cash);
+    expect(hasInventoryItem(rPack.state, 'grocery_pack')).toBe(false);
+    expect(hasInventoryItem(rPack.state, 'home_meal')).toBe(true);
+  });
+
+  it('洗澡免费降压，家电档位越高降压和体力恢复越多', () => {
+    const r1 = showerAtHome(makeState(), config);
+    const r3 = showerAtHome(
+      makeState({ homeState: { bedLevel: 1, deskLevel: 1, applianceLevel: 3, lastResetTurn: 1 } }),
+      config,
+    );
+    expect(r1.state.stats.stress).toBe(40);
+    expect(r3.state.stats.stress).toBe(26);
+    expect(r3.state.stats.stamina).toBe(52);
+  });
+
+  it('书桌学习折扣与远程接单收益随书桌档位递增', () => {
+    const s1 = makeState();
+    const s3 = makeState({ homeState: { bedLevel: 1, deskLevel: 3, applianceLevel: 1, lastResetTurn: 1 } });
+    const study1 = studyAtHomeDesk(s1, config, 'eloquence');
+    const study3 = studyAtHomeDesk(s3, config, 'eloquence');
+    expect(study1.ok && study3.ok).toBe(true);
+    expect(s3.cash - study3.state.cash).toBeLessThan(s1.cash - study1.state.cash);
+    expect(study3.state.skills.eloquence).toBe(s3.skills.eloquence + 1);
+    expect(study3.state.stats.stress).toBe(46);
+
+    const w1 = workAtHomeDesk(s1, config, createRng(7));
+    const w3 = workAtHomeDesk(s3, config, createRng(7));
+    expect(w3.state.cash - s3.cash).toBeGreaterThan(w1.state.cash - s1.cash);
+  });
+
+  it('家具升级 Lv.1 -> Lv.2 -> Lv.3 校验资金、封顶 Lv.3，床铺升级提升体力上限', () => {
+    const s0 = makeState();
+    const baseCap = computeStaminaMax(s0, config);
+    const u2 = upgradeHomeFurniture(s0, config, 'bed');
+    expect(u2.ok).toBe(true);
+    expect(u2.state.cash).toBe(s0.cash - FURNITURE_CATALOG.bed[1].cost);
+    expect(ensureHomeState(u2.state).bedLevel).toBe(2);
+    expect(computeStaminaMax(u2.state, config)).toBe(baseCap + 5);
+
+    const u3 = upgradeHomeFurniture(u2.state, config, 'bed');
+    expect(u3.ok).toBe(true);
+    expect(ensureHomeState(u3.state).bedLevel).toBe(3);
+    expect(computeStaminaMax(u3.state, config)).toBe(baseCap + 12);
+
+    const over = upgradeHomeFurniture(u3.state, config, 'bed');
+    expect(over.ok).toBe(false);
+    expect(upgradeHomeFurniture(makeState({ cash: 100 }), config, 'desk').ok).toBe(false);
+  });
+
+  it('门禁状态覆盖未租房 / 正常租住 / 欠租提醒 / 连欠锁门 / 已退租', () => {
+    const unmet = makeState();
+    expect(getHomeAccessStatus(unmet)).toMatchObject({ allowed: false, status: 'unrented' });
+
+    const renting = makeState({
+      chenArc: {
+        stage: 'acquainted',
+        metTurn: 1,
+        workShiftsCount: 1,
+        totalEarned: 0,
+        memoryNotes: [],
+        nodesDone: ['view_room'],
+        rentMonthly: 450,
+        arrearsCount: 0,
+        renting: true,
+        subletUnlocked: false,
+        repairedRoom: false,
+        rentGrace: false,
+        arrearsByWork: false,
+      },
+    });
+    expect(getHomeAccessStatus(renting)).toMatchObject({ allowed: true, status: 'renting' });
+
+    const warn = { ...renting, chenArc: { ...renting.chenArc!, arrearsCount: 1 } };
+    expect(getHomeAccessStatus(warn)).toMatchObject({ allowed: true, status: 'arrears_warning' });
+
+    const locked = { ...renting, chenArc: { ...renting.chenArc!, arrearsCount: 2 } };
+    expect(getHomeAccessStatus(locked)).toMatchObject({ allowed: false, status: 'arrears_locked' });
+
+    const evicted = { ...renting, chenArc: { ...renting.chenArc!, renting: false } };
+    expect(getHomeAccessStatus(evicted)).toMatchObject({ allowed: false, status: 'evicted' });
+  });
+
+  it('旧版 v0.4.0 存档（无 homeState / neighborState / chenArc）可无损迁移且体力上限不变', () => {
+    const raw = makeState({ cash: 3000, stats: { ...makeState().stats, stamina: 75 } });
+    delete raw.homeState;
+    delete raw.chenArc;
+    const beforeCap = computeStaminaMax(raw, config);
+    const migrated = migrateSaveState(raw, config);
+    expect(migrated.cash).toBe(3000);
+    expect(migrated.stats.stamina).toBe(75);
+    expect(migrated.homeState).toBeUndefined();
+    expect(migrated.stats.staminaMax).toBe(beforeCap);
+  });
+});

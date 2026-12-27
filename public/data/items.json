@@ -801,5 +801,54 @@
       "cbd_office",
       "commercial_street"
     ]
+  },
+  {
+    "id": "grocery_pack",
+    "name": "买菜食材包",
+    "icon": "🥬",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 10,
+    "price": 18,
+    "sellPrice": 0,
+    "description": "一把青菜、两枚鸡蛋和半块豆腐。带回出租屋小厨房做饭不花钱，比下馆子省得多。",
+    "shopLocations": [
+      "low_residence",
+      "urban_village",
+      "commercial_street"
+    ]
+  },
+  {
+    "id": "soy_sauce",
+    "name": "酿造酱油",
+    "icon": "🫙",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 8,
+    "sellPrice": 0,
+    "description": "家常生抽一瓶，炒菜拌面少不了。街坊间也常互借。",
+    "shopLocations": [
+      "low_residence",
+      "urban_village"
+    ]
+  },
+  {
+    "id": "home_meal",
+    "name": "家常热饭",
+    "icon": "🍚",
+    "category": "consumable",
+    "slots": 1,
+    "stackable": true,
+    "maxStack": 5,
+    "price": 0,
+    "sellPrice": 0,
+    "description": "在出租屋小厨房多备的一份热饭菜，带出门随时补体力 +16、降压 -6。",
+    "effects": {
+      "staminaDelta": 16,
+      "stressDelta": -6
+    }
   }
 ]
