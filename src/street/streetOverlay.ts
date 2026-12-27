@@ -12,6 +12,8 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MinigameOverlay } from '../components/MinigameOverlay';
 import type { GameConfigBundle, GameState } from '../types/game';
+import { quarterlyLivingCost } from '../engine/businessEngine';
+import { quarterlyRent } from '../engine/chenArcEngine';
 import { formatMoney } from '../engine/formatters';
 import { getCareerState } from '../engine/careerEngine';
 import {
@@ -851,8 +853,9 @@ export class StreetOverlay {
           : DAY_ONE_GOALS[dayOneHit].feedback,
         dayOneFinished, false);
 
-    this.syncHomeVisuals();
+    // Home visuals synchronously emit a snapshot. Publish the action time first.
     this.syncTime();
+    this.syncHomeVisuals();
     void this.save();
     this.renderAll();
     const brief = res.message.split(/ ｜ | · (?:王婶|刘站长)加了/)[0];
@@ -1832,6 +1835,17 @@ export class StreetOverlay {
           hud.activeTrendText,
       ),
     );
+
+    const living = quarterlyLivingCost(this.state, this.config);
+    const rent = quarterlyRent(this.state);
+    const income = this.state.partTimeIncomeThisTurn ?? 0;
+    if (this.state.phase !== 'ended') {
+      body.append(
+        el('div', 'dq-quote', `本季兼职 ${this.state.partTimeCountThisTurn ?? 0}/2 · 已到账 ${formatMoney(income)}，季末不再发薪。`),
+        el('div', 'dq-quote', `季末预计支出 · 生活费 ${formatMoney(living)} ＋ 房租 ${formatMoney(rent)}。仅扣这两项后余 ${formatMoney(this.state.cash - living - rent)}，未计事件和经营收支。`),
+        el('div', 'dq-meta', '跨过午夜只改变城市时间。点「结束本季」才进入季度结算。'),
+      );
+    }
 
     const advanceBtn = el('button', 'dq-primary-btn', '结束本季 · 查看事件与结算');
     advanceBtn.type = 'button';

@@ -368,7 +368,7 @@ export function getChenStreetActions(
       id: 'chen_view_room',
       kind: 'shop',
       label: '去陈姐家看房 · 定下顶楼单间',
-      detail: '街尾往里第三栋。陈姐：「押一付一，水电按表走。墙你别乱钉，钉一个洞扣五十。」',
+      detail: '3号楼顶楼。陈姐：「月租 ¥450，今天押一付一 ¥900，季末按三个月收 ¥1,350。墙你别乱钉。」',
       costTag: '-¥900',
       rewardTag: '租房 · 好感+4',
       disabled: state.cash < 900,
@@ -911,7 +911,7 @@ export function getStreetShopActions(
           'coffee',
           'cafe_coffee',
           '买杯冰美式',
-          '山茶咖啡现萃冰美式，放入随身包随时恢复精力 +1、降压 -4。',
+          `现做需 ${actionClockMinutes('cafe_coffee', 'shop', config.clock)} 分钟。放入随身包，饮用后精力 +1、压力 -4。`,
         ),
         {
           id: 'cafe_rest',

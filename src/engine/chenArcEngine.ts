@@ -831,6 +831,12 @@ export function chooseChenOpportunityBranch(
   return { ok: true, message: notice, state: next };
 }
 
+export function quarterlyRent(state: GameState): number {
+  const arc = ensureChenArc(state);
+  return arc.renting && !['unmet', 'resolved_contract', 'resolved_contract_lost'].includes(arc.stage)
+    ? arc.rentMonthly * 3 : 0;
+}
+
 /**
  * 季度结算：房租、转租差价、分支收益、节点 6 邀约。
  * 返回的 notice 会进入跨季通知；state.cash 的变化由调用方记入结算面板。
@@ -848,12 +854,8 @@ export function evaluateChenArcOnQuarterAdvance(
   let cur = arc;
 
   // ① 房租（分支 A 承包免租；被收房后不再交租；其余租房阶段都按季结算）
-  const paysRent =
-    cur.renting &&
-    cur.stage !== 'resolved_contract' &&
-    cur.stage !== 'resolved_contract_lost';
-  if (paysRent) {
-    const due = cur.rentMonthly * 3;
+  const due = quarterlyRent(state);
+  if (due > 0) {
     if (next.cash >= due) {
       next = addCash(next, -due);
       notes.push(`房租 -${formatMoney(due)}（${formatMoney(cur.rentMonthly)}/月 × 3）`);

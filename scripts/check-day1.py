@@ -77,6 +77,7 @@ with sync_playwright() as pw:
         return page.evaluate("JSON.parse(localStorage.getItem('gaoqiang_life_save_auto_v1')).state")
     start = state()["cash"]
     print("Starting cash", start, state()["flags"])
+    print("Initial minute", state()["clockMinutes"])
     def walk(key, frames):
         page.keyboard.down(key)
         tick(frames)
@@ -107,6 +108,8 @@ with sync_playwright() as pw:
     page.locator("button").filter(has_text="定下顶楼单间").first.click(force=True)
     page.wait_for_timeout(300)
     assert state()["cash"] == start - 900
+    print("Lease minute", state()["clockMinutes"])
+    assert state()["clockMinutes"] == 510 + 10 + 10
     assert "day1_lodging" in state()["flags"]
     page.keyboard.press("Escape")
     save_shot(page,tick,'lease')
@@ -120,10 +123,12 @@ with sync_playwright() as pw:
         tick(3)
         s=state()
         print(label,s['cash'],s['clockMinutes'],s['npcFavorability'],s['flags'])
+    clock = state()["clockMinutes"]
     click("吧台打零工")
     save_shot(page,tick,'shift')
     print(page.locator('body').inner_text()[:650])
     before = state()
+    assert before["clockMinutes"] == (clock + 180) % 1440
     assert 'day1_met' not in before['flags']
     assert before['dayuShift']['status'] == 'offered'
     assert before['npcFavorability']['old_classmate'] == 25
@@ -149,5 +154,21 @@ with sync_playwright() as pw:
         assert after['npcFavorability']['old_classmate'] == 28
     print(after['dayuShift'])
     save_shot(page,tick,route)
+    if route == 'order':
+        assert after['clockMinutes'] == (before['clockMinutes'] + 180) % 1440
+        assert after['partTimeIncomeThisTurn'] == after['cash'] - (start - 900)
+        click('买杯冰美式')
+        spent = state()
+        assert spent['cash'] == after['cash'] - 180
+        assert spent['clockMinutes'] == (after['clockMinutes'] + 10) % 1440
+        page.keyboard.press('Escape')
+        tick(3)
+        page.keyboard.press('m')
+        tick(3)
+        page.wait_for_timeout(3200)
+        print(page.locator('body').inner_text()[-500:])
+        assert '本季兼职 2/2' in page.locator('body').inner_text()
+        save_shot(page,tick,'quarter-preview')
+        assert state()['turn'] == before['turn']
     assert not errors, errors
     browser.close()

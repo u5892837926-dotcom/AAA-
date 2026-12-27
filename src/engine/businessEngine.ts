@@ -365,6 +365,10 @@ export function liquidateBusiness(
   return { ok: true, message: `已转让产业并收回 ${formatMoney(payout)}`, state: next };
 }
 
+export function quarterlyLivingCost(state: GameState, config: GameConfigBundle): number {
+  return 2400 + state.businesses.length * 600 + getTalentModifiers(state, config).quarterlyLivingCostDelta;
+}
+
 export function settleBusinessesForQuarter(
   state: GameState,
   config: GameConfigBundle,
@@ -534,8 +538,7 @@ export function settleBusinessesForQuarter(
   if (studioIncome > 0) totalRevenue += studioIncome;
 
   // Living cost & debt interest
-  const baseLivingCost = 2400 + Math.floor(state.businesses.length * 600);
-  const livingCost = baseLivingCost + mods.quarterlyLivingCostDelta;
+  const livingCost = quarterlyLivingCost(state, config);
   const debtInterest = state.debt > 0 ? Math.round(state.debt * 0.04) : 0;
 
   // Natural heat decay if running strictly legal or no illegal businesses
