@@ -1,3 +1,6 @@
+import { getEffectiveEnergyMax } from './stressEngine';
+import { isShopOpenAt } from './cityClock';
+import { getActiveNeighborsAt } from './neighborEngine';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -208,4 +211,20 @@ it.each(['bed', 'desk', 'appliance'] as const)('%s 网购先扣款，跨季保�
   expect(placed.ok).toBe(true);
   expect(placed.state.cash).toBe(s.cash - FURNITURE_CATALOG[cat][1].cost);
   expect(upgradeHomeFurniture(placed.state, config, cat).ok).toBe(false);
+});
+
+it('跨夜按实际恢复量反馈，早晨作息更新但季度不动', () => {
+  const base = makeState();
+  const night = { ...base, clockMinutes: 1390, stats: { ...base.stats,
+    stamina: base.stats.staminaMax - 2, stress: 2, energy: base.stats.energyMax } };
+  night.stats.energy = getEffectiveEnergyMax(night, config);
+  const wake = sleepAtHome(night, config);
+  expect(wake.state.turn).toBe(night.turn);
+  expect(wake.state.clockMinutes).toBe(430);
+  expect(wake.message).toContain('23:10→次日07:10');
+  expect(wake.message).toContain('精力0 体力+2 压力-2');
+  expect(getActiveNeighborsAt(night.clockMinutes)).toHaveLength(0);
+  expect(getActiveNeighborsAt(wake.state.clockMinutes!).some(n => n.activity === '晨练打太极')).toBe(true);
+  expect(isShopOpenAt('camellia_cafe', wake.state.clockMinutes!)).toBe(false);
+  expect(isShopOpenAt('camellia_cafe', 480)).toBe(true);
 });
