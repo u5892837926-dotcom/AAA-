@@ -373,3 +373,22 @@ describe('东桥街五店店主小结局（段 1：林穗）', () => {
     ).toBe('ending_tycoon');
   });
 });
+
+describe('东桥街五店店主小结局（段 2：何老师）', () => {
+  const cases = [
+    ['he_ending_lamp', 'ending_he_lamp', '静读角的灯', '永远留着一张能安静读书的桌子。'],
+    ['he_ending_margin', 'ending_he_margin', '页边批注', '写在页边的提醒却一直管用。'],
+    ['he_ending_shutters', 'ending_he_shutters', '打包旧书', '再厚的一摞旧书也只能扎进记忆里。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});

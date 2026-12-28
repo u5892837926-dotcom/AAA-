@@ -999,5 +999,47 @@
       ],
       "priority": 27
     }
+  },
+  {
+    "id": "ending_he_lamp",
+    "title": "静读角的灯",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "合伙守住东桥书局，静读角的台灯每晚亮到九点",
+    "epilogue": "你和何老师没去碰那批来路不明的冲刺卷，合资把旧书局改成了安静的自习旧书社。桌腿还是垫着旧报纸，台灯却多添了四盏。傍晚下班的人、备考的年轻人挤在靠窗两排，翻书声沙沙响。退休那天你路过东桥街 2 号，玻璃门里面依然亮着暖黄的光，书架最高那层摆着你当年买过的旧词典。\n\n只要静读角的灯还亮着，这条街就永远留着一张能安静读书的桌子。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_lamp"
+      ],
+      "priority": 28
+    }
+  },
+  {
+    "id": "ending_he_margin",
+    "title": "页边批注",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那本旧笔记后，每季一堂读书课没断过",
+    "epilogue": "你没投钱，只把读书与算账的门道留在了静读角。何老师送的那本旧笔记本边角磨白，你每季来讲一堂课，顺手在页边添几行新批注。后来街上开店的小年轻遇上合同坑，头一个想到的就是来东桥书局问一句。退休那年你把笔记摆回玻璃柜，扉页上写着两代人的字。\n\n好书翻旧了会卷边，写在页边的提醒却一直管用。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_margin"
+      ],
+      "priority": 27
+    }
+  },
+  {
+    "id": "ending_he_shutters",
+    "title": "打包旧书",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "旧书一捆捆扎好，东桥书局拉下了卷帘门",
+    "epilogue": "那阵影印教辅的风刮得急，账面好看没几天，查扣清单就贴到了门口。何老师默默把剩下干净的旧书用麻绳捆齐，门口挂了暂停营业。后来他搬去省城带外孙，东桥街 2 号换成了卖手机贴膜的铺面。偶尔从街口走过，你还是会下意识往里看一眼，好像那几张旧书桌还在原来的地方。\n\n卷帘门拉下来以后，再厚的一摞旧书也只能扎进记忆里。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_shutters"
+      ],
+      "priority": 26
+    }
   }
 ]

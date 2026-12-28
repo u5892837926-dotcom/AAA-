@@ -6,7 +6,8 @@ import { CHEN_NPC_ID } from './chenArcEngine';
 import { ZHOU_NPC_ID } from './zhouArcEngine';
 import { DAYU_NPC_ID } from './dayuArcEngine';
 import { FLORIST_NPC_ID } from './floristArcEngine';
-export const arcIds = [WANG_NPC_ID, LIU_NPC_ID, CHEN_NPC_ID, ZHOU_NPC_ID, DAYU_NPC_ID, FLORIST_NPC_ID];
+import { BOOKS_NPC_ID } from './booksArcEngine';
+export const arcIds = [WANG_NPC_ID, LIU_NPC_ID, CHEN_NPC_ID, ZHOU_NPC_ID, DAYU_NPC_ID, FLORIST_NPC_ID, BOOKS_NPC_ID];
 
 function account(s: GameState) {
   return {
@@ -31,6 +32,7 @@ export function journal(s: GameState): StreetJournal {
     [ZHOU_NPC_ID, s.zhouArc],
     [DAYU_NPC_ID, s.dayuArc],
     [FLORIST_NPC_ID, s.floristArc],
+    [BOOKS_NPC_ID, s.booksArc],
   ] as const) {
     const text = a?.unreadNotice;
     if (text && !letters.some((m) => !m.read && m.from === id && m.text === text))
@@ -62,6 +64,7 @@ export function readThread(s: GameState, id: string): GameState {
   if (id === ZHOU_NPC_ID && s.zhouArc) return { ...next, zhouArc: { ...s.zhouArc, unreadNotice: null } };
   if (id === DAYU_NPC_ID && s.dayuArc) return { ...next, dayuArc: { ...s.dayuArc, unreadNotice: null } };
   if (id === FLORIST_NPC_ID && s.floristArc) return { ...next, floristArc: { ...s.floristArc, unreadNotice: null } };
+  if (id === BOOKS_NPC_ID && s.booksArc) return { ...next, booksArc: { ...s.booksArc, unreadNotice: null } };
   return next;
 }
 
@@ -109,7 +112,9 @@ export function recordChange(
               ? next.zhouArc
               : m.from === FLORIST_NPC_ID
                 ? next.floristArc
-                : next.dayuArc;
+                : m.from === BOOKS_NPC_ID
+                  ? next.booksArc
+                  : next.dayuArc;
     return a?.branch ? { ...m, read: true, reply: label } : m;
   });
   const collected = journal({

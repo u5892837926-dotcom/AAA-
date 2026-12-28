@@ -139,7 +139,30 @@ import {
   sendGiftToFloristViaPhone,
   type FloristInteractionId,
 } from './floristArcEngine';
+import {
+  chooseBooksOpportunityBranch,
+  clearBooksUnreadNotice,
+  ensureBooksArc,
+  evaluateBooksArcOnQuarterAdvance,
+  getBooksArcOverview,
+  getBooksExamPay,
+  getBooksPartnerCost,
+  getBooksPirateCost,
+  getBooksQuietPay,
+  getBooksTeachPay,
+  hasBooksZhouBacking,
+  interactWithBooks,
+  isBooksCoverAvailable,
+  isBooksCraftTeachingUnlocked,
+  isBooksFinaleAvailable,
+  isBooksNode2Available,
+  isBooksNode4Available,
+  isBooksOpportunityReady,
+  sendGiftToBooksViaPhone,
+  type BooksInteractionId,
+} from './booksArcEngine';
 import type {
+  BooksArcBranch,
   ChenArcBranch,
   DayuArcBranch,
   FloristArcBranch,
@@ -685,6 +708,341 @@ export function getChenStreetActions(
     });
   }
   return chenActions;
+}
+
+/** 何老师（东桥书局店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季读书课/账务讲习 */
+export function getBooksStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const arc = ensureBooksArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  if (arc.stage === 'unmet') {
+    actions.push(
+      {
+        id: 'he_meet_sort',
+        kind: 'shop',
+        label: '【书架理旧书】帮理两箱旧书上架',
+        detail: '何老师：「年轻人力气足，字也认得准。」',
+        costTag: '30 分钟 · 体力 -5',
+        rewardTag: '+¥60 · 何老师好感 +5',
+        disabled: state.stats.stamina < 5,
+        disabledReason: state.stats.stamina < 5 ? '体力不足' : undefined,
+      },
+      {
+        id: 'he_meet_ledger',
+        kind: 'shop',
+        label: '【书架理旧书】帮核一页旧进书单',
+        detail: '把进书折扣和账目理清。',
+        costTag: '45 分钟 · 体力 -3',
+        rewardTag: '压力 -2 · 何老师好感 +6',
+        disabled: state.stats.stamina < 3,
+        disabledReason: state.stats.stamina < 3 ? '体力不足' : undefined,
+      },
+      {
+        id: 'he_meet_buy',
+        kind: 'shop',
+        label: '【书架理旧书】买一本旧词典搭话',
+        detail: '在静读角挑本旧工具书，顺势认识何老师。',
+        costTag: '10 分钟 · -¥30',
+        rewardTag: '压力 -3 · 何老师好感 +4',
+        disabled: state.cash < 30,
+        disabledReason: state.cash < 30 ? '需 ¥30' : undefined,
+      },
+    );
+  }
+
+  if (isBooksNode2Available(state)) {
+    actions.push(
+      {
+        id: 'he_node2_check',
+        kind: 'shop',
+        label: '【教辅拼印】陪他查出版社授权号',
+        detail: '有人兜售低价冲刺卷，何老师拿不准底细。',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '何老师好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'he_node2_warn',
+        kind: 'shop',
+        label: '【教辅拼印】直说“来路不明的影印本别沾”',
+        detail: '何老师合上账本，没说话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '何老师好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'he_node2_bet',
+        kind: 'shop',
+        label: '【教辅拼印】借 ¥200 试买一批样书',
+        detail: '先看看纸张和销路。',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '何老师好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  if (isBooksCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'he_cover_quiet',
+        kind: 'shop',
+        label: '【书局代班】守静读角早班',
+        detail: '整理退还旧书、照看安静自习区。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getBooksQuietPay(state))} · 何老师好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'he_cover_exam',
+        kind: 'shop',
+        label: '【书局代班】开学季教辅高峰班',
+        detail: '家长学生排满柜台，按册点货结账。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getBooksExamPay(state))} · 何老师好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'he_cover_neighbor',
+        kind: 'shop',
+        label: '【书局代班】请秦伯/周姨照看收书台',
+        detail: '下一季何老师会送你一本旧书摘。',
+        costTag: '20 分钟',
+        rewardTag: '何老师好感 +2 · 街坊好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  if (isBooksNode4Available(state)) {
+    actions.push(
+      {
+        id: 'he_node4_contract',
+        kind: 'shop',
+        label: '【书商押货】逐条核对经销协议与退货率',
+        detail: '卖不掉不退货，压款半年。帮他把条款捋透。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '何老师好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'he_node4_loan',
+        kind: 'shop',
+        label: '【书商押货】借 ¥500 周转劝守旧书角',
+        detail: '「守住老书客和静读角，比囤货踏实。」',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '何老师好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'he_node4_rumor',
+        kind: 'shop',
+        label: '【书商押货】告知影印教辅查缉风声',
+        detail: hasBooksZhouBacking(state)
+          ? '老周递来实锤：这批影印教辅已在查扣清单里。'
+          : '「最近版权检查盯得紧。」',
+        costTag: '30 分钟',
+        rewardTag: hasBooksZhouBacking(state)
+          ? '何老师好感 +3 · 老周实锤（判定提前 1 季）'
+          : '何老师好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'he_node4_follow',
+        kind: 'shop',
+        label: '【书商押货】跟投 ¥1,000 囤冲刺卷',
+        detail: '「就赌开学季这一波。」',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '何老师好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  if (arc.stage === 'opportunity_ready' || isBooksOpportunityReady(state)) {
+    const notReady = arc.stage !== 'opportunity_ready';
+    const partnerCost = getBooksPartnerCost(state);
+    const pirateCost = getBooksPirateCost(state);
+    actions.push(
+      {
+        id: 'he_branch_partner',
+        kind: 'career',
+        label: '【书局改制】合资做东桥自习旧书社',
+        detail: `出 ${formatMoney(partnerCost)} 和何老师守住书局：每季分红 ¥300（扩桌满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 何老师好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由何老师正式开口'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'he_branch_craft_only',
+        kind: 'career',
+        label: '【书局改制】不投钱，只当夜读讲书人',
+        detail: '每季 1 次读书课 + 账务讲习 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '何老师好感 +6 · 口才 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由何老师正式开口' : undefined,
+      },
+      {
+        id: 'he_branch_pirate',
+        kind: 'career',
+        label: '【书局改制】跟风囤冲刺教辅灰渠道',
+        detail: '第 1 季有纸面回款，满 1 季判定查扣：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(pirateCost)}`,
+        rewardTag: '何老师好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < pirateCost,
+        disabledReason: notReady
+          ? '推至下季由何老师正式开口'
+          : state.cash < pirateCost
+            ? `需 ${formatMoney(pirateCost)}`
+            : undefined,
+      },
+      {
+        id: 'he_branch_split',
+        kind: 'career',
+        label: '【书局改制】切割不掺和',
+        detail: '「这批卷子我不碰。」',
+        costTag: '免费',
+        rewardTag: '何老师好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由何老师正式开口' : undefined,
+      },
+    );
+  }
+
+  if (isBooksFinaleAvailable(state)) {
+    if (arc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'he_finale_a_expand',
+          kind: 'shop',
+          label: '【书局收束】追加 ¥1,000 添台灯自习桌',
+          detail: '每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「静读角的灯」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'he_finale_a_hold',
+          kind: 'shop',
+          label: '【书局收束】守住旧书局，不扩',
+          detail: '静读角的灯常亮。',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「静读角的灯」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'he_finale_b_accept',
+          kind: 'shop',
+          label: '【书局收束】收下批注旧笔记，每季来开课',
+          detail: '解锁每季 1 次读书课 + 1 班账务讲习。',
+          costTag: '免费',
+          rewardTag: '结局「页边批注」',
+          disabled: false,
+        },
+        {
+          id: 'he_finale_b_decline',
+          kind: 'shop',
+          label: '【书局收束】婉拒，只当常客',
+          detail: '「静读角的位子随时给你留着。」',
+          costTag: '免费',
+          rewardTag: '何老师好感 +2',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'pirate') {
+      actions.push(
+        {
+          id: 'he_finale_c_help',
+          kind: 'shop',
+          label: '【书局收束】陪他核单据走退赔',
+          detail: '追回一部分压货损失。',
+          costTag: '体力 -6',
+          rewardTag: `何老师好感 +6 · 追回 ¥1,000–2,000${hasBooksZhouBacking(state) ? '（老周实锤再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'he_finale_c_ignore',
+          kind: 'shop',
+          label: '【书局收束】不掺和',
+          detail: '何老师一个人打包旧书。',
+          costTag: '免费',
+          rewardTag: '何老师好感 -2 · 结局「打包旧书」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'split') {
+      actions.push(
+        {
+          id: 'he_finale_d_tea',
+          kind: 'shop',
+          label: '【书局收束】放下一杯热茶说声保重',
+          detail: '何老师微微点头，把茶盖合上了。',
+          costTag: '免费',
+          rewardTag: '何老师好感 +4 · 结局「打包旧书」',
+          disabled: false,
+        },
+        {
+          id: 'he_finale_d_cold',
+          kind: 'shop',
+          label: '【书局收束】没有进去',
+          detail: '两天后东桥书局拉下了卷帘门。',
+          costTag: '免费',
+          rewardTag: '何老师好感 -2 · 结局「打包旧书」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  if (isBooksCraftTeachingUnlocked(state)) {
+    if ((visited.he_teach_read ?? -1) !== state.turn) {
+      actions.push({
+        id: 'he_teach_read',
+        kind: 'study',
+        label: '【读书课】在静读角开一堂读书课',
+        detail: '每季一次：拆解合同话术与经典书摘。',
+        costTag: '45 分钟',
+        rewardTag: '口才 +1 · 压力 -5 · 何老师好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.he_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'he_teach_class',
+        kind: 'shop',
+        label: '【账务讲习】带一班账务讲习',
+        detail: '每季一班：教街坊新手理清流水账。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getBooksTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
 }
 
 /** 林穗（南风花房店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季插花课/带徒班 */
@@ -1926,6 +2284,7 @@ export function getStreetShopActions(
           '学习账目与成本控制，为开店做生意打底子。',
           wangMods.bookStudyDiscount,
         ),
+        ...getBooksStreetActions(state, config),
       ];
 
     case 'nanfeng_florist': {
@@ -2514,6 +2873,24 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'dongqiao_books') {
+    if (actionId.startsWith('he_')) {
+      const heBranchByAction: Record<string, BooksArcBranch | undefined> = {
+        he_branch_partner: 'partner',
+        he_branch_craft_only: 'craft_only',
+        he_branch_pirate: 'pirate',
+        he_branch_split: 'split',
+      };
+      const bBranch = heBranchByAction[actionId];
+      const res = bBranch
+        ? chooseBooksOpportunityBranch(state, config, bBranch, rng)
+        : interactWithBooks(state, config, actionId as BooksInteractionId, rng);
+      return {
+        ok: res.ok,
+        message: res.message,
+        cashDelta: res.state.cash - prevCash,
+        state: res.state,
+      };
+    }
     if (actionId === 'books_study_eloquence') return studyWithDiscount('eloquence');
     if (actionId === 'books_study_finance') return studyWithDiscount('finance');
   }
@@ -2630,13 +3007,44 @@ export {
   clearZhouUnreadNotice as clearStreetZhouUnread,
   clearDayuUnreadNotice as clearStreetDayuUnread,
   clearFloristUnreadNotice as clearStreetFloristUnread,
+  clearBooksUnreadNotice as clearStreetBooksUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
   getZhouArcOverview,
   getDayuArcOverview,
   getFloristArcOverview,
+  getBooksArcOverview,
 };
+
+export function chooseStreetBooksBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: BooksArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseBooksOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetBooksGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToBooksViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetFloristBranch(
   state: GameState,
@@ -2871,6 +3279,10 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: dayu.state, notice: null }
       : evaluateFloristArcOnQuarterAdvance(dayu.state, config);
+  const books =
+    raw.phase === 'ended'
+      ? { state: florist.state, notice: null }
+      : evaluateBooksArcOnQuarterAdvance(florist.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
@@ -2878,9 +3290,10 @@ export function advanceStreetQuarter(
   const zhouDelta = zhou.state.cash - chen.state.cash;
   const dayuDelta = dayu.state.cash - zhou.state.cash;
   const floristDelta = florist.state.cash - dayu.state.cash;
+  const booksDelta = books.state.cash - florist.state.cash;
   const next = recordChange(
     settled,
-    florist.state,
+    books.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
@@ -2889,19 +3302,21 @@ export function advanceStreetQuarter(
       { turn, label: '老周 · 协管与补贴', amount: zhouDelta, dividend: zhouDelta >= 0 },
       { turn, label: '大宇 · 班次与分红', amount: dayuDelta, dividend: dayuDelta >= 0 },
       { turn, label: '林穗 · 班次与分红', amount: floristDelta, dividend: floristDelta >= 0 },
+      { turn, label: '何老师 · 班次与分红', amount: booksDelta, dividend: booksDelta >= 0 },
     ].map((r) =>
       r.amount < 0 &&
       !r.label.startsWith('陈姐') &&
       !r.label.startsWith('老周') &&
       !r.label.startsWith('大宇') &&
-      !r.label.startsWith('林穗')
+      !r.label.startsWith('林穗') &&
+      !r.label.startsWith('何老师')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

@@ -1043,6 +1043,28 @@ export interface FloristArcState extends NpcArcBaseState<FloristArcBranch> {
   craftSessions?: number;
 }
 
+export type BooksArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_pirate'
+  | 'resolved_split';
+
+export type BooksArcBranch = 'partner' | 'craft_only' | 'pirate' | 'split';
+
+export interface BooksArcState extends NpcArcBaseState<BooksArcBranch> {
+  stage: BooksArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  pirateCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -1145,6 +1167,7 @@ export interface GameState {
   zhouArc?: ZhouArcState;
   dayuArc?: DayuArcState;
   floristArc?: FloristArcState;
+  booksArc?: BooksArcState;
   homeState?: HomeState;
   neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */

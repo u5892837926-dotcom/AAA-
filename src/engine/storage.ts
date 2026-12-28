@@ -64,6 +64,7 @@ export function migrateSaveState(raw: GameState, config?: GameConfigBundle): Gam
     ...(raw.zhouArc ? { zhouArc: raw.zhouArc } : {}),
     ...(raw.dayuArc ? { dayuArc: raw.dayuArc } : {}),
     ...(raw.floristArc ? { floristArc: raw.floristArc } : {}),
+    ...(raw.booksArc ? { booksArc: raw.booksArc } : {}),
     ...(raw.homeState ? { homeState: raw.homeState } : {}),
     ...(raw.neighborState ? { neighborState: raw.neighborState } : {}),
     ...(raw.audioPreferences ? { audioPreferences: raw.audioPreferences } : {}),

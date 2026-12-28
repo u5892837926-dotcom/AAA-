@@ -11,12 +11,14 @@ import {
   getZhouArcOverview,
   getDayuArcOverview,
   getFloristArcOverview,
+  getBooksArcOverview,
   sendStreetWangGift,
   sendStreetLiuGift,
   sendStreetChenGift,
   sendStreetZhouGift,
   sendStreetDayuGift,
   sendStreetFloristGift,
+  sendStreetBooksGift,
 } from '../engine/streetSession';
 import { STREET_EXTRA_SHOPKEEPERS } from '../data/shopkeepers';
 import { getNpcFavorability, getNpcFavorabilityTier } from '../engine/npcEngine';
@@ -158,6 +160,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     getZhouArcOverview(s, c),
     getDayuArcOverview(s, c),
     getFloristArcOverview(s, c),
+    getBooksArcOverview(s, c),
   ];
   const giftSenders: Record<string, typeof sendStreetWangGift> = {
     auntie_wang: sendStreetWangGift,
@@ -166,6 +169,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     district_cop: sendStreetZhouGift,
     old_classmate: sendStreetDayuGift,
     florist_lin: sendStreetFloristGift,
+    teacher_he: sendStreetBooksGift,
   };
   const arcShopMeta: Record<string, { place: StreetShopId; branchPrefix: string }> = {
     auntie_wang: { place: 'rihe_bakery', branchPrefix: 'wang_branch_' },
@@ -174,6 +178,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     district_cop: { place: 'camellia_cafe', branchPrefix: 'zhou_branch_' },
     old_classmate: { place: 'camellia_cafe', branchPrefix: 'dayu_branch_' },
     florist_lin: { place: 'nanfeng_florist', branchPrefix: 'lin_branch_' },
+    teacher_he: { place: 'dongqiao_books', branchPrefix: 'he_branch_' },
   };
   const selected = contacts.find((n) => n.npc.id === page.id);
   const arc = arcs.find((a) => a.npcId === page.id);
