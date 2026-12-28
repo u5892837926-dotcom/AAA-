@@ -5,7 +5,7 @@ import {
 } from '../engine/residentialMotion';
 import { mixColor, type SkyState } from '../engine/cityClock';
 import type { Facing } from '../engine/streetMotion';
-import { drawBike } from '../streetVehicles';
+import { drawBike, sandboxScale } from '../streetVehicles';
 import { streetPose } from './heroFrames';
 import { actorLabelTop, layoutNearbyLabels } from './nameLabels';
 
@@ -62,6 +62,14 @@ export interface ResidentialDrawParams {
 const PERSON = 36;
 const NEIGHBOR_SCALE = 1.15;
 const FLOOR_H = 66;
+// Use the same vertical scale as Dongqiao Street (64 / 43). The rear
+// edge of the top step meets the facade at y=0, below the clear opening.
+const DOOR_Y = -sandboxScale.doorway;
+const GLASS_Y = DOOR_Y + 7;
+const LAMP_Y = DOOR_Y - 3;
+const PLAQUE_Y = LAMP_Y - 15;
+const STEP_RISE = 3;
+const STEP_COUNT = 3;
 
 function projX(x: number, y: number): number {
   return x + 0.36 * y;
@@ -468,31 +476,35 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       }
       // Ground floor doorway & plaque
       const doorX = b.centerX - 24;
-      rect(doorX - 4, -56, 56, 56, '#3c2b26');
-      rect(doorX, -52, 48, 52, bi === 2 && renting ? '#6f4c36' : '#4a3d38');
-      rect(doorX + 23, -52, 2, 52, '#2a1f1e');
+      rect(doorX - 4, DOOR_Y - 4, 56, sandboxScale.doorway + 4, '#3c2b26');
+      rect(doorX, DOOR_Y, 48, sandboxScale.doorway, bi === 2 && renting ? '#6f4c36' : '#4a3d38');
+      rect(doorX + 23, DOOR_Y, 2, sandboxScale.doorway, '#2a1f1e');
       if (bi!==1) for(const dx of [-14,52]){
-        rect(doorX+dx,-54,10,51,'#a82c1d');
-        [...(dx<0?'平安如意':'福满家门')].forEach((ch,i)=>textAt(ch,doorX+dx+5,-43+i*12,9,'#ffd588'));
+        rect(doorX+dx,DOOR_Y,10,sandboxScale.doorway,'#a82c1d');
+        [...(dx<0?'平安如意':'福满家门')].forEach((ch,i)=>textAt(ch,doorX+dx+5,DOOR_Y+13+i*15,9,'#ffd588'));
       }
       // Warm stairwell window above door
       if (sky.lightAlpha > 0.08) {
-        rect(doorX + 14, -46, 20, 12, `rgba(255, 206, 120, ${(0.25 + 0.65 * sky.lightAlpha).toFixed(2)})`);
+        rect(doorX + 14, GLASS_Y, 20, 12, `rgba(255, 206, 120, ${(0.25 + 0.65 * sky.lightAlpha).toFixed(2)})`);
       } else {
-        rect(doorX + 14, -46, 20, 12, '#3a4b5d');
+        rect(doorX + 14, GLASS_Y, 20, 12, '#3a4b5d');
       }
       // Building plaque
-      rect(b.centerX - 58, -78, 116, 20, '#2a1c17');
-      rect(b.centerX - 56, -76, 112, 16, pal.accent);
+      rect(b.centerX - 58, PLAQUE_Y, 116, 15, '#2a1c17');
+      rect(b.centerX - 56, PLAQUE_Y + 1, 112, 13, pal.accent);
       const plaqueText =
         bi === 1 ? '2号楼 · 陈姐招租' : bi === 2 ? (renting ? '3号楼 · 我的家' : '3号楼 · 顶楼空房') : '1号楼 · 老住户';
-      textAt(plaqueText, b.centerX, -64, 11, '#fff3d0');
+      textAt(plaqueText, b.centerX, PLAQUE_Y + 11, 11, '#fff3d0');
 
       // Stairwell sconce light & doorway steps
       ground(left,0,b.width,30,'#30202a66');
-      for(let i=0;i<3;i++) {
-        box(doorX-16+i*4,28-i*9,80-i*8,10,3,'#68564a','#bca991','#443e38',i*3);
+      g.save();
+      g.translate(0, STEP_COUNT * STEP_RISE);
+      for (let i = 0; i < STEP_COUNT; i++) {
+        box(doorX - 16 + i * 4, 28 - i * 9, 80 - i * 8, 10, STEP_RISE,
+          '#68564a', '#bca991', '#443e38', i * STEP_RISE);
       }
+      g.restore();
       const planter=left+6;
       box(planter,12,56,12,11,'#955338','#532f25','#563830');
       for(let n=0;n<3;n++) drawProp(2,planter+12+n*16,-2,24,20+n*4);
@@ -501,7 +513,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       shade(0,1,31,5,.55);
       drawBike(g,true,materials.parked,0,true);
       g.restore();
-      rect(b.centerX - 4, -60, 8, 4, '#ffd07c');
+      rect(b.centerX - 4, LAMP_Y, 8, 3, '#ffd07c');
       // Subtle red rent notice paper on building2 when unrented
       if (bi === 1) {
         rect(doorX + 54, -42, 18, 22, '#f0d8a8');
@@ -779,8 +791,8 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       }
       // Stairwell glow & plaque accent
       g.globalAlpha = Math.min(0.95, sky.lightAlpha);
-      rect(b.centerX - 10, -46, 20, 12, '#ffd88a');
-      rect(b.centerX - 4, -60, 8, 4, '#ffe89c');
+      rect(b.centerX - 10, GLASS_Y, 20, 12, '#ffd88a');
+      rect(b.centerX - 4, LAMP_Y, 8, 3, '#ffe89c');
     }
     if (kioskOpen) {
       const k = RESIDENTIAL_KIOSK;
@@ -796,7 +808,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     g.globalAlpha = sky.lightAlpha;
     for (const b of RESIDENTIAL_BUILDINGS) {
       halo(b.centerX, 16, 86, '#ffb45478', 0.45);
-      halo(b.centerX, -58, 21, '#ffd080cc');
+      halo(b.centerX, LAMP_Y + 1.5, 21, '#ffd080cc');
     }
     if (kioskOpen) {
       const sign=RESIDENTIAL_KIOSK.centerX;
