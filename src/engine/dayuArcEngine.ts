@@ -402,9 +402,9 @@ export function interactWithDayu(
       return { ok: false, message: '大宇眼下没有班要代（第 3 季起、好感 ≥35）。', state };
     }
     if (actionId === 'dayu_cover_neighbor') {
-      // 帮找街坊代班（问梅姨/马叔）：20 分钟、无班次费、好感 +2、梅姨或马叔好感 +1
+      // 帮找街坊代班（问周姨/马叔）：20 分钟、无班次费、好感 +2、周姨或马叔好感 +1
       const neighbor = r.next() < 0.5 ? 'neighbor_mei' : 'neighbor_ma';
-      const neighborName = neighbor === 'neighbor_mei' ? '梅姨' : '马叔';
+      const neighborName = neighbor === 'neighbor_mei' ? '周姨' : '马叔';
       let next = spend(state, config, { actionId });
       next = setArcNpcFavor(next, DAYU_NPC_ID, fav + 2);
       next = setArcNpcFavor(next, neighbor, getNpcFavorability(next, neighbor) + 1);

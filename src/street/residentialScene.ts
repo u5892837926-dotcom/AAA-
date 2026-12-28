@@ -856,7 +856,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     });
   }
 
-  // Scheduled neighborhood NPCs (秦伯 / 梅姨 / 马叔)
+  // Scheduled neighborhood NPCs (秦伯 / 周姨 / 马叔)
   for (const n of neighbors) {
     layers.push({
       y: n.y,

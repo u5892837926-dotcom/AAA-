@@ -354,7 +354,7 @@ describe('大宇线 · 节点 3 代班（每季 1 次，不计节点进度）', 
     expect(highCook.state.cash - s.cash).toBe(160);
   });
 
-  it('C 帮找街坊代班：20 分钟、无班次费、好感 +2、梅姨或马叔好感 +1；下一季多带一份早点（一次性压力 -2）', () => {
+  it('C 帮找街坊代班：20 分钟、无班次费、好感 +2、周姨或马叔好感 +1；下一季多带一份早点（一次性压力 -2）', () => {
     const s = arcState({ npcFavorability: { old_classmate: 40, neighbor_mei: 0, neighbor_ma: 0 }, clockMinutes: 600 });
     const mei = interactWithDayu(s, config, 'dayu_cover_neighbor', makeRng({ next: [0.1] }));
     expect(mei.ok).toBe(true);

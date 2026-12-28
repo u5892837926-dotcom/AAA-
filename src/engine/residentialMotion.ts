@@ -8,7 +8,7 @@ export const RESIDENTIAL_KIOSK_POS: Point = { x: 460, y: 42 };
 
 export const RESIDENTIAL_BUILDINGS = [
   { id: 'building1', label: '1号楼', sub: '陈姐自建房', centerX: -420, width: 220, floors: 4 },
-  { id: 'building2', label: '2号楼', sub: '陈姐招租 · 梅姨住二楼', centerX: -120, width: 224, floors: 4 },
+  { id: 'building2', label: '2号楼', sub: '陈姐招租 · 周姨住二楼', centerX: -120, width: 224, floors: 4 },
   { id: 'building3', label: '3号楼', sub: '顶楼单间 · 秦伯住一楼', centerX: 180, width: 224, floors: 4 },
 ] as const;
 

@@ -263,10 +263,10 @@ export function claimNeighborFollowup(
 
   if (followupId === 'mei_radish') {
     if (!canCollectMeiRadish(state)) {
-      return { ok: false, message: '等下次在楼道口见到梅姨再来拿吧。', state };
+      return { ok: false, message: '等下次在楼道口见到周姨再来拿吧。', state };
     }
     const added = addItemToInventory(next, config, 'soy_sauce', 1);
-    if (!added.ok) return { ok: false, message: '背包装不下，梅姨会替你留着。', state };
+    if (!added.ok) return { ok: false, message: '背包装不下，周姨会替你留着。', state };
     next = added.state;
     next = {
       ...next,

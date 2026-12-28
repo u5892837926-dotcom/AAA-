@@ -198,10 +198,10 @@ with sync_playwright() as pw:
         def return_to_mei():
             for key,n in [('d',14),('w',22),('e',2),('w',8),('a',12),('w',7),('a',12),('e',2)]:
                 walk(key,n)
-            assert '和梅姨搭句话' in drawer.inner_text()
+            assert '和周姨搭句话' in drawer.inner_text()
         walk('s',5)
         walk('e',2)
-        choose('和梅姨搭句话')
+        choose('和周姨搭句话')
         choose('把柜子里那瓶新的' if help_mei else '说正好也没有')
         result = state()
         favor = 30 if help_mei else 20
@@ -229,7 +229,7 @@ with sync_playwright() as pw:
             choose('收下新酱油')
             assert sauce() == count + 1
             save_shot(page,tick,'claimed')
-        choose('和梅姨搭句话')
+        choose('和周姨搭句话')
         assert state()['npcFavorability']['neighbor_mei'] == favor
         assert state()['cash'] == result['cash']
         assert '收下新酱油' not in drawer.inner_text() and '说正好也没有' not in drawer.inner_text()
