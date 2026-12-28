@@ -117,7 +117,36 @@ import {
   sendGiftToDayuViaPhone,
   type DayuInteractionId,
 } from './dayuArcEngine';
-import type { ChenArcBranch, DayuArcBranch, LiuArcBranch, WangArcBranch, ZhouArcBranch } from '../types/game';
+import {
+  chooseFloristOpportunityBranch,
+  clearFloristUnreadNotice,
+  ensureFloristArc,
+  evaluateFloristArcOnQuarterAdvance,
+  getFloristArcOverview,
+  getFloristHolidayPay,
+  getFloristMorningPay,
+  getFloristPartnerCost,
+  getFloristTeachPay,
+  getFloristWholesaleCost,
+  hasFloristLiuBacking,
+  interactWithFlorist,
+  isFloristCoverAvailable,
+  isFloristCraftTeachingUnlocked,
+  isFloristFinaleAvailable,
+  isFloristNode2Available,
+  isFloristNode4Available,
+  isFloristOpportunityReady,
+  sendGiftToFloristViaPhone,
+  type FloristInteractionId,
+} from './floristArcEngine';
+import type {
+  ChenArcBranch,
+  DayuArcBranch,
+  FloristArcBranch,
+  LiuArcBranch,
+  WangArcBranch,
+  ZhouArcBranch,
+} from '../types/game';
 import type { DifficultyLevel } from './settings';
 import { completeDayOneGoal, dayOneStatus, startDayOne } from './dayOneGoals';
 import { normalizePlayerName } from '../street/introStory';
@@ -656,6 +685,341 @@ export function getChenStreetActions(
     });
   }
   return chenActions;
+}
+
+/** 林穗（南风花房店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季插花课/带徒班 */
+export function getFloristStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const arc = ensureFloristArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  if (arc.stage === 'unmet') {
+    actions.push(
+      {
+        id: 'lin_meet_carry',
+        kind: 'shop',
+        label: '【清晨卸花桶】帮搬三桶鲜切花',
+        detail: '林穗：「水桶重，谢你搭把手。」',
+        costTag: '30 分钟 · 体力 -6',
+        rewardTag: '+¥60 · 林穗好感 +5',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'lin_meet_trim',
+        kind: 'shop',
+        label: '【清晨卸花桶】帮修剪花枝贴价签',
+        detail: '满屋青草味，把新到的枝条剪齐贴好签。',
+        costTag: '45 分钟 · 体力 -3',
+        rewardTag: '压力 -2 · 林穗好感 +6',
+        disabled: state.stats.stamina < 3,
+        disabledReason: state.stats.stamina < 3 ? '体力不足' : undefined,
+      },
+      {
+        id: 'lin_meet_buy',
+        kind: 'shop',
+        label: '【清晨卸花桶】买一束小雏菊搭话',
+        detail: '花点小钱认识这位早起的花房店主。',
+        costTag: '10 分钟 · -¥30',
+        rewardTag: '压力 -3 · 林穗好感 +4',
+        disabled: state.cash < 30,
+        disabledReason: state.cash < 30 ? '需 ¥30' : undefined,
+      },
+    );
+  }
+
+  if (isFloristNode2Available(state)) {
+    actions.push(
+      {
+        id: 'lin_node2_check',
+        kind: 'shop',
+        label: '【婚庆大单】陪她核对婚庆公司尾款条款',
+        detail: '婚庆单要花房先垫花材、尾款三个月结。林穗：「你帮我看看条款里有没有坑。」',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '林穗好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'lin_node2_warn',
+        kind: 'shop',
+        label: '【婚庆大单】直说“垫资尾款太长，别碰”',
+        detail: '林穗剪枝的手顿了一下，没再接话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '林穗好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'lin_node2_bet',
+        kind: 'shop',
+        label: '【婚庆大单】凑 ¥200 帮订试样花材',
+        detail: '先试一小单，看看婚庆公司结账爽不爽快。',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '林穗好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  if (isFloristCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'lin_cover_morning',
+        kind: 'shop',
+        label: '【花房顶班】理花早班',
+        detail: '清晨换水修枝、给花桶补冰。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getFloristMorningPay(state))} · 林穗好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'lin_cover_holiday',
+        kind: 'shop',
+        label: '【花房顶班】节庆打包高峰班',
+        detail: '节庆单子堆满案台，扎花打包一路忙到天黑。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getFloristHolidayPay(state))} · 林穗好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'lin_cover_neighbor',
+        kind: 'shop',
+        label: '【花房顶班】请周姨/秦伯照看门面',
+        detail: '自己不上手，喊街坊替看一会儿。下一季林穗会送你一束干花。',
+        costTag: '20 分钟',
+        rewardTag: '林穗好感 +2 · 街坊好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  if (isFloristNode4Available(state)) {
+    actions.push(
+      {
+        id: 'lin_node4_contract',
+        kind: 'shop',
+        label: '【冷库团购】逐条对团购供货与损耗条款',
+        detail: '团购压价狠、损耗全算花房。你陪她把合同逐条捋清。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '林穗好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'lin_node4_loan',
+        kind: 'shop',
+        label: '【冷库团购】借她 ¥500 修保鲜冰柜劝守零售',
+        detail: '「东桥街熟客认的是你家的花够鲜。」',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '林穗好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'lin_node4_rumor',
+        kind: 'shop',
+        label: '【冷库团购】把听来的风声告诉她',
+        detail: hasFloristLiuBacking(state)
+          ? '刘站长在门口递了实锤：别家花店囤货烂库、团长卷款了。'
+          : '「那帮团长只催压价，出事连门面都找不着。」',
+        costTag: '30 分钟',
+        rewardTag: hasFloristLiuBacking(state)
+          ? '林穗好感 +3 · 刘站长实锤（判定提前 1 季）'
+          : '林穗好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'lin_node4_follow',
+        kind: 'shop',
+        label: '【冷库团购】跟投 ¥1,000 囤节庆花材',
+        detail: '「这回冲一波，冷库满上。」',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '林穗好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  if (arc.stage === 'opportunity_ready' || isFloristOpportunityReady(state)) {
+    const notReady = arc.stage !== 'opportunity_ready';
+    const partnerCost = getFloristPartnerCost(state);
+    const wholesaleCost = getFloristWholesaleCost(state);
+    actions.push(
+      {
+        id: 'lin_branch_partner',
+        kind: 'career',
+        label: '【扩冷库与合伙】合资盘冷库守店',
+        detail: `出 ${formatMoney(partnerCost)} 和林穗一起盘下冷库：每季分红 ¥300（追加开窗满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 林穗好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由林穗正式开口'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'lin_branch_craft_only',
+        kind: 'career',
+        label: '【扩冷库与合伙】不投钱，只学插花手艺',
+        detail: '每季 1 次插花课 + 花艺带徒班 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '林穗好感 +6 · 手艺 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由林穗正式开口' : undefined,
+      },
+      {
+        id: 'lin_branch_wholesale',
+        kind: 'career',
+        label: '【扩冷库与合伙】跟风签社区鲜花团购冲量',
+        detail: '第 1 季有纸面回款，满 1 季判定烂库：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(wholesaleCost)}`,
+        rewardTag: '林穗好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < wholesaleCost,
+        disabledReason: notReady
+          ? '推至下季由林穗正式开口'
+          : state.cash < wholesaleCost
+            ? `需 ${formatMoney(wholesaleCost)}`
+            : undefined,
+      },
+      {
+        id: 'lin_branch_split',
+        kind: 'career',
+        label: '【扩冷库与合伙】切割各顾各',
+        detail: '把话挑明，不掺和团购账。',
+        costTag: '免费',
+        rewardTag: '林穗好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由林穗正式开口' : undefined,
+      },
+    );
+  }
+
+  if (isFloristFinaleAvailable(state)) {
+    if (arc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'lin_finale_a_expand',
+          kind: 'shop',
+          label: '【花季收束】追加 ¥1,000 添花艺玻璃窗',
+          detail: '每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「南风常开」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'lin_finale_a_hold',
+          kind: 'shop',
+          label: '【花季收束】守住小花房，不扩张',
+          detail: '「花鲜、客熟，够了。」',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「南风常开」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'lin_finale_b_accept',
+          kind: 'shop',
+          label: '【花季收束】收下修枝剪，每季回来上课',
+          detail: '解锁每季 1 次插花课 + 1 班花艺带徒班。',
+          costTag: '免费',
+          rewardTag: '结局「窗台一枝」',
+          disabled: false,
+        },
+        {
+          id: 'lin_finale_b_decline',
+          kind: 'shop',
+          label: '【花季收束】婉拒，只当熟客',
+          detail: '「行，换季新花到了给你留一束。」',
+          costTag: '免费',
+          rewardTag: '林穗好感 +2',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'wholesale') {
+      actions.push(
+        {
+          id: 'lin_finale_c_help',
+          kind: 'shop',
+          label: '【花季收束】陪她对账报案追讨团款',
+          detail: '整理单据去派出所报案，追回一部分损失。',
+          costTag: '体力 -6',
+          rewardTag: `林穗好感 +6 · 追回 ¥1,000–2,000${hasFloristLiuBacking(state) ? '（刘站长实锤再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'lin_finale_c_ignore',
+          kind: 'shop',
+          label: '【花季收束】不掺和',
+          detail: '林穗一个人收拾冷库。',
+          costTag: '免费',
+          rewardTag: '林穗好感 -2 · 结局「残花装箱」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'split') {
+      actions.push(
+        {
+          id: 'lin_finale_d_flower',
+          kind: 'shop',
+          label: '【花季收束】买走最后一束白桔梗说声保重',
+          detail: '林穗笑了笑，替你扎好了牛皮纸。',
+          costTag: '免费',
+          rewardTag: '林穗好感 +4 · 结局「残花装箱」',
+          disabled: false,
+        },
+        {
+          id: 'lin_finale_d_cold',
+          kind: 'shop',
+          label: '【花季收束】转身走开',
+          detail: '第二天门口贴出转让告示。',
+          costTag: '免费',
+          rewardTag: '林穗好感 -2 · 结局「残花装箱」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  if (isFloristCraftTeachingUnlocked(state)) {
+    if ((visited.lin_teach_craft ?? -1) !== state.turn) {
+      actions.push({
+        id: 'lin_teach_craft',
+        kind: 'study',
+        label: '【插花课】回南风花房上一堂插花课',
+        detail: '每季一次：修剪花枝、配色理瓶。',
+        costTag: '45 分钟',
+        rewardTag: '手艺 +1 · 压力 -5 · 林穗好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.lin_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'lin_teach_class',
+        kind: 'shop',
+        label: '【花艺带徒班】带一班学徒',
+        detail: '每季一班：教新人打结包扎。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getFloristTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
 }
 
 /** 大宇（山茶咖啡店员）跨季度长线：节点 2–6、4 分支抉择、分支 b 每季手冲课/带徒班 */
@@ -1710,6 +2074,7 @@ export function getStreetShopActions(
       const deliveryBlocked = liuMods.platformDeliveryBlocked;
       return [
         ...liuActions,
+        ...getFloristStreetActions(state, config),
         {
           id: 'florist_unlock_delivery',
           label: delivUnlocked
@@ -2154,6 +2519,24 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'nanfeng_florist') {
+    if (actionId.startsWith('lin_')) {
+      const linBranchByAction: Record<string, FloristArcBranch | undefined> = {
+        lin_branch_partner: 'partner',
+        lin_branch_craft_only: 'craft_only',
+        lin_branch_wholesale: 'wholesale',
+        lin_branch_split: 'split',
+      };
+      const fBranch = linBranchByAction[actionId];
+      const res = fBranch
+        ? chooseFloristOpportunityBranch(state, config, fBranch, rng)
+        : interactWithFlorist(state, config, actionId as FloristInteractionId, rng);
+      return {
+        ok: res.ok,
+        message: res.message,
+        cashDelta: res.state.cash - prevCash,
+        state: res.state,
+      };
+    }
     if (actionId === 'liu_route_drill') {
       return finish(interactWithLiu(state, config, 'liu_route_drill', rng));
     }
@@ -2246,12 +2629,43 @@ export {
   clearChenUnreadNotice as clearStreetChenUnread,
   clearZhouUnreadNotice as clearStreetZhouUnread,
   clearDayuUnreadNotice as clearStreetDayuUnread,
+  clearFloristUnreadNotice as clearStreetFloristUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
   getZhouArcOverview,
   getDayuArcOverview,
+  getFloristArcOverview,
 };
+
+export function chooseStreetFloristBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: FloristArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseFloristOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetFloristGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToFloristViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetDayuBranch(
   state: GameState,
@@ -2453,15 +2867,20 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: zhou.state, notice: null }
       : evaluateDayuArcOnQuarterAdvance(zhou.state, config);
+  const florist =
+    raw.phase === 'ended'
+      ? { state: dayu.state, notice: null }
+      : evaluateFloristArcOnQuarterAdvance(dayu.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
   const chenDelta = chen.state.cash - liu.state.cash;
   const zhouDelta = zhou.state.cash - chen.state.cash;
   const dayuDelta = dayu.state.cash - zhou.state.cash;
+  const floristDelta = florist.state.cash - dayu.state.cash;
   const next = recordChange(
     settled,
-    dayu.state,
+    florist.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
@@ -2469,15 +2888,20 @@ export function advanceStreetQuarter(
       { turn, label: '陈姐 · 房租与分成', amount: chenDelta, dividend: chenDelta >= 0 },
       { turn, label: '老周 · 协管与补贴', amount: zhouDelta, dividend: zhouDelta >= 0 },
       { turn, label: '大宇 · 班次与分红', amount: dayuDelta, dividend: dayuDelta >= 0 },
+      { turn, label: '林穗 · 班次与分红', amount: floristDelta, dividend: floristDelta >= 0 },
     ].map((r) =>
-      r.amount < 0 && !r.label.startsWith('陈姐') && !r.label.startsWith('老周') && !r.label.startsWith('大宇')
+      r.amount < 0 &&
+      !r.label.startsWith('陈姐') &&
+      !r.label.startsWith('老周') &&
+      !r.label.startsWith('大宇') &&
+      !r.label.startsWith('林穗')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

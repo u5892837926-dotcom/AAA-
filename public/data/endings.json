@@ -957,5 +957,47 @@
       ],
       "priority": 31
     }
+  },
+  {
+    "id": "ending_lin_bloom",
+    "title": "南风常开",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "合伙守店满两季，新换的玻璃窗后头一年四季都是鲜切花",
+    "epilogue": "你和林穗合资扩了冷库，没让那间花房被团购低价拖垮。头一季账面不算宽裕，两个人轮着天不亮去花卉市场挑枝，回店里一桶一桶换水。满两季后换了整面花艺玻璃窗，清晨水珠滚在石板上，整条街最先醒来的还是南风花房。退休那天路过门口，里面摆着当季白桔梗，窗框边挂着那块旧木牌。\n\n南风吹过东桥街口，那扇玻璃窗后头的花一直开着。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_bloom"
+      ],
+      "priority": 29
+    }
+  },
+  {
+    "id": "ending_lin_vase",
+    "title": "窗台一枝",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那把修枝剪后，花房窗台永远给你留着一枝新花",
+    "epilogue": "你没往花房投一分钱，只把插花的手艺和挑花的眼力留在了东桥街 1 号。每季一堂课、一班学徒，剪下来的尤加利枝叶落了一地青草香。林穗习惯把最耐放的那一枝插在靠窗的玻璃瓶里，谁问都说「有人订了」。后来学徒也出师开了小花摊，换季总不忘抱一束回来。\n\n手艺传开以后，窗台那只玻璃瓶就没空过。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_vase"
+      ],
+      "priority": 28
+    }
+  },
+  {
+    "id": "ending_lin_wither",
+    "title": "残花装箱",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "团长卷款、冷库空了一半，南风花房的木牌收进了纸箱",
+    "epilogue": "那阵社区团购喊得响亮，鲜花压不起时间，冷库一满账就乱。团长失联那天，林穗把蔫掉的花材一箱箱封好，店门口石板干了很久。后来她去邻城给园林公司画图，偶尔寄回一张压着干花的卡片，字迹还是当年价签上那样工整。街口早换了别家招牌，只有下雨天路过，好像还能闻见一点湿润的青草味。\n\n花季总会过去，留不住的鲜花最后都折进了旧纸箱。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_wither"
+      ],
+      "priority": 27
+    }
   }
 ]

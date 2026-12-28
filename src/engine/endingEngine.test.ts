@@ -347,3 +347,29 @@ describe('大宇三个小结局', () => {
     expect(resolveRetirementEnding(s, config).id).not.toMatch(/^ending_dayu_/);
   });
 });
+
+describe('东桥街五店店主小结局（段 1：林穗）', () => {
+  const cases = [
+    ['lin_ending_bloom', 'ending_lin_bloom', '南风常开', '那扇玻璃窗后头的花一直开着。'],
+    ['lin_ending_vase', 'ending_lin_vase', '窗台一枝', '窗台那只玻璃瓶就没空过。'],
+    ['lin_ending_wither', 'ending_lin_wither', '残花装箱', '留不住的鲜花最后都折进了旧纸箱。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+    const allFlags = cases.map(([f]) => f);
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 16_000_000, reputation: 50, heat: 10, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_tycoon');
+  });
+});

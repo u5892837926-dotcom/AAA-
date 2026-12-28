@@ -19,6 +19,7 @@ import {
   removeItemFromInventory,
 } from './inventoryEngine';
 import { getNpcFavorability, getNpcFavorabilityTier } from './npcEngine';
+import { findExtraShopkeeper } from '../data/shopkeepers';
 import { createRng, type Rng } from './rng';
 import { applyStressDelta } from './stressEngine';
 import { getTimeOfDayInfo, resolveScheduledLocationForNpc } from './worldClock';
@@ -878,7 +879,7 @@ export function sendContactGift(
   giftMode: 'maotai' | 'tea_gift_box' | 'redpacket',
 ): { ok: boolean; message: string; state: GameState } {
   const phone = ensurePhoneState(state, config);
-  const npc = config.npcs.find((n) => n.id === npcId);
+  const npc = config.npcs.find((n) => n.id === npcId) ?? findExtraShopkeeper(npcId);
   if (!npc) return { ok: false, message: '联系人不存在', state };
   if ((phone.contactGiftTurns[npcId] ?? -1) === state.turn) {
     return { ok: false, message: `本季已给 ${npc.name} 送过礼`, state };
@@ -943,7 +944,7 @@ export function inquireContact(
   npcId: string,
 ): { ok: boolean; message: string; intel: string; state: GameState } {
   const phone = ensurePhoneState(state, config);
-  const npc = config.npcs.find((n) => n.id === npcId);
+  const npc = config.npcs.find((n) => n.id === npcId) ?? findExtraShopkeeper(npcId);
   if (!npc) return { ok: false, message: '联系人不存在', intel: '', state };
   if ((phone.contactInquireTurns[npcId] ?? -1) === state.turn) {
     return { ok: false, message: `本季已向 ${npc.name} 打听过消息`, intel: '', state };

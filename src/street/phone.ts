@@ -10,12 +10,19 @@ import {
   getChenArcOverview,
   getZhouArcOverview,
   getDayuArcOverview,
+  getFloristArcOverview,
   sendStreetWangGift,
   sendStreetLiuGift,
   sendStreetChenGift,
   sendStreetZhouGift,
   sendStreetDayuGift,
+  sendStreetFloristGift,
 } from '../engine/streetSession';
+import { STREET_EXTRA_SHOPKEEPERS } from '../data/shopkeepers';
+import { getNpcFavorability, getNpcFavorabilityTier } from '../engine/npcEngine';
+import { getNpcCurrentLocation, type PhoneContactEntry } from '../engine/phoneEngine';
+import { getTimeOfDayInfo } from '../engine/worldClock';
+import type { StreetShopId } from './streetBridge';
 import { journal, totals, arcIds, replyToLetter, replies } from '../engine/streetJournal';
 import {
   el,
@@ -123,16 +130,51 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
   const { page, go } = h;
   const j = journal(s),
     unread = j.letters.filter((m) => !m.read);
-  const contacts = getPhoneContacts(s, c);
-  const rank = (id: string) => [...arcIds, 'old_classmate'].indexOf(id);
-  contacts.sort((a, b) => ((rank(a.npc.id) + 4) % 4) - ((rank(b.npc.id) + 4) % 4));
+  const baseContacts = getPhoneContacts(s, c);
+  const { phase } = getTimeOfDayInfo(s.clockMinutes ?? 510);
+  const extraContacts: PhoneContactEntry[] = STREET_EXTRA_SHOPKEEPERS.map((npc) => {
+    const favorability = getNpcFavorability(s, npc.id);
+    const tier = getNpcFavorabilityTier(favorability);
+    return {
+      npc,
+      favorability,
+      favorLabel: tier.label,
+      favorColor: tier.color,
+      location: getNpcCurrentLocation(npc, c, phase),
+      giftedThisTurn: (s.phoneState?.contactGiftTurns[npc.id] ?? -1) === s.turn,
+      inquiredThisTurn: (s.phoneState?.contactInquireTurns[npc.id] ?? -1) === s.turn,
+    };
+  });
+  const contacts = [...baseContacts, ...extraContacts];
+  const rank = (id: string) => {
+    const idx = arcIds.indexOf(id);
+    return idx === -1 ? arcIds.length : idx;
+  };
+  contacts.sort((a, b) => rank(a.npc.id) - rank(b.npc.id));
   const arcs = [
     getWangArcOverview(s, c),
     getLiuArcOverview(s, c),
     getChenArcOverview(s, c),
     getZhouArcOverview(s, c),
     getDayuArcOverview(s, c),
+    getFloristArcOverview(s, c),
   ];
+  const giftSenders: Record<string, typeof sendStreetWangGift> = {
+    auntie_wang: sendStreetWangGift,
+    station_master_liu: sendStreetLiuGift,
+    landlord: sendStreetChenGift,
+    district_cop: sendStreetZhouGift,
+    old_classmate: sendStreetDayuGift,
+    florist_lin: sendStreetFloristGift,
+  };
+  const arcShopMeta: Record<string, { place: StreetShopId; branchPrefix: string }> = {
+    auntie_wang: { place: 'rihe_bakery', branchPrefix: 'wang_branch_' },
+    station_master_liu: { place: 'nanfeng_florist', branchPrefix: 'liu_branch_' },
+    landlord: { place: 'qinghe_store', branchPrefix: 'chen_branch_' },
+    district_cop: { place: 'camellia_cafe', branchPrefix: 'zhou_branch_' },
+    old_classmate: { place: 'camellia_cafe', branchPrefix: 'dayu_branch_' },
+    florist_lin: { place: 'nanfeng_florist', branchPrefix: 'lin_branch_' },
+  };
   const selected = contacts.find((n) => n.npc.id === page.id);
   const arc = arcs.find((a) => a.npcId === page.id);
   const lock = page.app === 'lock' || page.app === 'home';
@@ -288,16 +330,9 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
           'dq-outline',
           giftedThisTurn ? '本季已送礼' : tea ? '送出茶叶礼盒' : '发 ¥300 红包',
           () => {
-            const res = arc
-              ? (arc === arcs[0]
-                  ? sendStreetWangGift
-                  : arc === arcs[1]
-                    ? sendStreetLiuGift
-                    : arc === arcs[2]
-                      ? sendStreetChenGift
-                      : arc === arcs[3]
-                        ? sendStreetZhouGift
-                        : sendStreetDayuGift)(s, c)
+            const sendGift = arc ? giftSenders[arc.npcId] : undefined;
+            const res = sendGift
+              ? sendGift(s, c)
               : sendContactGift(s, c, npc.id, tea ? 'tea_gift_box' : 'redpacket');
             h.act(res, '问候' + npc.name);
           },
@@ -314,7 +349,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
         el('p', '', '去咖啡馆帮个忙，结识的街坊会主动给你发消息。'),
       );
     for (const id of threads) {
-      const npc = c.npcs.find((n) => n.id === id);
+      const npc = c.npcs.find((n) => n.id === id) ?? STREET_EXTRA_SHOPKEEPERS.find((n) => n.id === id);
       if (!npc) continue;
       const list = j.letters.filter((m) => m.from === id);
       const count = list.filter((m) => !m.read).length;
@@ -340,21 +375,16 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
       if (m.reply) body.append(el('p', 'dq-bubble mine', m.reply));
     }
     if (arc?.stage === 'opportunity_ready') {
-      const place =
-        arc === arcs[0]
-          ? 'rihe_bakery'
-          : arc === arcs[1]
-            ? 'nanfeng_florist'
-            : arc === arcs[2]
-              ? 'qinghe_store'
-              : 'camellia_cafe';
+      const meta = arcShopMeta[arc.npcId] ?? { place: 'camellia_cafe' as StreetShopId, branchPrefix: '_branch_' };
       body.append(el('h3', '', '回复邀约'), el('small', '', '以下选择会改变长期关系，决定后不可撤回。'));
-      for (const a of getStreetShopActions(s, c, place).filter((a) => a.id.includes('_branch_'))) {
+      for (const a of getStreetShopActions(s, c, meta.place).filter((a) =>
+        a.id.startsWith(meta.branchPrefix),
+      )) {
         const label = a.label.replace(/^【.*?】/, '');
         const option = button(
           'dq-choice',
           label,
-          () => h.act(executeStreetShopAction(s, c, place, a.id), label),
+          () => h.act(executeStreetShopAction(s, c, meta.place, a.id), label),
           a.disabled,
         );
         option.append(el('small', '', (a.costTag ?? '') + ' · ' + a.detail));
