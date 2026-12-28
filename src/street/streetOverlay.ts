@@ -1,3 +1,4 @@
+import { routeHint } from './routeHint';
 import { energyGuidance } from '../engine/energyGuidance';
 import { playChapter } from './chapters';
 import { conversation } from './conversation';
@@ -385,7 +386,11 @@ export class StreetOverlay {
       this.controller.onStateChange((snap) => {
         const walked = snap.zone !== this.snapshot.zone && !!snap.zone && !!this.snapshot.zone;
         const prevPeriod = this.snapshot.period;
-        const roomChanged = this.snapshot.room !== snap.room;
+        const routeChanged = this.snapshot.room !== snap.room || this.snapshot.zone !== snap.zone ||
+          this.snapshot.entrance !== snap.entrance || this.snapshot.alleyPortal !== snap.alleyPortal ||
+          this.snapshot.canExitResidential !== snap.canExitResidential ||
+          this.snapshot.nearLandlordBoard !== snap.nearLandlordBoard ||
+          STREET_SHOP_CENTERS.some(shop => this.snapshot.shopsOpen?.[shop.id] !== snap.shopsOpen?.[shop.id]);
         const envChanged =
           this.snapshot.inside !== snap.inside ||
           prevPeriod !== snap.period ||
@@ -395,7 +400,7 @@ export class StreetOverlay {
         }
         this.snapshot = snap;
         if (envChanged) this.syncAudioEnvironment();
-        if (roomChanged) this.renderTracker();
+        if (routeChanged) this.renderTracker();
         if (snap.minute !== undefined) {
           if (!this.clockIsPaused && this.state.clockMinutes !== snap.minute)
             this.state = { ...this.state, clockMinutes: snap.minute };
@@ -696,14 +701,7 @@ export class StreetOverlay {
       row.append(
         icon(this.pinned === t.id ? 'pin' : i === 0 ? 'heart' : 'career'),
         el('span', '', t.title),
-        el(
-          'small',
-          '',
-          t.id === 'delivery'
-            ? (this.snapshot.room === 'nanfeng_florist' ? '柜台 E · ' : '南风花房 · ') +
-                t.next.replace('到南风花房', '')
-            : t.next,
-        ),
+        el('small', '', routeHint(t, this.snapshot)),
         el('b', '', t.progress),
       );
       this.tracker.append(row);
@@ -1628,6 +1626,14 @@ export class StreetOverlay {
       body,
     );
     if (kind === 'map') {
+      const list = goals(this.state, this.config);
+      const target = list.find(t => t.id === this.pinned && !t.complete) ?? tracked(list, undefined, this.focusNpc)[0];
+      const at = this.snapshot;
+      const current = at.room === 'home' ? '出租屋' : at.zone === 'residential' ? '生活区' :
+        STREET_SHOP_CENTERS.find(shop => shop.id === at.room)?.name ?? '东桥街';
+      const destinationId = target?.id === 'day1_met' ? undefined : target?.place;
+      body.append(el('div', 'dq-quote', '当前 · ' + current +
+        (target && destinationId ? '　下一步 · ' + routeHint(target, at) : '')));
       const grid = el('div', 'street-grid');
       for (const shop of this.controller.sandbox ? STREET_SHOP_CENTERS : shops) {
         const here = (this.snapshot.room ?? this.snapshot.nearestShopId) === shop.id;
@@ -1648,13 +1654,12 @@ export class StreetOverlay {
         );
         b.append(
           icon(
-            this.pinned &&
-              goals(this.state, this.config).some((t) => t.id === this.pinned && t.place === shop.id)
+            destinationId === shop.id
               ? 'pin'
               : 'home',
           ),
           el('strong', '', shop.name),
-          el('small', '', here ? '当前位置' : reason || '前往'),
+          el('small', '', (destinationId === shop.id ? '目标 · ' : '') + (here ? '当前位置' : reason || '前往')),
         );
         grid.append(b);
       }
