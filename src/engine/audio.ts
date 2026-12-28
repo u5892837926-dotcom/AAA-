@@ -145,7 +145,7 @@ export const SOUND_MANIFEST: readonly SoundManifestEntry[] = [
     id: 'sfx_door',
     category: 'sfx',
     name: '推门/店铺门铃',
-    source: '程序合成（柔和木门轻响 + 店铺暖色门铃双音）',
+    source: '程序合成（木质闷响、锁舌回弹和短门铃）',
     trigger: '进出山茶咖啡门或打开店铺互动面板时触发（冷却 320ms）',
   },
   {
@@ -173,14 +173,14 @@ export const SOUND_MANIFEST: readonly SoundManifestEntry[] = [
     id: 'sfx_phone_msg',
     category: 'sfx',
     name: '收到新消息',
-    source: '程序合成（轻快三音提示铃）',
+    source: '程序合成（独立提示铃，复合反馈时简化为轻触声）',
     trigger: '产生新的未读短信/NPC 邀约时触发（冷却 450ms）',
   },
   {
     id: 'sfx_cash',
     category: 'sfx',
     name: '收款提示',
-    source: '程序合成（暖色双音金币微光）',
+    source: '程序合成（短促金属碰击与衰减余响）',
     trigger: '打工/跑腿/任务/分红导致现金增加时触发（冷却 180ms）',
   },
   {
@@ -194,21 +194,21 @@ export const SOUND_MANIFEST: readonly SoundManifestEntry[] = [
     id: 'sfx_task_complete',
     category: 'sfx',
     name: '任务完成',
-    source: '程序合成（明亮上行三和弦提示）',
+    source: '程序合成（独立完成提示，收支同时发生时缩短为轻响）',
     trigger: '目标达成或领取委托奖励时触发（冷却 400ms）',
   },
   {
     id: 'sfx_relation_up',
     category: 'sfx',
     name: '关系升温',
-    source: '程序合成（温柔上行双音）',
+    source: '程序合成（轻柔上扬滑音）',
     trigger: 'NPC 好感度提升时触发（冷却 350ms）',
   },
   {
     id: 'sfx_relation_down',
     category: 'sfx',
     name: '关系转冷',
-    source: '程序合成（低沉下行双音）',
+    source: '程序合成（低沉下行滑音）',
     trigger: 'NPC 好感度下降/反目时触发（冷却 350ms）',
   },
   {
@@ -901,6 +901,14 @@ class PixelAudioEngine {
     if (this.getEffectiveGain('effects') <= 0) return false;
 
     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    // The street overlay reports payment, goal, relationship and mail synchronously.
+    // Only group accepted cues in the same short burst. Never queue timers across screens.
+    const recent = (cue: PixelSfxType) => nowMs - (this.lastPlayedAt.get(cue) ?? -Infinity) < 40;
+    const paid = recent('cash') || recent('spend');
+    const hasGoal = recent('task_complete');
+    const hasRelation = recent('relation_up') || recent('relation_down');
+    if ((type === 'button' || type === 'click') && (paid || hasRelation || recent('door'))) return false;
+
     const cooldown = SFX_COOLDOWNS_MS[type] ?? 80;
     const last = this.lastPlayedAt.get(type);
     if (last !== undefined && nowMs - last < cooldown) {
@@ -953,9 +961,10 @@ class PixelAudioEngine {
         break;
       }
       case 'door':
-        this.noiseBurst(0.09, 280, 0.08);
-        this.tone(783.99, 783.99, 0.12, { type: 'sine', gain: 0.045, delaySec: 0.04 });
-        this.tone(1046.5, 1046.5, 0.18, { type: 'triangle', gain: 0.038, delaySec: 0.11 });
+        this.noiseBurst(0.055, 690, 0.065);
+        this.tone(164, 86, 0.105, { type: 'triangle', gain: 0.071, lowpassFreq: 520 });
+        this.tone(430, 245, 0.033, { type: 'triangle', gain: 0.036, delaySec: 0.043 });
+        this.tone(1126, 1105, 0.11, { type: 'sine', gain: 0.022, delaySec: 0.087 });
         break;
       case 'phone_open':
         this.noiseBurst(0.08, 1200, 0.04);
@@ -966,27 +975,37 @@ class PixelAudioEngine {
         this.tone(990, 990, 0.07, { type: 'sine', gain: 0.042, delaySec: 0.055 });
         break;
       case 'phone_msg':
+        if (paid || hasGoal || hasRelation) {
+          this.tone(1450, 1240, 0.034, { type: 'sine', gain: 0.021, delaySec: 0.266 });
+          break;
+        }
         this.tone(659.25, 659.25, 0.06, { type: 'sine', gain: 0.05 });
         this.tone(783.99, 783.99, 0.06, { type: 'sine', gain: 0.05, delaySec: 0.065 });
         this.tone(1046.5, 1046.5, 0.14, { type: 'triangle', gain: 0.052, delaySec: 0.13 });
         break;
       case 'cash':
-        this.tone(987.77, 987.77, 0.065, { type: 'triangle', gain: 0.065 });
-        this.tone(1318.51, 1318.51, 0.18, { type: 'sine', gain: 0.072, delaySec: 0.06 });
+        this.noiseBurst(0.024, 3250, 0.044);
+        this.tone(1940, 1620, 0.032, { type: 'triangle', gain: 0.048 });
+        this.tone(2690, 2630, 0.077, { type: 'sine', gain: 0.032, delaySec: 0.028 });
         break;
       case 'task_complete':
+        if (paid) {
+          this.tone(360, 210, 0.047, { type: 'triangle', gain: 0.036, delaySec: 0.076 });
+          break;
+        }
         this.tone(523.25, 523.25, 0.07, { type: 'triangle', gain: 0.06 });
         this.tone(659.25, 659.25, 0.07, { type: 'triangle', gain: 0.06, delaySec: 0.07 });
         this.tone(783.99, 783.99, 0.2, { type: 'sine', gain: 0.07, delaySec: 0.14 });
         break;
       case 'relation_up':
-        this.tone(440, 493.88, 0.09, { type: 'sine', gain: 0.05 });
-        this.tone(659.25, 659.25, 0.16, { type: 'sine', gain: 0.055, delaySec: 0.08 });
+      case 'relation_down': {
+        const up = type === 'relation_up';
+        const delaySec = paid || hasGoal ? 0.127 : 0;
+        this.tone(up ? 490 : 375, up ? 805 : 192, 0.13, {
+          type: up ? 'sine' : 'triangle', gain: up ? 0.049 : 0.041, delaySec,
+        });
         break;
-      case 'relation_down':
-        this.tone(330, 260, 0.11, { type: 'triangle', gain: 0.048 });
-        this.tone(246.94, 196, 0.16, { type: 'sine', gain: 0.045, delaySec: 0.09 });
-        break;
+      }
       case 'move':
         this.tone(190, 140, 0.04, { type: 'triangle', gain: 0.065 });
         this.tone(240, 180, 0.045, { type: 'triangle', gain: 0.055, delaySec: 0.085 });
