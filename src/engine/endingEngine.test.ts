@@ -294,3 +294,56 @@ describe('陈姐与老周六个小结局', () => {
     ).toBe('ending_financial_freedom');
   });
 });
+
+describe('大宇三个小结局', () => {
+  const cases = [
+    ['dayu_ending_light', 'ending_dayu_light', '山茶的灯', '招牌上多出的三个字，是你和大宇一起守出来的。'],
+    ['dayu_ending_cup', 'ending_dayu_cup', '留一杯', '山茶的吧台永远给你留着那一杯。'],
+    ['dayu_ending_ticket', 'ending_dayu_ticket', '风口的车票', '也有人在原地把那杯咖啡重新冲热。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，且带落点句', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.includes('\n\n'), flag).toBe(true);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+    }
+  });
+
+  it('三个小结局均不会在中途提前结束游戏', () => {
+    for (const [flag] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+
+  it('高资产主线与帝国结局优先级仍高于大宇三个小结局', () => {
+    const allFlags = cases.map(([flag]) => flag);
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 16_000_000, reputation: 50, heat: 10, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_tycoon');
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 9_000_000, reputation: 40, heat: 10, category: 'legal', flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_legal_empire');
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 3_500_000, reputation: 15, heat: 20, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_financial_freedom');
+  });
+
+  it('没有大宇结局标记时不会命中大宇小结局', () => {
+    const s = makeState({ netWorth: 200_000, flags: [] });
+    expect(resolveRetirementEnding(s, config).id).not.toMatch(/^ending_dayu_/);
+  });
+});

@@ -30,6 +30,7 @@ import type { Rng } from './rng';
 import { migrateSaveState } from './storage';
 import { journal, readThread } from './streetJournal';
 import {
+  chooseStreetChenBranch,
   chooseStreetDayuBranch,
   clearStreetDayuUnread,
   executeStreetShopAction,
@@ -37,6 +38,7 @@ import {
   resetStreetSession,
   sendStreetDayuGift,
 } from './streetSession';
+import { ensureChenArc } from './chenArcEngine';
 import { playStreetQuarter } from '../../tests/playStreetQuarter';
 
 function loadConfig(): GameConfigBundle {
@@ -1045,7 +1047,8 @@ describe('大宇线 · 山茶咖啡动作与街景接入', () => {
   it('跨季流程接入：分支 c 跑路损失记为「大宇 · 班次与分红」负数，不改名“关系损失”', () => {
     const base = finaleState('franchise', {
       npcFavorability: { old_classmate: 70 },
-      stats: { ...arcState().stats, heat: 3 },
+      // 季度结算里合法经营会自然衰减 4 点热度：设 10，衰减后 6 仍 ≥3，满 1 季判定必跑路
+      stats: { ...arcState().stats, heat: 10 },
     });
     // 签约当季未跑路（无老周实锤），热度 ≥3 让满 1 季判定必跑路
     const s = {
@@ -1084,5 +1087,105 @@ describe('大宇线 · 山茶咖啡动作与街景接入', () => {
     const s = oppState();
     const withNotice = { ...s, dayuArc: { ...ensureDayuArc(s), unreadNotice: '大宇来信' } };
     expect(clearStreetDayuUnread(withNotice).dayuArc?.unreadNotice).toBeNull();
+  });
+});
+
+describe('大宇线 · 陈姐/老周交汇数值挂钩', () => {
+  it('陈姐线「整栋承包」/「劝留找代管」→ 节点 5 分支 a 合资成本再 -¥1,000；「介绍收房」→ +¥500', () => {
+    const base = oppState({ npcFavorability: { old_classmate: 65 }, cash: 30000 });
+    const chenReady = { ...base, chenArc: { ...ensureChenArc(base), stage: 'opportunity_ready' as const } };
+
+    const keep = chooseStreetChenBranch(chenReady, config, 'keep_agent');
+    expect(keep.ok).toBe(true);
+    expect(getDayuPartnerCost(keep.state)).toBe(5000);
+    const partnerAction = getStreetShopActions(keep.state, config, 'camellia_cafe').find(
+      (a) => a.id === 'dayu_branch_partner',
+    );
+    expect(partnerAction?.costTag).toBe('-¥5,000');
+    const viaKeep = executeStreetShopAction(keep.state, config, 'camellia_cafe', 'dayu_branch_partner');
+    expect(viaKeep.ok).toBe(true);
+    expect(viaKeep.cashDelta).toBe(-5000);
+
+    const contract = chooseStreetChenBranch(chenReady, config, 'contract');
+    expect(contract.ok).toBe(true);
+    expect(getDayuPartnerCost(contract.state)).toBe(5000);
+
+    const broker = chooseStreetChenBranch(chenReady, config, 'broker');
+    expect(broker.ok).toBe(true);
+    expect(getDayuPartnerCost(broker.state)).toBe(6500);
+    expect(broker.state.flags).toContain('chen_branch_broker');
+  });
+
+  it('老周好感 ≥35：节点 4 选 C 经山茶动作拿到“别家加盟商堵门”实锤，节点 6 追回再 +¥500', () => {
+    const s = arcState({
+      turn: 4,
+      npcFavorability: { old_classmate: 50, district_cop: 35 },
+      dayuArc: {
+        ...ensureDayuArc(arcState()),
+        nodesDone: ['followup', 'node2'],
+        workShiftsCount: 2,
+      },
+    });
+    const rumor = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_node4_rumor');
+    expect(rumor.ok).toBe(true);
+    expect(rumor.state.flags).toContain('dayu_rumor_hard_evidence');
+    expect(rumor.message).toContain('堵过门');
+    expect(rumor.state.clockMinutes).toBe((s.clockMinutes ?? 0) + 30);
+
+    // 节点 6 追回：实锤再多 ¥500
+    const finale = finaleState('franchise', { npcFavorability: { old_classmate: 70, district_cop: 35 } });
+    const help = executeStreetShopAction(finale, config, 'camellia_cafe', 'dayu_finale_c_help');
+    expect(help.ok).toBe(true);
+    expect(help.cashDelta).toBeGreaterThanOrEqual(1500);
+    expect(help.cashDelta).toBeLessThanOrEqual(2500);
+    expect(help.message).toContain('多要回 ¥500');
+  });
+});
+
+describe('大宇线 · 全流程（回访 → 节点 2 → 节点 4 → 节点 5 → 节点 6 → 结局）', () => {
+  it('按设计稿一路推进到「山茶的灯」', () => {
+    // 第 3 季：好感 46，节点 2 A → 好感 50
+    let s = arcState({ turn: 3, npcFavorability: { old_classmate: 46 }, clockMinutes: 600 });
+    const n2 = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_node2_check');
+    expect(n2.ok).toBe(true);
+    expect(getNpcFavorability(n2.state, DAYU_NPC_ID)).toBe(50);
+
+    // 第 4 季：节点 4 A 逐条对合同 → 好感 58、dayu_contract_ok
+    s = { ...n2.state, turn: 4 };
+    expect(isDayuNode4Available(s)).toBe(true);
+    const n4 = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_node4_contract');
+    expect(n4.ok).toBe(true);
+    expect(getNpcFavorability(n4.state, DAYU_NPC_ID)).toBe(58);
+    expect(n4.state.flags).toContain('dayu_contract_ok');
+
+    // 第 5 季：好感补到 60 → 季度结算解锁节点 5；合资成本 6000 - 1000（合同）= 5000
+    s = { ...n4.state, turn: 5, npcFavorability: { ...n4.state.npcFavorability, old_classmate: 60 } };
+    const q5 = evaluateDayuArcOnQuarterAdvance(s, config, makeRng());
+    expect(ensureDayuArc(q5.state).stage).toBe('opportunity_ready');
+    expect(getDayuPartnerCost(q5.state)).toBe(5000);
+    const branch = executeStreetShopAction(q5.state, config, 'camellia_cafe', 'dayu_branch_partner');
+    expect(branch.ok).toBe(true);
+    expect(branch.cashDelta).toBe(-5000);
+    expect(getNpcFavorability(branch.state, DAYU_NPC_ID)).toBe(72);
+    expect(ensureDayuArc(branch.state).stage).toBe('resolved_partner');
+
+    // 第 6 季（满 1 季）：分红 ¥300，节点 6 可选
+    const q6 = evaluateDayuArcOnQuarterAdvance({ ...branch.state, turn: 6 }, config, makeRng());
+    expect(q6.state.cash - branch.state.cash).toBe(300);
+    expect(isDayuFinaleAvailable(q6.state)).toBe(true);
+    const finale = executeStreetShopAction(q6.state, config, 'camellia_cafe', 'dayu_finale_a_expand');
+    expect(finale.ok).toBe(true);
+    expect(finale.cashDelta).toBe(-1000);
+    expect(finale.state.flags).toContain('dayu_ending_light');
+
+    // 第 7 季（满 2 季、好感 ≥70、已追加）：分红取高值 ¥500
+    const q7 = evaluateDayuArcOnQuarterAdvance({ ...finale.state, turn: 7 }, config, makeRng());
+    expect(q7.state.cash - finale.state.cash).toBe(500);
+    expect(ensureDayuArc(q7.state).quartersSinceDecision).toBe(2);
+
+    // 结局：退休结算命中「山茶的灯」
+    const ending = config.endings.find((e) => e.condition.requiredFlags?.includes('dayu_ending_light'));
+    expect(ending?.id).toBe('ending_dayu_light');
+    expect(ending?.title).toBe('山茶的灯');
   });
 });
