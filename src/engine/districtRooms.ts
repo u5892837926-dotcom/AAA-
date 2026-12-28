@@ -2,7 +2,7 @@ import type { Facing } from './streetMotion';
 import type { InteriorRenderInput } from './interiorRenderer';
 import { brush as b, bindStreet } from '../street';
 import { figure } from './districtRenderer';
-import { projectHD, roomGrid, zoomHD } from './districtLayout';
+import { districtSigns, projectHD, roomGrid, zoomHD } from './districtLayout';
 
 const {
   rect,
@@ -21,6 +21,7 @@ const {
 const X = roomGrid.x,
   Y = roomGrid.y;
 const themes = {
+  ...districtSigns,
   urban_village: ['幸福里 · 街坊大院', '便民小卖部', '街坊麻将', '#375d58'],
   old_town: ['福安茶楼', '老字号茶庄', '棋友雅座', '#873c27'],
   night_market: ['东桥 · 不夜食街', '老陈大排档', '夜宵外卖', '#992f24'],
@@ -141,7 +142,7 @@ export function renderDistrictRoom(
       rect(u - 8, -18, 16, 3, '#fff7b8');
       halo(u, -16, 55, '#ffad3dd6');
     }
-    if (!tea) {
+    if (!tea && !districtSigns[room.id]) {
       line(48, -46, 633, -34, '#221c23');
       for (let i = 0; i < 8; i++) {
         const x = 75 + i * 71,
@@ -154,13 +155,42 @@ export function renderDistrictRoom(
     }
   }
   for (const u of [71, 464, 612]) prop(2, u, 57, 59, 64);
+  const stock = (u:number, v:number, index:number) => {
+    switch (room.id) {
+      case 'hospital':
+        rect(u,v-20,17,20,'#e4efed');
+        rect(u,v-20,17,4,color);
+        rect(u+7,v-13,3,9,'#b22d27');
+        rect(u+4,v-10,9,3,'#b22d27');
+        break;
+      case 'delivery_hub': case 'industrial_park': case 'dock_suburb': case 'waste_yard':
+        rect(u,v-16,20,16,'#af7748');
+        rect(u+7,v-16,4,16,'#e4bd83');
+        rect(u+12,v-14,7,5,'#f3efe2');
+        break;
+      case 'bar': case 'club':
+        rect(u+4,v-19,11,19,index%2?'#864322':'#295742');
+        rect(u+7,v-25,5,8,'#476346');
+        rect(u+4,v-12,11,7,'#f6df91');
+        break;
+      case 'commercial_street':
+        rect(u,v-20,18,19,index%2?color:'#d69c51');
+        rect(u+4,v-23,10,4,'#462638');
+        break;
+      case 'park': case 'stadium': case 'upscale_residence':
+        prop(2,u+10,v,24,23);
+        break;
+      default: b.books(u,v,2+index%3);
+    }
+  };
   // Low shelving and market stock in the strip behind the walkable floor.
   for (const x of [87, 436]) {
     box(x, 95, 114, 26, 24, '#542918', '#b47c43', '#41252b');
     if (m.cafe.naturalWidth)
       g.drawImage(m.cafe, 158, 547, 271, 121, x + 34, 36, 114, 23);
     for (let k = 0; k < 5; k++) {
-      if (tea) b.books(x + 31 + k * 21, 29, 2 + (k % 3));
+      if (districtSigns[room.id]) stock(x+31+k*21,32,k);
+      else if (tea) b.books(x + 31 + k * 21, 29, 2 + (k % 3));
       else stamp(k % 2 ? m.snacks : m.drinks, x + 26 + k * 22, 8, 22, 24);
     }
   }
@@ -234,7 +264,43 @@ export function renderDistrictRoom(
       y,
       paint: () => {
         shade(u + w * 0.45, v - 3, w * 0.86, d * 0.38, 0.86);
-        if (kind === 'arcade') {
+        const accent = color;
+        if (kind === 'bench' || kind === 'sofa' || kind === 'booth') {
+          const upholstery = kind === 'bench' ? '#945839' : accent;
+          box(x,y-d+6,w,6,35,upholstery,'#dbba84','#503732');
+          box(x,y,w,d,15,upholstery,'#d6ac78','#422e2a');
+          for(let i=3;i<w-10;i+=25){
+            box(x+i,y-1,Math.min(23,w-i-1),d-5,4,accent,'#dab88e','#573535',15);
+          }
+        } else if (kind === 'pond' || kind === 'fountain') {
+          box(x,y,w,d,7,'#715b48','#b89d78');
+          ground(x+4,y-d+4,w-8,d-8,'#317a84',8);
+          for(let i=0;i<24;i++) ground(x+6+i*29%(w-23),y-6-i*11%(d-12),9,1,'#a5dbcb',9);
+          if(kind==='fountain'){
+            box(x+w/2-9,y-d/2,18,15,36,'#b4a99d','#ede0be');
+            box(x+w/2-25,y-d/2+9,50,30,6,'#998774','#bce3df','#716759',34);
+          }
+        } else if(kind==='track'||kind==='stage'||kind==='scale'){
+          box(x,y,w,d,6,'#4d3940',kind==='track'?'#ae5141':'#95694a');
+          for(let i=1;i<6;i++)ground(x,y-d+i*d/6,w,1,'#f3d8ab',7);
+          if(kind!=='track'){
+            box(x+9,y-8,5,6,40,'#32323b','#71645b');
+            rect(u-4,v-49,27,13,'#252931');
+            textAt(kind==='scale'?'kg':'LIVE',u+9,v-39,8,'#ffb552');
+          }
+        } else if(kind==='lockers'||kind==='prison_bars'){
+          box(x,y,w,d,56,'#32323a','#959998');
+          for(let i=1;i<w-3;i+=kind==='lockers'?20:7){
+            rect(u+i,v-54,kind==='lockers'?18:3,53,'#899da4');
+            if(kind==='lockers') rect(u+i+3,v-38,6,3,'#293843');
+          }
+        } else if(kind==='machine'||kind==='atm'||kind==='jukebox'){
+          box(x,y,w,d,47,accent,'#a9afb0','#383942');
+          rect(u+5,v-43,w-10,24,'#172936');
+          rect(u+9,v-40,w-18,17,'#72abb1');
+          textAt(kind==='atm'?'ATM':kind==='jukebox'?'♫':right,u+w/2,v-27,10);
+          for(let i=7;i<w-6;i+=9) rect(u+i,v-14,5,5,i%2?'#efba47':'#982424');
+        } else if (kind === 'arcade') {
           for (let j = 0; j < 3; j++) {
             const a = x + 10 + 39 * j,
               p = a + 0.36 * y;
@@ -310,7 +376,12 @@ export function renderDistrictRoom(
           box(x, y, w, d, h, '#663222', '#a76a44', '#402225');
           tile(m.wood, u, v - h, w, h, 0.76);
           plane(m.wood, x, y - d, w, d, 0.9, h);
-          if (kind === 'shelves') {
+          if (kind === 'shelves' && districtSigns[room.id]) {
+            for(const offset of [0,25]) {
+              rect(u+2,v-26-offset,w-4,22,'#36251f');
+              for(let k=4;k<w-18;k+=23) stock(u+k,v-4-offset,k);
+            }
+          } else if (kind === 'shelves') {
             if (m.cafe.naturalWidth)
               g.drawImage(m.cafe, 1010, 456, 604, 297, u, v - h, w, h);
             for (let j = 0; j < 4; j++)

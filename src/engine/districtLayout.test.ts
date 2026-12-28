@@ -53,11 +53,11 @@ it('connects all twelve entrances without rewriting the saved network', () => {
       ).toBe(false);
   }
 });
-it('can reach the existing interactions in each of the three rooms', () => {
+it('can reach the existing interactions in all district rooms', () => {
   const rooms: InteriorDef[] = data('interiors').filter((r: InteriorDef) =>
     sampleRooms.has(r.id),
   );
-  expect(rooms).toHaveLength(3);
+  expect(rooms).toHaveLength(20);
   for (const room of rooms)
     for (const spot of room.hotspots) {
       const path = findInteriorPath(room.spawnPos, [spot.x, spot.y], room);
