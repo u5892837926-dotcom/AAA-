@@ -1,5 +1,5 @@
-"""Capture 1440x900 live Shancha Cafe reference + all 17 unified paper-UI interiors
-and generate 17 side-by-side comparison images + warm-paper index.html.
+"""Capture 1440x900 live Dongqiao Street outdoor reference + all 17 zoomed-out (1.20)
+paper-UI interiors and generate 17 side-by-side comparison images + warm-paper index.html.
 """
 from __future__ import annotations
 
@@ -90,19 +90,19 @@ def build_side_by_side(ref_img: Image.Image, room_img: Image.Image, room: dict, 
 
     draw.text(
         (16, 10),
-        "山茶咖啡 · 室内 (12:00 · scale 1.9481 · 主角 84px)",
+        "东桥街 · 街道 (12:00 · scale 1.9481 · 主角 84px)",
         fill=(245, 232, 202),
         font=title_font,
     )
     draw.text(
         (panel_w + 20, 10),
-        f"{room['name']} [{room['id']}] ({minute // 60:02d}:00 · scale 1.9481 · 主角 84px)",
+        f"{room['name']} [{room['id']}] ({minute // 60:02d}:00 · scale 1.2000 · 主角 84px)",
         fill=(237, 191, 104),
         font=title_font,
     )
     draw.text(
         (16, header_h + panel_h + 6),
-        "统一基准：小城纸感 UI（暖纸底 / 墨字 / 朱红暖金）· 沙盘斜俯视固定镜头 1.9481 · 43 单位纸片人",
+        "沙盘斜俯视同框对比：左侧东桥街街道，右侧完整房间 + 周边（缩放 1.2000，主角大小与街道一致 84px，房间尺寸/陈设不变）",
         fill=(216, 196, 154),
         font=sub_font,
     )
@@ -115,14 +115,14 @@ def write_compare_index(entries: list[dict]) -> None:
         cards.append(
             f"""<article class="pair">
   <h2>{e['name']} <small>({e['id']} · {e['time']} · {e['map']})</small></h2>
-  <a href="{e['compare_file']}"><img alt="{e['name']} 与山茶咖啡对比" src="{e['compare_file']}"></a>
+  <a href="{e['compare_file']}"><img alt="{e['name']} 与东桥街街道对比" src="{e['compare_file']}"></a>
 </article>"""
         )
     html = f"""<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>17间室内 vs 山茶咖啡 · 并排验收对比</title>
+<title>17间室内 vs 东桥街街道 · 并排验收对比</title>
 <style>
 body{{background:#241d17;color:#f5e8ca;margin:2vw;font:15px 'Microsoft YaHei',system-ui,sans-serif}}
 h1{{font-family:'STKaiti','KaiTi',serif;color:#edbf68;margin:0 0 8px}}
@@ -133,8 +133,8 @@ p{{color:#d8c49a;margin:0 0 22px;line-height:1.6}}
 img{{display:block;width:100%;border-radius:4px}}
 a:hover img{{outline:2px solid #edbf68}}
 </style>
-<h1>17间室内 × 山茶咖啡 · 并排验收对比</h1>
-<p>同一构建产物、1440×900 视口。左侧为实时抓取的东桥街「山茶咖啡 · 室内」（12:00，scale 1.9481，主角 ≈ 84px），右侧为对应室内场景（15 间 12:00，酒吧/会所 21:00），统一小城纸感 UI、斜俯视镜头、材质纹理与光池。</p>
+<h1>17间室内 × 东桥街街道 · 同框缩放并排验收对比</h1>
+<p>同一构建产物、1440×900 视口。左侧为实时抓取的东桥街街道（12:00，scale 1.9481，主角 ≈ 84px），右侧为对应完整室内场景 + 周边（15 间 12:00，酒吧/会所 21:00，沙盘斜俯视 scale 1.2000，主角大小与街道一致 ≈ 84px，房间尺寸/陈设不变）。</p>
 {''.join(cards)}
 </html>
 """
@@ -184,18 +184,17 @@ def main() -> None:
 
         page.route("http://localhost/**", handle)
 
-        # 1. Capture live Shancha Cafe reference from the exact same dist build.
+        # 1. Capture live Dongqiao Street outdoor reference from the exact same dist build.
         page.goto("http://localhost/street.html?skipMenu&perf")
         page.wait_for_selector("#street-ui .paper-vitals", timeout=15000)
         page.wait_for_function("() => Boolean(window.__streetPerf)", timeout=15000)
         page.evaluate(
             """() => {
                 window.__streetPerf.setMinute(720);
-                window.__streetPerf.setMode(1, false, true);
-                window.__streetPerf.setPlayerPos(0, 455);
+                window.__streetPerf.setMode(1, false, false);
             }"""
         )
-        page.wait_for_timeout(1100)
+        page.wait_for_timeout(1200)
         # Dismiss any intro/tracker dialog overlay if open so reference matches clean play.
         page.evaluate(
             """() => {
@@ -203,10 +202,10 @@ def main() -> None:
             }"""
         )
         page.wait_for_timeout(200)
-        ref_path = OUT_DIR / "ref-shancha-cafe.png"
+        ref_path = OUT_DIR / "ref-dongqiao-street.png"
         page.screenshot(path=str(ref_path))
         ref_img = Image.open(ref_path).convert("RGB")
-        print(f"[REF] shancha_cafe saved to {ref_path}", flush=True)
+        print(f"[REF] dongqiao_street saved to {ref_path}", flush=True)
 
         # 2. Create a clean isolated save via the real new-game wizard.
         page.goto("http://localhost/index.html")
@@ -309,7 +308,7 @@ def main() -> None:
 
             room_img = Image.open(out_path).convert("RGB")
             compare_img = build_side_by_side(ref_img, room_img, room, minute)
-            compare_file = f"{rid}-vs-cafe.png"
+            compare_file = f"{rid}-vs-street.png"
             compare_img.save(COMPARE_DIR / compare_file)
             compare_entries.append(
                 {
@@ -349,7 +348,7 @@ def main() -> None:
                 .resize((tw, th), Image.Resampling.LANCZOS)
             )
             sheet.paste(img, ((i % cols) * tw, (i // cols) * th))
-        sheet_path = SCRATCH_DIR / f"compare_sheet_{b_idx // batch_size + 1}.png"
+        sheet_path = SCRATCH_DIR / f"compare_street_sheet_{b_idx // batch_size + 1}.png"
         sheet.save(sheet_path)
         print(f"SHEET: {sheet_path}", flush=True)
 

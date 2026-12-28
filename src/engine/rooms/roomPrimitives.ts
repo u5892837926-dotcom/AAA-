@@ -2,8 +2,6 @@ import { brush as b, bindStreet } from '../../street';
 import { figure } from '../districtRenderer';
 import { mixColor, skyAt, type SkyState } from '../cityClock';
 import {
-  cafeTarget,
-  cameraTransform,
   requestedStep,
   sandboxScaleFor,
   type Facing,
@@ -44,8 +42,18 @@ export const {
   material: m,
 } = b;
 
+export const ROOM_SANDBOX_FRAME = { width: 1200, height: 750 };
+export const ROOM_DIORAMA_CENTER_U = 101;
+export const ROOM_DIORAMA_CENTER_V = 84;
+
 export function sandboxRoomScale(width: number, height: number): number {
-  return sandboxScaleFor({ width, height });
+  return Math.min(width / ROOM_SANDBOX_FRAME.width, height / ROOM_SANDBOX_FRAME.height);
+}
+
+export function sandboxRoomActorBoost(width: number, height: number): number {
+  const roomScale = sandboxRoomScale(width, height);
+  const streetScale = sandboxScaleFor({ width, height });
+  return roomScale > 0 ? streetScale / roomScale : 1;
 }
 
 export function roomPctToWorld(px: number, py: number): { x: number; y: number } {
@@ -81,9 +89,14 @@ export function sandboxRoomCamera(
 ): { tx: number; ty: number; scale: number } {
   const scale = sandboxRoomScale(width, height);
   const world = roomPctToWorld(heroPx, heroPy);
-  const target = cafeTarget(world);
-  const t = cameraTransform({ width, height }, scale, true, true, target);
-  return { tx: t.x, ty: t.y, scale: t.scale };
+  const [heroU, heroV] = iso(world.x, world.y);
+  const camU = ROOM_DIORAMA_CENTER_U + (heroU - ROOM_DIORAMA_CENTER_U) * 0.12;
+  const camV = ROOM_DIORAMA_CENTER_V + (heroV - 174) * 0.08;
+  return {
+    tx: Math.round(width / 2 - scale * camU),
+    ty: Math.round(height / 2 - scale * camV),
+    scale,
+  };
 }
 
 export function sandboxRoomInput(kx: number, ky: number, speedPct: number): [number, number] {
@@ -336,10 +349,10 @@ export function drawStationTag(
   y: number,
   active = false,
 ): void {
-  const w = Math.max(58, label.length * 10 + 18);
-  rect(x - w / 2, y - 13, w, 16, active ? '#3a2214f0' : '#1b1414cc');
-  rect(x - w / 2, y - 13, w, 1, active ? '#ffcf73' : '#d6a46066');
-  textAt(label, x, y - 1, 10, active ? '#ffd878' : '#efe3c6');
+  const w = Math.max(62, label.length * 11 + 20);
+  rect(x - w / 2, y - 14, w, 18, active ? '#3a2214f0' : '#1b1414cc');
+  rect(x - w / 2, y - 14, w, 1, active ? '#ffcf73' : '#d6a46066');
+  textAt(label, x, y - 1, 11, active ? '#ffd878' : '#efe3c6');
 }
 
 export function drawRoomShell(
@@ -351,12 +364,21 @@ export function drawRoomShell(
   const wet = Boolean(opt.wet);
   const sky = opt.sky;
 
-  // Outer warm espresso/midnight backdrop matching cafeShell & homeRoom
-  rect(-2200, -1400, 4400, 3000, mixColor('#141118', '#090b16', sky.night));
+  // Outer warm espresso/midnight backdrop + soft Dongqiao neighborhood periphery
+  rect(-2200, -1400, 4400, 3000, mixColor('#181318', '#0a0c16', sky.night));
+  if (m.alleys?.naturalWidth) {
+    g.save();
+    g.filter = 'blur(7px)';
+    g.globalAlpha = night ? 0.34 : 0.48;
+    stamp(m.alleys, -660, -360, 1560, 860);
+    g.restore();
+  }
+  rect(-2200, -1400, 4400, 3000, night ? '#0b0a14cc' : '#1b141aa8');
   if (opt.drawBackdrop) opt.drawBackdrop(g, t, night, wet);
 
-  // Soft diorama slab drop shadow
-  shade(100, 320, 740, 232, 0.92);
+  // Subtle dark stone plinth apron & soft diorama slab drop shadow
+  ground(-444, -22, 888, 608, night ? '#221b2266' : '#3a2d2855', -20);
+  shade(104, 296, 650, 178, 0.85);
   // Floor slab extrusion matching cafeBounds (-416..416, 0..560)
   box(-416, 560, 832, 560, 20, '#3a251f', '#6b4a36', '#1e1620', -20);
   // Rich base fill under raster textures (so unloaded tests/frames stay warm)
@@ -452,6 +474,10 @@ export function drawRoomShell(
 
   // Back wall or open Dongqiao outdoor skyline
   if (opt.wallMaterial === 'outdoor') {
+    g.save();
+    g.beginPath();
+    g.rect(-420, -200, 840, 204);
+    g.clip();
     const grad = g.createLinearGradient(0, -210, 0, 4);
     grad.addColorStop(0, opt.skyTop ?? mixColor('#4f82b0', '#0b152a', sky.night));
     grad.addColorStop(1, opt.skyBottom ?? mixColor('#cde0ec', '#223352', sky.night));
@@ -477,6 +503,8 @@ export function drawRoomShell(
         }
       }
     }
+    g.restore();
+    rect(-420, -200, 840, 4, '#3a2c24');
     // Low stone/timber perimeter parapet wall
     box(-420, 0, 840, 22, 34, opt.wallBase, opt.wallTop, opt.sideWallShade);
     rect(-404, -34, 808, 4, opt.wallTop);
@@ -681,6 +709,7 @@ export function drawRoomFurnitureAndActors(
   },
 ): void {
   const scale = sandboxRoomScale(f.width, f.height);
+  const actorBoost = sandboxRoomActorBoost(f.width, f.height);
   const sky = skyAt(resolveRoomMinutes(f));
   const night = f.dayPhase === 'night' || sky.night > 0.55;
 
@@ -696,13 +725,20 @@ export function drawRoomFurnitureAndActors(
     const w = roomPctToWorld(px, py);
     const p = figure(path, index, w.x, w.y, facing, moving, t);
     if (index === 0 && f.hero.stride !== undefined) p.stride = f.hero.stride / scale;
+    const [au, av] = iso(p.x, p.y);
     layers.push({
       y: p.y,
-      paint: () => b.person(p, index - 1),
+      paint: () => {
+        g.save();
+        g.translate(au, av);
+        g.scale(actorBoost, actorBoost);
+        g.translate(-au, -av);
+        b.person(p, index - 1);
+        g.restore();
+      },
     });
     if (label) {
-      const [au, av] = iso(p.x, p.y);
-      nameTags.push({ label, u: au, v: av - 55 });
+      nameTags.push({ label, u: au, v: av - Math.round(43 * actorBoost + 12) });
     }
   };
 
@@ -739,20 +775,20 @@ export function drawRoomFurnitureAndActors(
   const placedTags = nameTags.map((nt) => ({ ...nt })).sort((a, d) => a.u - d.u);
   for (let i = 0; i < placedTags.length; i++) {
     const cur = placedTags[i];
-    const wCur = Math.max(46, cur.label.length * 10 + 16);
+    const wCur = Math.max(54, cur.label.length * 12 + 18);
     for (let j = 0; j < i; j++) {
       const prev = placedTags[j];
-      const wPrev = Math.max(46, prev.label.length * 10 + 16);
-      if (Math.abs(cur.u - prev.u) < (wCur + wPrev) * 0.5 + 4 && Math.abs(cur.v - prev.v) < 16) {
-        cur.v = prev.v - 17;
+      const wPrev = Math.max(54, prev.label.length * 12 + 18);
+      if (Math.abs(cur.u - prev.u) < (wCur + wPrev) * 0.5 + 4 && Math.abs(cur.v - prev.v) < 19) {
+        cur.v = prev.v - 20;
       }
     }
   }
   for (const nt of placedTags) {
-    const tagW = Math.max(46, nt.label.length * 10 + 16);
-    rect(nt.u - tagW / 2, nt.v - 11, tagW, 15, '#19161cdc');
-    rect(nt.u - tagW / 2, nt.v - 11, tagW, 1, '#edbf6888');
-    textAt(nt.label, nt.u, nt.v, 10, '#fff0cb');
+    const tagW = Math.max(54, nt.label.length * 12 + 18);
+    rect(nt.u - tagW / 2, nt.v - 13, tagW, 18, '#19161cdc');
+    rect(nt.u - tagW / 2, nt.v - 13, tagW, 1, '#edbf6888');
+    textAt(nt.label, nt.u, nt.v, 12, '#fff0cb');
   }
 
   // Subtle south exit label aligned with street.ts & homeRoom.ts

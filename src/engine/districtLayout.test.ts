@@ -108,12 +108,13 @@ import { ROOM_RENDERERS, isSandboxRoom, renderDistrictRoom } from './districtRoo
 import {
   projectSandboxRoom,
   roomPctToWorld,
+  sandboxRoomActorBoost,
   sandboxRoomCamera,
   sandboxRoomScale,
   unprojectSandboxRoom,
   worldToRoomPct,
 } from './rooms/roomPrimitives';
-import { cafeTarget, cameraTransform, sandboxScaleFor } from './streetMotion';
+import { sandboxScaleFor } from './streetMotion';
 import { sandboxScale } from '../streetVehicles';
 import { findShortestNodePath } from './roadGraph';
 import { isHeroPosWalkable, segmentHitsBuilding } from './rpgWorld';
@@ -285,25 +286,24 @@ it('renders all 20 interiors without throwing and produces distinct signage for 
   expect(signsById.bar.join('|')).not.toBe(signsById.delivery_hub.join('|'));
 });
 
-it('aligns sandbox room scale and camera matrix identically with Shancha Cafe and rental home', () => {
+it('zooms out sandbox rooms to full-room diorama scale while matching Dongqiao Street actor height', () => {
+  const streetScale = sandboxScaleFor({ width: 1440, height: 900 });
   const scale = sandboxRoomScale(1440, 900);
-  expect(scale).toBeCloseTo(sandboxScaleFor({ width: 1440, height: 900 }), 8);
-  expect(Number(scale.toFixed(4))).toBe(1.9481);
-  expect(Math.round(sandboxScale.person * scale)).toBe(84);
+  const actorBoost = sandboxRoomActorBoost(1440, 900);
+  expect(scale).toBeCloseTo(1.2, 8);
+  expect(scale).toBeLessThan(streetScale);
+  expect(actorBoost * scale).toBeCloseTo(streetScale, 8);
+  expect(Math.round(sandboxScale.person * actorBoost * scale)).toBe(84);
 
   const [pctX, pctY] = worldToRoomPct(0, 310);
   expect(roomPctToWorld(pctX, pctY)).toEqual({ x: 0, y: 310 });
-  const actualCam = sandboxRoomCamera(1440, 900, pctX, pctY);
-  const expectedCam = cameraTransform(
-    { width: 1440, height: 900 },
-    scale,
-    true,
-    true,
-    cafeTarget({ x: 0, y: 310 }),
-  );
-  expect(actualCam.tx).toBe(expectedCam.x);
-  expect(actualCam.ty).toBe(expectedCam.y);
-  expect(actualCam.scale).toBe(expectedCam.scale);
+  const spawnCam = sandboxRoomCamera(1440, 900, 50, 81);
+  expect(spawnCam.scale).toBeCloseTo(scale, 8);
+  // All 4 room diorama extremes (u: -420..621.6, v: -200..367.2) stay inside HUD-safe frame
+  expect(spawnCam.tx + -420 * spawnCam.scale).toBeGreaterThanOrEqual(20);
+  expect(spawnCam.tx + 621.6 * spawnCam.scale).toBeLessThanOrEqual(1420);
+  expect(spawnCam.ty + -200 * spawnCam.scale).toBeGreaterThanOrEqual(84);
+  expect(spawnCam.ty + 367.2 * spawnCam.scale).toBeLessThanOrEqual(834);
 
   for (const x of [0, 12, 50, 88, 100]) {
     for (const y of [16, 24, 56, 81, 96]) {
