@@ -149,6 +149,73 @@ with sync_playwright() as pw:
     assert "day1_lodging" in state()["flags"]
     page.keyboard.press("Escape")
     save_shot(page,tick,'lease')
+    if os.getenv('MEI_CHOICE') in ('help', 'decline'):
+        help_mei = os.environ['MEI_CHOICE'] == 'help'
+        drawer = page.locator('.dq-drawer')
+        def choose(label):
+            drawer.locator('button').filter(has_text=label).first.click(force=True)
+            page.wait_for_timeout(550)
+            tick(3)
+        def press(key):
+            page.keyboard.press(key)
+            tick(4)
+        def sauce():
+            return sum(i['quantity'] for i in state()['inventoryState']['items'] if i['itemId'] == 'soy_sauce')
+        def reload_save():
+            saved = state()
+            page.reload()
+            page.wait_for_timeout(2500)
+            tick(6)
+            page.locator('[data-menu-id=continue]').first.click(force=True)
+            page.wait_for_timeout(1100)
+            tick(6)
+            for field in ('turn','cash','clockMinutes','neighborState','npcFavorability'):
+                assert saved[field] == state()[field],field
+        def return_to_mei():
+            for key,n in [('d',14),('w',22),('e',2),('w',8),('a',12),('w',7),('a',12),('e',2)]:
+                walk(key,n)
+            assert '和梅姨搭句话' in drawer.inner_text()
+        walk('s',5)
+        walk('e',2)
+        choose('和梅姨搭句话')
+        choose('把柜子里那瓶新的' if help_mei else '说正好也没有')
+        result = state()
+        favor = 30 if help_mei else 20
+        assert result['cash'] == start - 900 - (8 if help_mei else 0)
+        assert result['npcFavorability']['neighbor_mei'] == favor
+        assert '收下新酱油' not in drawer.inner_text()
+        print('decision',result['neighborState'])
+        save_shot(page,tick,'decision')
+        press('Escape')
+        press('m')
+        for minute in (1010,50,530):
+            choose('回屋睡一觉')
+            assert state()['clockMinutes'] == minute and state()['turn'] == result['turn']
+        choose('立即保存')
+        reload_save()
+        return_to_mei()
+        print('next',state()['clockMinutes'],drawer.inner_text()[:440])
+        assert ('你给的那瓶新酱油' if help_mei else '咱俩家里都没酱油') in drawer.inner_text()
+        assert ('收下新酱油' in drawer.inner_text()) == help_mei
+        save_shot(page,tick,'return')
+        if help_mei:
+            press('Escape')
+            walk('e',2)
+            count = sauce()
+            choose('收下新酱油')
+            assert sauce() == count + 1
+            save_shot(page,tick,'claimed')
+        choose('和梅姨搭句话')
+        assert state()['npcFavorability']['neighbor_mei'] == favor
+        assert state()['cash'] == result['cash']
+        assert '收下新酱油' not in drawer.inner_text() and '说正好也没有' not in drawer.inner_text()
+        assert state()['neighborState']['pendingFollowups'] == []
+        reload_save()
+        assert sauce() == int(help_mei)
+        assert not errors, errors
+        print('PASS',os.environ['MEI_CHOICE'],state()['turn'],state()['cash'],favor,sauce())
+        browser.close()
+        raise SystemExit(0)
     for key,n in [('d',12),('s',10),('d',12),('s',12),('e',2),('s',18),('a',15),('e',2),('w',19),('a',18),('e',2)]:
         walk(key,n)
     print(page.locator('body').inner_text()[:600])

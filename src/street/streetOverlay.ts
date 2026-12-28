@@ -1271,7 +1271,7 @@ export class StreetOverlay {
 
     body.append(el('div', 'dq-quote', this.neighborLineText || getNeighborDialogue(this.state, neighborId)));
     body.append(
-      button('dq-action-btn', `和${profile.name}搭句话（每日 +2 好感）`, () => {
+      button('dq-action-btn', `和${profile.name}搭句话（${ns.talkedTurn[neighborId] === this.state.turn ? '本季已聊过' : '本季首次好感 +2'}）`, () => {
         const res = talkToNeighbor(this.state, neighborId);
         this.neighborLineText = res.message.replace(/^[^：]+：/, '').replace(/（好感 \+2）$/, '');
         this.action(res, `和${profile.name}聊天`);
@@ -1303,6 +1303,9 @@ export class StreetOverlay {
         const top = el('div', 'dq-action-top');
         top.append(el('strong', undefined, fcopy.title), el('span', 'dq-tag gold', fcopy.buttonLabel));
         btn.append(top);
+        if (fid === 'mei_radish') {
+          btn.append(el('div', 'dq-action-detail', '酿造酱油 ×1 · 体力最多 +6 · 压力最多 -3。可留到下次见面再拿。'));
+        }
         btn.addEventListener('click', () => {
           const claim = claimNeighborFollowup(this.state, this.config, fid);
           if (claim.ok && fid === 'mei_radish') this.neighborLineText = claim.message;
@@ -1318,6 +1321,9 @@ export class StreetOverlay {
       for (const ev of openEvents) {
         const evCard = el('div', 'dq-card');
         evCard.append(el('strong', undefined, ev.title), el('div', 'dq-action-detail', ev.triggerText));
+        if (ev.id === 'mei_borrow_soy') {
+          evCard.append(el('div', 'dq-action-detail', '借给她后好感达到 30，下次在楼道口见面可收回礼。'));
+        }
         for (const ch of ev.choices) {
           const btn = el('button', 'dq-action-btn');
           btn.type = 'button';
