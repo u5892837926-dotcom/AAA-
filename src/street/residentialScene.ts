@@ -10,6 +10,7 @@ import { streetPose } from './heroFrames';
 import { layoutNearbyLabels } from './nameLabels';
 
 export interface ResidentialNeighborRender {
+  prop?: import('../data/neighbors').NeighborScheduleSlot['prop'];
   id: NeighborNpcId;
   name: string;
   activity: string;
@@ -1094,12 +1095,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         const u = projX(n.x, n.y);
         const v = projY(n.y);
         // Prop next to Mei (folding vegetable prep table) or Qin (radio on stool)
-        if (n.spriteKey === 'mei') {
+        if (n.prop === 'prepTable') {
           rect(u + 14, v - 18, 28, 18, '#7a5a3f');
           rect(u + 12, v - 20, 32, 4, '#c7a474');
           rect(u + 18, v - 24, 10, 5, '#59a65e');
           rect(u + 30, v - 23, 8, 4, '#d65e46');
-        } else if (n.spriteKey === 'elder' && !rain) {
+        } else if (n.prop === 'radio' && !rain) {
           rect(u + 16, v - 11, 10, 7, '#6b3a24');
           rect(u + 17, v - 9, 6, 3, '#e8d7aa');
         }

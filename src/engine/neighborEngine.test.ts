@@ -197,6 +197,17 @@ describe('邻里 NPC（秦伯 / 周姨 / 马叔）时间表与原文对话', () 
   });
 });
 
+it('择菜桌和收音机只在对应的活动地点出现', () => {
+  const props = (minute: number, rain = false) =>
+    getActiveNeighborsAt(minute, rain).map(n => n.prop).filter(Boolean);
+  expect(props(360)).toEqual([]);
+  expect(props(510)).toEqual(['prepTable']);
+  expect(props(959)).toEqual(['radio', 'prepTable']);
+  expect(props(960)).toEqual(['radio']);
+  expect(props(990, true)).toEqual([]);
+  expect(props(1050)).toEqual(['radio', 'prepTable']);
+});
+
 it('周姨下午离开楼道去巷口接娃，放学后回楼下', () => {
   const mei = (m: number) => getActiveNeighborsAt(m).find(n => n.id === 'neighbor_mei');
   expect(mei(959)?.x).toBe(-160);

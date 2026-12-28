@@ -33,6 +33,7 @@ export interface NeighborScheduleSlot {
   x: number;
   y: number;
   facing: Facing;
+  prop?: 'prepTable' | 'radio';
   rainPos?: { x: number; y: number; activity: string };
 }
 
@@ -166,6 +167,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
         startMin: 930,
         endMin: 1170,
         activity: '石凳听收音机',
+        prop: 'radio',
         x: -20,
         y: 260,
         facing: 'left',
@@ -270,10 +272,10 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
       line: '周姨那间房，我给她留着呢，谁出高价都不换。她替我收了整栋楼的快递，账不是这么算的。',
     },
     schedules: [
-      { startMin: 450, endMin: 690, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
-      { startMin: 900, endMin: 960, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 450, endMin: 690, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
+      { startMin: 900, endMin: 960, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
       { startMin: 960, endMin: 1050, activity: '巷口接娃', x: 92, y: 325, facing: 'left' },
-      { startMin: 1050, endMin: 1230, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 1050, endMin: 1230, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
     ],
   },
   neighbor_ma: {
