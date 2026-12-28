@@ -682,7 +682,7 @@ export class StreetOverlay {
       list.some((t) => t.id === 'delivery');
     const selected = tracked(list, first ? 'delivery' : this.pinned, this.focusNpc);
     const lead = selected[0];
-    if (!this.pinned && (lead?.id === 'dayu_invite' || lead?.id.startsWith('day1_')))
+    if (!this.pinned && (lead?.id === 'rent_arrears' || lead?.id === 'dayu_invite' || lead?.id.startsWith('day1_')))
       this.controller.markShop(lead.place);
     else if (first) this.controller.markShop('nanfeng_florist');
     if (!selected.length) this.tracker.append(el('p', '', '本轮已结束 · M 查看存档'));

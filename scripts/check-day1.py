@@ -307,6 +307,57 @@ with sync_playwright() as pw:
         print(page.locator('body').inner_text()[-500:])
         assert '本季兼职 2/2' in page.locator('body').inner_text()
         save_shot(page,tick,'quarter-preview')
+        if os.getenv('CHECK_QUARTER'):
+            original = state()
+            click('结束本季 · 查看事件')
+            save_shot(page,tick,'confirm')
+            click('取消，继续本季')
+            assert state() == original
+            click('结束本季 · 查看事件')
+            click('确认结束本季')
+            page.wait_for_timeout(2100)
+            tick(6)
+            assert state()['phase'] == 'event' and state()['cash'] == 2620
+            save_shot(page,tick,'event')
+            page.locator('.dq-question button:enabled').first.click(force=True)
+            page.wait_for_timeout(1300)
+            tick(15)
+            saved = state()
+            print('Q2',saved['cash'],saved['stats'],saved['chenArc'],saved['streetJournal']['entries'])
+            save_shot(page,tick,'q1-report')
+            assert saved['turn'] == 2 and saved['cash'] == 620
+            assert saved['clockMinutes'] == 510 and saved['partTimeCountThisTurn'] == 0
+            assert saved['dayuShift'] == after['dayuShift'] and 'day1_done' in saved['flags']
+            assert saved['chenArc']['arrearsCount'] == 1
+            click('确认，进入下一季')
+            click('翻开新一季')
+            save_shot(page,tick,'q2-goal')
+            assert '找陈姐处理欠租' in page.locator('body').inner_text()
+            page.keyboard.press('m')
+            tick(4)
+            click('立即保存')
+            saved = state()
+            page.reload()
+            page.wait_for_timeout(2500)
+            tick(6)
+            page.locator('[data-menu-id=continue]').first.click(force=True)
+            page.wait_for_timeout(1100)
+            tick(6)
+            for field in ('turn','cash','clockMinutes','partTimeCountThisTurn','dayuShift','chenArc','npcFavorability','stats','flags'):
+                assert saved[field] == state()[field],field
+            assert '找陈姐处理欠租' in page.locator('body').inner_text()
+            for key,n in [('d',14),('w',22),('e',2),('w',8),('a',12),('w',7),('a',12),('w',5),('e',2)]:
+                walk(key,n)
+            save_shot(page,tick,'q2-chen')
+            click('当天凑钱结清')
+            assert state()['cash'] == 170 and state()['chenArc']['arrearsCount'] == 0
+            page.keyboard.press('Escape')
+            tick(4)
+            save_shot(page,tick,'q2-paid')
+            assert '找陈姐处理欠租' not in page.locator('body').inner_text()
+            assert not errors, errors
+            browser.close()
+            raise SystemExit(0)
         if os.getenv('CHECK_NIGHT'):
             for name in ('evening','morning'):
                 prev = state()

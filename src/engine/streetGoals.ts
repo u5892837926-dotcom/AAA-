@@ -1,6 +1,7 @@
 import type { GameState, GameConfigBundle } from '../types/game';
 import {
   getStreetShopActions,
+  getChenStreetActions,
   getWangArcOverview,
   getLiuArcOverview,
   DONGQIAO_SHOP_PROFILES as shops,
@@ -26,9 +27,25 @@ export interface Goal {
   complete?: boolean;
   priority?: number;
 }
+export function rentArrearsGoal(s: GameState): Goal | undefined {
+  const arc = s.chenArc;
+  if (!arc?.renting || !arc.arrearsCount || s.phase === 'ended') return;
+  const options = getChenStreetActions(s)
+    .filter(a => a.id.startsWith('chen_arrears_') && !a.disabled)
+    .map(a => a.label.replace('【欠租风波】', '') + (a.costTag ? ' ' + a.costTag : ''));
+  return {
+    id: 'rent_arrears', group: 0, priority: 45, place: 'residential',
+    title: '找陈姐处理欠租', progress: `欠租 ${arc.arrearsCount} 期`,
+    next: '生活区 2 号楼 · 按 E 找陈姐',
+    detail: options.length ? '可以选择：' + options.join(' / ') : `先攒够 ${formatMoney(arc.rentMonthly)} 再找陈姐结清。`,
+  };
+}
+
 export function goals(s: GameState, c: GameConfigBundle) {
   const list: Goal[] = [];
   if (s.phase === 'ended') return list;
+  const debt = rentArrearsGoal(s);
+  if (debt) list.push(debt);
   const { energy, stamina, stress } = s.stats;
   const cafe = 'camellia_cafe';
   const actions = (shop: StreetShopId) => getStreetShopActions(s, c, shop);
