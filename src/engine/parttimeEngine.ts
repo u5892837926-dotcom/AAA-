@@ -46,13 +46,15 @@ function appendLog(
   };
 }
 
+export const PART_TIME_LIMIT = 2;
+
 export function checkPartTimeRequirements(
   state: GameState,
   config: GameConfigBundle,
   job: PartTimeDef,
 ): { ok: boolean; reason?: string } {
   const count = state.partTimeCountThisTurn ?? 0;
-  if (count >= 2) {
+  if (count >= PART_TIME_LIMIT) {
     return { ok: false, reason: '本季兼职已达上限（2/2）' };
   }
   if (state.stats.energy < job.energyCost) {
