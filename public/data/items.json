@@ -306,7 +306,7 @@
     "slots": 1,
     "stackable": true,
     "maxStack": 10,
-    "price": 180,
+    "price": 18,
     "sellPrice": 0,
     "description": "打工人的续命水，精力 +1、压力 -4。",
     "shopLocations": [
@@ -477,8 +477,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 1500,
-    "sellPrice": 500,
+    "price": 399,
+    "sellPrice": 120,
     "description": "体力 +10，外卖/保洁/跑腿类工作效率提升。",
     "shopLocations": [
       "commercial_street",
@@ -520,8 +520,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 200,
-    "sellPrice": 50,
+    "price": 39,
+    "sellPrice": 10,
     "description": "低调出行套装，伪装 +1，被盘查概率下降。",
     "shopLocations": [
       "night_market",
@@ -543,8 +543,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 9000,
-    "sellPrice": 4500,
+    "price": 5999,
+    "sellPrice": 2900,
     "description": "编程、自媒体、网店运营的生产力工具，相关收入 +8%。",
     "shopLocations": [
       "commercial_street",
@@ -566,8 +566,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 7000,
-    "sellPrice": 3500,
+    "price": 4699,
+    "sellPrice": 2300,
     "description": "自媒体与直播的吃饭家伙，营销判定加成。",
     "shopLocations": [
       "commercial_street"
@@ -587,8 +587,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 2000,
-    "sellPrice": 600,
+    "price": 299,
+    "sellPrice": 90,
     "description": "灰色收款、套现周转的常用工具，财务判定加成，但用多了惹银行注意。",
     "shopLocations": [
       "old_town",
@@ -608,8 +608,8 @@
     "slots": 1,
     "stackable": false,
     "maxStack": 1,
-    "price": 800,
-    "sellPrice": 300,
+    "price": 158,
+    "sellPrice": 50,
     "description": "保安巡逻、小偷望风都用得上，格斗与伪装判定微加成。",
     "shopLocations": [
       "industrial_park",
@@ -775,8 +775,8 @@
     "slots": 1,
     "stackable": true,
     "maxStack": 5,
-    "price": 800,
-    "sellPrice": 500,
+    "price": 168,
+    "sellPrice": 80,
     "description": "体面又不扎眼的伴手礼，人脉事件小幅加成。",
     "shopLocations": [
       "old_town",

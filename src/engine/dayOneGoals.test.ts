@@ -542,7 +542,7 @@ describe('负现金下的柜台提示', () => {
     expect(hint(s)).toContain('另计负债 ¥500');
     expect(hint(s)).toContain('吧台打零工');
     expect(counter(s).find(a => a.id === 'cafe_coffee')).toMatchObject({
-      disabled: true, disabledReason: '还差 ¥9,380',
+      disabled: true, disabledReason: '还差 ¥9,218',
     });
     const work = executeStreetShopAction(s, config, 'camellia_cafe', 'cafe_parttime');
     expect(work.ok).toBe(true);

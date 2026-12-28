@@ -1,0 +1,114 @@
+#street-ui .dq-panel.dq-phone .dq-shop-banner {
+  margin: 0;
+  padding: 0.55em 0.78em;
+  border: 1px solid #d4c09a;
+  border-radius: 8px;
+  background: #ede1c6 !important;
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-card {
+  display: flex;
+  align-items: center;
+  gap: 0.68em;
+  padding: 0.5em 0.58em;
+  border: 1px solid #d6c5a3;
+  border-radius: 10px;
+  background: #fffaf0 !important;
+  box-shadow: 0 1px 3px #3a2b1812;
+  min-width: 0;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-thumb {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid #d8c7a8;
+  object-fit: cover;
+  background: #f6eedc !important;
+  display: block;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16em;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-name {
+  font-weight: 700;
+  font-size: 0.94em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-price {
+  font-weight: 700;
+  font-size: 0.95em;
+  color: #9b361f !important;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-badge {
+  font-size: 0.72em;
+  line-height: 1.2;
+  padding: 0.14em 0.42em;
+  border-radius: 999px;
+  background: #e1edd9 !important;
+  border: 1px solid #9ab88f;
+  color: #234d2e !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-note {
+  font-size: 0.74em;
+  line-height: 1.28;
+  color: #6b5b47 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-buy {
+  flex-shrink: 0;
+  min-width: 4.1em;
+  padding: 0.42em 0.62em;
+  border-radius: 7px;
+  border: 1px solid #2c5b4b !important;
+  background: #2f6b58 !important;
+  color: #fff8ea !important;
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-buy:enabled:hover {
+  background: #3a816b !important;
+}
+
+#street-ui .dq-panel.dq-phone .dq-shop-buy:disabled {
+  border-color: #c9bda6 !important;
+  background: #e5dcc9 !important;
+  color: #7a6d5a !important;
+  opacity: 0.85;
+}

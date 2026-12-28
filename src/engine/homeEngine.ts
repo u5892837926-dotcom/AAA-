@@ -65,7 +65,7 @@ export const FURNITURE_CATALOG: Record<HomeFurnitureCategory, readonly Furniture
     {
       tier: 2,
       name: '实木书桌带台灯',
-      cost: 750,
+      cost: 580,
       appearance: '橡木书桌、护眼台灯与叠放书本',
       bonusText: '居家学习 85 折且压力 -2 · 远程接单 ¥190–250',
     },
@@ -88,14 +88,14 @@ export const FURNITURE_CATALOG: Record<HomeFurnitureCategory, readonly Furniture
     {
       tier: 2,
       name: '双灶+电热水器+小冰箱',
-      cost: 850,
+      cost: 1180,
       appearance: '瓷砖橱柜、小冰箱与电热水器',
       bonusText: '做饭体力 +26/压力 -10（附家常热饭×1）· 洗澡压力 -16/体力 +8',
     },
     {
       tier: 3,
       name: '整体小厨+恒温花洒+变频空调',
-      cost: 2400,
+      cost: 2680,
       appearance: '油烟机、高冰箱、空调与玻璃淋浴间',
       bonusText: '做饭体力 +34/压力 -14（附家常热饭×1）· 洗澡压力 -24/体力 +12',
     },
