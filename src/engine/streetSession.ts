@@ -641,20 +641,42 @@ function cafeJobConfig(config: GameConfigBundle, order: boolean): GameConfigBund
   };
 }
 
+export function dayuReturn(state: GameState) {
+  const shift = state.dayuShift;
+  if (!shift || shift.status === 'offered' || shift.followupReceipt || state.turn !== shift.turn + 1) return;
+  const favor = getNpcFavorability(state, 'old_classmate');
+  const order = shift.status === 'order';
+  return {
+    order, favor, ready: favor >= 25,
+    title: order ? '接下楼上的回头单' : '独立试冲当季拼配',
+    words: order ? '楼上又订了二十杯。上回你按工位贴的杯签，他们还留着呢。这回还交给你？'
+      : '上回你说尾味有点苦。我把那包豆子留了半袋，这次你来定水温，我当客人。',
+  };
+}
+
 function cafeOffers(state: GameState, config: GameConfigBundle, mult: number): StreetShopActionView[] {
-  if (state.dayuShift?.status !== 'offered') return [];
+  const visit = dayuReturn(state);
+  if (state.dayuShift?.status !== 'offered' && !visit) return [];
   const order = getPartTimeView(state, config, 'night_helper', 'dayu_order', '「团单我来打包。」',
     '替大宇赶出二十杯，照常发工钱，另加 ¥300。占一次兼职。', mult);
   const max = config.skills.find(s => s.id === 'cooking')?.maxLevel ?? 10;
   const full = state.skills.cooking >= max;
   const duration = (id: string) => actionClockMinutes(id, undefined, config.clock);
-  return [
+  const choices: StreetShopActionView[] = [
     { ...order, rewardTag: '大宇好感 +3', costTag: order.rewardTag + ' + ¥300 · ' + duration(order.id) + ' 分钟 · ' + order.costTag },
     { id: 'dayu_lesson', kind: 'study', label: '「教我冲一杯吧。」',
       detail: '让大宇把团单交给别人。一起试豆子、调水温，不收学费，也没有工钱。',
       rewardTag: '大宇好感 +6', costTag: duration('dayu_lesson') + ' 分钟 · ' + (full ? '厨艺已满' : '厨艺 +1') + ' · 压力 -5',
       disabled: false },
   ];
+  if (!visit) return choices;
+  const choice = choices[visit.order ? 0 : 1];
+  return [{
+    ...choice, id: visit.order ? 'dayu_repeat' : 'dayu_brew', label: visit.title,
+    detail: visit.words + '（仅本季一次，可稍后回来。大宇好感 ' + visit.favor + '/25）',
+    disabled: !visit.ready || choice.disabled,
+    disabledReason: visit.ready ? choice.disabledReason : '大宇好感需达到 25',
+  }];
 }
 
 export function getStreetShopActions(
@@ -1449,10 +1471,12 @@ export function executeStreetShopAction(
   const prevCash = state.cash;
   const wangMods = getWangShopModifiers(state);
   const liuMods = getLiuShopModifiers(state);
-  const actionKind = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId)?.kind;
+  const action = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId);
+  const actionKind = action?.kind;
+  const clockId = actionId === 'dayu_repeat' ? 'dayu_order' : actionId === 'dayu_brew' ? 'dayu_lesson' : actionId;
   const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => {
     // 行动驱动：成功动作按任务类型推进城市时钟；季度、现金与结算结果不受影响。
-    let next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    let next = res.ok ? advanceClockForAction(res.state, clockId, actionKind, config.clock) : res.state;
     // 新手第一天：第一份活（任意成功的零工/工作类动作）自动记为完成。
     if (res.ok && actionKind === 'work') next = completeDayOneGoal(next, 'job').state;
     return {
@@ -1581,10 +1605,13 @@ export function executeStreetShopAction(
       if (zBranch) return finish(chooseZhouOpportunityBranch(state, config, zBranch, rng));
       return finish(interactWithZhou(state, config, actionId as ZhouInteractionId, rng));
     }
-    const order = actionId === 'dayu_order';
-    const lesson = actionId === 'dayu_lesson';
+    const revisit = actionId === 'dayu_repeat' || actionId === 'dayu_brew';
+    if (revisit && (!action || action.disabled))
+      return finish({ ok: false, message: action?.disabledReason ?? '这次回访机会已结束。', state });
+    const order = clockId === 'dayu_order';
+    const lesson = clockId === 'dayu_lesson';
     if (order || lesson || actionId === 'cafe_parttime') {
-      if ((order || lesson) && (state.dayuShift?.status !== 'offered' || !actionKind))
+      if (!revisit && (order || lesson) && (state.dayuShift?.status !== 'offered' || !actionKind))
         return finish({ ok: false, message: '大宇这次的邀约已经结束。', state });
       if (state.phase !== 'business' && state.phase !== 'action')
         return finish({ ok: false, message: '先处理当前事件或结算。', state });
@@ -1619,14 +1646,14 @@ export function executeStreetShopAction(
       const delta = (n: number) => n > 0 ? '+' + n : String(n);
       const cashDelta = next.cash - state.cash;
       const receipt = [
-        (lesson ? '手冲课' : order ? '团单' : '首班') + ' ' + formatClock(state.clockMinutes ?? 510) + ' → ' + formatClock(next.clockMinutes ?? 510),
+        (revisit ? action!.label : lesson ? '手冲课' : order ? '团单' : '首班') + ' ' + formatClock(state.clockMinutes ?? 510) + ' → ' + formatClock(next.clockMinutes ?? 510),
         lesson ? '厨艺 ' + delta(next.skills.cooking - state.skills.cooking) : '+' + formatMoney(cashDelta),
         '精力 ' + delta(next.stats.energy - state.stats.energy),
         '体力 ' + delta(next.stats.stamina - state.stats.stamina),
         '压力 ' + delta(next.stats.stress - state.stats.stress),
         '大宇好感 ' + delta(getNpcFavorability(next, 'old_classmate') - getNpcFavorability(state, 'old_classmate')),
       ].join(' · ');
-      next = { ...next, dayuShift: { status: lesson ? 'lesson' : order ? 'order' : 'offered', receipt, turn: state.turn } };
+      next = { ...next, dayuShift: revisit ? { ...state.dayuShift!, followupReceipt: receipt } : { status: lesson ? 'lesson' : order ? 'order' : 'offered', receipt, turn: state.turn } };
       return { ok: true, cashDelta, state: next, message: receipt };
     }
     if (actionId === 'cafe_coffee') {

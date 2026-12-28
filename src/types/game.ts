@@ -1087,6 +1087,7 @@ export interface GameState {
   /** One invitation, saved across visits and quarter boundaries. */
   dayuShift?: {
     status: 'offered' | 'order' | 'lesson';
+    followupReceipt?: string;
     receipt: string;
     turn: number;
   };

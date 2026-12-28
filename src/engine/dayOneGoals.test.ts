@@ -391,6 +391,25 @@ describe('山茶咖啡 · 大宇首班邀约', () => {
     executeStreetShopAction(s, config, 'camellia_cafe', action);
   const fresh = () => completeDayOneGoal(startDayOne(legacySave()), 'lodging').state;
   const first = () => run(fresh()).state;
+  it.each(['order','lesson'])('大宇 %s 只在下一季按好感兑现一次', route => {
+    const order = route === 'order';
+    const id = order ? 'dayu_repeat' : 'dayu_brew';
+    const initial = run(first(), 'dayu_' + route).state;
+    expect(run(initial,id).ok).toBe(false);
+    const s = { ...initial, turn: initial.turn + 1, partTimeCountThisTurn: 0, clockMinutes: 510 };
+    expect(run({ ...s, turn: s.turn + 1 }, id).ok).toBe(false);
+    expect(run({ ...s, npcFavorability: { ...s.npcFavorability, old_classmate: 24 } },id).ok).toBe(false);
+    expect(run(s,order ? 'dayu_brew' : 'dayu_repeat').ok).toBe(false);
+    if (order) expect(run({ ...s, partTimeCountThisTurn: 2 },id).ok).toBe(false);
+    const result = run(s,id);
+    expect(result.ok).toBe(true);
+    expect(result.cashDelta).toBe(order ? run(s).cashDelta + 300 : 0);
+    expect(result.state.skills.cooking).toBe(s.skills.cooking + (order ? 0 : 1));
+    expect(result.state.clockMinutes).toBe(510 + (order ? 180 : 45));
+    expect(result.state.dayuShift?.receipt).toBe(initial.dayuShift?.receipt);
+    expect(result.state.turn).toBe(s.turn);
+    expect(run(result.state,id).ok).toBe(false);
+  });
   it('首班让柜台本人记住你，保留王婶与刘站长的原有工作进度', () => {
     const s = fresh();
     const worked = run(s);
