@@ -271,3 +271,16 @@ describe('店铺精力指引', () => {
     expect(used.turn).toBe(s.turn);
   });
 });
+
+import {doorstep} from './doorstep';
+it('receives a paid parcel exactly once even after saving',()=>{
+  const s=makeState();
+  expect(doorstep(s,config,'coffee').ok).toBe(false);
+  s.chenArc={...ensureChenArc(s),renting:true};
+  const paid=doorstep(s,config,'coffee').state;
+  expect(paid.cash).toBe(s.cash-180);
+  const taken=doorstep(JSON.parse(JSON.stringify(paid)),config,'coffee',true);
+  expect(taken.ok).toBe(true);
+  expect(taken.state.cash).toBe(paid.cash);
+  expect(doorstep(taken.state,config,'coffee',true).ok).toBe(false);
+});

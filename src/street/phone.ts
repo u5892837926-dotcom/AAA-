@@ -43,7 +43,9 @@ import {
   type Settings,
 } from './controls';
 
-const apps = { contacts: '联系人', messages: '消息', wallet: '钱包', settings: '设置' };
+import {catalogue,doorstep} from '../engine/doorstep';
+import {getHomeAccessStatus,orderHomeFurniture,ensureHomeState,FURNITURE_CATALOG} from '../engine/homeEngine';
+const apps = { bag:'网购', contacts: '联系人', messages: '消息', wallet: '钱包', settings: '设置' };
 type App = keyof typeof apps;
 export type PhonePage = { app: App | 'lock' | 'home'; id?: string };
 interface PhoneHost {
@@ -241,6 +243,30 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     if (unread.length && h.settings.preview) note.append(el('span', '', unread[0].text));
     body.append(note, el('span', 'dq-unlock', '轻触应用打开'));
   } else if (page.app === 'settings') settingsView(body, h);
+  else if(page.app==='bag'){
+    const ready=getHomeAccessStatus(s).allowed;
+    const parcels=s.doorstepParcels??[];
+    body.append(el('p','dq-quote', ready ? '送至三号楼 · 出租屋待领 '+parcels.length+' 件' : '先去二号楼找陈姐确认租约'));
+    for(const [title,ids] of Object.entries(catalogue)){
+      body.append(el('h3','dq-section',title));
+      for(const id of ids){
+        const item=c.items.find(i=>i.id===id);
+        if(!item) continue;
+        const count=parcels.filter(x=>x===id).length;
+        body.append(button('dq-action-btn',item.name+'　¥'+item.price+(count?'　已送 '+count:'　下单'),
+          ()=>h.act(doorstep(s,c,id),'网购 · '+item.name),!ready||s.cash<item.price));
+      }
+    }
+    body.append(el('h3','dq-section','家具'));
+    const home=ensureHomeState(s);
+    for(const key of ['bed','desk','appliance'] as const){
+      const spec=FURNITURE_CATALOG[key][home[(key+'Level') as 'bedLevel'|'deskLevel'|'applianceLevel']];
+      if(!spec) continue;
+      const delivered=home.deliveries?.includes(key);
+      body.append(button('dq-action-btn',spec.name+(delivered?'　待摆放':'　¥'+spec.cost),
+        ()=>h.act(orderHomeFurniture(s,key),'网购 · '+spec.name),!ready||delivered||s.cash<spec.cost));
+    }
+  }
   else if (page.app === 'wallet') {
     const records = j.entries.filter((r) => r.turn === s.turn),
       v = totals(records);

@@ -1238,6 +1238,7 @@ export interface GameState {
   storeArc?: StoreArcState;
   fruitArc?: FruitArcState;
   homeState?: HomeState;
+  doorstepParcels?: string[];
   neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
   routeLedger?: Record<string, RouteLedgerEntry>;
