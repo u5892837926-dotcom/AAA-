@@ -9,10 +9,12 @@ import {
   getLiuArcOverview,
   getChenArcOverview,
   getZhouArcOverview,
+  getDayuArcOverview,
   sendStreetWangGift,
   sendStreetLiuGift,
   sendStreetChenGift,
   sendStreetZhouGift,
+  sendStreetDayuGift,
 } from '../engine/streetSession';
 import { journal, totals, arcIds, replyToLetter, replies } from '../engine/streetJournal';
 import {
@@ -129,6 +131,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     getLiuArcOverview(s, c),
     getChenArcOverview(s, c),
     getZhouArcOverview(s, c),
+    getDayuArcOverview(s, c),
   ];
   const selected = contacts.find((n) => n.npc.id === page.id);
   const arc = arcs.find((a) => a.npcId === page.id);
@@ -269,7 +272,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     memory.append(el('summary', '', '长期记忆 · ' + (excerpt || '还没有共同经历')));
     for (const n of notes) memory.append(el('p', '', n));
     body.append(memory);
-    if (arc?.stage === 'unmet' || arc?.blocked) return appendTabs();
+    if ((arc?.stage === 'unmet' && arc.npcId !== 'old_classmate') || arc?.blocked) return appendTabs();
     if (arc || j.letters.some((m) => m.from === npc.id))
       body.append(
         button(
@@ -279,7 +282,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
         ),
       );
     const tea = hasInventoryItem(s, 'tea_gift_box');
-    if (!arc || arc.stage === 'acquainted')
+    if (!arc || arc.stage === 'acquainted' || (arc.npcId === 'old_classmate' && arc.stage === 'unmet'))
       body.append(
         button(
           'dq-outline',
@@ -292,7 +295,9 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
                     ? sendStreetLiuGift
                     : arc === arcs[2]
                       ? sendStreetChenGift
-                      : sendStreetZhouGift)(s, c)
+                      : arc === arcs[3]
+                        ? sendStreetZhouGift
+                        : sendStreetDayuGift)(s, c)
               : sendContactGift(s, c, npc.id, tea ? 'tea_gift_box' : 'redpacket');
             h.act(res, '问候' + npc.name);
           },

@@ -992,6 +992,35 @@ export interface ZhouArcState extends NpcArcBaseState<ZhouArcBranch> {
   handoverChoice?: 'captain' | 'informant' | 'decline';
 }
 
+export type DayuArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_franchise'
+  | 'resolved_split';
+
+export type DayuArcBranch = 'partner' | 'craft_only' | 'franchise' | 'split';
+
+export interface DayuArcState extends NpcArcBaseState<DayuArcBranch> {
+  stage: DayuArcStage;
+  /** 累计从大宇线拿到的收入（代班费、带徒班、合伙分红） */
+  totalEarned: number;
+  /** 已完成节点：followup / node2 / node4 / node5 / node6 */
+  nodesDone: string[];
+  /** 分支 a：节点 6 追加 ¥1,000 开第二家/加窗口（满 2 季后分红取高值 ¥500） */
+  partnerExpanded?: boolean;
+  /** 分支 c：新品牌跑路判定是否已落定 */
+  franchiseCollapsed?: boolean;
+  /** 分支 c：纸面分红累计（记账未落袋） */
+  paperDividendTotal?: number;
+  /** 节点 6 收束选择：a = 收下/追加，b = 婉拒/守住/不掺和 */
+  finaleChoice?: 'a' | 'b';
+  /** 分支 b：收下手艺课后累计手冲课/带徒次数 */
+  craftSessions?: number;
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -1092,6 +1121,7 @@ export interface GameState {
     turn: number;
   };
   zhouArc?: ZhouArcState;
+  dayuArc?: DayuArcState;
   homeState?: HomeState;
   neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */
