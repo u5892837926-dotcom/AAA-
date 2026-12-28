@@ -4,6 +4,7 @@ node_modules/
 # Build outputs & Electron packaging artifacts
 dist/
 release/
+release-playtest/
 
 # Local game saves & TypeScript incremental cache
 saves/

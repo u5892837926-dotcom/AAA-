@@ -1343,7 +1343,7 @@ export class StreetOverlay {
             const result = resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id);
             if (result.ok && ev.id === 'mei_borrow_soy') {
               this.neighborLineText = ch.resultText + (result.state.neighborState?.pendingFollowups.includes('mei_radish')
-                ? ' 下回在楼道口碰见梅姨，可以收下她的回礼。' : '');
+                ? ' 下回在楼道口碰见周姨，可以收下她的回礼。' : '');
             }
             this.action(result, ev.title);
           });

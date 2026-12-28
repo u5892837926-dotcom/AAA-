@@ -57,7 +57,7 @@ function makeState(over: Partial<GameState> = {}): GameState {
   };
 }
 
-describe('邻里 NPC（秦伯 / 梅姨 / 马叔）时间表与原文对话', () => {
+describe('邻里 NPC（秦伯 / 周姨 / 马叔）时间表与原文对话', () => {
   it('三人档案与立绘文件均已就绪，时间表按昼夜切换且雨天秦伯移至檐下', () => {
     for (const id of NEIGHBOR_IDS) {
       const profile = NEIGHBOR_PROFILES[id];
@@ -73,6 +73,14 @@ describe('邻里 NPC（秦伯 / 梅姨 / 马叔）时间表与原文对话', () 
     const rainyQin = getActiveNeighborsAt(420, true).find((n) => n.id === 'neighbor_qin')!;
     expect(rainyQin.activity).toContain('檐下');
     expect(rainyQin.y).toBe(58);
+  });
+
+  it('黄昏和接娃时段仅雨天移到檐下的秦伯避雨', () => {
+    for (const minute of [990, 1100]) {
+      expect(getActiveNeighborsAt(minute, true).filter(n => !n.sheltered).map(n => n.id))
+        .toEqual(['neighbor_mei', 'neighbor_ma']);
+      expect(getActiveNeighborsAt(minute, false).every(n => !n.sheltered)).toBe(true);
+    }
   });
 
   it('好感三档 0-29 / 30-69 / 70-100 返回原稿对话', () => {
@@ -118,7 +126,7 @@ describe('邻里 NPC（秦伯 / 梅姨 / 马叔）时间表与原文对话', () 
     expect(getNpcFavorability(b3.state, 'neighbor_qin')).toBe(22);
   });
 
-  it('梅姨两个小事件（借酱油 / 搬冰柜）与好感后续准确落地', () => {
+  it('周姨两个小事件（借酱油 / 搬冰柜）与好感后续准确落地', () => {
     const s30 = makeState({ npcFavorability: { neighbor_mei: 25 } });
     const soy = resolveNeighborEventChoice(s30, config, 'neighbor_mei', 'mei_borrow_soy', 'give_new');
     expect(soy.state.cash).toBe(192);
@@ -189,7 +197,18 @@ describe('邻里 NPC（秦伯 / 梅姨 / 马叔）时间表与原文对话', () 
   });
 });
 
-it('梅姨下午离开楼道去巷口接娃，放学后回楼下', () => {
+it('择菜桌和收音机只在对应的活动地点出现', () => {
+  const props = (minute: number, rain = false) =>
+    getActiveNeighborsAt(minute, rain).map(n => n.prop).filter(Boolean);
+  expect(props(360)).toEqual([]);
+  expect(props(510)).toEqual(['prepTable']);
+  expect(props(959)).toEqual(['radio', 'prepTable']);
+  expect(props(960)).toEqual(['radio']);
+  expect(props(990, true)).toEqual([]);
+  expect(props(1050)).toEqual(['radio', 'prepTable']);
+});
+
+it('周姨下午离开楼道去巷口接娃，放学后回楼下', () => {
   const mei = (m: number) => getActiveNeighborsAt(m).find(n => n.id === 'neighbor_mei');
   expect(mei(959)?.x).toBe(-160);
   expect(mei(960)).toMatchObject({ x: 92, y: 325, activity: '巷口接娃' });
@@ -197,7 +216,7 @@ it('梅姨下午离开楼道去巷口接娃，放学后回楼下', () => {
   expect(mei(1050)?.x).toBe(-160);
 });
 
-describe('梅姨的酱油回访', () => {
+describe('周姨的酱油回访', () => {
   function choose(choice: string) {
     const s = talkToNeighbor(makeState({ clockMinutes: 530 }), 'neighbor_mei').state;
     return resolveNeighborEventChoice(s, config, 'neighbor_mei', 'mei_borrow_soy', choice).state;

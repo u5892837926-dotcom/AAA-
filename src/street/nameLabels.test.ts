@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutNearbyLabels, type NearbyLabelBox } from './nameLabels';
+import { actorLabelTop, layoutNearbyLabels, type NearbyLabelBox } from './nameLabels';
 
 function assertNoOverlap(labels: readonly NearbyLabelBox[]) {
   for (let i = 0; i < labels.length; i++) {
@@ -88,4 +88,10 @@ describe('layoutNearbyLabels', () => {
     expect(labels).toHaveLength(2);
     assertNoOverlap(labels);
   });
+});
+
+it('keeps the entire nameplate above the scaled head and raised umbrella', () => {
+  expect(actorLabelTop(100, 0, 1.15) + 19).toBeLessThanOrEqual(100 - 36 * 1.15 - 4);
+  expect(actorLabelTop(100, 1, 1.15) + 19).toBeLessThanOrEqual(100 - 50 * 1.15 - 4);
+  expect(actorLabelTop(100, 0.65, 1.15)).toBeLessThan(actorLabelTop(100, 0, 1.15));
 });

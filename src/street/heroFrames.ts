@@ -13,7 +13,7 @@ export function samplePose(stride: number, moving: boolean) {
 
 export function streetPose(img: HTMLImageElement, facing: Facing, stride: number, moving: boolean) {
   const { column, bob, step } = samplePose(stride, moving);
-  return { frame: paperFrame(img, facing, column), bob, step };
+  return { frame: paperFrame(img, facing, column), bob, step, column };
 }
 
 // Older map renderers supply a gait angle, not a street distance.

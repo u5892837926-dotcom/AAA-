@@ -2,8 +2,13 @@ const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const isSmokeTest = process.argv.includes('--smoke-test');
+const isolatedSaves = require('./playtest.cjs').isolateProfile(
+  app, isSmokeTest, require('../package.json').playtestProfile === 'isolated',
+);
+
 // Keep the original packaged Chromium profile (including fallback saves) across the rename.
-if (app.isPackaged) {
+if (!isolatedSaves && app.isPackaged) {
   const legacyProfile = path.join(app.getPath('appData'), '搞钱人生');
   if (fs.existsSync(legacyProfile)) app.setPath('userData', legacyProfile);
 }
@@ -105,7 +110,7 @@ function createWindow(isSmokeTest, useLegacy) {
     },
   });
 
-  const devUrl = process.env.ELECTRON_DEV_URL;
+  const devUrl = !isolatedSaves && process.env.ELECTRON_DEV_URL;
   if (devUrl) {
     win.loadURL(devUrl);
   } else {
@@ -116,9 +121,8 @@ function createWindow(isSmokeTest, useLegacy) {
 }
 
 app.whenReady().then(() => {
-  const isSmokeTest = process.argv.includes('--smoke-test');
   const useLegacy = process.argv.includes('--legacy');
-  const savesDir = resolveSavesDir();
+  const savesDir = isolatedSaves || resolveSavesDir();
   registerAppProtocol();
 
   ipcMain.handle('desktop:getSavesDir', () => savesDir);
@@ -180,8 +184,9 @@ app.whenReady().then(() => {
               return { mode: 'legacy', hasTitle, hasDesktopApi, titleLen: text.length };
             })()
           `);
-          console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));
-          app.exit(res.hasTitle && res.hasDesktopApi ? 0 : 1);
+          const passed = res.hasTitle && res.hasDesktopApi;
+          console.log(passed ? 'SMOKE_OK:' : 'SMOKE_FAIL:', JSON.stringify({ ...res, savesDir }));
+          app.exit(passed ? 0 : 1);
           return;
         }
 
@@ -221,7 +226,7 @@ app.whenReady().then(() => {
           res.hasStartText &&
           res.hasDesktopApi &&
           !res.loadError;
-        console.log('SMOKE_OK:', JSON.stringify({ ...res, savesDir }));
+        console.log(ok ? 'SMOKE_OK:' : 'SMOKE_FAIL:', JSON.stringify({ ...res, savesDir }));
         app.exit(ok ? 0 : 1);
       } catch (err) {
         console.error('SMOKE_ERR:', err);

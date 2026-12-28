@@ -74,3 +74,23 @@ export function umbrellaPose(progress: number) {
     draw,
   };
 }
+
+// Palm centres in the 24×36 street frame. Idle, then the eight authored
+// gait columns. The front view uses screen left (the actor's right hand).
+const palms = {
+  down: [[-6,-12],[-6,-14],[-6,-13],[-6,-12],[-7,-12],[-7,-11],[-6,-11],[-6,-13],[-6,-14]],
+  up: [[6,-12],[6,-14],[6,-12],[6,-12],[7,-11],[7,-11],[6,-11],[6,-12],[6,-14]],
+  left: [[0,-12],[-2,-13],[2,-12],[-2,-12],[-4,-14],[-5,-13],[-3,-12],[0,-12],[-5,-14]],
+  right: [[0,-12],[3,-13],[3,-12],[0,-12],[-1,-13],[-1,-13],[-2,-12],[2,-12],[4,-14]],
+} as const;
+
+export function heldUmbrella(progress: number, facing: keyof typeof palms, column = 0, width = 24) {
+  const pose = umbrellaPose(progress);
+  const [x, handY] = palms[facing][column];
+  const side = facing === 'down' || facing === 'left' ? -1 : 1;
+  const handX = x * width / 24;
+  // Keep the canopy stable as the arm swings. Raise the folded tip on the
+  // gripping side and keep the open pole outside the centre of the face.
+  const tipX = side * (8 + pose.tipX * 0.45);
+  return { ...pose, handX, handY, tipX };
+}

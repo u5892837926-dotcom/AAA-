@@ -728,10 +728,10 @@ export function getDayuStreetActions(
       {
         id: 'dayu_cover_neighbor',
         kind: 'shop',
-        label: '【代班】帮找街坊代班（问梅姨/马叔）',
+        label: '【代班】帮找街坊代班（问周姨/马叔）',
         detail: '自己不上手，去街坊那儿问问谁有空来替一班。下一季大宇会多带一份早点。',
         costTag: '20 分钟',
-        rewardTag: '大宇好感 +2 · 梅姨/马叔好感 +1',
+        rewardTag: '大宇好感 +2 · 周姨/马叔好感 +1',
         disabled: false,
       },
     );

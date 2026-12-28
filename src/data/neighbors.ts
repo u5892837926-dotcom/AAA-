@@ -33,6 +33,7 @@ export interface NeighborScheduleSlot {
   x: number;
   y: number;
   facing: Facing;
+  prop?: 'prepTable' | 'radio';
   rainPos?: { x: number; y: number; activity: string };
 }
 
@@ -140,9 +141,9 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
           },
           {
             id: 'call_mei',
-            label: '说赶时间，帮他喊一声楼下的梅姨',
+            label: '说赶时间，帮他喊一声楼下的周姨',
             favorDelta: 2,
-            resultText: '梅姨听见一口答应下来。秦伯点了点头。好感 +2。',
+            resultText: '周姨听见一口答应下来。秦伯点了点头。好感 +2。',
           },
         ],
       },
@@ -166,6 +167,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
         startMin: 930,
         endMin: 1170,
         activity: '石凳听收音机',
+        prop: 'radio',
         x: -20,
         y: 260,
         facing: 'left',
@@ -175,7 +177,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
   },
   neighbor_mei: {
     id: 'neighbor_mei',
-    name: '梅姨',
+    name: '周姨',
     role: '楼下阿姨 · 2号楼二楼住了六年',
     age: 46,
     bio: '棉纺厂下岗后，在山茶咖啡对面的超市做理货员。丈夫跑长途，一个月在家没几天，她嘴上说「习惯了」。嘴快心热，楼道里谁家快递到了、谁家灯坏了，都是她先知道。',
@@ -209,14 +211,14 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
       {
         id: 'mei_borrow_soy',
         title: '借酱油',
-        triggerText: '梅姨炒菜炒到一半，发现酱油瓶见了底，敲门借小半瓶。',
+        triggerText: '周姨炒菜炒到一半，发现酱油瓶见了底，敲门借小半瓶。',
         choices: [
           {
             id: 'lend_bottle',
             label: '连瓶递给她，让她用完再说',
             favorDelta: 5,
             conditionalFollowup: { id: 'mei_radish', minFavor: 30 },
-            resultText: '梅姨笑着说「正好赶上锅里的肉要上色了」。好感 +5。',
+            resultText: '周姨笑着说「正好赶上锅里的肉要上色了」。好感 +5。',
           },
           {
             id: 'give_new',
@@ -224,20 +226,20 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
             cashDelta: -8,
             favorDelta: 8,
             conditionalFollowup: { id: 'mei_radish', minFavor: 30 },
-            resultText: '梅姨嘴上直说使不得，转身炒菜都哼起调来。现金 -¥8 · 好感 +8。',
+            resultText: '周姨嘴上直说使不得，转身炒菜都哼起调来。现金 -¥8 · 好感 +8。',
           },
           {
             id: 'no_soy',
             label: '说正好也没有',
             favorDelta: -2,
-            resultText: '梅姨叹了口气，「行，我下楼找老马去」。好感 -2。',
+            resultText: '周姨叹了口气，「行，我下楼找老马去」。好感 -2。',
           },
         ],
       },
       {
         id: 'mei_move_freezer',
         title: '搬一台旧冰柜',
-        triggerText: '超市清仓，梅姨淘了台二手小冰柜，三轮车拉到楼下，她一个人弄不上二楼。',
+        triggerText: '超市清仓，周姨淘了台二手小冰柜，三轮车拉到楼下，她一个人弄不上二楼。',
         choices: [
           {
             id: 'carry_freezer',
@@ -245,7 +247,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
             staminaDelta: -10,
             favorDelta: 10,
             conditionalFollowup: { id: 'mei_mungbean', minFavor: 50 },
-            resultText: '冰柜稳稳卡进二楼拐角，梅姨连声说「等冻好东西给你端一碗」。体力 -10 · 好感 +10。',
+            resultText: '冰柜稳稳卡进二楼拐角，周姨连声说「等冻好东西给你端一碗」。体力 -10 · 好感 +10。',
           },
           {
             id: 'borrow_cart',
@@ -259,7 +261,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
             id: 'decline_freezer',
             label: '婉拒',
             favorDelta: -2,
-            resultText: '梅姨嘟囔一句「那我等老马收摊再看」。好感 -2。',
+            resultText: '周姨嘟囔一句「那我等老马收摊再看」。好感 -2。',
           },
         ],
       },
@@ -267,13 +269,13 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
     crossover: {
       speaker: '陈姐',
       speakerId: 'landlord',
-      line: '梅姨那间房，我给她留着呢，谁出高价都不换。她替我收了整栋楼的快递，账不是这么算的。',
+      line: '周姨那间房，我给她留着呢，谁出高价都不换。她替我收了整栋楼的快递，账不是这么算的。',
     },
     schedules: [
-      { startMin: 450, endMin: 690, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
-      { startMin: 900, endMin: 960, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 450, endMin: 690, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
+      { startMin: 900, endMin: 960, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
       { startMin: 960, endMin: 1050, activity: '巷口接娃', x: 92, y: 325, facing: 'left' },
-      { startMin: 1050, endMin: 1230, activity: '楼道口择菜', x: -160, y: 78, facing: 'down' },
+      { startMin: 1050, endMin: 1230, activity: '楼道口择菜', prop: 'prepTable', x: -160, y: 78, facing: 'down' },
     ],
   },
   neighbor_ma: {
@@ -359,10 +361,10 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
           },
           {
             id: 'watch_cart',
-            label: '说赶时间，帮他看着车，他去叫梅姨',
+            label: '说赶时间，帮他看着车，他去叫周姨',
             favorDelta: 3,
             crossFavor: { npcId: 'neighbor_mei', delta: 1 },
-            resultText: '马叔喊来梅姨，你在车边帮忙看着货箱。好感 +3 · 梅姨好感 +1。',
+            resultText: '马叔喊来周姨，你在车边帮忙看着货箱。好感 +3 · 周姨好感 +1。',
           },
         ],
       },
@@ -381,9 +383,9 @@ export const NEIGHBOR_FOLLOWUP_COPY: Record<
   { title: string; buttonLabel: string; message: string }
 > = {
   mei_radish: {
-    title: '梅姨留给你的回礼',
+    title: '周姨留给你的回礼',
     buttonLabel: '收下新酱油与腌萝卜',
-    message: '收下新酱油一瓶，尝了口梅姨腌的萝卜，酸甜爽口。',
+    message: '收下新酱油一瓶，尝了口周姨腌的萝卜，酸甜爽口。',
   },
   mei_mungbean: {
     title: '门口端来一碗冰镇绿豆汤',

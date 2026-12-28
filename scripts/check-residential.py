@@ -134,7 +134,7 @@ with sync_playwright() as pw:
     tick(6)
     page.keyboard.press("e")
     page.wait_for_timeout(200)
-    assert "梅姨" in page.locator(".dq-drawer").inner_text()
+    assert "周姨" in page.locator(".dq-drawer").inner_text()
     save_shot(page, tick, "npc-mei")
     page.keyboard.press("Escape")
 

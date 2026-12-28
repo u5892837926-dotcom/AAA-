@@ -58,7 +58,7 @@ describe('生活区几何与巷口连通', () => {
 
     const neighbors = [
       { id: 'neighbor_qin' as const, name: '秦伯', x: -90, y: 235 },
-      { id: 'neighbor_mei' as const, name: '梅姨', x: -160, y: 78 },
+      { id: 'neighbor_mei' as const, name: '周姨', x: -160, y: 78 },
     ];
     expect(resolveResidentialProximity(-85, 220, neighbors).nearestNeighbor?.id).toBe('neighbor_qin');
     expect(resolveResidentialProximity(200, 220, neighbors).nearestNeighbor).toBeNull();

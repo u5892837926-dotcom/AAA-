@@ -40,7 +40,7 @@ import {
   createStaggeredUmbrella,
   stepStaggeredUmbrella,
   stepUmbrella,
-  umbrellaPose,
+  heldUmbrella,
   type StaggeredUmbrellaState,
 } from './engine/umbrella';
 import { layoutNearbyLabels } from './street/nameLabels';
@@ -1123,10 +1123,27 @@ const neighborSprites = {
   neighbor_ma: sprite('npcs/old_hai'),
 } as const;
 let trackedResidentialX: number | undefined;
+const neighborUmbrellas = new Map<ResidentialNeighborRender['id'], StaggeredUmbrellaState>();
+function updateNeighborUmbrellas(dt: number) {
+  const active = homeVisualState.activeNeighbors ?? [];
+  for (const id of neighborUmbrellas.keys()) {
+    if (!active.some(n => n.id === id)) neighborUmbrellas.delete(id);
+  }
+  for (const n of active) {
+    // Arrivals already have shelter or an open umbrella. Only weather changes animate.
+    if (n.sheltered) {
+      neighborUmbrellas.delete(n.id);
+      continue;
+    }
+    const state = neighborUmbrellas.get(n.id) ?? createStaggeredUmbrella(rain);
+    neighborUmbrellas.set(n.id, stepStaggeredUmbrella(state, rain, dt, rain ? pickOpenDelay : pickCloseDelay));
+  }
+}
 function getResidentialNeighbors(): ResidentialNeighborRender[] {
   return (homeVisualState.activeNeighbors ?? []).map((n) => ({
     ...n,
     img: neighborSprites[n.id],
+    umbrellaProgress: neighborUmbrellas.get(n.id)?.progress ?? 0,
     spriteKey: n.id === 'neighbor_qin' ? 'elder' : n.id === 'neighbor_mei' ? 'mei' : 'ma',
   }));
 }
@@ -1271,6 +1288,12 @@ function draw() {
       trackedTargetX: trackedResidentialX,
       player,
       neighbors: getResidentialNeighbors(),
+      heroUmbrella: umbrellaProgress,
+      heroScale: actorSize() / PERSON,
+      drawNeighborUmbrella(n, column) {
+        return drawUmbrella(n.id === 'neighbor_mei' ? 3 : n.id === 'neighbor_ma' ? 4 : 1,
+          0, false, n.umbrellaProgress, n.facing, column, 30 / 1.15);
+      },
       materials: {
         paving: material.paving,
         tile: material.tile,
@@ -1478,8 +1501,11 @@ const pickCloseDelay = () => 0.15 + Math.random() * 1.25;
 function drawUmbrella(
   paletteIdx: number,
   bob: number,
-  isHero = false,
-  progress = umbrellaProgress,
+  isHero: boolean,
+  progress: number,
+  facing: Facing,
+  column: number,
+  width = 24,
 ) {
   if (progress <= 0) return;
   const [dark, mid, hi] = isHero
@@ -1494,19 +1520,23 @@ function drawUmbrella(
     depth,
     fan,
     draw,
-  } = umbrellaPose(progress);
-  const hy = handY + bob,
-    cy = tipY + bob;
+  } = heldUmbrella(progress, facing, column, width);
+  const hy = handY, cy = tipY + bob;
   g.save();
   g.globalAlpha = draw;
-  // The sprite already has hands. Occlude the shaft behind the head.
-  g.beginPath();
-  g.rect(-24, -60, 48, 24);
-  g.rect(-24, -22, 48, 18);
-  g.clip();
-  line(hx, hy + 3, cx, cy, '#231c25', 2);
-  line(hx, hy + 3, cx, cy, '#d0b990', .75);
-  rect(hx - 1, hy, 2, 4, '#76472e');
+  // The authored sprite is painted next, masking the shaft at the hair and face.
+  const strokePole = (x: number, y: number, u: number, v: number) => {
+    line(x, y, u, v, '#231c25', 2);
+    line(x, y, u, v, '#d0b990', .75);
+  };
+  strokePole(hx, hy, cx, cy);
+  const grip = () => {
+    const side = facing === 'left' || facing === 'down' ? -1 : 1;
+    rect(hx - 1, hy + 1, 2, 4, '#321e1a');
+    rect(hx - .5, hy + 1, 1, 3, '#bd7746');
+    rect(hx - 1 + side, hy + 4, 2, 1, '#502d21');
+  };
+  if (facing === 'up') grip();
   g.restore();
   g.save();
   g.globalAlpha = draw;
@@ -1549,6 +1579,20 @@ function drawUmbrella(
     }
   }
   g.restore();
+  if (facing === 'up') return;
+  // Near arm: expose only the section below the shoulder. Leave the palm
+  // pixels between shaft and hooked grip intact, including during folding.
+  return () => {
+    g.save();
+    g.globalAlpha = draw;
+    if (cy < hy - 1) {
+      const xAt = (y: number) => hx + (cx - hx) * (y - hy) / (cy - hy);
+      const end = Math.max(cy, -21);
+      strokePole(xAt(hy - 1), hy - 1, xAt(end), end);
+    }
+    grip();
+    g.restore();
+  };
 }
 function drawPersonShadow(p: StreetPerson, step: number) {
   // Grounded contact shadow directly beneath feet
@@ -1648,9 +1692,16 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
   g.save();
   g.translate(p.x + 0.36 * p.y, 0.62 * p.y);
   g.scale(actorSize()/PERSON,actorSize()/PERSON);
-  const { frame, step, bob } = streetPose(p.img, p.facing, p.stride, p.moving);
+  const { frame, step, bob, column } = streetPose(p.img, p.facing, p.stride, p.moving);
   if (!paintingLightMask) drawPersonShadow(p, step);
   if (p.img.naturalWidth) {
+    const uProg =
+      'umbrella' in p
+        ? (p as (typeof walkers)[number]).umbrella.progress
+        : umbrellaProgress;
+    const paintGrip = !inside && uProg > 0
+      ? drawUmbrella(Math.max(0, umbrellaIdx), bob, umbrellaIdx < 0, uProg, p.facing, column)
+      : undefined;
     const heroContact =
       p === player && !inside && !menuViewMode && !paintingLightMask && last < contactUntil;
     const blinkOn = heroContact && Math.floor((contactUntil - last) / 85) % 2 === 0;
@@ -1674,10 +1725,6 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
       g.drawImage(litScratch, -32, -54);
       g.restore();
     }
-    const uProg =
-      'umbrella' in p
-        ? (p as (typeof walkers)[number]).umbrella.progress
-        : umbrellaProgress;
     if ('pause' in p && Number(p.pause) > 0 && !uProg) {
       g.save();
       g.scale(p.dir, 1);
@@ -1705,15 +1752,7 @@ function person(p: StreetPerson, umbrellaIdx = -1) {
         g.restore();
       }
     }
-    if (!inside && uProg > 0) {
-      g.scale(p.dir, 1);
-      drawUmbrella(
-        umbrellaIdx < 0 ? 0 : umbrellaIdx,
-        bob,
-        umbrellaIdx < 0,
-        uProg,
-      );
-    }
+    paintGrip?.();
   }
   g.restore();
 }
@@ -1761,6 +1800,8 @@ function tick(now: number) {
     period=periodFromClockMinutes(minute);
   }
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
+  if (!inside && zone === 'residential') updateNeighborUmbrellas(dt);
+  else neighborUmbrellas.clear();
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
   const down = (a: string, b: string) =>
     Number(!inputLocked && !posing && knockLeft <= 0 && (keys.has(a) || keys.has(b)));
@@ -4665,10 +4706,14 @@ function chat() {
     const nod = Math.round(Math.sin(last * 0.004 + i * 3));
     rect(-10, 0, 20, 3, '#352a2955');
     g.imageSmoothingEnabled = false;
-    if (img.naturalWidth) g.drawImage(frame, -12, -PERSON, 24, PERSON);
+    if (img.naturalWidth) {
+      const paintGrip = drawUmbrella(3 + i, nod * 0.5, false, chatUmbrellas[i].progress, i ? 'left' : 'right', 0);
+      g.drawImage(frame, -12, -PERSON, 24, PERSON);
+      paintGrip?.();
+    }
     g.scale(i ? -1 : 1, 1);
     if(!chatUmbrellas[i].progress) rect(6, -15 + nod * 2, 5, 3, '#d49f70');
-    drawUmbrella(3 + i, nod * 0.5, false, chatUmbrellas[i].progress);
+
     g.restore();
   }
 }
@@ -4913,6 +4958,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
           avgDrawMs: drawStat.avg,
           p95DrawMs: drawStat.p95,
           stages,
+          umbrellaNeighbors: getResidentialNeighbors().map(n => [n.id, n.x, n.y, neighborUmbrellas.get(n.id)?.progress ?? 0]),
           umbrellaHero: Number(umbrellaProgress.toFixed(3)),
           umbrellaWalkers: walkers.map((w) => Number(w.umbrella.progress.toFixed(3))),
           umbrellaChat: chatUmbrellas.map((u) => Number(u.progress.toFixed(3))),
