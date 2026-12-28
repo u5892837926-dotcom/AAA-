@@ -1,3 +1,4 @@
+import {portraitAsset} from './paperPortrait';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { formatMoney } from '../engine/formatters';
 import { getPhoneContacts, sendContactGift } from '../engine/phoneEngine';
@@ -58,7 +59,7 @@ interface PhoneHost {
 }
 function avatar(name: string, path: string) {
   const img = el('img', 'dq-avatar');
-  img.src = './assets/' + path + '.png';
+  img.src = portraitAsset(path);
   img.alt = name;
   return img;
 }

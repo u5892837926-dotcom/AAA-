@@ -1,3 +1,4 @@
+import {portraitAsset} from '../street/paperPortrait';
 import React, { useEffect, useState } from 'react';
 
 interface PixelArtBoxProps {
@@ -774,8 +775,9 @@ export function resolvePortraitSrc(
   label: string,
   tone: NonNullable<PixelArtBoxProps['tone']> = 'cyan',
 ): string {
+  if (assetKey === "npcs" && label.startsWith("portraits/npcs/")) return portraitAsset(label);
   if (hasRasterPortrait(assetKey)) {
-    return `./assets/${assetKey}.png`;
+    return portraitAsset(assetKey);
   }
   const [accent, bg] = TONE_PALETTE[tone];
   return buildCharacterPixelSvg(assetKey, label, accent, bg);
@@ -801,7 +803,7 @@ export const PixelArtBox: React.FC<PixelArtBoxProps> = ({
   const src =
     imgFailed || !hasRasterPortrait(assetKey)
       ? buildCharacterPixelSvg(assetKey, label, accent, bg)
-      : `./assets/${assetKey}.png`;
+      : portraitAsset(assetKey);
 
   return (
     <div
