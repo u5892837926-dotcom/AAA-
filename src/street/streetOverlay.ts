@@ -1601,7 +1601,7 @@ export class StreetOverlay {
     if (this.state.stats.energy <= 0) {
       const advanceBtn = el('button', 'dq-outline', '手动结束本季 · 查看事件与结算');
       advanceBtn.type = 'button';
-      advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
+      advanceBtn.addEventListener('click', () => this.requestQuarterEnd());
       body.append(advanceBtn);
     }
 
@@ -1873,13 +1873,13 @@ export class StreetOverlay {
       body.append(
         el('div', 'dq-quote', `本季兼职 ${this.state.partTimeCountThisTurn ?? 0}/2 · 已到账 ${formatMoney(income)}，季末不再发薪。`),
         el('div', 'dq-quote', `季末预计支出 · 生活费 ${formatMoney(living)} ＋ 房租 ${formatMoney(rent)}。仅扣这两项后余 ${formatMoney(this.state.cash - living - rent)}，未计事件和经营收支。`),
-        el('div', 'dq-meta', '跨过午夜只改变城市时间。点「结束本季」才进入季度结算。'),
+        el('div', 'dq-meta', '跨过午夜只改变城市时间。确认结束本季后才进入季度结算。'),
       );
     }
 
     const advanceBtn = el('button', 'dq-primary-btn', '结束本季 · 查看事件与结算');
     advanceBtn.type = 'button';
-    advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
+    advanceBtn.addEventListener('click', () => this.requestQuarterEnd());
 
     advanceBtn.disabled = this.state.phase === 'ended';
     const row = el('div', 'dq-btn-row');
@@ -1951,6 +1951,29 @@ export class StreetOverlay {
       }
     });
     return go;
+  }
+
+  private requestQuarterEnd(): void {
+    if (this.mandatory || this.state.phase === 'ended' || document.querySelector('.dq-guide[open]')) return;
+    const s = this.state;
+    const dialog = el('dialog', 'dq-guide');
+    dialog.append(
+      el('h2', '', '确定结束本季？'),
+      el('p', '', `现金 ${formatMoney(s.cash)} · 精力 ${s.stats.energy} · 本季兼职 ${s.partTimeCountThisTurn ?? 0}/2`),
+      el('p', '', `预计生活费 ${formatMoney(quarterlyLivingCost(s, this.config))}，房租 ${formatMoney(quarterlyRent(s))}。兼职已到账，事件和经营另计。`),
+      el('p', '', '确认后开始扣费并自动保存，无法返回本季继续行动。'),
+      button('dq-outline', '取消，继续本季', () => dialog.close()),
+      button('dq-primary-btn', '确认结束本季', () => dialog.close('confirm')),
+    );
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      this.syncClockPause();
+      if (dialog.returnValue === 'confirm') this.handleAdvanceQuarter();
+    }, { once: true });
+    document.body.append(dialog);
+    this.clockIsPaused = true;
+    this.controller.setClockPaused?.(true);
+    dialog.showModal();
   }
 
   private handleAdvanceQuarter(choiceId?: string): void {
