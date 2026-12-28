@@ -5,18 +5,24 @@ import {
   drawCeilingLightStrip,
   drawRoomFurnitureAndActors,
   drawRoomShell,
+  drawStationTag,
+  drawWoodTopBox,
   footBox,
   ground,
   halo,
+  iso,
+  m,
   rect,
   shade,
+  stamp,
   textAt,
   type RoomLayer,
 } from './roomPrimitives';
 
 /**
  * 蓝黄骑士 · 外卖站点（独立配送站场景，与酒吧/码头彻底解耦）
- * 工业浅灰蓝环氧地坪 + 黄黑安全通道标线 + 蓝黄钢板墙 + 半开卷帘门 + 全城派单大屏 + 恒温取餐架 + 自助换电柜 + 骑手长椅。
+ * 暖灰水泥铺装地坪（真实纹理）+ 赭黄安全通道标线 + 砖瓦瓷墙与半开卷帘门
+ * + 全城派单调度大屏 + 独立恒温取餐货架 + 独立自助换电柜 + 骑手歇脚长椅。
  */
 export function renderDeliveryHubRoom(
   f: InteriorRenderInput,
@@ -24,76 +30,86 @@ export function renderDeliveryHubRoom(
   ty: number,
   wet: boolean,
 ): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
 
   drawRoomShell(g, t, {
-    backdrop: '#0e1722',
-    floorBase: '#7c8e99',
-    floorAlt: '#70828d',
-    floorGrid: 'concrete',
-    wallBase: '#204564',
-    wallTop: '#163047',
-    wallTrim: '#facc15',
-    wainscot: '#e6b822',
-    wainscotLine: '#163047',
-    sideWallBase: '#294c68',
-    sideWallTop: '#d7e2e8',
-    sideWallShade: '#193246',
-    exitMatBorder: '#272a30',
-    exitMatFill: '#facc15',
-    exitTextColor: '#fef08a',
+    floorMaterial: 'concrete',
+    floorBase: '#888c88',
+    floorTint: '#7a8488aa',
+    wallMaterial: 'tile_wall',
+    wallBase: '#cfd6d2',
+    wallTop: '#4e6370',
+    wallTint: '#d8e0dca8',
+    wainscot: '#325a78',
+    wainscotLine: '#edbf68',
+    sideWallBase: '#637882',
+    sideWallTop: '#d4c9b4',
+    sideWallShade: '#2e414d',
+    baseboardColor: '#2c3d47',
+    exitMatBorder: '#362b20',
+    exitMatFill: '#edbf68',
+    sky,
     night,
     wet,
-    signs: [
-      { u: 162, w: 148, label: '取餐 · 装备架', bg: '#163b5a', border: '#facc15', fg: '#fef08a', size: 14 },
-      { u: 348, w: 176, label: '蓝黄骑士 · 配送站', bg: '#facc15', border: '#12293d', fg: '#0f2436', size: 15 },
-      { u: 536, w: 148, label: '自助换电柜区', bg: '#124e63', border: '#4ade80', fg: '#bbf7d0', size: 14 },
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '蓝黄骑士 · 配送站',
+      bg: '#235270',
+      border: '#edbf68',
+      fg: '#fff7d6',
+      size: 15,
+    },
+    sunPools: [
+      [-186, 118, 128],
+      [-74, 198, 108],
+      [196, 128, 114],
     ],
     drawWall() {
-      // Corrugated steel lines on upper wall
-      for (let wx = 40; wx < 650; wx += 22) {
-        rect(wx, -100, 2, 76, '#18364e');
+      rect(-334, -124, 126, 116, night ? '#1b2738' : '#8cb3cc');
+      for (let sl = 0; sl < 6; sl++) {
+        rect(-338, -124 + sl * 9, 134, 8, sl % 2 ? '#6e7678' : '#868d8f');
       }
-      // Semi-open metal roll-up garage door hint on left back wall
-      rect(62, -46, 110, 82, night ? '#1b2738' : '#7ea8c9');
-      for (let sl = 0; sl < 5; sl++) {
-        rect(60, -46 + sl * 7, 114, 6, sl % 2 ? '#5d6b75' : '#72828d');
-      }
-      rect(60, -11, 114, 3, '#facc15');
-      // Helmet & raincoat pegboard on right side
-      rect(520, -42, 92, 42, '#1b354d');
+      rect(-338, -68, 134, 4, '#edbf68');
+      // Helmet & raincoat pegboard positioned below HUD cards
+      rect(246, -58, 114, 44, '#2a4559');
+      rect(248, -56, 110, 40, '#35546b');
       for (let i = 0; i < 4; i++) {
-        const hx = 532 + i * 21;
-        rect(hx, -32, 12, 11, i % 2 ? '#facc15' : '#38bdf8');
-        rect(hx + 2, -26, 8, 4, '#0f172a');
+        const hx = 259 + i * 25;
+        rect(hx, -41, 15, 13, i % 2 ? '#edbf68' : '#4a8ab5');
+        rect(hx + 3, -34, 9, 5, '#1d2730');
       }
-      // Industrial fluorescent strip lights
-      drawCeilingLightStrip(172, -12, 108, '#f0fbff', '#bfefff38');
-      drawCeilingLightStrip(348, -12, 126, '#f0fbff', '#bfefff38');
-      drawCeilingLightStrip(524, -12, 108, '#f0fbff', '#bfefff38');
+      drawCeilingLightStrip(-182, -134, 112, '#fff8e2', '#ffe9aa38');
+      drawCeilingLightStrip(128, -134, 128, '#fff8e2', '#ffe9aa38');
+      drawCeilingLightStrip(302, -134, 108, '#fff8e2', '#ffe9aa38');
     },
     drawFloor() {
-      // Yellow/black safety walkway lane & e-bike parking bay outlines
-      for (let s = 0; s < 14; s++) {
-        ground(180 + s * 20, 326, 10, 10, s % 2 ? '#facc15' : '#1e293b');
+      for (let s = 0; s < 15; s++) {
+        ground(-160 + s * 22, 412, 12, 10, s % 2 ? '#edbf68' : '#362b20');
       }
-      ground(260, 134, 132, 232, '#5c728044');
-      // E-bike parking box painted on right apron
-      ground(486, 304, 114, 64, '#243a4d30');
-      ground(486, 304, 114, 3, '#facc15aa');
-      ground(486, 365, 114, 3, '#facc15aa');
-      ground(486, 304, 3, 64, '#facc15aa');
-      ground(597, 304, 3, 64, '#facc15aa');
-      // Parked yellow/blue delivery box stacks near walls (not coffee cartons!)
+      ground(-82, 124, 164, 276, '#5c6a7033');
+      ground(202, 340, 146, 94, '#243a4d22');
+      ground(202, 340, 146, 3, '#edbf68cc');
+      ground(202, 431, 146, 3, '#edbf68cc');
+      ground(202, 340, 3, 94, '#edbf68cc');
+      ground(345, 340, 3, 94, '#edbf68cc');
+      if (m.drinks?.naturalWidth) stamp(m.drinks, 326, 26, 32, 26);
       for (const [bx, by, col] of [
-        [80, 96, '#facc15'],
-        [114, 96, '#0284c7'],
-        [564, 96, '#facc15'],
+        [-348, 36, '#edbf68'],
+        [-306, 36, '#3675a6'],
       ] as const) {
-        box(bx, by, 28, 22, 22, col, '#e2e8f0', '#1e293b');
+        box(bx, by, 34, 26, 24, col, '#ede4cf', '#2b3238');
       }
-      // Subtle bay lighting on epoxy floor
-      halo(346, 104, 120, '#8fe8ff28', 0.45);
+      for (const [bx, by, col] of [
+        [352, 78, '#edbf68'],
+        [352, 112, '#3675a6'],
+      ] as const) {
+        box(bx, by, 36, 26, 24, col, '#ede4cf', '#2b3238');
+        const [bu, bv] = iso(bx, by);
+        rect(bu + 3, bv - 18, 30, 3, '#2b3238');
+      }
     },
   });
 
@@ -105,94 +121,102 @@ export function renderDeliveryHubRoom(
       y,
       paint: () => {
         if (id === 'del_screen') {
-          // Large city dispatch command screen with animated route dots & urgent order rows
-          shade(u + w * 0.45, v - 1, w * 0.85, d * 0.36, 0.48);
-          box(x, y, w, d, 64, '#1e293b', '#334155', '#0f172a');
-          rect(u + 6, v - 59, w - 12, 42, '#0a1f33');
-          rect(u + 8, v - 57, w - 16, 8, '#0e7490');
-          textAt('全城派单调度 · LIVE', u + w * 0.5, v - 50, 9, '#fef08a');
-          // Map grid on left half of screen
-          for (let gRow = 0; gRow < 3; gRow++) {
-            rect(u + 10, v - 44 + gRow * 9, w * 0.44, 1, '#1e4b6b');
-          }
-          for (let gCol = 0; gCol < 4; gCol++) {
-            rect(u + 16 + gCol * 22, v - 47, 1, 26, '#1e4b6b');
-          }
+          // Slim steel-framed wall dispatch command display over wooden console
+          const vd = Math.min(d, 30);
+          const wy = y - d + vd;
+          const [su, sv] = iso(x, wy);
+          shade(su + w * 0.45, sv + 1, w * 0.85, vd * 0.42, 0.48);
+          box(x, wy, w, vd, 70, '#2e3842', '#3d4852', '#1a2229');
+          rect(su + 8, sv - 64, w - 16, 46, '#102436');
+          rect(su + 10, sv - 62, w - 20, 10, '#235270');
+          textAt('全城派单调度 · LIVE', su + w * 0.5, sv - 53, 10, '#fff0be');
+          for (let gRow = 0; gRow < 3; gRow++) rect(su + 14, sv - 46 + gRow * 10, w * 0.44, 1, '#295675');
+          for (let gCol = 0; gCol < 4; gCol++) rect(su + 20 + gCol * 28, sv - 49, 1, 28, '#295675');
           const pulse = Math.sin(t * 4) > 0;
-          rect(u + 24, v - 38, 5, 5, pulse ? '#facc15' : '#4ade80');
-          rect(u + 58, v - 30, 5, 5, '#4ade80');
-          rect(u + 74, v - 41, 5, 5, pulse ? '#f97316' : '#facc15');
-          // Order feed rows on right half
+          rect(su + 30, sv - 39, 6, 6, pulse ? '#edbf68' : '#58b87a');
+          rect(su + 74, sv - 31, 6, 6, '#58b87a');
+          rect(su + 94, sv - 43, 6, 6, pulse ? '#d96e46' : '#edbf68');
           for (let i = 0; i < 4; i++) {
-            const ry = v - 45 + i * 7;
-            rect(u + w * 0.54, ry, w * 0.36, 4, i === 0 ? '#facc15' : '#38bdf8');
+            rect(su + w * 0.56, sv - 46 + i * 7, w * 0.34, 4, i === 0 ? '#edbf68' : '#6cb4dc');
           }
-          // Bottom desk shelf strip
-          rect(u + 6, v - 14, w - 12, 10, '#0f2d45');
-          halo(u + w * 0.5, v - 38, 72, '#38bdf833', 0.45);
+          // Roof cooling vent & beacon lights
+          rect(su + 24, sv - 74, 48, 4, '#5e6b75');
+          rect(su + w - 42, sv - 75, 10, 5, '#edbf68');
+          rect(su + 8, sv - 15, w - 16, 11, '#5e3f2c');
+          halo(su + w * 0.5, sv - 40, 82, '#69b8e036', 0.48);
         } else if (id === 'del_rack') {
-          // Insulated thermal pickup shelves with yellow & blue delivery bags
-          shade(u + w * 0.45, v - 1, w * 0.85, d * 0.38, 0.46);
-          box(x, y, w, d, 56, '#334155', '#475569', '#1e293b');
+          // Slimmed insulated thermal pickup shelf rack (no oversized flat box roof!)
+          const vd = Math.min(d, 40);
+          const wy = y - d * 0.5 + vd * 0.5;
+          const [ru, rv] = iso(x, wy);
+          shade(ru + w * 0.45, rv + 2, w * 0.85, vd * 0.42, 0.48);
+          box(x, wy, w, vd, 64, '#474f54', '#5c666b', '#2b3236');
           for (let row = 0; row < 3; row++) {
-            const sy = v - 12 - row * 16;
-            rect(u + 4, sy, w - 8, 3, '#cbd5e1');
-            rect(u + 6, sy - 11, 20, 11, row % 2 === 0 ? '#facc15' : '#0284c7');
-            rect(u + 10, sy - 9, 12, 3, '#0f172a');
-            if (w > 64) {
-              rect(u + 34, sy - 12, 22, 12, row % 2 === 0 ? '#0284c7' : '#facc15');
-              rect(u + 38, sy - 9, 14, 3, '#f8fafc');
+            const sy = rv - 14 - row * 18;
+            rect(ru + 4, sy, w - 8, 3, '#c8b698');
+            rect(ru + 8, sy - 13, 28, 13, row % 2 === 0 ? '#edbf68' : '#3675a6');
+            rect(ru + 14, sy - 10, 14, 3, '#2b241c');
+            if (w > 78) {
+              rect(ru + 44, sy - 14, 28, 14, row % 2 === 0 ? '#3675a6' : '#edbf68');
+              rect(ru + 50, sy - 10, 16, 3, '#f7f0e0');
             }
-            if (w > 88) {
-              rect(u + 64, sy - 11, 18, 11, '#ea580c');
-            }
+            if (w > 108) rect(ru + 82, sy - 13, 24, 13, '#c9623b');
           }
-          rect(u + 4, v - 56, w - 8, 8, '#facc15');
-          textAt('A1 · A2 取餐', u + w * 0.5, v - 49, 8, '#0f172a');
+          // Spare delivery box & clipboard sitting on top of rack
+          rect(ru + 14, rv - 76, 30, 12, '#edbf68');
+          rect(ru + 56, rv - 74, 28, 10, '#3675a6');
+          rect(ru + 4, rv - 64, w - 8, 10, '#edbf68');
+          textAt('A1 · A2 取餐货架', ru + w * 0.5, rv - 56, 8, '#362b20');
+          drawStationTag('取餐货架', ru + w * 0.5, rv - 82, false);
         } else if (id === 'del_battery') {
-          // Self-service battery swap cabinet with green/amber charging bay LEDs
-          shade(u + w * 0.45, v - 1, w * 0.85, d * 0.38, 0.48);
-          box(x, y, w, d, 62, '#0b5d8a', '#1e88b8', '#083a57');
-          rect(u + 4, v - 62, w - 8, 10, '#facc15');
-          textAt('自助换电柜', u + w * 0.5, v - 54, 8, '#0f2436');
-          // 4 rows x 3 cols battery slots
+          // Slimmed steel-blue self-service battery swap cabinet with vent hood
+          const vd = Math.min(d, 40);
+          const wy = y - d * 0.5 + vd * 0.5;
+          const [bu, bv] = iso(x, wy);
+          shade(bu + w * 0.45, bv + 2, w * 0.85, vd * 0.42, 0.48);
+          box(x, wy, w, vd, 68, '#1e5a7d', '#2b6f96', '#143c54');
+          rect(bu + 12, bv - 74, w - 24, 6, '#3a4a54');
+          rect(bu + 24, bv - 76, 10, 4, '#58c980');
+          rect(bu + 4, bv - 68, w - 8, 11, '#edbf68');
+          textAt('自助换电柜', bu + w * 0.5, bv - 59, 9, '#1f2830');
           for (let row = 0; row < 4; row++) {
             for (let col = 0; col < 3; col++) {
-              const bw = Math.floor((w - 20) / 3);
-              const bx = u + 6 + col * (bw + 3);
-              const by = v - 48 + row * 11;
-              rect(bx, by, bw, 9, '#0f293b');
+              const bw = Math.floor((w - 22) / 3);
+              const bx = bu + 7 + col * (bw + 3);
+              const by = bv - 53 + row * 12;
+              rect(bx, by, bw, 10, '#162d3d');
               const ready = (row * 3 + col) % 3 !== 1;
-              rect(bx + 2, by + 3, 5, 3, ready ? '#4ade80' : '#fb923c');
-              rect(bx + bw - 6, by + 2, 3, 5, '#64748b');
+              rect(bx + 3, by + 3, 6, 4, ready ? '#58c980' : '#e08e45');
+              rect(bx + bw - 6, by + 2, 3, 6, '#7a8a94');
             }
           }
-          halo(u + w * 0.5, v - 26, 46, '#4ade8028', 0.4);
+          halo(bu + w * 0.5, bv - 28, 56, '#58c9802e', 0.45);
+          drawStationTag('换电柜', bu + w * 0.5, bv - 82, false);
         } else if (id === 'del_bench') {
-          // Rider rest bench with yellow & blue helmets resting beside it
-          shade(u + w * 0.45, v, w * 0.82, d * 0.34, 0.42);
-          rect(u + 8, v - 10, 4, 10, '#1e293b');
-          rect(u + w - 12, v - 10, 4, 10, '#1e293b');
-          box(x, y, w, d - 4, 11, '#334155', '#94a3b8', '#1e293b', 5);
-          for (let s = 0; s < 3; s++) {
-            ground(x + 4, y - d + 8 + s * 8, w - 8, 5, '#475569', 17);
-          }
-          // Rider helmets resting on bench edge
-          rect(u + 16, v - 26, 14, 11, '#facc15');
-          rect(u + 18, v - 21, 10, 4, '#0f172a');
-          rect(u + w - 34, v - 26, 14, 11, '#0284c7');
-          rect(u + w - 32, v - 21, 10, 4, '#0f172a');
+          // Real wood-slat rider rest bench with yellow/blue helmets & clipboard
+          shade(u + w * 0.45, v + 1, w * 0.82, d * 0.34, 0.44);
+          rect(u + 10, v - 12, 5, 12, '#3a2c24');
+          rect(u + w - 15, v - 12, 5, 12, '#3a2c24');
+          drawWoodTopBox(x, y, w, Math.max(24, d - 6), 13, '#6e4e38', '#a67a56', '#4a3224', '#edbf6866');
+          rect(u + 20, v - 32, 18, 12, '#edbf68');
+          rect(u + 23, v - 26, 12, 5, '#2b241e');
+          rect(u + w * 0.45, v - 28, 22, 6, '#f5e8ca');
+          rect(u + w * 0.45 + 3, v - 26, 14, 2, '#362b20');
+          rect(u + w - 42, v - 32, 18, 12, '#3675a6');
+          rect(u + w - 39, v - 26, 12, 5, '#2b241e');
         }
       },
     });
   }
 
   drawRoomFurnitureAndActors(f, g, t, layers, {
-    multiplyDay: '#f4f8fb',
-    multiplyNight: '#aebccb',
-    extraGlow() {
-      halo(346, 52, 130, '#38bdf822', 0.45);
-      halo(540, 120, 90, '#4ade8020', 0.4);
-    },
+    wet,
+    multiplyDay: '#fbf6ec',
+    multiplyNight: '#b8c0c4',
+    lightPools: [
+      [-140, 88, 136, '#ffe5a832'],
+      [140, 62, 132, '#ffd8942a'],
+      [280, 160, 102, '#a8e8bc24'],
+    ],
   });
 }

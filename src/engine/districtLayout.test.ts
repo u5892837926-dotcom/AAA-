@@ -6,6 +6,11 @@ const mockSink = vi.hoisted(() => ({
   rects: 0,
   boxes: 0,
   grounds: 0,
+  planes: 0,
+  tiles: 0,
+  lobes: 0,
+  halos: 0,
+  sandboxFlags: [] as boolean[],
   ctx: null as CanvasRenderingContext2D | null,
 }));
 
@@ -22,6 +27,8 @@ vi.mock('../street', () => {
       snacks: { naturalWidth: 0 },
       drinks: { naturalWidth: 0 },
       rug: { naturalWidth: 0 },
+      foliage: { naturalWidth: 0 },
+      props: { naturalWidth: 0 },
     },
     rect: () => {
       mockSink.rects += 1;
@@ -32,8 +39,12 @@ vi.mock('../street', () => {
     ground: () => {
       mockSink.grounds += 1;
     },
-    plane: noop,
-    tile: noop,
+    plane: () => {
+      mockSink.planes += 1;
+    },
+    tile: () => {
+      mockSink.tiles += 1;
+    },
     prop: noop,
     shade: noop,
     textAt: (text: string) => {
@@ -41,7 +52,9 @@ vi.mock('../street', () => {
     },
     line: noop,
     stamp: noop,
-    halo: noop,
+    halo: () => {
+      mockSink.halos += 1;
+    },
     ring: noop,
     focus: noop,
     books: noop,
@@ -49,13 +62,24 @@ vi.mock('../street', () => {
     counter: noop,
     cup: noop,
     person: noop,
-    organicLobe: noop,
+    organicLobe: () => {
+      mockSink.lobes += 1;
+    },
     noise: (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1,
   };
   return {
     brush,
-    bindStreet: (ctx: CanvasRenderingContext2D) => {
+    bindStreet: (
+      ctx: CanvasRenderingContext2D,
+      _timeSec: number,
+      _phase: string,
+      _wet: boolean,
+      _indoor: boolean,
+      _umbrella = 0,
+      useSandbox = false,
+    ) => {
       mockSink.ctx = ctx;
+      mockSink.sandboxFlags.push(Boolean(useSandbox));
     },
   };
 });
@@ -80,7 +104,17 @@ import {
   sampleRooms,
   zoomHD,
 } from './districtLayout';
-import { ROOM_RENDERERS, renderDistrictRoom } from './districtRooms';
+import { ROOM_RENDERERS, isSandboxRoom, renderDistrictRoom } from './districtRooms';
+import {
+  projectSandboxRoom,
+  roomPctToWorld,
+  sandboxRoomCamera,
+  sandboxRoomScale,
+  unprojectSandboxRoom,
+  worldToRoomPct,
+} from './rooms/roomPrimitives';
+import { cafeTarget, cameraTransform, sandboxScaleFor } from './streetMotion';
+import { sandboxScale } from '../streetVehicles';
 import { findShortestNodePath } from './roadGraph';
 import { isHeroPosWalkable, segmentHitsBuilding } from './rpgWorld';
 import { findInteriorPath, isInteriorPosWalkable } from './interiorEngine';
@@ -249,4 +283,116 @@ it('renders all 20 interiors without throwing and produces distinct signage for 
   expect(signsById.hospital.join('|')).toContain('中心医院');
   expect(signsById.hospital.join('|')).toContain('取药窗口');
   expect(signsById.bar.join('|')).not.toBe(signsById.delivery_hub.join('|'));
+});
+
+it('aligns sandbox room scale and camera matrix identically with Shancha Cafe and rental home', () => {
+  const scale = sandboxRoomScale(1440, 900);
+  expect(scale).toBeCloseTo(sandboxScaleFor({ width: 1440, height: 900 }), 8);
+  expect(Number(scale.toFixed(4))).toBe(1.9481);
+  expect(Math.round(sandboxScale.person * scale)).toBe(84);
+
+  const [pctX, pctY] = worldToRoomPct(0, 310);
+  expect(roomPctToWorld(pctX, pctY)).toEqual({ x: 0, y: 310 });
+  const actualCam = sandboxRoomCamera(1440, 900, pctX, pctY);
+  const expectedCam = cameraTransform(
+    { width: 1440, height: 900 },
+    scale,
+    true,
+    true,
+    cafeTarget({ x: 0, y: 310 }),
+  );
+  expect(actualCam.tx).toBe(expectedCam.x);
+  expect(actualCam.ty).toBe(expectedCam.y);
+  expect(actualCam.scale).toBe(expectedCam.scale);
+
+  for (const x of [0, 12, 50, 88, 100]) {
+    for (const y of [16, 24, 56, 81, 96]) {
+      const [u, v] = projectSandboxRoom(x, y, scale);
+      const [rx, ry] = unprojectSandboxRoom(u, v, scale);
+      expect(rx).toBeCloseTo(x, 6);
+      expect(ry).toBeCloseTo(y, 6);
+    }
+  }
+});
+
+it('enables sandbox 43-unit paper-doll scale, real textures, and light pools across all 17 rooms', () => {
+  const expectedIds = Object.keys(districtSigns);
+  const rooms: InteriorDef[] = data('interiors');
+  for (const id of expectedIds) {
+    expect(isSandboxRoom(id), id).toBe(true);
+    const room = rooms.find((r) => r.id === id)!;
+    mockSink.sandboxFlags.length = 0;
+    mockSink.planes = 0;
+    mockSink.tiles = 0;
+    mockSink.lobes = 0;
+    mockSink.halos = 0;
+    const mock = createMockCtx();
+    renderDistrictRoom(
+      {
+        ctx: mock.ctx,
+        width: 1440,
+        height: 900,
+        timeSec: 0,
+        dayPhase: 'day',
+        clockMinutes: 720,
+        interior: room,
+        hero: {
+          x: room.spawnPos[0],
+          y: room.spawnPos[1],
+          facing: 'up',
+          isMoving: false,
+          wealthTier: 0,
+          originId: 'urban_village_youth',
+          accentColor: '#edbf68',
+        },
+        npcs: [],
+        nearest: null,
+        walkPath: [],
+        walkDest: null,
+      },
+      510,
+      220,
+      false,
+    );
+    expect(mockSink.sandboxFlags, id).toEqual([true]);
+    expect(mockSink.planes + mockSink.tiles, id).toBeGreaterThan(0);
+    expect(mockSink.lobes + mockSink.halos, id).toBeGreaterThan(0);
+  }
+});
+
+it('renders all 17 rooms cleanly for legacy saves omitting optional clockMinutes', () => {
+  const expectedIds = Object.keys(districtSigns);
+  const rooms: InteriorDef[] = data('interiors');
+  for (const id of expectedIds) {
+    const room = rooms.find((r) => r.id === id)!;
+    const mock = createMockCtx();
+    expect(() =>
+      renderDistrictRoom(
+        {
+          ctx: mock.ctx,
+          width: 1440,
+          height: 900,
+          timeSec: 2,
+          dayPhase: 'night',
+          interior: room,
+          hero: {
+            x: room.spawnPos[0],
+            y: room.spawnPos[1],
+            facing: 'down',
+            isMoving: false,
+            wealthTier: 0,
+            originId: 'urban_village_youth',
+            accentColor: '#edbf68',
+          },
+          npcs: [],
+          nearest: null,
+          walkPath: [],
+          walkDest: null,
+        },
+        510,
+        220,
+        false,
+      ),
+    ).not.toThrow();
+  }
 });

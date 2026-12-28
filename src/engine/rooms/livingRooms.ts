@@ -8,58 +8,64 @@ import {
   drawMiniPlant,
   drawPendantLamp,
   drawRoomFurnitureAndActors,
+  drawRoomRug,
   drawRoomShell,
+  drawRoomWindow,
   drawStool,
+  drawWoodTopBox,
   footBox,
   ground,
   halo,
+  iso,
+  m,
   rect,
   shade,
+  stamp,
   textAt,
   type RoomLayer,
 } from './roomPrimitives';
 
 /** 霓虹会所 · VIP 走廊 */
 export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#0f0618',
-    floorBase: '#221130',
-    floorAlt: '#2c173d',
-    floorGrid: 'marble',
-    floorAccent: '#c084fc38',
-    wallBase: '#1b0b29',
-    wallTop: '#0d0414',
-    wallTrim: '#ff3e8a',
-    wainscot: '#310f3a',
-    wainscotLine: '#f59e0b',
-    sideWallBase: '#1c0c29',
-    sideWallTop: '#c084fc',
-    sideWallShade: '#0d0514',
-    exitMatBorder: '#f59e0b',
-    exitMatFill: '#881337',
-    exitTextColor: '#fde68a',
+    floorMaterial: 'wood',
+    floorBase: '#452b2a',
+    floorTint: '#2b14284a',
+    wallMaterial: 'wood_panel',
+    wallBase: '#331c2e',
+    wallTop: '#1f101d',
+    wallTint: '#2e123388',
+    wainscot: '#421a2d',
+    wainscotLine: '#d6a460',
+    sideWallBase: '#2b1726',
+    sideWallTop: '#6b4752',
+    sideWallShade: '#1a0e17',
+    exitMatBorder: '#a67b32',
+    exitMatFill: '#7d2838',
+    sky,
     night,
     wet,
-    signs: [
-      { u: 162, w: 136, label: '翡翠包厢', bg: '#064e3b', border: '#fbbf24', fg: '#fef08a', size: 13 },
-      { u: 348, w: 184, label: '霓虹会所 · VIP 走廊', bg: '#3b0764', border: '#ff3e8a', fg: '#fce7f3', size: 15 },
-      { u: 534, w: 136, label: '黑金包厢', bg: '#1e1b4b', border: '#2ae8dc', fg: '#7dfcf0', size: 13 },
-    ],
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '霓虹会所 · VIP 走廊',
+      bg: '#4d2042',
+      border: '#edbf68',
+      fg: '#fff0c8',
+      size: 15,
+    },
     drawWall() {
-      // Velvet rib panels with neon magenta/gold cove strip
-      for (let x = 50; x < 640; x += 26) rect(x, -98, 2, 128, '#4c1d95');
-      rect(36, -50, 620, 3, '#ff3e8a');
-      drawPendantLamp(218, -14, '#581c87', '#f0abfc', '#c084fc55');
-      drawPendantLamp(348, -14, '#881337', '#fda4af', '#ff3e8a55');
-      drawPendantLamp(478, -14, '#1e3a8a', '#7dfcf0', '#2ae8dc55');
+      rect(-380, -64, 760, 3, '#c97888');
+      drawPendantLamp(-140, -108, '#5c2642', '#ffd8a8', '#ffba6655');
+      drawPendantLamp(128, -108, '#6e2336', '#ffe4b8', '#ff967855');
+      drawPendantLamp(310, -108, '#2d4566', '#d8f0f5', '#8ac4d844');
     },
     drawFloor() {
-      // Central VIP crimson carpet runner with gold trim
-      ground(266, 124, 118, 250, '#701a38aa');
-      ground(266, 124, 4, 250, '#fbbf24aa');
-      ground(380, 124, 4, 250, '#fbbf24aa');
-      halo(348, 130, 130, '#ff3e8a28', 0.5);
+      drawRoomRug(g, -68, 128, 136, 390, '#7d203848', '#b58438');
+      drawMiniPlant(-366, 28, '#6e3b40', 48, 54);
     },
   });
 
@@ -70,78 +76,86 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
       y,
       paint: () => {
         if (id === 'club_desk') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.55);
-          box(x, y, w, d, 28, '#2e1065', '#e5e7eb', '#1e0a3c');
-          rect(u + 4, v - 26, w - 8, 3, '#fbbf24');
-          rect(u + 4, v - 14, w - 8, 2, '#ff3e8a');
-          textAt('VIP 迎宾', u + w * 0.5, v - 16, 10, '#fde68a');
-          drawDisplayMonitor(u + 24, v - 42, 26, 14, '#1e1b4b', '#f0abfc');
+          const vd = Math.min(d, 38);
+          const wy = y - d + vd;
+          const [cu, cv] = iso(x, wy);
+          drawWoodTopBox(x, wy, w, vd, 30, '#42203b', '#ebe4d6', '#261222', '#edbf68');
+          rect(cu + 4, cv - 15, w - 8, 2, '#c9687c');
+          textAt('VIP 迎宾', cu + w * 0.5, cv - 18, 10, '#fff0c8');
+          drawDisplayMonitor(cu + 26, cv - 45, 28, 15, '#241430', '#f0c4d8');
+          rect(cu + w - 46, cv - 38, 18, 8, '#edbf68');
         } else if (id === 'club_booth_l' || id === 'club_booth_r') {
           const isLeft = id === 'club_booth_l';
-          const sofaCol = isLeft ? '#065f46' : '#1e1b4b';
-          const trimCol = isLeft ? '#fbbf24' : '#2ae8dc';
+          const sofaCol = isLeft ? '#2e6b54' : '#353d69';
+          const trimCol = isLeft ? '#edbf68' : '#7ac0cf';
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.5);
-          box(x, y - d + 10, w, 12, 34, sofaCol, trimCol, '#0f172a');
-          box(x, y - d + 22, w, 18, 14, sofaCol, '#064e3b', '#0f172a');
-          // Glowing cocktail table with ice bucket
-          box(x + 14, y - 6, w - 28, 22, 16, '#1f2937', trimCol + '88', '#111827');
-          rect(u + w * 0.5 - 8, v - 28, 16, 10, '#e2e8f0');
-          rect(u + w * 0.5 - 4, v - 36, 4, 8, '#16a34a');
-          halo(u + w * 0.5, v - 22, 38, trimCol + '40', 0.5);
+          box(x, y - d + 10, w, 12, 26, sofaCol, trimCol, '#171c26');
+          box(x, y - d + 22, w, 18, 14, sofaCol, trimCol + '88', '#171c26');
+          box(x + 18, y - 6, w - 36, 26, 17, '#30282c', trimCol + 'aa', '#1c181a');
+          rect(u + w * 0.5 - 9, v - 30, 18, 11, '#dfd8cc');
+          rect(u + w * 0.5 - 4, v - 39, 5, 9, '#366450');
+          rect(u + 34, v - 26, 8, 6, '#ffe49e');
+          rect(u + w - 42, v - 26, 8, 6, '#f2b8c4');
+          halo(u + w * 0.5, v - 24, 52, trimCol + '48', 0.58);
         } else if (id === 'club_stage') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.5);
-          box(x, y, w, d, 58, '#1e1b4b', '#4c1d95', '#0f172a');
+          const vd = Math.min(d, 30);
+          const wy = y - d + vd;
+          const [su, sv] = iso(x, wy);
+          shade(su + w * 0.45, sv + 1, w * 0.85, vd * 0.42, 0.5);
+          box(x, wy, w, vd, 64, '#362038', '#5c334f', '#1c101d');
           for (let r = 0; r < 3; r++) {
-            const sy = v - 14 - r * 15;
-            rect(u + 6, sy, w - 12, 2, '#f59e0b');
-            for (let bx = u + 10; bx < u + w - 14; bx += 11) {
-              rect(bx, sy - 11, 7, 11, r % 2 ? '#fde047' : '#f43f5e');
-            }
+            const sy = sv - 15 - r * 17;
+            rect(su + 6, sy, w - 12, 2, '#edbf68');
+            for (let bx = su + 12; bx < su + w - 16; bx += 13) rect(bx, sy - 12, 8, 12, r % 2 ? '#edbf68' : '#b84252');
           }
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#e8d7ee', multiplyNight: '#b69ac4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#ebd9df', multiplyNight: '#c9b4c4' });
 }
 
-/** 垃圾场 · 地磅分拣大棚（户外） */
+/** 垃圾场 · 地磅分拣大棚（半户外） */
 export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#11120c',
-    floorBase: '#787564',
-    floorAlt: '#6b6858',
-    floorGrid: 'concrete',
-    wallBase: '#4d5244',
-    wallTop: '#a3a895',
-    wallTrim: '#4ade80',
-    sideWallBase: '#575a4a',
-    sideWallTop: '#a8a29e',
-    sideWallShade: '#2e3026',
-    exitMatBorder: '#3f6212',
-    exitMatFill: '#facc15',
-    exitTextColor: '#fef08a',
-    outdoor: true,
-    skyTop: night ? '#101414' : '#5e7d8f',
-    skyBottom: night ? '#272c27' : '#a8b8b0',
-    horizonColor: '#404538',
+    floorMaterial: 'concrete',
+    floorBase: '#7c7666',
+    floorTint: '#6e6858aa',
+    wallMaterial: 'outdoor',
+    wallBase: '#5e5d52',
+    wallTop: '#a89f8e',
+    sideWallBase: '#545247',
+    sideWallTop: '#a89f8e',
+    sideWallShade: '#302e28',
+    exitMatBorder: '#3f5228',
+    exitMatFill: '#d9b54e',
+    sky,
     night,
     wet,
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '再生资源回收站',
+      bg: '#42542f',
+      border: '#edbf68',
+      fg: '#fff3cc',
+      size: 15,
+    },
     drawWall() {
-      // Chain-link yard fence + corrugated tin sorting canopy hint
-      rect(36, -54, 240, 18, '#334155');
-      rect(36, -54, 240, 2, '#facc15');
-      rect(42, -36, 6, 72, '#475569');
-      rect(264, -36, 6, 72, '#475569');
-      textAt('再生资源回收站 · 过磅区', 156, -41, 10, '#fef08a');
-      // Wire mesh vertical grid across back fence
-      for (let fx = 280; fx < 650; fx += 18) rect(fx, -12, 1, 48, '#94a3b855');
-      for (let fy = -8; fy < 36; fy += 12) rect(280, fy, 370, 1, '#94a3b855');
+      // Sorting canopy shed positioned clearly below top-left paper HUD card
+      rect(-180, -48, 220, 18, '#3e4742');
+      rect(-180, -48, 220, 3, '#edbf68');
+      rect(-172, -30, 7, 30, '#575c58');
+      rect(32, -30, 7, 30, '#575c58');
+      textAt('地磅过磅区', -70, -35, 10, '#fff0c8');
+      for (let fx = 44; fx < 390; fx += 20) rect(fx, -32, 1, 32, '#c9c2b255');
+      for (let fy = -26; fy < 0; fy += 10) rect(44, fy, 346, 1, '#c9c2b255');
     },
     drawFloor() {
-      // Caution stripes framing the truck weighbridge
-      ground(92, 152, 192, 6, '#facc15aa');
+      ground(-292, 154, 240, 7, '#edbf68aa');
     },
   });
 
@@ -153,74 +167,82 @@ export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: numb
       paint: () => {
         if (id === 'wst_scale') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
-          // Steel floor weighbridge deck
-          box(x, y, w, d, 6, '#4d7c0f', '#65a30d', '#365314');
-          for (let gx = 10; gx < w - 10; gx += 18) ground(x + gx, y - d + 4, 8, d - 8, '#3f6212', 7);
-          // Digital LED weight indicator pillar
-          rect(u + w - 22, v - 48, 5, 42, '#334155');
-          rect(u + w - 36, v - 58, 34, 16, '#1e293b');
-          textAt('0.00t', u + w - 19, v - 47, 8, '#ef4444');
+          box(x, y, w, d, 7, '#4e692c', '#6c8a3d', '#33451c');
+          for (let gx = 12; gx < w - 12; gx += 22) ground(x + gx, y - d + 4, 10, d - 8, '#3f5722', 8);
+          rect(u + w - 26, v - 52, 5, 46, '#363b38');
+          rect(u + w - 42, v - 62, 38, 17, '#222624');
+          textAt('0.00t', u + w - 23, v - 50, 9, '#f07862');
         } else if (id === 'wst_pile') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
-          // Sorted recycling heap: cardboard bales, old CRT TV, scrap metal & green drum
-          box(x, y, 52, 34, 28, '#a16207', '#ca8a04', '#713f12');
-          box(x + 48, y - 6, 46, 32, 34, '#475569', '#94a3b8', '#334155');
-          rect(u + 58, v - 36, 26, 18, '#0f172a');
-          rect(u + 62, v - 33, 18, 12, '#64748b');
-          box(x + 98, y, 44, 30, 26, '#15803d', '#4ade80', '#14532d');
-          rect(u + 148, v - 22, 32, 18, '#b45309');
+          box(x, y, 64, 38, 30, '#a16c30', '#cfa05e', '#6e471c');
+          box(x + 60, y - 6, 56, 36, 36, '#565c5e', '#8e9699', '#383d40');
+          rect(u + 72, v - 39, 32, 20, '#1c2022');
+          rect(u + 76, v - 35, 24, 13, '#6e767a');
+          box(x + 120, y, 56, 34, 28, '#366450', '#5b9676', '#224234');
+          if (m.drinks?.naturalWidth) stamp(m.drinks, u + 180, v - 28, 34, 26);
         } else if (id === 'wst_shed') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.44);
-          box(x, y, w, d, 46, '#334155', '#64748b', '#1e293b');
-          rect(u + 6, v - 44, w - 12, 9, '#facc15');
-          textAt('工具杂货棚', u + w * 0.5, v - 37, 8, '#0f172a');
-          for (let i = 0; i < 4; i++) {
-            rect(u + 10 + i * 26, v - 26, 18, 12, i % 2 ? '#fb923c' : '#38bdf8');
-          }
+          const vd = Math.min(d, 38);
+          const wy = y - d + vd;
+          const [su, sv] = iso(x, wy);
+          shade(su + w * 0.45, sv + 1, w * 0.85, vd * 0.42, 0.44);
+          box(x, wy, w, vd, 52, '#4a4e4f', '#6b7070', '#2b2e2f');
+          for (let sx = 6; sx < w - 6; sx += 18) ground(x + sx, wy - vd + 2, 4, vd - 4, '#54595a', 52);
+          rect(su + 6, sv - 50, w - 12, 10, '#edbf68');
+          textAt('工具杂货棚', su + w * 0.5, sv - 42, 9, '#362b20');
+          for (let i = 0; i < 4; i++) rect(su + 14 + i * 32, sv - 28, 22, 13, i % 2 ? '#d98a42' : '#4a85a8');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#faf6eb', multiplyNight: '#a8ab9b' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f0e2', multiplyNight: '#a8ab9b' });
 }
 
 /** 御景华府 · 精装大堂 */
 export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#141210',
-    floorBase: '#e8dfc9',
-    floorAlt: '#dcd0b4',
-    floorGrid: 'marble',
-    floorAccent: '#ca8a0455',
-    wallBase: '#efe8d8',
+    floorMaterial: 'stone_tile',
+    floorBase: '#e3d9c3',
+    floorTint: '#e8dfcacc',
+    floorAlt: '#d6c9ae80',
+    tileStepX: 54,
+    tileStepY: 42,
+    tileLineColor: '#9c86622c',
+    wallMaterial: 'plaster',
+    wallBase: '#eee5d3',
+    wallCrown: '#f5efe2',
     wallTop: '#c4b18f',
-    wallTrim: '#b48a2c',
     wainscot: '#8f6b47',
-    wainscotLine: '#f5d07a',
-    sideWallBase: '#dcd2bd',
+    wainscotLine: '#edbf68',
+    sideWallBase: '#d6cab4',
     sideWallTop: '#f5ebd6',
-    sideWallShade: '#8c7d64',
+    sideWallShade: '#7a6950',
     exitMatBorder: '#b48a2c',
-    exitMatFill: '#1e3a5f',
-    exitTextColor: '#fde68a',
+    exitMatFill: '#243a54',
+    sky,
     night,
     wet,
-    signs: [
-      { u: 162, w: 140, label: '智能门禁 · 礼宾', bg: '#1e3a5f', border: '#fbbf24', fg: '#fef3c7', size: 13 },
-      { u: 348, w: 170, label: '御景华府 · 精装大堂', bg: '#452b16', border: '#f5d07a', fg: '#fff3cc', size: 15 },
-      { u: 534, w: 140, label: '业主高端快递柜', bg: '#334155', border: '#2ae8dc', fg: '#e0f2fe', size: 13 },
-    ],
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '御景华府 · 精装大堂',
+      bg: '#4e331c',
+      border: '#edbf68',
+      fg: '#fff3cc',
+      size: 15,
+    },
     drawWall() {
-      // Crystal chandelier glow overhead
-      drawPendantLamp(248, -14, '#ca8a04', '#fff9db', '#fde68a66');
-      drawPendantLamp(348, -18, '#ca8a04', '#fff9db', '#fde68a77');
-      drawPendantLamp(448, -14, '#ca8a04', '#fff9db', '#fde68a66');
+      drawRoomWindow(g, -220, -142, 92, 72, sky, wet, t, { frame: '#5a3a26', sill: '#c9b394', curtains: '#9c784e' });
+      drawPendantLamp(128, -116, '#b48a2c', '#fff9db', '#ffdb8866');
+      drawPendantLamp(-40, -112, '#b48a2c', '#fff9db', '#ffdb8855');
+      drawPendantLamp(296, -112, '#b48a2c', '#fff9db', '#ffdb8855');
     },
     drawFloor() {
-      ground(260, 146, 128, 128, '#ca8a0422');
-      drawMiniPlant(62, 84, '#b48a2c');
-      drawMiniPlant(618, 84, '#b48a2c');
+      drawRoomRug(g, -116, 178, 232, 232, '#c9964a2e', '#785a32');
+      drawMiniPlant(-366, 28, '#a68246', 48, 56);
+      drawMiniPlant(372, 28, '#a68246', 48, 56);
     },
   });
 
@@ -232,83 +254,96 @@ export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, t
       paint: () => {
         if (id === 'up_guard') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
-          box(x, y, w, d, 28, '#4a2e19', '#f5efe2', '#2d1c0f');
-          rect(u + 4, v - 26, w - 8, 3, '#fbbf24');
-          textAt('礼宾 · 门禁', u + w * 0.5, v - 13, 9, '#fef08a');
-          drawDisplayMonitor(u + 16, v - 46, 26, 15, '#0f2940', '#7dd3fc');
-          drawDisplayMonitor(u + 52, v - 46, 26, 15, '#0f2940', '#4ade80');
+          box(x, y, w, d, 30, '#4f331c', '#f5efe2', '#2d1c0f');
+          rect(u + 4, v - 28, w - 8, 3, '#edbf68');
+          textAt('礼宾 · 门禁', u + w * 0.5, v - 14, 9, '#fff0c8');
+          drawDisplayMonitor(u + 22, v - 48, 28, 16, '#142a3d', '#86cbe0');
+          drawDisplayMonitor(u + 74, v - 48, 28, 16, '#142a3d', '#6ad196');
         } else if (id === 'up_fount') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.4);
-          box(x, y, w, d, 8, '#c9bfb0', '#f0ebe1', '#8f867a');
-          ground(x + 5, y - d + 5, w - 10, d - 10, '#0284c7', 9);
-          box(x + w * 0.41, y - d * 0.54, w * 0.18, 12, 20, '#b5aa99', '#f7f3eb', '#786e60', 9);
-          const jet = 12 + Math.sin(t * 5) * 4;
-          rect(u + w * 0.5 - 2, v - 28 - jet, 4, jet + 2, '#e0f2fe');
-          rect(u + w * 0.5 - 8, v - 22 - jet * 0.5, 3, 3, '#bae6fd');
-          rect(u + w * 0.5 + 6, v - 20 - jet * 0.4, 3, 3, '#bae6fd');
-          halo(u + w * 0.5, v - 28, 38, '#bae6fd44', 0.45);
+          box(x, y, w, d, 9, '#c9bfb0', '#f0ebe1', '#8f867a');
+          ground(x + 6, y - d + 6, w - 12, d - 12, '#3c7f9e', 10);
+          box(x + w * 0.42, y - d * 0.54, w * 0.16, 12, 22, '#b5aa99', '#f7f3eb', '#786e60', 10);
+          const jet = 13 + Math.sin(t * 5) * 4;
+          rect(u + w * 0.5 - 2, v - 31 - jet, 4, jet + 2, '#e0f2fe');
+          rect(u + w * 0.5 - 9, v - 24 - jet * 0.5, 3, 3, '#bae6fd');
+          rect(u + w * 0.5 + 7, v - 22 - jet * 0.4, 3, 3, '#bae6fd');
+          halo(u + w * 0.5, v - 30, 42, '#ccebf744', 0.45);
         } else if (id === 'up_locker') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.44);
-          box(x, y, w, d, 58, '#b59d74', '#dfd1b6', '#786646');
-          rect(u + 4, v - 56, w - 8, 9, '#1e3a5f');
-          textAt('智能快递柜', u + w * 0.5, v - 49, 8, '#fde68a');
+          const vd = Math.min(d, 36);
+          const wy = y - d + vd;
+          const [lu, lv] = iso(x, wy);
+          shade(lu + w * 0.45, lv + 1, w * 0.85, vd * 0.4, 0.44);
+          box(x, wy, w, vd, 64, '#b59d74', '#d4c3a3', '#786646');
+          rect(lu + 4, lv - 62, w - 8, 10, '#243a54');
+          textAt('智能快递柜', lu + w * 0.5, lv - 54, 8, '#ffe29c');
           for (let r = 0; r < 3; r++) {
             for (let c = 0; c < 4; c++) {
-              const bw = Math.floor((w - 18) / 4);
-              rect(u + 6 + c * (bw + 2), v - 43 + r * 12, bw, 10, '#e9dfc7');
-              if (r === 1 && c === 1) rect(u + 8 + c * (bw + 2), v - 41 + r * 12, bw - 4, 6, '#38bdf8');
+              const bw = Math.floor((w - 20) / 4);
+              rect(lu + 7 + c * (bw + 2), lv - 48 + r * 13, bw, 11, '#e9dfc7');
+              if (r === 1 && c === 1) rect(lu + 9 + c * (bw + 2), lv - 46 + r * 13, bw - 4, 7, '#5ba6cc');
             }
           }
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#fffdf5', multiplyNight: '#c4b8a6' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff8ec', multiplyNight: '#c4b8a6' });
 }
 
 /** 幸福里 · 老筒子楼中庭 */
 export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#141210',
-    floorBase: '#9e978b',
-    floorAlt: '#8f887d',
-    floorGrid: 'terrazzo',
-    floorAccent: '#e7e5e466',
-    wallBase: '#dcd7c9',
-    wallTop: '#a39c8c',
-    wallTrim: '#2d6a4f',
+    floorMaterial: 'wood',
+    floorBase: '#8f6948',
+    floorTint: '#593e2824',
+    wallMaterial: 'plaster',
+    wallBase: '#e3dbc8',
+    wallCrown: '#ede5d2',
+    wallTop: '#9c927d',
     wainscot: '#6b9478',
     wainscotLine: '#2d6a4f',
-    sideWallBase: '#bab4a6',
-    sideWallTop: '#e8e4da',
-    sideWallShade: '#706a5e',
-    exitMatBorder: '#7c2d12',
-    exitMatFill: '#e7a955',
-    exitTextColor: '#fffbeb',
+    sideWallBase: '#c2b9a6',
+    sideWallTop: '#e8e0cc',
+    sideWallShade: '#696254',
+    exitMatBorder: '#7c341f',
+    exitMatFill: '#e0a552',
+    sky,
     night,
     wet,
-    signs: [
-      { u: 162, w: 146, label: '幸福平价小卖部', bg: '#92400e', border: '#fde047', fg: '#fef9c3', size: 13 },
-      { u: 348, w: 184, label: '幸福里 · 邻里中庭', bg: '#2d6a4f', border: '#fde68a', fg: '#f8fafc', size: 15 },
-      { u: 534, w: 138, label: '街坊麻将 · 活动室', bg: '#15803d', border: '#fef08a', fg: '#f0fdf4', size: 13 },
-    ],
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '幸福里 · 邻里中庭',
+      bg: '#2d6a4f',
+      border: '#edbf68',
+      fg: '#fff7e2',
+      size: 15,
+    },
     drawWall() {
-      // Vintage community green mailboxes & chalkboard notice
-      rect(274, -42, 68, 46, '#2d6a4f');
+      drawRoomWindow(g, -220, -142, 92, 68, sky, wet, t, { frame: '#5a3a26', sill: '#c9b394' });
+      // Vintage green mailboxes & community chalkboard below plaque
+      rect(32, -56, 76, 48, '#2d6a4f');
       for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) {
-          rect(279 + c * 15, -36 + r * 12, 12, 9, '#9ec4aa');
-        }
+        for (let c = 0; c < 4; c++) rect(38 + c * 17, -50 + r * 13, 13, 10, '#9ec4aa');
       }
-      rect(356, -42, 86, 46, '#1f2937');
-      rect(360, -38, 78, 38, '#14532d');
-      textAt('社区通知', 399, -24, 9, '#fef08a');
-      drawPendantLamp(186, -12, '#7c3f1d', '#fff0b3', '#ffb70355');
-      drawPendantLamp(504, -12, '#2d6a4f', '#fff0b3', '#ffb70355');
+      rect(128, -56, 98, 48, '#2b2e30');
+      rect(132, -52, 90, 40, '#224a38');
+      textAt('社区通知', 177, -36, 10, '#ffe8b0');
+      drawPendantLamp(-86, -110, '#8a522c', '#fff0b8', '#ffca6e55');
+      drawPendantLamp(280, -110, '#2d6a4f', '#fff0b8', '#ffca6e55');
+      // Vintage tear-off calendar matching homeRoom.ts craft
+      rect(-38, -62, 32, 38, '#7f5b45');
+      rect(-36, -60, 28, 34, '#fff2cb');
+      rect(-36, -60, 28, 9, '#a23928');
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) rect(-33 + c * 5, -47 + r * 5, 3, 3, c > 3 ? '#a23928' : '#635446');
     },
     drawFloor() {
-      drawMiniPlant(62, 84, '#9a6845');
+      drawRoomRug(g, 88, 126, 204, 152, '#36645036', '#4a3224');
+      drawMiniPlant(-366, 28, '#9a6845', 48, 56);
     },
   });
 
@@ -320,78 +355,82 @@ export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: n
       paint: () => {
         if (id === 'lr_mahjong') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
-          box(x, y, w, d, 19, '#78350f', '#15803d', '#451a03');
-          ground(x + 12, y - d + 8, w - 24, d - 16, '#16a34a', 20);
-          // Mahjong tile stacks on 4 sides
+          box(x, y, w, d, 21, '#734224', '#2d6a4f', '#452414');
+          ground(x + 14, y - d + 10, w - 28, d - 20, '#3d8a62', 22);
           for (let k = 0; k < 6; k++) {
-            rect(u + 34 + k * 9, v - 36, 7, 5, '#fef9c3');
-            rect(u + 34 + k * 9, v - 22, 7, 5, '#fef9c3');
+            rect(u + 42 + k * 11, v - 38, 8, 5, '#f7f0dc');
+            rect(u + 42 + k * 11, v - 23, 8, 5, '#f7f0dc');
           }
-          // 4 red/blue plastic courtyard stools around the table
-          drawStool(u + w * 0.5, v + 8, '#dc2626');
-          drawStool(u - 6, v - 8, '#2563eb');
-          drawStool(u + w + 8, v - 8, '#dc2626');
+          drawStool(u + w * 0.5, v + 9, '#a23928', '#362b20');
+          drawStool(u - 7, v - 8, '#365e7a', '#362b20');
+          drawStool(u + w + 9, v - 8, '#a23928', '#362b20');
         } else if (id === 'lr_store') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
-          box(x, y, w, d, 26, '#92400e', '#fcd34d', '#451a03');
-          rect(u + 6, v - 20, w - 12, 12, '#fef3c7');
-          textAt('零食 · 冰饮', u + w * 0.5, v - 11, 9, '#78350f');
-          for (let i = 0; i < 6; i++) {
-            rect(u + 14 + i * 21, v - 36, 12, 10, i % 2 ? '#ef4444' : '#38bdf8');
-          }
+          box(x, y, w, d, 29, '#8a4c28', '#d9a45b', '#452414');
+          rect(u + 6, v - 22, w - 12, 13, '#f7ecd4');
+          textAt('零食 · 冰饮', u + w * 0.5, v - 12, 9, '#6e3a1f');
+          if (m.drinks?.naturalWidth) stamp(m.drinks, u + 14, v - 54, 42, 26);
+          if (m.snacks?.naturalWidth) stamp(m.snacks, u + 68, v - 54, 42, 26);
+          else for (let i = 0; i < 6; i++) rect(u + 16 + i * 26, v - 39, 14, 10, i % 2 ? '#c44d39' : '#4a85a8');
         } else if (id === 'lr_guard') {
-          drawDeskWorkstation(x, y, w, d, '#cbd5e1', '#1e3a5f', '#0f2340', 22);
-          rect(u + 18, v - 30, 18, 8, '#fef9c3');
-          rect(u + 48, v - 34, 8, 12, '#dc2626');
-          drawDisplayMonitor(u + w - 38, v - 38, 22, 13, '#0c2438', '#4ade80');
+          drawDeskWorkstation(x, y, w, d, '#d9cfc0', '#243e5c', '#16283d', 23);
+          rect(u + 20, v - 32, 20, 8, '#f5e8ca');
+          rect(u + 56, v - 36, 9, 13, '#a23928');
+          drawDisplayMonitor(u + w - 42, v - 42, 24, 14, '#102438', '#6ad196');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#fffaf0', multiplyNight: '#c2b6a4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff6e8', multiplyNight: '#c2b6a4' });
 }
 
-/** 街心公园 · 湖畔木栈道（户外） */
+/** 街心公园 · 湖畔木栈道（半户外） */
 export function renderParkRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#081a12',
-    floorBase: '#2f6e49',
-    floorAlt: '#296040',
-    floorGrid: 'grass',
-    floorAccent: '#86efac55',
-    wallBase: '#475569',
-    wallTop: '#785a3c',
-    wallTrim: '#94a3b8',
-    sideWallBase: '#3a5242',
-    sideWallTop: '#6d8a72',
-    sideWallShade: '#1d2d22',
+    floorMaterial: 'park',
+    floorBase: '#456e48',
+    floorTint: '#3e6944bb',
+    wallMaterial: 'outdoor',
+    wallBase: '#5e564c',
+    wallTop: '#8f6c47',
+    sideWallBase: '#455946',
+    sideWallTop: '#7c9478',
+    sideWallShade: '#263327',
     exitMatBorder: '#6b4226',
     exitMatFill: '#b88b5a',
-    exitTextColor: '#fff7e6',
-    outdoor: true,
-    skyTop: night ? '#081526' : '#3881b8',
-    skyBottom: night ? '#1b354f' : '#a8d5e5',
-    horizonColor: '#1f4d36',
+    sky,
     night,
     wet,
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 196,
+      h: 34,
+      label: '街心公园 · 湖畔',
+      bg: '#366450',
+      border: '#edbf68',
+      fg: '#fff3cc',
+      size: 15,
+    },
     drawWall() {
-      // Distant willow trees along the park edge
-      for (const txOff of [76, 198, 356, 512, 608]) {
-        rect(txOff, -42, 8, 74, '#5c3c24');
-        rect(txOff - 24, -74, 56, 44, night ? '#1a4230' : '#3b8c58');
-        rect(txOff - 16, -86, 40, 24, night ? '#245940' : '#52a86e');
+      for (const txOff of [-310, -140, 290, 360]) {
+        rect(txOff, -68, 9, 68, '#5c3c24');
+        rect(txOff - 26, -104, 62, 48, night ? '#1c4230' : '#4a7f52');
+        rect(txOff - 18, -118, 46, 26, night ? '#27573f' : '#659962');
       }
-      // Classic park lamppost
-      rect(318, -56, 4, 86, '#1e293b');
-      rect(313, -64, 14, 10, '#fef08a');
-      halo(320, -58, 52, '#fef08a44', 0.55);
+      rect(-14, -96, 5, 96, '#2e3336');
+      rect(-20, -106, 17, 12, '#ffe8a8');
+      halo(-12, -100, 62, '#ffcf7344', 0.55);
     },
     drawFloor() {
-      // Timber boardwalk path crossing from entrance to lake & stone chess area
-      ground(264, 190, 122, 200, '#8f623d');
-      for (let p = 0; p < 16; p++) ground(264, 194 + p * 12, 122, 2, '#5c3c24');
-      ground(120, 224, 380, 36, '#a87b4e');
+      ground(-66, 260, 132, 266, '#8f623d');
+      for (let p = 0; p < 16; p++) ground(-66, 266 + p * 16, 132, 2, '#5c3c24');
+      ground(-280, 232, 540, 40, '#a87b4e');
+      // Lush park bushes along corners
+      drawMiniPlant(-358, 38, '#6e4e38', 56, 58);
+      drawMiniPlant(364, 42, '#6e4e38', 56, 58);
+      drawMiniPlant(-350, 262, '#6e4e38', 48, 52);
     },
   });
 
@@ -402,79 +441,87 @@ export function renderParkRoom(f: InteriorRenderInput, tx: number, ty: number, w
       y,
       paint: () => {
         if (id === 'pk_pond') {
-          box(x, y, w, d, 3, '#64748b', '#94a3b8', '#475569');
-          ground(x + 5, y - d + 5, w - 10, d - 10, night ? '#0e455c' : '#1b7a99', 4);
-          // Lily pads & water ripples
-          for (const [lx, ly] of [[42, 28], [134, 62], [186, 28]]) {
-            ground(x + lx, y - d + ly, 16, 12, '#2d8a4e', 5);
+          box(x, y, w, d, 4, '#6e6c64', '#b0a898', '#4a4842');
+          ground(x + 6, y - d + 6, w - 12, d - 12, night ? '#114259' : '#2e7d94', 5);
+          for (const [lx, ly] of [[52, 34], [164, 82], [238, 36]]) {
+            ground(x + lx, y - d + ly, 20, 14, '#367549', 6);
+            ground(x + lx + 6, y - d + ly + 4, 6, 5, '#f2b8c4', 7);
           }
-          for (let i = 0; i < 12; i++) {
-            const rx = x + 14 + ((i * 29 + Math.floor(t * 14)) % Math.max(24, w - 34));
-            const ry = y - 10 - ((i * 19) % Math.max(18, d - 20));
-            ground(rx, ry, 14, 2, '#bae6fd99', 5);
+          for (let i = 0; i < 14; i++) {
+            const rx = x + 16 + ((i * 33 + Math.floor(t * 14)) % Math.max(24, w - 40));
+            const ry = y - 12 - ((i * 21) % Math.max(20, d - 24));
+            ground(rx, ry, 16, 2, '#d4eef799', 6);
           }
         } else if (id === 'pk_chess') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.38);
-          box(x + 12, y - 4, w - 24, d - 8, 16, '#64748b', '#cbd5e1', '#475569');
-          ground(x + 28, y - d + 6, w - 56, d - 12, '#d97706', 17);
-          drawStool(u + 4, v - 8, '#94a3b8', '#475569');
-          drawStool(u + w - 4, v - 8, '#94a3b8', '#475569');
+          box(x + 14, y - 4, w - 28, d - 10, 18, '#6e706e', '#d6cfc2', '#4a4c4a');
+          ground(x + 34, y - d + 6, w - 68, d - 12, '#c9883b', 19);
+          for (let j = 0; j < 5; j++) {
+            ground(x + 38 + j * ((w - 76) / 4), y - d + 8, 1, d - 16, '#5c3318', 19);
+            ground(x + 38, y - d + 8 + j * ((d - 16) / 4), w - 76, 1, '#5c3318', 19);
+          }
+          drawStool(u + 4, v - 8, '#a39e93', '#524f49');
+          drawStool(u + w - 4, v - 8, '#a39e93', '#524f49');
         } else if (id === 'pk_bench') {
-          drawBenchSeats(x, y, w, d, '#9a5b32', '#27272a', '#b87143', 3);
+          drawBenchSeats(x, y, w, d, '#9a5b32', '#2e2a28', '#b87143', 3);
         } else if (id === 'pk_spkr') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.44);
-          box(x + 18, y - 4, 46, 30, 44, '#1f2937', '#374151', '#111827');
-          rect(u + 26, v - 40, 30, 14, '#0f172a');
-          rect(u + 32, v - 36, 18, 6, Math.sin(t * 6) > 0 ? '#ff3e8a' : '#fbbf24');
-          rect(u + 28, v - 22, 26, 16, '#4c1d95');
-          halo(u + 41, v - 20, 34, '#ff3e8a44', 0.5);
+          box(x + 22, y - 4, 52, 34, 48, '#2b2829', '#454042', '#171516');
+          rect(u + 32, v - 44, 32, 14, '#141213');
+          rect(u + 38, v - 40, 20, 6, Math.sin(t * 6) > 0 ? '#d96e52' : '#edbf68');
+          rect(u + 34, v - 24, 28, 18, '#542c3c');
+          halo(u + 48, v - 22, 38, '#ff9c5e3c', 0.48);
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#f6fcf4', multiplyNight: '#9bb3b8' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#9bb3b8' });
 }
 
-/** 体育场 · 塑胶内场（户外） */
+/** 体育场 · 塑胶内场（半户外） */
 export function renderStadiumRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
   drawRoomShell(g, t, {
-    backdrop: '#091a16',
-    floorBase: '#236e42',
-    floorAlt: '#1e5f39',
-    floorGrid: 'grass',
-    floorAccent: '#86efac38',
-    wallBase: '#334155',
-    wallTop: '#cbd5e1',
-    wallTrim: '#38bdf8',
-    sideWallBase: '#2d3b4e',
-    sideWallTop: '#64748b',
-    sideWallShade: '#19222e',
-    exitMatBorder: '#0284c7',
-    exitMatFill: '#e0f2fe',
-    exitTextColor: '#e0f7ff',
-    outdoor: true,
-    skyTop: night ? '#081224' : '#2563a8',
-    skyBottom: night ? '#1d2d4a' : '#93c5fd',
-    horizonColor: '#334155',
+    floorMaterial: 'stadium',
+    floorBase: '#3a6b48',
+    floorTint: '#366444bb',
+    wallMaterial: 'outdoor',
+    wallBase: '#595954',
+    wallTop: '#d6cfc2',
+    sideWallBase: '#3a4a54',
+    sideWallTop: '#8a9299',
+    sideWallShade: '#202b33',
+    exitMatBorder: '#2c5373',
+    exitMatFill: '#e8e0cf',
+    sky,
     night,
     wet,
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 196,
+      h: 34,
+      label: '东桥体育场 · 内场',
+      bg: '#244a63',
+      border: '#edbf68',
+      fg: '#fff3cc',
+      size: 15,
+    },
     drawWall() {
-      // Bleacher tiers & stadium floodlight towers
       for (let tier = 0; tier < 3; tier++) {
-        rect(28, -28 + tier * 14, 636, 12, tier % 2 ? '#1e4e7a' : '#2d689c');
+        rect(-404, -56 + tier * 15, 808, 13, tier % 2 ? '#2c5475' : '#3a6c94');
       }
-      for (const lx of [100, 560]) {
-        rect(lx, -112, 8, 92, '#475569');
-        rect(lx - 18, -118, 44, 14, '#1e293b');
-        rect(lx - 14, -114, 36, 6, '#fef9c3');
-        halo(lx + 4, -110, 86, '#fef9c344', 0.6);
+      for (const lx of [-280, 320]) {
+        rect(lx, -142, 9, 98, '#545b61');
+        rect(lx - 20, -148, 49, 16, '#262b30');
+        rect(lx - 15, -143, 39, 7, '#fff3c4');
+        halo(lx + 4, -138, 92, '#fff3c444', 0.58);
       }
     },
     drawFloor() {
-      // Crisp white soccer pitch lines
-      ground(160, 204, 326, 4, '#f8fafccc');
-      ground(320, 184, 4, 148, '#f8fafc99');
+      ground(-220, 260, 440, 5, '#f5efe2cc');
+      ground(-2, 232, 5, 196, '#f5efe299');
+      ground(-42, 314, 84, 34, '#f5efe233');
     },
   });
 
@@ -485,30 +532,30 @@ export function renderStadiumRoom(f: InteriorRenderInput, tx: number, ty: number
       y,
       paint: () => {
         if (id === 'st_track') {
-          // Flat red synthetic 400m running lanes
-          ground(x, y - d, w, d, '#991b1b');
+          ground(x, y - d, w, d, '#9c3e32');
           for (let lane = 1; lane < 4; lane++) {
-            ground(x + 4, y - d + (lane * d) / 4, w - 8, 2, '#f8fafc');
+            ground(x + 4, y - d + (lane * d) / 4, w - 8, 2, '#f5efe2');
           }
-          ground(x + 12, y - d + 4, 4, d - 8, '#fef08a');
+          ground(x + 14, y - d + 4, 5, d - 8, '#edbf68');
+          for (let lane = 0; lane < 4; lane++) {
+            textAt(String(lane + 1), x + 0.36 * (y - d + 10 + (lane * d) / 4) + 34, 0.62 * (y - d + 10 + (lane * d) / 4), 10, '#fff7e2');
+          }
         } else if (id === 'st_rack') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
-          box(x, y, w, d, 10, '#1e293b', '#334155', '#0f172a');
-          // Outdoor squat/barbell rack
-          rect(u + 16, v - 52, 5, 44, '#64748b');
-          rect(u + w - 24, v - 52, 5, 44, '#64748b');
-          rect(u + 8, v - 42, w - 18, 4, '#e2e8f0');
-          rect(u + 4, v - 48, 8, 16, '#111827');
-          rect(u + w - 14, v - 48, 8, 16, '#111827');
-          rect(u + 34, v - 22, 46, 12, '#4ade80');
+          box(x, y, w, d, 11, '#2c3033', '#42474a', '#1c1f21');
+          rect(u + 20, v - 56, 6, 48, '#7a8085');
+          rect(u + w - 28, v - 56, 6, 48, '#7a8085');
+          rect(u + 10, v - 46, w - 22, 4, '#e0d9cc');
+          rect(u + 6, v - 52, 9, 17, '#1d2024');
+          rect(u + w - 16, v - 52, 9, 17, '#1d2024');
+          rect(u + 42, v - 24, 54, 13, '#4e9664');
         } else if (id === 'st_stand') {
-          drawBenchSeats(x, y, w, d, '#0284c7', '#1e293b', '#38bdf8', 3);
-          // Blue water dispenser jug beside bench
-          rect(u + w + 4, v - 26, 14, 18, '#38bdf8');
-          rect(u + w + 6, v - 14, 10, 6, '#e2e8f0');
+          drawBenchSeats(x, y, w, d, '#2e6385', '#222629', '#4f85a6', 3);
+          rect(u + w + 5, v - 28, 16, 20, '#4f85a6');
+          rect(u + w + 7, v - 16, 12, 7, '#f0e9db');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { multiplyDay: '#f7fcf6', multiplyNight: '#a4b7c9' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#a4b7c9' });
 }

@@ -11,6 +11,7 @@ export interface InteriorRenderInput {
   height: number;
   timeSec: number;
   dayPhase: DayPhase;
+  clockMinutes?: number;
   interior: InteriorDef;
   hero: {
     x: number;

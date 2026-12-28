@@ -2,13 +2,21 @@ import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
   box,
+  drawMiniPlant,
   drawPendantLamp,
   drawRoomFurnitureAndActors,
+  drawRoomRug,
   drawRoomShell,
+  drawRoomWindow,
+  drawStationTag,
   drawStool,
+  drawWoodTopBox,
   footBox,
   ground,
   halo,
+  iso,
+  plane,
+  m,
   rect,
   shade,
   textAt,
@@ -16,8 +24,9 @@ import {
 } from './roomPrimitives';
 
 /**
- * 夜市霓虹酒吧 · 室内（独立场景，与配送站/码头彻底解耦）
- * 深胡桃木地板 + 暗红砖墙 + 霓虹 BAR / OPEN 灯牌 + 背光酒柜墙 + 黄铜调酒吧台（无咖啡机）+ 点唱机 + VIP 酒红卡座。
+ * 暮色霓虹酒吧 · 室内（独立场景，与配送站/码头彻底解耦）
+ * 深胡桃木实木地板（真实木纹）+ 暗红砖墙与木护墙 + 暖金铜边招牌 + 织毯通道
+ * + 背光胡桃木酒柜墙 + 黄铜调酒吧台（啤酒龙头/雪克壶/马丁尼杯，无咖啡机）+ 黑胶点唱机 + 酒红低背 VIP 卡座。
  */
 export function renderBarRoom(
   f: InteriorRenderInput,
@@ -25,66 +34,67 @@ export function renderBarRoom(
   ty: number,
   wet: boolean,
 ): void {
-  const { g, t, night } = beginRoomCanvas(f, tx, ty, wet);
+  const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
 
   drawRoomShell(g, t, {
-    backdrop: '#120814',
-    floorBase: '#2d1c19',
-    floorAlt: '#38231e',
-    floorGrid: 'wood',
-    wallBase: '#24131c',
-    wallTop: '#14090f',
-    wallTrim: '#ff4988',
-    wainscot: '#33171b',
-    wainscotLine: '#d89b3b',
-    sideWallBase: '#241219',
-    sideWallTop: '#4a242b',
-    sideWallShade: '#140a0e',
-    exitMatBorder: '#431826',
-    exitMatFill: '#b53f64',
-    exitTextColor: '#ffe7b8',
+    floorMaterial: 'wood',
+    floorBase: '#4c3024',
+    floorTint: '#2b151844',
+    wallMaterial: 'brick',
+    wallBase: '#3c2123',
+    wallTop: '#241418',
+    wallTint: '#2a121a88',
+    wainscot: '#3d221c',
+    wainscotLine: '#c9964a',
+    sideWallBase: '#2d191c',
+    sideWallTop: '#6b4735',
+    sideWallShade: '#1a0f12',
+    baseboardColor: '#2c1914',
+    exitMatBorder: '#6e2838',
+    exitMatFill: '#a23928',
+    sky,
     night,
     wet,
-    signs: [
-      { u: 168, w: 146, label: '调酒台 · COCKTAIL', bg: '#2c1020', border: '#2ae8dc', fg: '#7dfcf0', size: 13 },
-      { u: 356, w: 168, label: '暮色霓虹酒吧 · BAR', bg: '#1e0b1a', border: '#ff4988', fg: '#ffd6e6', size: 15 },
-      { u: 540, w: 142, label: '黑胶点唱 · VIP', bg: '#241136', border: '#f5b841', fg: '#ffe9a8', size: 13 },
+    plaque: {
+      u: 128,
+      topV: -96,
+      w: 204,
+      h: 34,
+      label: '暮色霓虹酒吧 · BAR',
+      bg: '#4e1f2d',
+      border: '#edbf68',
+      fg: '#fff0be',
+      size: 15,
+    },
+    sunPools: [
+      [202, 108, 124],
+      [96, 178, 106],
     ],
     drawWall() {
-      // Exposed dark brick courses on the back wall
-      for (let r = 0; r < 14; r++) {
-        for (let c = 0; c < 20; c++) {
-          const bx = 36 + c * 31 + (r % 2) * 15;
-          const by = -102 + r * 10;
-          if (bx > 640) continue;
-          rect(bx, by, 28, 8, (r + c) % 3 === 0 ? '#3a1a20' : '#2f151b');
-        }
-      }
-      // Neon cocktail glass outline on center wall
-      rect(340, -34, 34, 2, '#ff4988');
-      rect(345, -32, 24, 2, '#ff4988');
-      rect(350, -30, 14, 2, '#ff4988');
-      rect(356, -28, 2, 16, '#2ae8dc');
-      rect(348, -12, 18, 2, '#2ae8dc');
-      halo(357, -22, 48, '#ff3e8a66', 0.65);
-      // Warm neon OPEN plaque
-      rect(438, -32, 54, 18, '#170a1c');
-      rect(440, -30, 50, 14, '#240f2a');
-      textAt('OPEN', 465, -19, 10, '#62ffe5');
-      halo(465, -23, 36, '#2ae8dc55', 0.55);
-      // Pendant amber lights over the bar
-      drawPendantLamp(156, -12, '#7c3f1d', '#ffe6a3', '#ffaa4466');
-      drawPendantLamp(244, -12, '#7c3f1d', '#ffe6a3', '#ffaa4466');
-      drawPendantLamp(508, -14, '#591e42', '#ff8cb8', '#ff3e8a55');
+      drawRoomWindow(g, 244, -142, 92, 68, sky, wet, t, {
+        frame: '#3d251b',
+        sill: '#8d6446',
+        curtains: '#6e2433',
+      });
+      rect(-38, -58, 36, 2, '#d87088');
+      rect(-33, -56, 26, 2, '#d87088');
+      rect(-28, -54, 16, 2, '#edbf68');
+      rect(-21, -52, 2, 16, '#edbf68');
+      rect(-29, -36, 18, 2, '#d87088');
+      halo(-20, -44, 54, '#ff7d6b44', 0.58);
+      rect(64, -56, 62, 22, '#241418');
+      rect(66, -54, 58, 18, '#381e24');
+      textAt('OPEN', 95, -41, 10, '#ffd878');
+      halo(95, -45, 42, '#ffbc5e44', 0.52);
+      drawPendantLamp(-220, -108, '#7a4526', '#ffe8a8', '#ffb34f77');
+      drawPendantLamp(-108, -108, '#7a4526', '#ffe8a8', '#ffb34f77');
+      drawPendantLamp(160, -110, '#5e2336', '#ffd2a0', '#ff8c6666');
     },
     drawFloor() {
-      // Subtle magenta & cyan neon bounce pools on dark wood floor
-      halo(186, 128, 120, '#2ae8dc2c', 0.55);
-      halo(482, 134, 128, '#ff3e8a33', 0.6);
-      halo(220, 210, 95, '#ffb70322', 0.45);
-      // Dark velvet runner mat toward bar counter
-      ground(112, 182, 186, 28, '#4f122466');
-      ground(116, 186, 178, 2, '#d89b3b88');
+      drawRoomRug(g, -296, 178, 272, 92, '#7d283440', '#5a2626');
+      drawRoomRug(g, 82, 290, 212, 146, '#6e233245', '#4f2024');
+      drawRoomRug(g, -246, 364, 164, 108, '#54352438', '#422820');
+      drawMiniPlant(-366, 28, '#6e3f2c', 48, 54);
     },
   });
 
@@ -96,110 +106,137 @@ export function renderBarRoom(
       y,
       paint: () => {
         if (id === 'bar_rack') {
-          // Backlit liquor bottle wall with hanging wine glasses
-          shade(u + w * 0.45, v - 1, w * 0.85, d * 0.36, 0.55);
-          box(x, y, w, d, 68, '#2d1514', '#5c2c20', '#1d0d0d');
-          rect(u + 4, v - 64, w - 8, 56, '#1c0c12');
-          const bottleColors = ['#d97706', '#16a34a', '#e11d48', '#38bdf8', '#fbbf24', '#a855f7'];
+          // Slimmer backlit walnut spirits cabinet with rich colored bottles & amber strip glow
+          const vd = Math.min(d, 30);
+          const wy = y - d + vd;
+          const [bu, bv] = iso(x, wy);
+          shade(bu + w * 0.45, pvOr(bv), w * 0.85, vd * 0.4, 0.58);
+          box(x, wy, w, vd, 72, '#3d2118', '#522f1f', '#24130f');
+          rect(bu + 6, bv - 68, w - 12, 60, '#1e100f');
+          const bottleColors = ['#e08224', '#3d996e', '#c9404f', '#4e96bd', '#f2c85b', '#965ca8'];
           for (let row = 0; row < 3; row++) {
-            const sy = v - 14 - row * 17;
-            rect(u + 6, sy, w - 12, 3, '#f6c453');
-            halo(u + w * 0.5, sy - 6, w * 0.36, '#ffb70328', 0.4);
-            for (let bx = u + 12; bx < u + w - 16; bx += 11) {
+            const sy = bv - 14 - row * 18;
+            rect(bu + 8, sy, w - 16, 3, '#edbf68');
+            halo(bu + w * 0.5, sy - 7, w * 0.36, '#ffbd5540', 0.56);
+            for (let bx = bu + 14; bx < bu + w - 18; bx += 13) {
               const col = bottleColors[(Math.floor(bx) + row * 2) % bottleColors.length];
-              rect(bx, sy - 11, 7, 11, col);
-              rect(bx + 2, sy - 15, 3, 5, '#e2e8f0');
-              rect(bx + 1, sy - 7, 5, 3, '#fef3c7');
+              rect(bx, sy - 13, 8, 13, col);
+              rect(bx + 2, sy - 17, 4, 4, '#f0e6d2');
+              rect(bx + 1, sy - 9, 6, 3, '#fff6d8');
             }
           }
-          // Hanging stemware row at top
-          for (let gx = u + 14; gx < u + w - 16; gx += 13) {
-            rect(gx, v - 62, 6, 1, '#94a3b8');
-            rect(gx + 2, v - 61, 2, 4, '#cbd5e1');
-            rect(gx, v - 57, 6, 4, '#e0f2fe88');
+          for (let gx = bu + 16; gx < bu + w - 18; gx += 14) {
+            rect(gx, bv - 66, 7, 1, '#c9b8a8');
+            rect(gx + 3, bv - 65, 2, 4, '#ebe0d2');
+            rect(gx, bv - 61, 7, 4, '#fff4e088');
           }
         } else if (id === 'bar_counter') {
-          // Walnut & brass cocktail bar counter with cyan underglow, tap tower, shaker & stools
-          shade(u + w * 0.45, v, w * 0.88, d * 0.42, 0.58);
-          box(x, y, w, d, 27, '#5c2818', '#96502c', '#35150e');
-          // Front slatted wood & glowing cyan strip under counter lip
-          for (let px = u + 6; px < u + w - 6; px += 10) {
-            rect(px, v - 22, 2, 18, '#36170e');
+          // Slimmer walnut-and-brass bar counter with textured wood top, rail, beer taps & shaker
+          const vd = Math.min(d, 40);
+          const wy = y - d + vd;
+          const [cu, cv] = iso(x, wy);
+          drawWoodTopBox(x, wy, w, vd, 29, '#633422', '#8f5534', '#381c14', '#edbf68');
+          for (let px = cu + 8; px < cu + w - 8; px += 12) {
+            rect(px, cv - 24, 2, 20, '#3a1c14');
           }
-          rect(u + 2, v - 27, w - 4, 3, '#e2a84b');
-          rect(u + 2, v - 24, w - 4, 2, '#2ae8dc');
-          halo(u + w * 0.5, v - 22, w * 0.42, '#2ae8dc3d', 0.45);
+          // Brass footrail along front base
+          rect(cu + 6, cv - 4, w - 12, 2, '#d6a460');
+          rect(cu + 2, cv - 25, w - 4, 2, '#d98f46');
+          halo(cu + w * 0.5, cv - 22, w * 0.44, '#ffba5240', 0.5);
           // Brass draft beer tap tower
-          rect(u + 28, v - 46, 14, 18, '#b8862b');
-          rect(u + 24, v - 42, 4, 6, '#e2e8f0');
-          rect(u + 42, v - 42, 4, 6, '#e2e8f0');
-          rect(u + 32, v - 50, 6, 5, '#ff4988');
-          // Cocktail shaker, ice bucket & martini glasses (NO coffee machine!)
-          rect(u + 88, v - 40, 8, 13, '#cbd5e1');
-          rect(u + 89, v - 43, 6, 3, '#f1f5f9');
-          rect(u + 114, v - 36, 14, 9, '#94a3b8');
-          rect(u + 116, v - 39, 10, 4, '#bae6fd');
-          for (const gx of [148, 170, 192]) {
-            rect(u + gx, v - 30, 8, 2, '#cbd5e1');
-            rect(u + gx + 3, v - 36, 2, 6, '#e2e8f0');
-            rect(u + gx, v - 40, 8, 4, gx === 170 ? '#ff6ea8' : '#7dfcf0');
+          rect(cu + 34, cv - 52, 16, 22, '#c9964a');
+          rect(cu + 29, cv - 47, 5, 6, '#e8dfd1');
+          rect(cu + 50, cv - 47, 5, 6, '#e8dfd1');
+          rect(cu + 39, cv - 57, 6, 6, '#a23928');
+          // Cocktail shaker, ice bucket, coasters, lemon bowl & martini glasses (NO coffee machine!)
+          rect(cu + 94, cv - 44, 10, 15, '#e0dad0');
+          rect(cu + 95, cv - 48, 8, 4, '#faf6ee');
+          rect(cu + 124, cv - 39, 17, 10, '#a39c93');
+          rect(cu + 126, cv - 42, 13, 4, '#cbe7ec');
+          rect(cu + 154, cv - 35, 16, 6, '#e6b850');
+          for (const gx of [186, 212, 238]) {
+            rect(cu + gx, cv - 32, 9, 2, '#d8d2c7');
+            rect(cu + gx + 4, cv - 38, 2, 6, '#f0e9db');
+            rect(cu + gx, cv - 42, 9, 4, gx === 212 ? '#e88a96' : '#ffe49e');
           }
-          // Bar stools parked along the front apron
-          for (let sx = 24; sx < w - 18; sx += 44) {
-            drawStool(u + sx, v + 11, '#8c203f', '#27272a');
+          rect(cu + w - 44, cv - 42, 24, 12, '#3d241c');
+          rect(cu + w - 42, cv - 40, 20, 8, '#f5e8ca');
+          for (let sx = 28; sx < w - 22; sx += 54) {
+            drawStool(cu + sx, cv + 12, '#7d2834', '#2e1d19');
           }
+          drawStationTag('调酒吧台', cu + w * 0.5, cv - 60, false);
         } else if (id === 'bar_jukebox') {
-          // Retro glowing arched neon jukebox with equalizer bars
-          shade(u + w * 0.45, v, w * 0.9, d * 0.4, 0.56);
-          box(x, y, w, d, 56, '#39154f', '#5b227a', '#210b30');
-          rect(u + 5, v - 52, w - 10, 4, '#ff4988');
-          rect(u + 5, v - 48, 4, 42, '#ff4988');
-          rect(u + w - 9, v - 48, 4, 42, '#2ae8dc');
-          rect(u + 12, v - 44, w - 24, 20, '#130b24');
-          // Dynamic equalizer bars
+          // Sleek retro mahogany & brass vinyl jukebox
+          const vd = Math.min(d, 30);
+          const wy = y - d + vd;
+          const [ju, jv] = iso(x, wy);
+          shade(ju + w * 0.45, jv + 2, w * 0.85, vd * 0.45, 0.56);
+          box(x, wy, w, vd, 62, '#5c2d1f', '#8c4b2e', '#361a12');
+          rect(ju + 6, jv - 58, w - 12, 4, '#edbf68');
+          rect(ju + 6, jv - 54, 4, 48, '#d6a460');
+          rect(ju + w - 10, jv - 54, 4, 48, '#d6a460');
+          rect(ju + 14, jv - 48, w - 28, 22, '#241816');
           for (let i = 0; i < 6; i++) {
-            const barH = 4 + Math.floor(Math.abs(Math.sin(t * 5 + i * 1.1)) * 13);
-            rect(u + 15 + i * 7, v - 26 - barH, 5, barH, i % 2 ? '#2ae8dc' : '#fbbf24');
+            const barH = 4 + Math.floor(Math.abs(Math.sin(t * 5 + i * 1.1)) * 14);
+            rect(ju + 17 + i * 9, jv - 28 - barH, 6, barH, i % 2 ? '#edbf68' : '#d96e52');
           }
-          rect(u + 14, v - 18, w - 28, 12, '#7c3aed');
-          textAt('♫', u + w * 0.5, v - 9, 10, '#fff7c2');
-          halo(u + w * 0.5, v - 32, 46, '#ff3e8a55', 0.55);
+          rect(ju + 16, jv - 20, w - 32, 13, '#7d2834');
+          textAt('♫', ju + w * 0.5, jv - 10, 11, '#fff0c8');
+          halo(ju + w * 0.5, jv - 36, 54, '#ffb75e4c', 0.58);
         } else if (id === 'bar_booth_1') {
-          // Burgundy leather VIP booth with marble round table & candle lamp (low back keeps guest visible)
+          // Low-back burgundy leather VIP booth + walnut-trimmed marble table with bottle, glasses & candle
           shade(u + w * 0.45, v, w * 0.85, d * 0.38, 0.52);
-          box(x, y - d + 8, w, 10, 22, '#6e1129', '#9b1c3e', '#400a18');
-          // Tufted booth buttons
-          for (let bx = u + 12; bx < u + w - 12; bx += 18) {
-            rect(bx, v - 26, 3, 3, '#fbbf24');
-          }
-          // Booth seat base
-          box(x, y - d + 20, w, 14, 12, '#7e1431', '#a82246', '#4a0c1d');
-          // Marble table in front
-          box(x + 16, y, w - 32, d - 24, 18, '#2b242c', '#e6dfd7', '#1a151c');
-          rect(u + w * 0.5 - 3, v - 26, 6, 8, '#f59e0b');
-          rect(u + w * 0.5 - 2, v - 30, 4, 4, '#fff7b2');
-          halo(u + w * 0.5, v - 28, 28, '#ffba5255', 0.55);
+          box(x, y - d + 8, w, 12, 22, '#6e1e2d', '#9b2e41', '#3f121b');
+          for (let bx = u + 14; bx < u + w - 14; bx += 22) rect(bx, v - 26, 3, 3, '#edbf68');
+          box(x, y - d + 22, w, 16, 13, '#7e2435', '#a63448', '#4a151f');
+          const tx0 = x + 18;
+          const tw = w - 36;
+          const td = 34;
+          const ty0 = y - 6;
+          const [tu, tv] = iso(tx0, ty0);
+          box(tx0, ty0, tw, td, 18, '#3d2820', '#5e3d2b', '#261814');
+          ground(tx0 + 4, ty0 - td + 4, tw - 8, td - 8, '#ebe2d2', 19);
+          rect(tu + tw * 0.5 - 3, tv - 29, 6, 9, '#d6a460');
+          rect(tu + tw * 0.5 - 2, tv - 33, 4, 4, '#fff4b8');
+          rect(tu + 22, tv - 32, 7, 13, '#366450');
+          rect(tu + 38, tv - 27, 8, 6, '#e88a96');
+          rect(tu + tw - 32, tv - 27, 8, 6, '#ffe49e');
+          halo(tu + tw * 0.5, tv - 32, 46, '#ffba5266', 0.65);
         } else if (id === 'bar_booth_2') {
-          // Warm timber high-top table with whiskey glasses & stools
-          shade(u + w * 0.45, v, w * 0.85, d * 0.38, 0.48);
-          box(x + 10, y - 4, w - 20, d - 8, 20, '#4f2718', '#8a4c2a', '#2e160d');
-          rect(u + 24, v - 27, 10, 7, '#d97706');
-          rect(u + 42, v - 26, 10, 6, '#e2e8f0');
-          rect(u + 58, v - 27, 12, 6, '#fde68a');
-          drawStool(u + 6, v - 4, '#6e1d36');
-          drawStool(u + w - 8, v - 4, '#6e1d36');
+          // Warm textured wood cocktail table with bottles, glasses & candle glow
+          const tx0 = x + 12;
+          const tw = w - 24;
+          const td = Math.min(d - 14, 44);
+          const ty0 = y - 8;
+          const [tu, tv] = iso(tx0, ty0);
+          box(tx0, ty0, tw, td, 22, '#5a3220', '#8f5534', '#351c12');
+          plane(m.wood, tx0, ty0 - td, tw, td, 0.9, 22);
+          ground(tx0, ty0 - td, tw, 2, '#edbf6866', 22);
+          rect(tu + 20, tv - 32, 9, 10, '#c9782e');
+          rect(tu + 38, tv - 30, 10, 7, '#ede2cc');
+          rect(tu + 58, tv - 34, 7, 11, '#3d996e');
+          rect(tu + tw - 26, tv - 31, 6, 8, '#edbf68');
+          rect(tu + tw - 25, tv - 35, 4, 4, '#fff4b8');
+          drawStool(tu - 8, tv - 2, '#6e2436', '#2c1914');
+          drawStool(tu + tw + 8, tv - 2, '#6e2436', '#2c1914');
+          halo(tu + tw * 0.5, tv - 30, 48, '#ffbc5e40', 0.56);
         }
       },
     });
   }
 
   drawRoomFurnitureAndActors(f, g, t, layers, {
-    multiplyDay: '#e8dae4',
-    multiplyNight: '#d0bad6',
-    extraGlow() {
-      halo(196, 68, 130, '#2ae8dc2c', 0.55);
-      halo(495, 76, 120, '#ff3e8a33', 0.55);
-      halo(356, -24, 90, '#ff5c9e38', 0.55);
-    },
+    wet,
+    multiplyDay: '#f3e7dc',
+    multiplyNight: '#dcc6b8',
+    lightPools: [
+      [-156, 62, 154, '#ffb04b40'],
+      [196, 138, 128, '#ff9c5438'],
+      [128, 220, 136, '#ffbf6832'],
+    ],
   });
+}
+
+function pvOr(v: number): number {
+  return v + 1;
 }

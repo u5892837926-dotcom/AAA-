@@ -46,6 +46,10 @@ export const ROOM_RENDERERS: Record<string, RoomSceneRenderer> = {
   stadium: renderStadiumRoom,
 };
 
+export function isSandboxRoom(id: string): boolean {
+  return id in ROOM_RENDERERS;
+}
+
 const {
   rect,
   box,

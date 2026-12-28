@@ -4999,7 +4999,9 @@ export function bindStreet(
   wet: boolean,
   indoor: boolean,
   umbrella = 0,
+  useSandbox = false,
 ) {
+  sandbox = useSandbox;
   umbrellaProgress = umbrella;
   c = ctx.canvas;
   g = ctx;
