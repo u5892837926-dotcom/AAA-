@@ -968,3 +968,10 @@
     transform: translateY(0);
   }
 }
+
+/* Shop conversations leave a 7vh gutter below the panel. Keep receipts off the action text. */
+#street-ui:has(.conversation:not(.brief-talk) > .speaker) .dq-toast:not(.dq-toast-side) {
+  bottom: calc(0.6vh / var(--scale));
+  max-width: min(52em, 94vw / var(--scale));
+  padding-block: 5px;
+}
