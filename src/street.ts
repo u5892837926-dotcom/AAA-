@@ -1290,6 +1290,8 @@ function draw() {
       neighbors: getResidentialNeighbors(),
       heroUmbrella: umbrellaProgress,
       heroScale: actorSize() / PERSON,
+      reflectActor,
+      drawHeroReflection: () => person({ ...player, x: 0, y: 0 }),
       drawNeighborUmbrella(n, column) {
         return drawUmbrella(n.id === 'neighbor_mei' ? 3 : n.id === 'neighbor_ma' ? 4 : 1,
           0, false, n.umbrellaProgress, n.facing, column, 30 / 1.15);

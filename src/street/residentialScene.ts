@@ -3,6 +3,7 @@ import {
   RESIDENTIAL_KIOSK,
   type NeighborNpcId,
 } from '../engine/residentialMotion';
+import { heldUmbrella } from '../engine/umbrella';
 import { mixColor, type SkyState } from '../engine/cityClock';
 import type { Facing } from '../engine/streetMotion';
 import { drawBike, sandboxScale } from '../streetVehicles';
@@ -11,6 +12,7 @@ import { actorLabelTop, layoutNearbyLabels } from './nameLabels';
 
 export interface ResidentialNeighborRender {
   prop?: import('../data/neighbors').NeighborScheduleSlot['prop'];
+  sheltered: boolean;
   id: NeighborNpcId;
   name: string;
   activity: string;
@@ -54,6 +56,9 @@ export interface ResidentialDrawParams {
     parked: HTMLImageElement;
     props: HTMLImageElement;
   };
+  reflectActor: (out: CanvasRenderingContext2D, x: number, y: number, half: number,
+    draw: (ctx: CanvasRenderingContext2D) => void) => void;
+  drawHeroReflection: () => void;
   drawPlayer: () => void;
   paintRainCurtain: (near: boolean) => void;
   drawDoorNotice?: () => void;
@@ -724,6 +729,52 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       drawProp(0, projX(x, 443), projY(443) - 28, 99, 106);
     }
   });
+  // Pools follow the lamp bases and door lights, never the camera. Broken
+  // horizontal bands leave the paving visible between reflected highlights.
+  const pool = (u: number, v: number, radius: number, seed: number, source: 'lamp' | 'door' | 'shop') => {
+    const lamp = source === 'lamp';
+    const shop = source === 'shop';
+    const drift = Math.round(noise(seed * 29) * 26 - 13);
+    g.save();
+    g.translate(Math.round(u) + drift, Math.round(v));
+    g.scale(radius / 52, lamp ? 1.15 + noise(seed) * .35 : .64 + noise(seed) * .32);
+    // Irregular shoreline, but the specular streak stays under the source.
+    const lip = 3 + Math.round(noise(seed * 5) * 7);
+    rect(-61, lip - 1, 7 + lip, 1, '#b1d3e675');
+    rect(31, -lip - 4, lip * 2, 2, '#779cb55e');
+    g.beginPath();
+    g.moveTo(-51, 2);
+    g.bezierCurveTo(-59, -lip, -17, -7, drift - 13, -13);
+    g.bezierCurveTo(2, -18, 21, -lip, 42, -7);
+    g.bezierCurveTo(69, 0, 30, 3, 24 + drift, lip);
+    g.bezierCurveTo(0, 17, -13, 4, -34, 8);
+    g.closePath();
+    g.fillStyle = '#20354c69';
+    g.fill();
+    g.clip();
+    rect(-54, -14, 108, 16, '#87b8d342');
+    rect(-54, 2, 108, 7, '#547e9d42');
+    const phase = nowMs * .004 + seed;
+    for (let i = 0; i < 12; i++) {
+      const y = i * 2 - 12;
+      const wave = Math.round(Math.sin(phase + i * 2.3) * 3);
+      rect(Math.floor(noise(seed + i) * 90) - 49 + wave, y, 4 + i % 7, 1, '#bfdaef68');
+      if (sky.lightAlpha <= .04 || (!lamp && Math.abs(y) > 7)) continue;
+      const x = wave - drift;
+      const w = (lamp ? 4 : shop ? 18 : 8) + (i * 7 + seed) % 9;
+      g.globalAlpha = sky.lightAlpha * (.55 + noise(i + seed) * .45);
+      rect(x - w, y, w * 2, 2, shop ? '#47cbb075' : '#ff9a4059');
+      if (lamp) {
+        rect(x - w / 2, y, w, 1, '#ffe193ed');
+      } else {
+        rect(x - w, y, w - 2, 1, shop ? '#99eee6ad' : '#ffcb83ac');
+        rect(x + 2, y, w - 2, 1, '#ffdd99a4');
+      }
+      g.globalAlpha = 1;
+    }
+    g.restore();
+  };
+
   // Wet ground sheen when raining
   if (rain) {
     ground(-680, 12, 1360, 405, '#28456838');
@@ -820,6 +871,65 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       halo(projX(x,y),projY(y),rain?123:105,'#ffbf64d8',rain?.53:.42);
     }
     g.restore();
+  }
+
+  // Keep weather and character motion outside the cached backdrop.
+  if (rain) {
+    for (const [i, [x, y]] of lamps.entries()) {
+      pool(projX(x, y), projY(y) + 45, 58 - i * 5, 3 + i, 'lamp');
+    }
+    for (const [i, b] of RESIDENTIAL_BUILDINGS.entries()) {
+      pool(b.centerX, 49 + i * 3, 31 + i * 6, 8 + i, 'door');
+    }
+    if (kioskOpen) pool(RESIDENTIAL_KIOSK.centerX, 45, 57, 15, 'shop');
+  }
+  if (sky.lightAlpha > .04) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = sky.lightAlpha;
+    for (const [x, y] of lamps) {
+      const u = projX(x, y), v = projY(y);
+      halo(u, v + 8, 64, '#ffb95362', .34);
+      if (rain) halo(u, v + 44, 37, '#ffa54b90', .68);
+      // Sparse pixel glints in the light cone, with fixed world-space seeds.
+      for (let i = 0; i < 12; i++) {
+        const phase = (noise(x + i) + nowMs * (rain ? .0008 : .00014)) % 1;
+        const dx = (noise(i * 17 + x) - .5) * 78;
+        g.globalAlpha = sky.lightAlpha * .62 * Math.sin(phase * Math.PI);
+        rect(Math.round(u + dx + phase * 5), Math.round(v - 88 + phase * 92), 1, rain ? 2 : 1, '#ffe3a8');
+      }
+      g.globalAlpha = sky.lightAlpha;
+    }
+    g.restore();
+  }
+
+  const paintNeighbor = (ctx: CanvasRenderingContext2D, n: ResidentialNeighborRender) => {
+    if (!n.img.naturalWidth) return;
+    const moving = n.spriteKey === 'elder' && n.activity.includes('太极');
+    const { frame, column } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(moving ? Math.sin(nowMs * .0025) * 1.5 : 0, 0);
+    ctx.scale(NEIGHBOR_SCALE, NEIGHBOR_SCALE);
+    const paintGrip = params.drawNeighborUmbrella(n, column);
+    ctx.drawImage(frame, -15 / NEIGHBOR_SCALE, -PERSON, 30 / NEIGHBOR_SCALE, PERSON);
+    paintGrip?.();
+    ctx.restore();
+  };
+  if (rain) {
+    const wetFooting = (actor: { x: number; y: number; facing: Facing }, progress: number,
+      paint: (ctx: CanvasRenderingContext2D) => void) => {
+      const u = projX(actor.x, actor.y), v = projY(actor.y);
+      if (progress > 0) {
+        const pose = heldUmbrella(progress, actor.facing);
+        shade(u + pose.tipX, v + 3, pose.radius * 1.65, 10, .48 * pose.fan);
+      }
+      params.reflectActor(g, u, v, 31, paint);
+    };
+    wetFooting(player, params.heroUmbrella, params.drawHeroReflection);
+    for (const n of neighbors) {
+      if (!n.sheltered) wetFooting(n, n.umbrellaProgress, ctx => paintNeighbor(ctx, n));
+    }
   }
 
   // Y-sorted dynamic courtyard props, neighbors & player
@@ -1126,19 +1236,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         g.beginPath();
         g.ellipse(0, 0, 11, 4, 0, 0, Math.PI * 2);
         g.fill();
-        if (n.img.naturalWidth) {
-          const moving = n.spriteKey === 'elder' && n.activity.includes('太极');
-          const { frame, column } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
-          g.imageSmoothingEnabled = false;
-          const sway = moving ? Math.sin(nowMs * 0.0025) * 1.5 : 0;
-          g.save();
-          g.translate(sway, 0);
-          g.scale(NEIGHBOR_SCALE, NEIGHBOR_SCALE);
-          const paintGrip = params.drawNeighborUmbrella(n, column);
-          g.drawImage(frame, -15 / NEIGHBOR_SCALE, -PERSON, 30 / NEIGHBOR_SCALE, PERSON);
-          paintGrip?.();
-          g.restore();
-        }
+        paintNeighbor(g, n);
         g.restore();
       },
     });
