@@ -316,6 +316,16 @@ with sync_playwright() as pw:
         drawer = page.locator('.dq-drawer')
         walk('e',2)
         assert label in drawer.inner_text()
+        if os.getenv('CHECK_DEFICIT'):
+            assert order and prior['cash'] < 0
+            def check_gap(snapshot):
+                print('BALANCE', snapshot['cash'], snapshot['debt'], snapshot['clockMinutes'])
+                assert f"现金回零还差 ¥{-snapshot['cash']:,} · 另计负债 ¥{snapshot['debt']:,}" in drawer.inner_text()
+                coffee = drawer.locator('button').filter(has_text='买杯冰美式').first
+                assert coffee.is_disabled()
+                assert f"还差 ¥{180-snapshot['cash']:,}" in coffee.inner_text()
+            check_gap(prior)
+            assert '本店可接「' + label in drawer.inner_text()
         save_shot(page,tick,route+'-invite')
         press('Escape')
         walk('e',2)
@@ -335,6 +345,21 @@ with sync_playwright() as pw:
         press('Escape')
         walk('e',2)
         assert not drawer.locator('button').filter(has_text=label).count()
+        if os.getenv('CHECK_DEFICIT'):
+            check_gap(paid)
+            assert '本店可接「吧台打零工」' in drawer.inner_text()
+            previous = paid
+            drawer.locator('button').filter(has_text='吧台打零工').first.click()
+            page.wait_for_timeout(900)
+            tick(5)
+            paid = state()
+            assert paid['cash'] > previous['cash'] > prior['cash']
+            assert paid['turn'] == 2 and paid['debt'] == previous['debt'] == prior['debt']
+            assert paid['partTimeCountThisTurn'] == 2
+            check_gap(paid)
+            assert '本店可接' not in drawer.inner_text()
+            assert '本季兼职已满' in drawer.inner_text()
+            save_shot(page,tick,'limit')
         press('Escape')
         press('m')
         click('立即保存')
@@ -344,7 +369,7 @@ with sync_playwright() as pw:
         page.locator('[data-menu-id=continue]').first.click(force=True)
         page.wait_for_timeout(1200)
         tick(6)
-        for key in ('cash','turn','skills','stats','npcFavorability','dayuShift','partTimeCountThisTurn','clockMinutes'):
+        for key in ('cash','debt','turn','skills','stats','npcFavorability','dayuShift','partTimeCountThisTurn','clockMinutes'):
             assert paid[key] == state()[key],key
         assert label not in page.locator('body').inner_text()
         assert not errors, errors
