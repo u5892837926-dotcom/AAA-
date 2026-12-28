@@ -169,6 +169,41 @@ with sync_playwright() as pw:
     assert before['dayuShift']['status'] == 'offered'
     assert before['npcFavorability']['old_classmate'] == 25
     assert before['cash'] > start - 900
+    if os.getenv('CHECK_ENERGY'):
+        drawer = page.locator('.dq-drawer')
+        for _ in range(before['stats']['energy']):
+            click('靠窗歇口气')
+        zero = state()
+        assert zero['stats']['energy'] == 0 and zero['partTimeCountThisTurn'] == 1
+        assert '本季还可睡觉回精 2 次' in drawer.inner_text()
+        assert '手动结束本季' in drawer.inner_text()
+        assert '本季兼职已满' not in drawer.inner_text()
+        save_shot(page,tick,'energy-zero')
+        click('买杯冰美式')
+        assert state()['cash'] == zero['cash'] - 180
+        assert state()['stats']['energy'] == 0
+        save_shot(page,tick,'energy-bag')
+        click('使用背包里的冰美式咖啡')
+        rested = state()
+        assert rested['stats']['energy'] == 1 and rested['turn'] == zero['turn']
+        assert rested['cash'] == zero['cash'] - 180
+        assert '精力已用完' not in drawer.inner_text()
+        save_shot(page,tick,'energy-restored')
+        click('团单我来打包')
+        paid = state()
+        assert paid['cash'] > rested['cash'] and paid['stats']['energy'] == 0
+        assert paid['partTimeCountThisTurn'] == 2 and paid['turn'] == before['turn']
+        assert '本季兼职已满' in drawer.inner_text()
+        save_shot(page,tick,'both-limits')
+        click('买杯冰美式')
+        click('使用背包里的冰美式咖啡')
+        assert state()['stats']['energy'] == 1 and state()['turn'] == before['turn']
+        assert '本季兼职已满' in drawer.inner_text() and '精力已用完' not in drawer.inner_text()
+        assert drawer.locator('button').filter(has_text='吧台打零工').first.is_disabled()
+        save_shot(page,tick,'shift-limit')
+        assert not errors, errors
+        browser.close()
+        raise SystemExit(0)
     page.keyboard.press('Escape')
     tick(3)
     assert '大宇等你回话' in page.locator('body').inner_text()

@@ -1,3 +1,4 @@
+import { energyGuidance } from '../engine/energyGuidance';
 import { playChapter } from './chapters';
 import { conversation } from './conversation';
 import { backpack } from './backpack';
@@ -1503,6 +1504,34 @@ export class StreetOverlay {
       el('span', 'dq-tag', `兼职 ${this.state.partTimeCountThisTurn ?? 0}/2`),
     );
     body.append(metaRow);
+    const guide = energyGuidance(this.state, this.config);
+    if (guide.shiftsFull) {
+      body.append(el('div', 'dq-quote', '本季兼职已满 2/2 · 下季刷新。恢复精力后仍可做其他活动，不能再接兼职。'));
+    }
+    if (guide.exhausted) {
+      const advice = el('div', 'dq-quote');
+      advice.append(el('strong', '', '精力已用完 · 体力不能代替精力'));
+      for (const item of guide.items) {
+        const stress = item.effects?.stressDelta ?? 0;
+        const effect = stress ? ` · 压力${stress > 0 ? '+' : ''}${stress}` : '';
+        advice.append(button('dq-action-btn',
+          `使用背包里的${item.name} · 精力+${item.effects?.energyDelta}${effect}`,
+          () => this.action(useInventoryItem(this.state, this.config, item.id), '使用' + item.name)));
+      }
+      if (guide.sleeps) {
+        const path = this.controller.side ? '关掉柜台，按 M 选「回屋睡一觉」' : '回出租屋到床边按 E 睡觉';
+        advice.append(el('div', '', `${path}。本季还可睡觉回精 ${guide.sleeps} 次。`));
+      }
+      if (guide.coffee) {
+        const here = shopId === 'camellia_cafe';
+        advice.append(el('div', '', `${here ? '在下方' : '去山茶咖啡'}买杯冰美式（${formatMoney(guide.coffee.price)}），饮用后精力 +1。`));
+        if (here) actions.sort((a, b) => Number(b.id === 'cafe_coffee') - Number(a.id === 'cafe_coffee'));
+      }
+      if (!guide.items.length && !guide.sleeps && !guide.coffee) {
+        advice.append(el('div', '', '暂时没有可用的回精道具或睡眠次数。可先逛街，或手动结束本季。'));
+      }
+      body.append(advice);
+    }
     const shift = this.state.dayuShift;
     if (shopId === 'camellia_cafe' && shift) {
       const slip = el('div', 'dq-quote');
@@ -1552,7 +1581,7 @@ export class StreetOverlay {
     }
 
     if (this.state.stats.energy <= 0) {
-      const advanceBtn = el('button', 'dq-primary-btn', '结束本季并推进到下一季');
+      const advanceBtn = el('button', 'dq-outline', '手动结束本季 · 查看事件与结算');
       advanceBtn.type = 'button';
       advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
       body.append(advanceBtn);
