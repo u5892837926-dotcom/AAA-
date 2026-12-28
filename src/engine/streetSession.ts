@@ -95,7 +95,29 @@ import {
   sendGiftToZhouViaPhone,
   type ZhouInteractionId,
 } from './zhouArcEngine';
-import type { ChenArcBranch, LiuArcBranch, WangArcBranch, ZhouArcBranch } from '../types/game';
+import {
+  chooseDayuOpportunityBranch,
+  clearDayuUnreadNotice,
+  ensureDayuArc,
+  evaluateDayuArcOnQuarterAdvance,
+  getDayuArcOverview,
+  getDayuLunchPay,
+  getDayuMorningPay,
+  getDayuPartnerCost,
+  getDayuFranchiseCost,
+  getDayuTeachPay,
+  hasDayuZhouBacking,
+  interactWithDayu,
+  isDayuCoverAvailable,
+  isDayuCraftTeachingUnlocked,
+  isDayuFinaleAvailable,
+  isDayuNode2Available,
+  isDayuNode4Available,
+  isDayuOpportunityReady,
+  sendGiftToDayuViaPhone,
+  type DayuInteractionId,
+} from './dayuArcEngine';
+import type { ChenArcBranch, DayuArcBranch, LiuArcBranch, WangArcBranch, ZhouArcBranch } from '../types/game';
 import type { DifficultyLevel } from './settings';
 import { completeDayOneGoal, dayOneStatus, startDayOne } from './dayOneGoals';
 import { normalizePlayerName } from '../street/introStory';
@@ -636,6 +658,312 @@ export function getChenStreetActions(
   return chenActions;
 }
 
+/** 大宇（山茶咖啡店员）跨季度长线：节点 2–6、4 分支抉择、分支 b 每季手冲课/带徒班 */
+export function getDayuStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const dayuArc = ensureDayuArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  // 节点 2 · 吧台角落的“内部消息”
+  if (isDayuNode2Available(state)) {
+    actions.push(
+      {
+        id: 'dayu_node2_check',
+        kind: 'shop',
+        label: '【内部消息】陪他去听招商会，把合同看一遍',
+        detail: '新消费咖啡品牌招城市合伙人，先交 ¥3,000 保证金。大宇：「你眼尖，帮我看看合同里有没有坑。」',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '大宇好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'dayu_node2_warn',
+        kind: 'shop',
+        label: '【内部消息】直说“像割加盟商韭菜，别碰”',
+        detail: '大宇脸上的笑僵了一下，没接话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '大宇好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'dayu_node2_bet',
+        kind: 'shop',
+        label: '【内部消息】借他 ¥200 试水',
+        detail: '“就当交个学费。”',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '大宇好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  // 节点 3 · 代班（每季 1 次，可重复、不计节点进度）
+  if (isDayuCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'dayu_cover_morning',
+        kind: 'shop',
+        label: '【代班】顶早班',
+        detail: '大宇起晚了，早班没人守。你替他开门、磨豆、备杯。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getDayuMorningPay(state))} · 大宇好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'dayu_cover_lunch',
+        kind: 'shop',
+        label: '【代班】顶午市高峰班',
+        detail: '午市排起长队，大宇一个人忙不过来。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getDayuLunchPay(state))} · 大宇好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'dayu_cover_neighbor',
+        kind: 'shop',
+        label: '【代班】帮找街坊代班（问梅姨/马叔）',
+        detail: '自己不上手，去街坊那儿问问谁有空来替一班。下一季大宇会多带一份早点。',
+        costTag: '20 分钟',
+        rewardTag: '大宇好感 +2 · 梅姨/马叔好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  // 节点 4 · 加盟商的电话
+  if (isDayuNode4Available(state)) {
+    actions.push(
+      {
+        id: 'dayu_node4_contract',
+        kind: 'shop',
+        label: '【加盟商的电话】逐条对合同',
+        detail: '新品牌收加盟费/保证金 ¥3,000–5,000，还拉大宇垫资。你陪他把合同逐条对一遍。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '大宇好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'dayu_node4_loan',
+        kind: 'shop',
+        label: '【加盟商的电话】借他 ¥500 周转，劝他守店',
+        detail: '“老客认的是你这个人。”',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '大宇好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'dayu_node4_rumor',
+        kind: 'shop',
+        label: '【加盟商的电话】只告诉他风声',
+        detail: hasDayuZhouBacking(state)
+          ? '老周在巷口递了实锤：别家加盟商已经堵过门。'
+          : '“那帮人收完保证金就开始拉人头，你自己掂量。”',
+        costTag: '30 分钟',
+        rewardTag: hasDayuZhouBacking(state)
+          ? '大宇好感 +3 · 老周实锤（跑路判定提前 1 季）'
+          : '大宇好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'dayu_node4_follow',
+        kind: 'shop',
+        label: '【加盟商的电话】跟投 ¥1,000',
+        detail: '“够意思，这回咱俩一起上车。”',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '大宇好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  // 节点 5 · 续租与合伙人（4 分支抉择）
+  if (dayuArc.stage === 'opportunity_ready' || isDayuOpportunityReady(state)) {
+    const notReady = dayuArc.stage !== 'opportunity_ready';
+    const partnerCost = getDayuPartnerCost(state);
+    const franchiseCost = getDayuFranchiseCost(state);
+    actions.push(
+      {
+        id: 'dayu_branch_partner',
+        kind: 'career',
+        label: '【续租与合伙人】合资盘店（合伙守店）',
+        detail: `你出 ${formatMoney(partnerCost)} 和大宇一起把山茶盘下来：每季分红 ¥300（满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 大宇好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由大宇正式开口'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'dayu_branch_craft_only',
+        kind: 'career',
+        label: '【续租与合伙人】不投钱，只教手艺（只做手艺）',
+        detail: '不掺和钱的事，只把冲咖啡的手艺教给他：每季 1 次手冲课 + 带徒每季 1 班 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '大宇好感 +6 · 厨艺 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由大宇正式开口' : undefined,
+      },
+      {
+        id: 'dayu_branch_franchise',
+        kind: 'career',
+        label: '【续租与合伙人】跟风签加盟（跟着追风口）',
+        detail: '新品牌说“半年回本”。第 1 季有纸面分红，满 1 季判定跑路：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(franchiseCost)}`,
+        rewardTag: '大宇好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < franchiseCost,
+        disabledReason: notReady
+          ? '推至下季由大宇正式开口'
+          : state.cash < franchiseCost
+            ? `需 ${formatMoney(franchiseCost)}`
+            : undefined,
+      },
+      {
+        id: 'dayu_branch_split',
+        kind: 'career',
+        label: '【续租与合伙人】切割：“你要投自己投，别拉我。”',
+        detail: '把话挑明，各走各的。吧台零工照常 ¥2,400/班，但不再有回访邀约。',
+        costTag: '免费',
+        rewardTag: '大宇好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由大宇正式开口' : undefined,
+      },
+    );
+  }
+
+  // 节点 6 · 半年后（收束，按分支）
+  if (isDayuFinaleAvailable(state)) {
+    if (dayuArc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'dayu_finale_a_expand',
+          kind: 'shop',
+          label: '【半年后】追加 ¥1,000，开第二家/加窗口',
+          detail: '给山茶加个窗口、添台磨豆机：每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「山茶的灯」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'dayu_finale_a_hold',
+          kind: 'shop',
+          label: '【半年后】守住一家店，不扩',
+          detail: '“一家店守好，比什么都强。”',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「山茶的灯」',
+          disabled: false,
+        },
+      );
+    } else if (dayuArc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'dayu_finale_b_accept',
+          kind: 'shop',
+          label: '【半年后】收下半包豆子，每季来教一次课',
+          detail: '往后每季来山茶教一次手冲课，再带一班徒弟。',
+          costTag: '免费',
+          rewardTag: '结局「留一杯」 · 每季手冲课 + 带徒班',
+          disabled: false,
+        },
+        {
+          id: 'dayu_finale_b_decline',
+          kind: 'shop',
+          label: '【半年后】婉拒，只当熟客',
+          detail: '“行，那我有好豆子还给你留着。”',
+          costTag: '免费',
+          rewardTag: '大宇好感 +2 · 不出结局',
+          disabled: false,
+        },
+      );
+    } else if (dayuArc.branch === 'franchise') {
+      actions.push(
+        {
+          id: 'dayu_finale_c_help',
+          kind: 'shop',
+          label: '【半年后】陪他维权/报警',
+          detail: '整理转账记录、去派出所报案，追回一部分损失。',
+          costTag: '体力 -6',
+          rewardTag: `大宇好感 +6 · 追回 ¥1,000–2,000${hasDayuZhouBacking(state) ? '（老周实锤再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'dayu_finale_c_ignore',
+          kind: 'shop',
+          label: '【半年后】不掺和',
+          detail: '大宇一个人守着被堵门的山茶。',
+          costTag: '免费',
+          rewardTag: '大宇好感 -2 · 结局「风口的车票」',
+          disabled: false,
+        },
+      );
+    } else if (dayuArc.branch === 'split') {
+      actions.push(
+        {
+          id: 'dayu_finale_d_coffee',
+          kind: 'shop',
+          label: '【半年后】递一杯冰美式，说声“对不住”',
+          detail: '大宇接过去，没说话，喝完把杯子洗净放回吧台。',
+          costTag: '免费',
+          rewardTag: '大宇好感 +4 · 结局「风口的车票」',
+          disabled: false,
+        },
+        {
+          id: 'dayu_finale_d_cold',
+          kind: 'shop',
+          label: '【半年后】关门不理',
+          detail: '第二天山茶的卷帘门拉了下来。',
+          costTag: '免费',
+          rewardTag: '大宇好感 -2 · 结局「风口的车票」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  // 分支 b 收下手艺课后：每季 1 次手冲课 / 1 班带徒班
+  if (isDayuCraftTeachingUnlocked(state)) {
+    if ((visited.dayu_teach_craft ?? -1) !== state.turn) {
+      actions.push({
+        id: 'dayu_teach_craft',
+        kind: 'study',
+        label: '【手冲课】回山茶教一堂手冲课',
+        detail: '每季一次：和大宇一起试豆子、调水温。',
+        costTag: '45 分钟',
+        rewardTag: '厨艺 +1 · 压力 -5 · 大宇好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.dayu_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'dayu_teach_class',
+        kind: 'shop',
+        label: '【带徒班】带一班徒弟',
+        detail: '每季一班：把吧台交给徒弟练手，你在旁边看着。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getDayuTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
+}
+
 const ORDER_TIP = 300;
 
 // Keep the same pay curve and event chances as the starter shift, with café-specific log text.
@@ -959,6 +1287,7 @@ export function getStreetShopActions(
           disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
         },
         ...zhouActions,
+        ...getDayuStreetActions(state, config),
       ];
     }
 
@@ -1617,6 +1946,30 @@ export function executeStreetShopAction(
       if (zBranch) return finish(chooseZhouOpportunityBranch(state, config, zBranch, rng));
       return finish(interactWithZhou(state, config, actionId as ZhouInteractionId, rng));
     }
+    // 大宇跨季度长线：节点 2–6、4 分支抉择、分支 b 每季手冲课/带徒班
+    // （dayu_repeat / dayu_brew / dayu_order / dayu_lesson 仍走下方节点 1 回访逻辑）
+    if (actionId.startsWith('dayu_')) {
+      const dayuBranchByAction: Record<string, DayuArcBranch | undefined> = {
+        dayu_branch_partner: 'partner',
+        dayu_branch_craft_only: 'craft_only',
+        dayu_branch_franchise: 'franchise',
+        dayu_branch_split: 'split',
+      };
+      const legacyDayuIds = ['dayu_repeat', 'dayu_brew', 'dayu_order', 'dayu_lesson'];
+      if (!legacyDayuIds.includes(actionId)) {
+        const dBranch = dayuBranchByAction[actionId];
+        // 引擎内部已按动作推进时钟与体力/精力/压力，这里不再走 finish 的二次时钟推进
+        const res = dBranch
+          ? chooseDayuOpportunityBranch(state, config, dBranch, rng)
+          : interactWithDayu(state, config, actionId as DayuInteractionId, rng);
+        return {
+          ok: res.ok,
+          message: res.message,
+          cashDelta: res.state.cash - prevCash,
+          state: res.state,
+        };
+      }
+    }
     const revisit = actionId === 'dayu_repeat' || actionId === 'dayu_brew';
     if (revisit && (!action || action.disabled))
       return finish({ ok: false, message: action?.disabledReason ?? '这次回访机会已结束。', state });
@@ -1666,6 +2019,22 @@ export function executeStreetShopAction(
         '大宇好感 ' + delta(getNpcFavorability(next, 'old_classmate') - getNpcFavorability(state, 'old_classmate')),
       ].join(' · ');
       next = { ...next, dayuShift: revisit ? { ...state.dayuShift!, followupReceipt: receipt } : { status: lesson ? 'lesson' : order ? 'order' : 'offered', receipt, turn: state.turn } };
+      if (revisit) {
+        // 节点 1 · 回访邀约完成：大宇线进入 acquainted，节点 2 起可推进
+        const curArc = ensureDayuArc(next);
+        const hasFollowup = curArc.nodesDone.includes('followup');
+        next = {
+          ...next,
+          dayuArc: {
+            ...curArc,
+            stage: curArc.stage === 'unmet' ? 'acquainted' : curArc.stage,
+            workShiftsCount: hasFollowup ? curArc.workShiftsCount : curArc.workShiftsCount + 1,
+            metTurn: curArc.metTurn ?? state.turn,
+            nodesDone: hasFollowup ? curArc.nodesDone : [...curArc.nodesDone, 'followup'],
+            unreadNotice: `第 ${state.turn} 季：回访完成。大宇在吧台角落给你留了位置：「往后有新消息，我先跟你说。」`,
+          },
+        };
+      }
       return { ok: true, cashDelta, state: next, message: receipt };
     }
     if (actionId === 'cafe_coffee') {
@@ -1876,11 +2245,42 @@ export {
   clearLiuUnreadNotice as clearStreetLiuUnread,
   clearChenUnreadNotice as clearStreetChenUnread,
   clearZhouUnreadNotice as clearStreetZhouUnread,
+  clearDayuUnreadNotice as clearStreetDayuUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
   getZhouArcOverview,
+  getDayuArcOverview,
 };
+
+export function chooseStreetDayuBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: DayuArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseDayuOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetDayuGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToDayuViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetZhouBranch(
   state: GameState,
@@ -2049,29 +2449,35 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: chen.state, notice: null }
       : evaluateZhouArcOnQuarterAdvance(chen.state, config);
+  const dayu =
+    raw.phase === 'ended'
+      ? { state: zhou.state, notice: null }
+      : evaluateDayuArcOnQuarterAdvance(zhou.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
   const chenDelta = chen.state.cash - liu.state.cash;
   const zhouDelta = zhou.state.cash - chen.state.cash;
+  const dayuDelta = dayu.state.cash - zhou.state.cash;
   const next = recordChange(
     settled,
-    zhou.state,
+    dayu.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
       { turn, label: '刘站长 · 抽成与补贴', amount: liuDelta, dividend: true },
       { turn, label: '陈姐 · 房租与分成', amount: chenDelta, dividend: chenDelta >= 0 },
       { turn, label: '老周 · 协管与补贴', amount: zhouDelta, dividend: zhouDelta >= 0 },
+      { turn, label: '大宇 · 班次与分红', amount: dayuDelta, dividend: dayuDelta >= 0 },
     ].map((r) =>
-      r.amount < 0 && !r.label.startsWith('陈姐') && !r.label.startsWith('老周')
+      r.amount < 0 && !r.label.startsWith('陈姐') && !r.label.startsWith('老周') && !r.label.startsWith('大宇')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

@@ -27,7 +27,17 @@ import {
 } from './dayuArcEngine';
 import { getNpcFavorability } from './npcEngine';
 import type { Rng } from './rng';
-import { resetStreetSession } from './streetSession';
+import { migrateSaveState } from './storage';
+import { journal, readThread } from './streetJournal';
+import {
+  chooseStreetDayuBranch,
+  clearStreetDayuUnread,
+  executeStreetShopAction,
+  getStreetShopActions,
+  resetStreetSession,
+  sendStreetDayuGift,
+} from './streetSession';
+import { playStreetQuarter } from '../../tests/playStreetQuarter';
 
 function loadConfig(): GameConfigBundle {
   const dir = path.resolve(process.cwd(), 'public/data');
@@ -882,5 +892,197 @@ describe('大宇线 · DayuArcState 形状', () => {
     expect(round.franchiseCollapsed).toBe(false);
     expect(round.paperDividendTotal).toBe(0);
     expect(round.craftSessions).toBe(0);
+  });
+});
+
+describe('大宇线 · 山茶咖啡动作与街景接入', () => {
+  it('山茶咖啡动作列表：节点 2 内部消息与节点 3 代班按门槛出现；完成后切换到节点 4', () => {
+    const s = arcState({ npcFavorability: { old_classmate: 35 }, turn: 3 });
+    const ids = getStreetShopActions(s, config, 'camellia_cafe').map((a) => a.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'dayu_node2_check',
+        'dayu_node2_warn',
+        'dayu_node2_bet',
+        'dayu_cover_morning',
+        'dayu_cover_lunch',
+        'dayu_cover_neighbor',
+      ]),
+    );
+    const early = arcState({ npcFavorability: { old_classmate: 20 }, turn: 2 });
+    const earlyIds = getStreetShopActions(early, config, 'camellia_cafe').map((a) => a.id);
+    expect(earlyIds.some((id) => id.startsWith('dayu_node2_') || id.startsWith('dayu_cover_'))).toBe(false);
+
+    const after = interactWithDayu(s, config, 'dayu_node2_check', makeRng()).state;
+    const afterIds = getStreetShopActions(
+      { ...after, turn: 4, npcFavorability: { ...after.npcFavorability, old_classmate: 50 } },
+      config,
+      'camellia_cafe',
+    ).map((a) => a.id);
+    expect(afterIds.some((id) => id.startsWith('dayu_node2_'))).toBe(false);
+    expect(afterIds).toEqual(
+      expect.arrayContaining(['dayu_node4_contract', 'dayu_node4_loan', 'dayu_node4_rumor', 'dayu_node4_follow']),
+    );
+  });
+
+  it('executeStreetShopAction 分发 dayu_ 动作：时钟只推进一次，不叠加 finish 兜底', () => {
+    const s = arcState({ npcFavorability: { old_classmate: 30 }, turn: 3, clockMinutes: 600 });
+    const res = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_node2_check');
+    expect(res.ok).toBe(true);
+    expect(res.state.clockMinutes).toBe(660);
+    expect(res.state.flags).toContain('dayu_vc_checked');
+    expect(res.cashDelta).toBe(0);
+    expect(res.message).toContain('大宇好感 +4');
+
+    const cover = executeStreetShopAction(
+      arcState({ npcFavorability: { old_classmate: 50 }, turn: 3, clockMinutes: 480 }),
+      config,
+      'camellia_cafe',
+      'dayu_cover_morning',
+    );
+    expect(cover.ok).toBe(true);
+    expect(cover.state.clockMinutes).toBe(660);
+    expect(cover.cashDelta).toBe(90);
+  });
+
+  it('节点 1 回访完成（dayu_repeat）后大宇线进入 acquainted、节点 1 记为完成并发来信', () => {
+    const s = arcState({
+      turn: 3,
+      dayuArc: undefined,
+      dayuShift: { status: 'order', receipt: '首班', turn: 2 },
+      npcFavorability: { old_classmate: 28 },
+      partTimeCountThisTurn: 0,
+      clockMinutes: 600,
+    });
+    const res = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_repeat');
+    expect(res.ok).toBe(true);
+    const arc = ensureDayuArc(res.state);
+    expect(arc.stage).toBe('acquainted');
+    expect(arc.nodesDone).toContain('followup');
+    expect(arc.metTurn).toBe(3);
+    expect(arc.workShiftsCount).toBe(1);
+    expect(arc.unreadNotice).toContain('回访完成');
+    const letters = journal(res.state).letters.filter((m) => m.from === 'old_classmate');
+    expect(letters.length).toBeGreaterThan(0);
+    expect(letters[0].text).toContain('回访完成');
+    expect(readThread(res.state, 'old_classmate').dayuArc?.unreadNotice).toBeNull();
+    expect(
+      isDayuNode2Available({
+        ...res.state,
+        turn: 4,
+        npcFavorability: { ...res.state.npcFavorability, old_classmate: 30 },
+      }),
+    ).toBe(true);
+  });
+
+  it('节点 5 分支动作出现在山茶咖啡；executeStreetShopAction / chooseStreetDayuBranch 走同一套四分支', () => {
+    const s = oppState({ npcFavorability: { old_classmate: 65 } });
+    const ids = getStreetShopActions(s, config, 'camellia_cafe').map((a) => a.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'dayu_branch_partner',
+        'dayu_branch_craft_only',
+        'dayu_branch_franchise',
+        'dayu_branch_split',
+      ]),
+    );
+    const viaShop = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_branch_craft_only');
+    expect(viaShop.ok).toBe(true);
+    expect(ensureDayuArc(viaShop.state).stage).toBe('resolved_craft_only');
+    expect(viaShop.cashDelta).toBe(0);
+
+    const viaExport = chooseStreetDayuBranch(s, config, 'split');
+    expect(viaExport.ok).toBe(true);
+    expect(ensureDayuArc(viaExport.state).branch).toBe('split');
+    expect(viaExport.state.flags).toContain('dayu_split');
+
+    const viaPartner = executeStreetShopAction(s, config, 'camellia_cafe', 'dayu_branch_partner');
+    expect(viaPartner.ok).toBe(true);
+    expect(viaPartner.cashDelta).toBe(-6000);
+    expect(viaPartner.state.flags).toContain('dayu_partner');
+  });
+
+  it('节点 6 收束动作与分支 b 每季课程出现在山茶咖啡', () => {
+    const partner = finaleState('partner');
+    expect(getStreetShopActions(partner, config, 'camellia_cafe').map((a) => a.id)).toEqual(
+      expect.arrayContaining(['dayu_finale_a_expand', 'dayu_finale_a_hold']),
+    );
+    const craft = finaleState('craft_only');
+    expect(getStreetShopActions(craft, config, 'camellia_cafe').map((a) => a.id)).toEqual(
+      expect.arrayContaining(['dayu_finale_b_accept', 'dayu_finale_b_decline']),
+    );
+    const accepted = executeStreetShopAction(craft, config, 'camellia_cafe', 'dayu_finale_b_accept');
+    expect(accepted.ok).toBe(true);
+    expect(getStreetShopActions(accepted.state, config, 'camellia_cafe').map((a) => a.id)).toEqual(
+      expect.arrayContaining(['dayu_teach_craft', 'dayu_teach_class']),
+    );
+    const craftDone = executeStreetShopAction(accepted.state, config, 'camellia_cafe', 'dayu_teach_craft');
+    expect(craftDone.ok).toBe(true);
+    const afterIds = getStreetShopActions(craftDone.state, config, 'camellia_cafe').map((a) => a.id);
+    expect(afterIds).not.toContain('dayu_teach_craft');
+    expect(afterIds).toContain('dayu_teach_class');
+  });
+
+  it('手机送礼导出 sendStreetDayuGift：-¥300、好感 +5', () => {
+    const s = arcState({ npcFavorability: { old_classmate: 40 } });
+    const res = sendStreetDayuGift(s, config);
+    expect(res.ok).toBe(true);
+    expect(res.cashDelta).toBe(-300);
+    expect(getNpcFavorability(res.state, DAYU_NPC_ID)).toBe(45);
+  });
+
+  it('跨季流程接入：advanceStreetQuarter 结算面板出现「大宇 · 班次与分红」一行，并写入季度通知', () => {
+    const s = finaleState('partner', { npcFavorability: { old_classmate: 75 } });
+    const adv = playStreetQuarter(s, config);
+    expect(adv.state.turn).toBe(s.turn + 1);
+    const labels = adv.state.streetJournal?.entries.map((e) => `${e.label}:${e.amount}`) ?? [];
+    expect(labels).toContain('大宇 · 班次与分红:300');
+    expect(adv.eventNote ?? '').toContain('【大宇】山茶合伙分红 +¥300');
+    expect(adv.state.flags).toContain('dayu_ending_light');
+    expect(ensureDayuArc(adv.state).quartersSinceDecision).toBe(2);
+  });
+
+  it('跨季流程接入：分支 c 跑路损失记为「大宇 · 班次与分红」负数，不改名“关系损失”', () => {
+    const base = finaleState('franchise', {
+      npcFavorability: { old_classmate: 70 },
+      stats: { ...arcState().stats, heat: 3 },
+    });
+    // 签约当季未跑路（无老周实锤），热度 ≥3 让满 1 季判定必跑路
+    const s = {
+      ...base,
+      dayuArc: { ...ensureDayuArc(base), franchiseCollapsed: false, quartersSinceDecision: 0 },
+    };
+    const adv = playStreetQuarter(s, config);
+    const entries = adv.state.streetJournal?.entries ?? [];
+    const dayuEntry = entries.find((e) => e.label.startsWith('大宇 · '));
+    expect(dayuEntry).toBeTruthy();
+    expect(dayuEntry!.label).toBe('大宇 · 班次与分红');
+    expect(dayuEntry!.amount).toBeLessThanOrEqual(-2000);
+    expect(entries.some((e) => e.label.includes('大宇 · 关系损失'))).toBe(false);
+    expect(adv.state.flags).toContain('dayu_franchise_collapsed');
+    expect(adv.state.flags).toContain('dayu_ending_ticket');
+  });
+
+  it('旧存档（无 dayuArc）迁移不出现大宇线字段；已有 dayuArc 的存档迁移后保留', () => {
+    const legacy = { ...freshState, dayuArc: undefined, dayuShift: undefined };
+    const migrated = migrateSaveState(legacy, config);
+    expect(migrated.dayuArc).toBeUndefined();
+    expect(ensureDayuArc(migrated).stage).toBe('unmet');
+    const kept = migrateSaveState(arcState(), config);
+    expect(ensureDayuArc(kept).stage).toBe('acquainted');
+    expect(kept.dayuArc?.nodesDone).toContain('followup');
+    // 旧存档已完成回访（dayuShift.followupReceipt）但没有 dayuArc：迁移后读取仍能续上节点 2
+    const legacyFollowup = migrateSaveState(
+      { ...freshState, dayuShift: { status: 'order', receipt: 'x', turn: 2, followupReceipt: 'y' } },
+      config,
+    );
+    expect(legacyFollowup.dayuArc).toBeUndefined();
+    expect(ensureDayuArc(legacyFollowup).stage).toBe('acquainted');
+  });
+
+  it('clearStreetDayuUnread 清除未读通知', () => {
+    const s = oppState();
+    const withNotice = { ...s, dayuArc: { ...ensureDayuArc(s), unreadNotice: '大宇来信' } };
+    expect(clearStreetDayuUnread(withNotice).dayuArc?.unreadNotice).toBeNull();
   });
 });
