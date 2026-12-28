@@ -125,9 +125,19 @@ with sync_playwright() as pw:
         assert state()['cash'] == paid['cash'] and not errors, errors
         browser.close()
         raise SystemExit(0)
+    nav = os.getenv('CHECK_NAV')
+    def check_route(name, text):
+        if not nav:
+            return
+        save_shot(page,tick,name)
+        rows = page.locator('.dq-track-row').all_inner_texts()
+        print('NAV',name,rows)
+        assert any(text in row for row in rows),text
     walk("d",14)
     walk("w",22)
+    check_route("alley","按 E 进生活区")
     walk("e",2)
+    check_route("residential","2 号楼")
     entry = camera()
     assert entry[0] == street[0], entry
     page.mouse.wheel(0,920)
@@ -140,6 +150,7 @@ with sync_playwright() as pw:
     walk("w",7)
     walk("a",12)
     walk("w",5)
+    check_route("chen","按 E 找陈姐")
     walk("e",2)
     page.locator("button").filter(has_text="定下顶楼单间").first.click(force=True)
     page.wait_for_timeout(300)
@@ -149,6 +160,19 @@ with sync_playwright() as pw:
     assert "day1_lodging" in state()["flags"]
     page.keyboard.press("Escape")
     save_shot(page,tick,'lease')
+    if nav:
+        check_route('to-exit','下方中央出口')
+        page.keyboard.press('3')
+        tick(5)
+        save_shot(page,tick,'res-map')
+        drawer = page.locator('.dq-drawer')
+        print(drawer.inner_text())
+        assert '当前 · 生活区' in drawer.inner_text()
+        target = drawer.locator('.route-target')
+        assert target.is_disabled() and '山茶咖啡' in target.inner_text()
+        assert '目标 · 未到访' in target.inner_text()
+        page.keyboard.press('Escape')
+        tick(4)
     if os.getenv('MEI_CHOICE') in ('help', 'decline'):
         help_mei = os.environ['MEI_CHOICE'] == 'help'
         drawer = page.locator('.dq-drawer')
@@ -218,6 +242,10 @@ with sync_playwright() as pw:
         raise SystemExit(0)
     for key,n in [('d',12),('s',10),('d',12),('s',12),('e',2),('s',18),('a',15),('e',2),('w',19),('a',18),('e',2)]:
         walk(key,n)
+        if (key,n) == ('s',12):
+            check_route('exit','按 E 回东桥街')
+        if (key,n) == ('s',18):
+            check_route('street','山茶咖啡')
     print(page.locator('body').inner_text()[:600])
     save_shot(page,tick,'counter')
     def click(label):
@@ -236,6 +264,28 @@ with sync_playwright() as pw:
     assert before['dayuShift']['status'] == 'offered'
     assert before['npcFavorability']['old_classmate'] == 25
     assert before['cash'] > start - 900
+    if nav:
+        page.keyboard.press('Escape')
+        tick(5)
+        check_route('first-job','大宇等你回话')
+        page.keyboard.press('m')
+        tick(4)
+        click('立即保存')
+        saved = state()
+        page.reload()
+        page.wait_for_timeout(2500)
+        tick(6)
+        page.locator('[data-menu-id=continue]').first.click(force=True)
+        page.wait_for_timeout(1200)
+        tick(6)
+        for key in ('flags','cash','clockMinutes','turn','dayuShift','chenArc'):
+            assert saved[key] == state()[key],key
+        check_route('reload','大宇等你回话')
+        assert 'day1_lodging' in saved['flags'] and 'day1_job' in saved['flags']
+        assert not errors, errors
+        print('PASS NAV')
+        browser.close()
+        raise SystemExit(0)
     if os.getenv('CHECK_ENERGY'):
         drawer = page.locator('.dq-drawer')
         for _ in range(before['stats']['energy']):

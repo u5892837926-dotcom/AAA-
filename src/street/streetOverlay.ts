@@ -1639,7 +1639,7 @@ export class StreetOverlay {
         const here = (this.snapshot.room ?? this.snapshot.nearestShopId) === shop.id;
         const reason = destination(this.state, shop.id);
         const b = button(
-          here ? 'here' : '',
+          [here ? 'here' : '', destinationId === shop.id ? 'route-target' : ''].join(' ').trim(),
           '',
           () => {
             const next = travel(this.state, shop.id);
