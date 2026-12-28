@@ -14,6 +14,7 @@ export type HomeStationId = 'bed' | 'desk' | 'kitchen' | 'bathroom' | 'wardrobe'
 export type StreetRoomId = StreetShopId | 'home';
 
 export interface ResidentialVisualNeighbor {
+  sheltered: boolean;
   id: NeighborNpcId;
   name: string;
   activity: string;

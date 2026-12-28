@@ -75,6 +75,14 @@ describe('邻里 NPC（秦伯 / 周姨 / 马叔）时间表与原文对话', () 
     expect(rainyQin.y).toBe(58);
   });
 
+  it('黄昏和接娃时段仅雨天移到檐下的秦伯避雨', () => {
+    for (const minute of [990, 1100]) {
+      expect(getActiveNeighborsAt(minute, true).filter(n => !n.sheltered).map(n => n.id))
+        .toEqual(['neighbor_mei', 'neighbor_ma']);
+      expect(getActiveNeighborsAt(minute, false).every(n => !n.sheltered)).toBe(true);
+    }
+  });
+
   it('好感三档 0-29 / 30-69 / 70-100 返回原稿对话', () => {
     expect(getNeighborFavorTier(29)).toBe('low');
     expect(getNeighborFavorTier(30)).toBe('mid');

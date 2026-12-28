@@ -1123,6 +1123,22 @@ const neighborSprites = {
   neighbor_ma: sprite('npcs/old_hai'),
 } as const;
 let trackedResidentialX: number | undefined;
+const neighborUmbrellas = new Map<ResidentialNeighborRender['id'], StaggeredUmbrellaState>();
+function updateNeighborUmbrellas(dt: number) {
+  const active = homeVisualState.activeNeighbors ?? [];
+  for (const id of neighborUmbrellas.keys()) {
+    if (!active.some(n => n.id === id)) neighborUmbrellas.delete(id);
+  }
+  for (const n of active) {
+    // Arrivals already have shelter or an open umbrella. Only weather changes animate.
+    if (n.sheltered) {
+      neighborUmbrellas.delete(n.id);
+      continue;
+    }
+    const state = neighborUmbrellas.get(n.id) ?? createStaggeredUmbrella(rain);
+    neighborUmbrellas.set(n.id, stepStaggeredUmbrella(state, rain, dt, rain ? pickOpenDelay : pickCloseDelay));
+  }
+}
 function getResidentialNeighbors(): ResidentialNeighborRender[] {
   return (homeVisualState.activeNeighbors ?? []).map((n) => ({
     ...n,
@@ -1271,6 +1287,10 @@ function draw() {
       trackedTargetX: trackedResidentialX,
       player,
       neighbors: getResidentialNeighbors(),
+      drawNeighborUmbrella(id) {
+        const progress = neighborUmbrellas.get(id)?.progress ?? 0;
+        drawUmbrella(id === 'neighbor_mei' ? 3 : id === 'neighbor_ma' ? 4 : 1, 0, false, progress);
+      },
       materials: {
         paving: material.paving,
         tile: material.tile,
@@ -1761,6 +1781,8 @@ function tick(now: number) {
     period=periodFromClockMinutes(minute);
   }
   umbrellaProgress = inside ? 0 : stepUmbrella(umbrellaProgress, rain, dt);
+  if (!inside && zone === 'residential') updateNeighborUmbrellas(dt);
+  else neighborUmbrellas.clear();
   const posing = umbrellaProgress > 0 && umbrellaProgress < 1;
   const down = (a: string, b: string) =>
     Number(!inputLocked && !posing && knockLeft <= 0 && (keys.has(a) || keys.has(b)));
@@ -4913,6 +4935,7 @@ export function startStreetDemo(canvas: HTMLCanvasElement, useSandbox=false) {
           avgDrawMs: drawStat.avg,
           p95DrawMs: drawStat.p95,
           stages,
+          umbrellaNeighbors: getResidentialNeighbors().map(n => [n.id, n.x, n.y, neighborUmbrellas.get(n.id)?.progress ?? 0]),
           umbrellaHero: Number(umbrellaProgress.toFixed(3)),
           umbrellaWalkers: walkers.map((w) => Number(w.umbrella.progress.toFixed(3))),
           umbrellaChat: chatUmbrellas.map((u) => Number(u.progress.toFixed(3))),

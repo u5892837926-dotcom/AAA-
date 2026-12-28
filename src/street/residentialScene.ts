@@ -39,6 +39,7 @@ export interface ResidentialDrawParams {
     img: HTMLImageElement;
   };
   neighbors: readonly ResidentialNeighborRender[];
+  drawNeighborUmbrella: (id: NeighborNpcId) => void;
   materials: {
     paving: HTMLImageElement;
     tile: HTMLImageElement;
@@ -1074,6 +1075,9 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
           g.imageSmoothingEnabled = false;
           const sway = moving ? Math.sin(nowMs * 0.0025) * 1.5 : 0;
           g.drawImage(frame, -15 + sway, -PERSON * 1.15, 30, PERSON * 1.15);
+          g.translate(sway, 0);
+          g.scale(n.facing === 'left' ? -1.15 : 1.15, 1.15);
+          params.drawNeighborUmbrella(n.id);
         }
         g.restore();
       },

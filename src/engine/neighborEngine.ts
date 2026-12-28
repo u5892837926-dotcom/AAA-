@@ -54,6 +54,7 @@ export function getActiveNeighborsAt(clockMinutes: number, rain = false): Reside
     const useRain = rain && slot.rainPos;
     result.push({
       id,
+      sheltered: Boolean(useRain),
       name: profile.name,
       activity: useRain ? slot.rainPos!.activity : slot.activity,
       x: useRain ? slot.rainPos!.x : slot.x,
