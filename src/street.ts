@@ -1143,6 +1143,7 @@ function getResidentialNeighbors(): ResidentialNeighborRender[] {
   return (homeVisualState.activeNeighbors ?? []).map((n) => ({
     ...n,
     img: neighborSprites[n.id],
+    umbrellaProgress: neighborUmbrellas.get(n.id)?.progress ?? 0,
     spriteKey: n.id === 'neighbor_qin' ? 'elder' : n.id === 'neighbor_mei' ? 'mei' : 'ma',
   }));
 }
@@ -1287,6 +1288,8 @@ function draw() {
       trackedTargetX: trackedResidentialX,
       player,
       neighbors: getResidentialNeighbors(),
+      heroUmbrella: umbrellaProgress,
+      heroScale: actorSize() / PERSON,
       drawNeighborUmbrella(id) {
         const progress = neighborUmbrellas.get(id)?.progress ?? 0;
         drawUmbrella(id === 'neighbor_mei' ? 3 : id === 'neighbor_ma' ? 4 : 1, 0, false, progress);

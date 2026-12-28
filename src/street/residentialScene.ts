@@ -7,7 +7,7 @@ import { mixColor, type SkyState } from '../engine/cityClock';
 import type { Facing } from '../engine/streetMotion';
 import { drawBike } from '../streetVehicles';
 import { streetPose } from './heroFrames';
-import { layoutNearbyLabels } from './nameLabels';
+import { actorLabelTop, layoutNearbyLabels } from './nameLabels';
 
 export interface ResidentialNeighborRender {
   prop?: import('../data/neighbors').NeighborScheduleSlot['prop'];
@@ -18,6 +18,7 @@ export interface ResidentialNeighborRender {
   y: number;
   facing: Facing;
   img: HTMLImageElement;
+  umbrellaProgress: number;
   spriteKey?: 'elder' | 'mei' | 'ma';
 }
 
@@ -40,6 +41,8 @@ export interface ResidentialDrawParams {
     img: HTMLImageElement;
   };
   neighbors: readonly ResidentialNeighborRender[];
+  heroUmbrella: number;
+  heroScale: number;
   drawNeighborUmbrella: (id: NeighborNpcId) => void;
   materials: {
     paving: HTMLImageElement;
@@ -57,6 +60,7 @@ export interface ResidentialDrawParams {
 }
 
 const PERSON = 36;
+const NEIGHBOR_SCALE = 1.15;
 const FLOOR_H = 66;
 
 function projX(x: number, y: number): number {
@@ -1115,9 +1119,9 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
           const { frame } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
           g.imageSmoothingEnabled = false;
           const sway = moving ? Math.sin(nowMs * 0.0025) * 1.5 : 0;
-          g.drawImage(frame, -15 + sway, -PERSON * 1.15, 30, PERSON * 1.15);
+          g.drawImage(frame, -15 + sway, -PERSON * NEIGHBOR_SCALE, 30, PERSON * NEIGHBOR_SCALE);
           g.translate(sway, 0);
-          g.scale(n.facing === 'left' ? -1.15 : 1.15, 1.15);
+          g.scale(n.facing === 'left' ? -NEIGHBOR_SCALE : NEIGHBOR_SCALE, NEIGHBOR_SCALE);
           params.drawNeighborUmbrella(n.id);
         }
         g.restore();
@@ -1137,7 +1141,10 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       labelCandidates.push({
         name: `${n.name} · ${n.activity}`,
         x: projX(n.x, n.y),
-        y: projY(n.y) - 56,
+        y: Math.min(
+          actorLabelTop(projY(n.y), n.umbrellaProgress, NEIGHBOR_SCALE),
+          actorLabelTop(projY(player.y), params.heroUmbrella, params.heroScale),
+        ),
       });
     }
   }

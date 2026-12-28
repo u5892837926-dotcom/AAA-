@@ -1,3 +1,5 @@
+import { umbrellaPose } from '../engine/umbrella';
+
 export type NearbyLabelInput = {
   name: string;
   x: number;
@@ -17,6 +19,13 @@ const GAP_X = 6;
 const GAP_Y = 4;
 const MIN_W = 52;
 const MAX_H_SHIFT = 28;
+
+// Screen-space y in projected world units. Allow for the umbrella ferrule
+// and the current opening/folding pose, even after the rain has stopped.
+export function actorLabelTop(footY: number, progress: number, scale = 1) {
+  const top = progress > 0 ? Math.max(36, 2 - umbrellaPose(progress).tipY) : 36;
+  return footY - Math.ceil(top * scale) - GAP_Y - LABEL_H;
+}
 
 function overlaps(
   a: { x: number; y: number; width: number },
