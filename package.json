@@ -11,6 +11,7 @@
     "test": "vitest run",
     "validate:data": "node scripts/validate-data.mjs",
     "electron:start": "npm run build && electron .",
+    "dist:win:playtest": "npm run build && electron-builder --win dir portable --x64 --publish never -c.directories.output=release-playtest -c.productName=DongqiaoPlaytest -c.appId=com.gaoqianglife.playtest -c.extraMetadata.playtestProfile=isolated",
     "dist:win": "npm run build && electron-builder --win dir portable"
   },
   "build": {
