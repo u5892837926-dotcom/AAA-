@@ -1046,6 +1046,7 @@ export type NeighborId = 'neighbor_qin' | 'neighbor_mei' | 'neighbor_ma';
 export type NeighborFollowupId = 'mei_radish' | 'mei_mungbean' | 'ma_repay_soy';
 
 export interface NeighborState {
+  meiSoy?: { choice: 'lend_bottle' | 'give_new' | 'no_soy'; revisited: boolean };
   met: Partial<Record<NeighborId, boolean>>;
   eventsDone: string[];
   pendingFollowups: NeighborFollowupId[];

@@ -106,6 +106,8 @@ import {
   NEIGHBOR_PROFILES,
 } from '../data/neighbors';
 import {
+  canCollectMeiRadish,
+  revisitMei,
   claimNeighborFollowup,
   ensureNeighborState,
   getActiveNeighborsAt,
@@ -538,7 +540,13 @@ export class StreetOverlay {
   }
 
   private openNeighbor(neighborId: NeighborId): void {
-    this.neighborLineText = getNeighborDialogue(this.state, neighborId);
+    if (this.mandatory || this.controller.side?.talking()) return;
+    const visit = neighborId === 'neighbor_mei' ? revisitMei(this.state) : undefined;
+    if (visit?.greeting) {
+      this.state = visit.state;
+      void this.save();
+    }
+    this.neighborLineText = visit?.greeting ?? getNeighborDialogue(this.state, neighborId);
     this.openDrawer({ kind: 'neighbor', neighborId });
   }
 
@@ -1281,7 +1289,7 @@ export class StreetOverlay {
 
     const followups = ns.pendingFollowups.filter((f) =>
       neighborId === 'neighbor_mei'
-        ? f === 'mei_radish' || f === 'mei_mungbean'
+        ? (f === 'mei_radish' && canCollectMeiRadish(this.state)) || f === 'mei_mungbean'
         : neighborId === 'neighbor_ma'
           ? f === 'ma_repay_soy'
           : false,
@@ -1296,7 +1304,9 @@ export class StreetOverlay {
         top.append(el('strong', undefined, fcopy.title), el('span', 'dq-tag gold', fcopy.buttonLabel));
         btn.append(top);
         btn.addEventListener('click', () => {
-          this.action(claimNeighborFollowup(this.state, this.config, fid), fcopy.title);
+          const claim = claimNeighborFollowup(this.state, this.config, fid);
+          if (claim.ok && fid === 'mei_radish') this.neighborLineText = claim.message;
+          this.action(claim, fcopy.title);
         });
         body.append(btn);
       }
@@ -1323,10 +1333,12 @@ export class StreetOverlay {
           top.append(el('strong', undefined, ch.label), el('span', 'dq-tag sage', tags.join(' · ')));
           btn.append(top);
           btn.addEventListener('click', () => {
-            this.action(
-              resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id),
-              ev.title,
-            );
+            const result = resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id);
+            if (result.ok && ev.id === 'mei_borrow_soy') {
+              this.neighborLineText = ch.resultText + (result.state.neighborState?.pendingFollowups.includes('mei_radish')
+                ? ' 下回在楼道口碰见梅姨，可以收下她的回礼。' : '');
+            }
+            this.action(result, ev.title);
           });
           evCard.append(btn);
         }
