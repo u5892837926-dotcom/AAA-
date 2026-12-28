@@ -559,6 +559,89 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     shade(k.centerX, 6, k.width * 0.72, 12, 0.45);
   }
 
+  // Ground marks sit below feet. Keep the shortcut between the two alleys clear.
+  g.save();
+  g.transform(1, 0, .36, .62, 0, 0);
+  for (const [x, y] of [[-353, 217], [304, 125], [172, 350]]) {
+    g.fillStyle = '#3b3832';
+    g.beginPath();
+    g.arc(x, y, 16, 0, 2 * Math.PI);
+    g.fill();
+    g.strokeStyle = '#b09e80';
+    g.lineWidth = 1.5;
+    g.stroke();
+    for (let k = -2; k <= 2; k++) {
+      const length = 13 - k * k;
+      line(x - length, y + k * 5, x + length, y + k * 5, '#746e60', 3);
+    }
+  }
+  // A faded hopscotch court, chalk stub and a pebble on square five.
+  g.translate(202, 276);
+  g.rotate(-.19);
+  g.globalAlpha = rain ? .34 : .72;
+  for (const [i, [x, y]] of [[0,0],[-12,-22],[12,-22],[0,-44],[-12,-66],[12,-66],[0,-88]].entries()) {
+    g.strokeStyle = i % 3 ? '#eee8c6' : '#eaa898';
+    g.lineWidth = 1.6;
+    g.strokeRect(x - 12, y - 11, 24, 22);
+    textAt(String(i + 1), x, y + 5, 14, '#fff4d6');
+  }
+  rect(-21, -64, 6, 5, '#463d38');
+  rect(-21, -65, 5, 3, '#b5a797');
+  rect(19, 6, 8, 3, '#f7d6c4');
+  g.restore();
+
+  // Small clusters stay against façades or on the wall coping, outside the paths.
+  const pot = (x: number, y: number, z: number, size: number, green = false) => {
+    const u = projX(x, y), v = projY(y) - z;
+    shade(u, v, size * .65, 4, .52);
+    box(x - 7, y, 14, 10, 12, green ? '#548079' : '#ae5939', '#533831', '#583b32', z);
+    box(x - 9, y, 18, 12, 3, green ? '#7fa295' : '#da8052', '#533b2d', '#704235', z + 10);
+    rect(u + 4, v - 9, 2, 7, '#ffd59880');
+    if (!green) {
+      drawProp(2, u - 2, v - 14, size, size * .78);
+      return;
+    }
+    g.save();
+    g.translate(u, v - 12);
+    g.scale(size / 40, size / 40);
+    for (const [dx, dy, color] of [
+      [-18,-17,'#346340'], [16,-19,'#315737'], [-7,-29,'#55783e'],
+      [6,-26,'#7b983f'], [-16,-9,'#8da951'], [17,-10,'#537e3c'], [1,-18,'#739544'],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(dx / 2 - 7, dy / 2 + 4, dx, dy);
+      g.quadraticCurveTo(dx / 2 + 7, dy / 2 - 5, 0, 0);
+      g.fill();
+    }
+    g.restore();
+  };
+  const parcels = (x: number, y: number) => {
+    shade(projX(x, y), projY(y), 22, 5, .6);
+    for (const [dx, z, w, h] of [[0,0,28,14],[3,14,19,10]]) {
+      box(x + dx, y, w, 15, h, '#b58150', '#dbac76', '#745136', z);
+      ground(x + dx + 7, y - 15, 4, 15, '#eed8a9', z + h);
+      rect(projX(x + dx, y) + 7, projY(y) - z - h, 4, h, '#dbb785');
+      rect(projX(x + dx, y) + w - 7, projY(y) - z - h + 2, 6, 4, '#f4e3bc');
+    }
+  };
+  for (const x of [-565, -285, -4, 296, 585]) {
+    pot(x, 13, 0, 41, true);
+    pot(x + 22, 18, 0, 24);
+  }
+  parcels(-244, 12);
+  parcels(550, 13);
+  // Repaired bench in the recess west of the kiosk, with a folded newspaper.
+  for (const x of [323, 360]) {
+    box(x, 16, 4, 14, 14, '#654432', '#b38c60', '#45322a');
+    box(x, 3, 3, 3, 31, '#634938', '#c08b62');
+  }
+  for (const z of [17, 25]) box(319, 5, 49, 3, 6, '#965b39', '#d99c63', '#59392c', z);
+  box(319, 17, 49, 15, 3, '#71432c', '#ce8d54', '#573323', 12);
+  ground(347, 5, 14, 10, '#ece0bc', 16);
+  for (const y of [7, 10, 12]) ground(349, y, 9, 1, '#71695b', 16);
+
   // Painted south return arch ground cues (walk back to Dongqiao Street)
   ground(-68, 376, 136, 38, '#5b4c4255');
   rect(projX(0, 395) - 54, projY(395) - 18, 108, 22, '#2b1d17dd');
@@ -571,8 +654,17 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     for(let j=0;j<25;j++){
       const bx=x+24*j;
       ground(bx,430,1.5,25,'#775447',32);
-      if(j%3===1) drawProp(2,projX(bx,446),projY(446)-28,60,42);
+      if(j%3===1 && j!==7 && j!==16) drawProp(2,projX(bx,446),projY(446)-28,60,42);
     }
+  }
+  for (const x of [-519, -302, 256, 476]) {
+    pot(x, 448, 32, 43, true);
+    pot(x + 20, 450, 32, 25);
+  }
+  // A pair of leafy trees behind the low wall frame the open gate.
+  for (const x of [-412, 542]) {
+    shade(projX(x, 430), projY(430), 61, 13, .5);
+    drawProp(0, projX(x, 443), projY(443) - 28, 99, 106);
   }
   // Wet ground sheen when raining
   if (rain) {
@@ -696,6 +788,17 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         const u = projX(cx, wy);
         const v = projY(wy);
         shade(u, v, 48, 8, 0.42);
+        // A wash pail under one line and a ventilated laundry basket under the other.
+        const px = ri ? 17 : -20;
+        box(cx + px - 9, wy + 6, 18, 12, 12, ri ? '#497e89' : '#b87e41', '#38393d', '#554338');
+        rect(u + px - 8, v - 9, 18, 2, ri ? '#98c9ca' : '#edbd79');
+        if (ri) {
+          line(u + px - 7, v - 8, u + px, v - 16, '#d3cdc1', 1);
+          line(u + px, v - 16, u + px + 9, v - 8, '#d3cdc1', 1);
+        } else {
+          rect(u + px - 6, v - 13, 11, 5, '#c9daca');
+          for (let n = -5; n < 9; n += 4) rect(u + px + n, v - 5, 2, 6, '#704526');
+        }
         // Galvanised uprights sit in two chipped concrete feet.
         for (const dx of [-36, 34]) {
           box(cx + dx - 4, wy + 4, 10, 8, 4, '#746d63', '#b8ab94', '#524e48');
@@ -848,7 +951,7 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       g.restore();
       for (const [x,y,red] of [[0,-13.5,0],[-9,-7.5,0],[9,-10.5,0],[6,1.5,0],
         [-6,1.5,1],[0,13.5,1],[9,7.5,1],[-12,7.5,1],[-3,-7.5,1]]) {
-        const dx = x + .36 * y, dy = .62 * y;
+        const dx = x + .36 * y, dy = .62 * y - 24;
         oval(dx, dy, 2.2, 1.6, '#63361f');
         oval(dx, dy - 1, 2.1, 1.5, '#fff1bf');
         oval(dx, dy - 1, 1.3, 1, red ? '#c42f21' : '#202431');
@@ -889,16 +992,35 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         { body: '#b03d34', lid: '#dc6052', ch: '害' },
         { body: '#5a6066', lid: '#838b92', ch: '他' },
       ];
+      // Metal bins tuck under a corrugated awning. Front wheels and pedals
+      // share a ground line, with the lids projecting toward the back wall.
       for (const [i, b] of bins.entries()) {
-        const bx = u + 12 + i * 26;
-        rect(bx, v - 26, 20, 26, b.body);
-        rect(bx - 1, v - 30, 22, 5, b.lid);
-        textAt(b.ch, bx + 10, v - 10, 9, '#fff7e6');
+        const x = x0 + 12 + i * 26, bx = projX(x, wy);
+        for (const dx of [1, 15]) rect(bx + dx, v - 5, 4, 6, '#26272b');
+        box(x, wy, 20, 16, 25, b.body, b.lid, '#303842', 3);
+        rect(bx + 2, v - 26, 2, 20, '#ffffff38');
+        rect(bx + 17, v - 26, 2, 22, '#18213542');
+        box(x - 1, wy + 1, 22, 18, 3, b.lid, b.lid, '#343b45', 27);
+        ground(x + 4, wy - 12, 12, 7, '#21283070', 30);
+        ground(x + 6, wy - 10, 8, 2, '#ffffff88', 30);
+        rect(bx + 5, v - 28, 10, 3, '#303235');
+        rect(bx + 6, v - 4, 8, 3, '#b6b6a7');
+        rect(bx + 4, v - 22, 12, 13, '#15253565');
+        textAt(b.ch, bx + 10, v - 12, 10, '#fff7e6');
       }
-      // Shelter canopy & sign
-      rect(u, v - 48, w, 12, '#2d4b60');
-      rect(u + 2, v - 46, w - 4, 8, '#3b6a8a');
-      textAt('垃圾分类', u + w / 2, v - 39, 9, '#fff3cf');
+      box(x0 - 3, wy + 2, w + 6, 32, 11, '#305367', '#578096', '#203441', 41);
+      for (let dx = 0; dx < w; dx += 9)
+        ground(x0 + dx, wy - 30, 2, 32, rain ? '#c9ddeb' : '#89a9b6', 52);
+      rect(u - 2, v - 51, w + 6, 1, '#b3d0ce');
+      textAt('垃圾分类', u + w / 2, v - 42, 9, '#fff3cf');
+      for (const dx of [12, 84]) {
+        rect(u + dx, v - 40, 25, 2, sky.lightAlpha > .2 ? '#fff2bc' : '#bec6bd');
+        if (sky.lightAlpha > .2) halo(u + dx + 12, v - 39, 28, '#ffe6a665', .58);
+      }
+      // Broom leaning against the end post.
+      line(u + 4, v - 4, u - 3, v - 38, '#e3b775', 2);
+      rect(u - 1, v - 10, 9, 9, '#bc874a');
+      rect(u - 1, v - 9, 9, 2, '#994233');
     },
   });
 
