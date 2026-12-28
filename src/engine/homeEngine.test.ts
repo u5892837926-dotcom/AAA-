@@ -1,3 +1,9 @@
+import { ensureChenArc } from './chenArcEngine';
+import { energyGuidance } from './energyGuidance';
+import { getInventoryState, useInventoryItem } from './inventoryEngine';
+import { getEffectiveEnergyMax } from './stressEngine';
+import { isShopOpenAt } from './cityClock';
+import { getActiveNeighborsAt } from './neighborEngine';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -208,4 +214,60 @@ it.each(['bed', 'desk', 'appliance'] as const)('%s 网购先扣款，跨季保�
   expect(placed.ok).toBe(true);
   expect(placed.state.cash).toBe(s.cash - FURNITURE_CATALOG[cat][1].cost);
   expect(upgradeHomeFurniture(placed.state, config, cat).ok).toBe(false);
+});
+
+it('跨夜按实际恢复量反馈，早晨作息更新但季度不动', () => {
+  const base = makeState();
+  const night = { ...base, clockMinutes: 1390, stats: { ...base.stats,
+    stamina: base.stats.staminaMax - 2, stress: 2, energy: base.stats.energyMax } };
+  night.stats.energy = getEffectiveEnergyMax(night, config);
+  const wake = sleepAtHome(night, config);
+  expect(wake.state.turn).toBe(night.turn);
+  expect(wake.state.clockMinutes).toBe(430);
+  expect(wake.message).toContain('23:10→次日07:10');
+  expect(wake.message).toContain('精力0 体力+2 压力-2');
+  expect(getActiveNeighborsAt(night.clockMinutes)).toHaveLength(0);
+  expect(getActiveNeighborsAt(wake.state.clockMinutes!).some(n => n.activity === '晨练打太极')).toBe(true);
+  expect(isShopOpenAt('camellia_cafe', wake.state.clockMinutes!)).toBe(false);
+  expect(isShopOpenAt('camellia_cafe', 480)).toBe(true);
+});
+
+describe('店铺精力指引', () => {
+  function empty() {
+    const s = makeState();
+    return { ...s, stats: { ...s.stats, energy: 0 } };
+  }
+
+  it('按门禁与本季剩余回精次数提示睡觉', () => {
+    const s = empty();
+    expect(energyGuidance(s, config).sleeps).toBe(0);
+    const rented = { ...s, chenArc: { ...ensureChenArc(s), renting: true } };
+    expect(energyGuidance(rented, config).sleeps).toBe(2);
+    const locked = { ...rented, chenArc: { ...rented.chenArc, arrearsCount: 2 } };
+    expect(energyGuidance(locked, config).sleeps).toBe(0);
+    const used = { ...rented, homeState: { ...ensureHomeState(rented), sleepsThisTurn: 2 } };
+    expect(energyGuidance(used, config).sleeps).toBe(0);
+    expect(energyGuidance({ ...used, turn: used.turn + 1 }, config).sleeps).toBe(2);
+  });
+
+  it('现金、营业时间、背包容量不足时不建议买咖啡', () => {
+    const s = empty();
+    expect(energyGuidance(s, config).coffee?.price).toBe(180);
+    expect(energyGuidance({ ...s, cash: 179 }, config).coffee).toBeUndefined();
+    expect(energyGuidance({ ...s, clockMinutes: 1320 }, config).coffee).toBeUndefined();
+    const full = { ...s, inventoryState: { ...getInventoryState(s), baseCapacity: 0 } };
+    expect(energyGuidance(full, config).coffee).toBeUndefined();
+  });
+
+  it('排除已限饮的功能饮料，喝咖啡不重置兼职名额', () => {
+    const s = { ...empty(), partTimeCountThisTurn: 2 };
+    const bag = addItemToInventory(addItemToInventory(s, config, 'energy_drink').state, config, 'coffee').state;
+    const limited = { ...bag, inventoryState: { ...getInventoryState(bag), energyDrinksThisTurn: 2 } };
+    const guide = energyGuidance(limited, config);
+    expect(guide.items.map(i => i.id)).toEqual(['coffee']);
+    expect(guide.coffee).toBeUndefined();
+    const used = useInventoryItem(limited, config, 'coffee').state;
+    expect(energyGuidance(used, config)).toMatchObject({ exhausted: false, shiftsFull: true, items: [] });
+    expect(used.turn).toBe(s.turn);
+  });
 });

@@ -115,3 +115,12 @@ dialog.dq-intro{width:100vw;height:100dvh;max-width:none;max-height:none;padding
 @keyframes dossier-flip{from{opacity:0;transform:translateY(-36px) rotateX(-76deg) rotateZ(-3deg)}70%{transform:rotateX(5deg)}to{opacity:1;transform:none}}
 .dq-intro.still .dq-intro-panel{animation:none}
 
+
+/* The ride receipt is mounted outside #street-ui on the same paper surface. */
+.ride-stage .ride-receipt.minigame-report-card :is(small,h2,p,span,b,.ride-grade,.ride-pay) {
+  color: var(--ink, #32251a) !important;
+  text-shadow: none;
+}
+.ride-stage .ride-receipt.minigame-report-card :is(.ride-grade,.ride-pay,.ride-pay span) {
+  color: #873d13 !important;
+}

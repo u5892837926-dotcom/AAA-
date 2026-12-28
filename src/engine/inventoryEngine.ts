@@ -295,6 +295,10 @@ export function buyShopItem(
   return { ok: true, message: `已购买 ${def.name}${hintSuffix}`, state: next };
 }
 
+export function drinkLimitReached(state: GameState, itemId: string): boolean {
+  return itemId === 'energy_drink' && getInventoryState(state).energyDrinksThisTurn >= 2;
+}
+
 export function useInventoryItem(
   state: GameState,
   config: GameConfigBundle,
@@ -315,9 +319,7 @@ export function useInventoryItem(
     return { ok: false, message: '该道具不可直接消耗使用', state };
   }
 
-  const inv = getInventoryState(state);
-
-  if (itemId === 'energy_drink' && inv.energyDrinksThisTurn >= 2) {
+  if (drinkLimitReached(state, itemId)) {
     return { ok: false, message: '本季度已喝 2 瓶功能饮料，再喝心脏受不了！', state };
   }
 

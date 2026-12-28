@@ -383,18 +383,24 @@
   display: grid;
   justify-items: center;
   gap: 0.55em;
-  color: #fff4e1;
-  background: #111a24ef;
-  border: 1px solid #fed08a;
+  color: var(--ink);
+  background: var(--fiber);
+  border: var(--rule);
   font-size: 1em;
   padding: 1em 0;
 }
-.street-grid button:hover {
-  background: #5a4530;
-}
-.street-grid .here:disabled {
+#street-ui .street-grid button:disabled {
   opacity: 1;
-  color: #ffce80;
+  background: #e3dac8;
+  border-color: #a59b88;
+}
+#street-ui .street-grid button.route-target {
+  border: 2px solid #874e1e;
+  background: var(--gold);
+}
+#street-ui .street-grid .here:disabled {
+  outline: 2px solid #547263;
+  outline-offset: -4px;
 }
 @media (max-width: 960px), (max-height: 600px) {
   .side .dq-hud-bar,

@@ -1,3 +1,4 @@
+import { settleMinigameOutcome, validateMinigameLaunch, type MinigamePlayOutcome } from './minigameEngine';
 import type {
   GameConfigBundle,
   GameState,
@@ -5,14 +6,15 @@ import type {
 } from '../types/game';
 import type { StreetShopId } from '../street/streetBridge';
 import { getSkillTrainingCost, performQuarterlyAction } from './actionEngine';
-import { advanceClockForAction } from './cityClock';
+import { actionClockMinutes, advanceClockForAction, formatClock } from './cityClock';
 import {
   executeDeliveryWork,
   getCareerState,
   switchActiveCareer,
   unlockCareer,
 } from './careerEngine';
-import { getEffectiveEnergyMax } from './stressEngine';
+import { adjustArcNpcFavor } from './npcArcCore';
+import { applyStressDelta, getEffectiveEnergyMax, getEffectiveStressModifiers } from './stressEngine';
 import { recordChange, finishReport } from './streetJournal';
 import { checkChoiceRequirement, resolveEventChoice } from './eventEngine';
 import { formatMoney, getAgeAndQuarter } from './formatters';
@@ -263,7 +265,7 @@ function getPartTimeView(
     id: actionId,
     label,
     detail: bonusTag ? `${detail}（${bonusTag}）` : detail,
-    costTag: `-${job.energyCost} 精力 · -${job.staminaCost} 体力`,
+    costTag: `-${job.energyCost} 精力 · -${Math.ceil(job.staminaCost * getEffectiveStressModifiers(state, config).staminaCostMultiplier)} 体力`,
     rewardTag: `预计 +${formatMoney(pay)}`,
     kind: 'work',
     disabled: !chk.ok,
@@ -278,6 +280,18 @@ export function streetPackOffer(state: GameState, config: GameConfigBundle) {
   const extra = getInventoryState(state).baseCapacity - DEFAULT_INVENTORY_STATE.baseCapacity;
   const tier = Math.max(0, Math.floor(extra / size));
   return tier < 3 ? { size, price: Math.round(pack.price * 2 ** (tier - 1)) } : null;
+}
+
+/** Only suggest counter jobs that pay on completion and require no deposit. */
+export function cashRecoveryHint(state: GameState, actions: StreetShopActionView[] = []): string {
+  if (state.cash >= 0 || state.phase === 'ended') return '';
+  const gap = formatMoney(-state.cash);
+  const balance = `现金回零还差 ${gap} · 另计负债 ${formatMoney(state.debt)}。工资先补现金缺口，不会自动还债。`;
+  const job = actions.find(a => !a.disabled && [
+    'dayu_repeat', 'dayu_order', 'cafe_parttime', 'fruit_porter', 'store_porter',
+    'bakery_helper', 'bakery_partner_shift',
+  ].includes(a.id));
+  return job ? balance + ` 本店可接「${job.label}」，无需垫付，占一次兼职。` : balance;
 }
 
 function getItemBuyView(
@@ -315,7 +329,7 @@ function getItemBuyView(
     disabledReason: alreadyOwned
       ? '已持有'
       : notEnough
-        ? `需 ${formatMoney(effectivePrice)}`
+        ? state.cash < 0 ? `还差 ${formatMoney(effectivePrice - state.cash)}` : `需 ${formatMoney(effectivePrice)}`
         : undefined,
   };
 }
@@ -367,7 +381,7 @@ export function getChenStreetActions(
       id: 'chen_view_room',
       kind: 'shop',
       label: '去陈姐家看房 · 定下顶楼单间',
-      detail: '街尾往里第三栋。陈姐：「押一付一，水电按表走。墙你别乱钉，钉一个洞扣五十。」',
+      detail: '3号楼顶楼。陈姐：「月租 ¥450，今天押一付一 ¥900，季末按三个月收 ¥1,350。墙你别乱钉。」',
       costTag: '-¥900',
       rewardTag: '租房 · 好感+4',
       disabled: state.cash < 900,
@@ -622,6 +636,61 @@ export function getChenStreetActions(
   return chenActions;
 }
 
+const ORDER_TIP = 300;
+
+// Keep the same pay curve and event chances as the starter shift, with café-specific log text.
+function cafeJobConfig(config: GameConfigBundle, order: boolean): GameConfigBundle {
+  const notes: Record<string, string> = {
+    helper_learn_craft: '跟大宇学会了扎杯托，手艺 +1。',
+    helper_meal_bonus: '客人补了 ¥600 小费，大宇还给你留了三明治，体力 +6。',
+  };
+  return {
+    ...config,
+    parttime: config.parttime.map(job => job.id !== 'night_helper' ? job : {
+      ...job, name: order ? '山茶咖啡团单' : '山茶咖啡吧台',
+      events: job.events.map(e => ({ ...e, summary: notes[e.id] ?? e.summary })),
+    }),
+  };
+}
+
+export function dayuReturn(state: GameState) {
+  const shift = state.dayuShift;
+  if (!shift || shift.status === 'offered' || shift.followupReceipt || state.turn !== shift.turn + 1) return;
+  const favor = getNpcFavorability(state, 'old_classmate');
+  const order = shift.status === 'order';
+  return {
+    order, favor, ready: favor >= 25,
+    title: order ? '接下楼上的回头单' : '独立试冲当季拼配',
+    words: order ? '楼上又订了二十杯。上回你按工位贴的杯签，他们还留着呢。这回还交给你？'
+      : '上回你说尾味有点苦。我把那包豆子留了半袋，这次你来定水温，我当客人。',
+  };
+}
+
+function cafeOffers(state: GameState, config: GameConfigBundle, mult: number): StreetShopActionView[] {
+  const visit = dayuReturn(state);
+  if (state.dayuShift?.status !== 'offered' && !visit) return [];
+  const order = getPartTimeView(state, config, 'night_helper', 'dayu_order', '「团单我来打包。」',
+    '替大宇赶出二十杯，照常发工钱，另加 ¥300。占一次兼职。', mult);
+  const max = config.skills.find(s => s.id === 'cooking')?.maxLevel ?? 10;
+  const full = state.skills.cooking >= max;
+  const duration = (id: string) => actionClockMinutes(id, undefined, config.clock);
+  const choices: StreetShopActionView[] = [
+    { ...order, rewardTag: '大宇好感 +3', costTag: order.rewardTag + ' + ¥300 · ' + duration(order.id) + ' 分钟 · ' + order.costTag },
+    { id: 'dayu_lesson', kind: 'study', label: '「教我冲一杯吧。」',
+      detail: '让大宇把团单交给别人。一起试豆子、调水温，不收学费，也没有工钱。',
+      rewardTag: '大宇好感 +6', costTag: duration('dayu_lesson') + ' 分钟 · ' + (full ? '厨艺已满' : '厨艺 +1') + ' · 压力 -5',
+      disabled: false },
+  ];
+  if (!visit) return choices;
+  const choice = choices[visit.order ? 0 : 1];
+  return [{
+    ...choice, id: visit.order ? 'dayu_repeat' : 'dayu_brew', label: visit.title,
+    detail: visit.words + '（仅本季一次，可稍后回来。大宇好感 ' + visit.favor + '/25）',
+    disabled: !visit.ready || choice.disabled,
+    disabledReason: visit.ready ? choice.disabledReason : '大宇好感需达到 25',
+  }];
+}
+
 export function getStreetShopActions(
   state: GameState,
   config: GameConfigBundle,
@@ -860,13 +929,14 @@ export function getStreetShopActions(
         });
       }
       return [
+        ...cafeOffers(state, config, cafePayMult),
         getPartTimeView(
           state,
           config,
           'night_helper',
           'cafe_parttime',
           '吧台打零工',
-          '协助山茶咖啡备杯打包与收拾桌台，零门槛现结工钱。',
+          `备杯、打包、收桌，${actionClockMinutes('cafe_parttime', 'work', config.clock)} 分钟现结。${dayOneStatus(state).started && !state.dayuShift ? '首班大宇好感 +5，收工后找他聊聊。' : ''}`,
           cafePayMult,
           cafeBonusTag,
         ),
@@ -876,7 +946,7 @@ export function getStreetShopActions(
           'coffee',
           'cafe_coffee',
           '买杯冰美式',
-          '山茶咖啡现萃冰美式，放入随身包随时恢复精力 +1、降压 -4。',
+          `现做需 ${actionClockMinutes('cafe_coffee', 'shop', config.clock)} 分钟。放入随身包，饮用后精力 +1、压力 -4。`,
         ),
         {
           id: 'cafe_rest',
@@ -1379,6 +1449,30 @@ export interface StreetActionResult {
   state: GameState;
 }
 
+export const STREET_RIDE = {
+  minigameId: 'delivery', careerId: 'delivery', locationId: 'delivery_hub', deliveryZone: 'low_residence',
+} as const;
+
+export function settleStreetRide(state: GameState, config: GameConfigBundle, outcome: MinigamePlayOutcome) {
+  const check = validateMinigameLaunch(state, config, STREET_RIDE);
+  if (!check.ok) return { ok: false as const, state, message: check.reason ?? '暂不可接单' };
+  const result = settleMinigameOutcome(state, config, STREET_RIDE, outcome, getRngFromState(state));
+  if (!result.ok) return { ok: false as const, state, message: result.message };
+  const timed = advanceClockForAction(result.state, 'delivery_ride', 'work', config.clock);
+  const job = completeDayOneGoal(timed, 'job');
+  const delta = (key: 'energy' | 'stamina' | 'stress') => {
+    const value = timed.stats[key] - state.stats[key];
+    return (value > 0 ? '+' : '') + value;
+  };
+  const detail = [
+    outcome.skipped ? '跳过骑行 · B 档' : '鲜花送达',
+    formatClock(state.clockMinutes ?? 510) + ' → ' + formatClock(timed.clockMinutes ?? 510),
+    '精力 ' + delta('energy'), '体力 ' + delta('stamina'), '压力 ' + delta('stress'),
+    job.changed ? '✓ 第一份活到手' : '',
+  ].filter(Boolean).join(' · ');
+  return { ...result, ok: true as const, state: job.state, report: { ...result.report, streetRideDetail: detail } };
+}
+
 export function executeStreetShopAction(
   state: GameState,
   config: GameConfigBundle,
@@ -1389,10 +1483,12 @@ export function executeStreetShopAction(
   const prevCash = state.cash;
   const wangMods = getWangShopModifiers(state);
   const liuMods = getLiuShopModifiers(state);
-  const actionKind = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId)?.kind;
+  const action = getStreetShopActions(state, config, shopId).find((a) => a.id === actionId);
+  const actionKind = action?.kind;
+  const clockId = actionId === 'dayu_repeat' ? 'dayu_order' : actionId === 'dayu_brew' ? 'dayu_lesson' : actionId;
   const finish = (res: { ok: boolean; message: string; state: GameState }): StreetActionResult => {
     // 行动驱动：成功动作按任务类型推进城市时钟；季度、现金与结算结果不受影响。
-    let next = res.ok ? advanceClockForAction(res.state, actionId, actionKind, config.clock) : res.state;
+    let next = res.ok ? advanceClockForAction(res.state, clockId, actionKind, config.clock) : res.state;
     // 新手第一天：第一份活（任意成功的零工/工作类动作）自动记为完成。
     if (res.ok && actionKind === 'work') next = completeDayOneGoal(next, 'job').state;
     return {
@@ -1419,6 +1515,9 @@ export function executeStreetShopAction(
         next = {
           ...next,
           cash: next.cash + bonus,
+          // Delivery uses this wrapper too, but does not consume a part-time slot.
+          ...((next.partTimeCountThisTurn ?? 0) > (state.partTimeCountThisTurn ?? 0)
+            ? { partTimeIncomeThisTurn: (next.partTimeIncomeThisTurn ?? 0) + bonus } : {}),
           statsSummary: {
             ...next.statsSummary,
             totalEarned: next.statsSummary.totalEarned + bonus,
@@ -1518,13 +1617,56 @@ export function executeStreetShopAction(
       if (zBranch) return finish(chooseZhouOpportunityBranch(state, config, zBranch, rng));
       return finish(interactWithZhou(state, config, actionId as ZhouInteractionId, rng));
     }
-    if (actionId === 'cafe_parttime') {
-      return applyWorkBonusAndArc(
-        performPartTimeJob(state, config, 'night_helper', rng),
-        '吧台零工',
-        wangMods.partTimePayMultiplier * liuMods.cafeExpressMultiplier,
-        { enabled: true, favorGain: 5 },
-      );
+    const revisit = actionId === 'dayu_repeat' || actionId === 'dayu_brew';
+    if (revisit && (!action || action.disabled))
+      return finish({ ok: false, message: action?.disabledReason ?? '这次回访机会已结束。', state });
+    const order = clockId === 'dayu_order';
+    const lesson = clockId === 'dayu_lesson';
+    if (order || lesson || actionId === 'cafe_parttime') {
+      if (!revisit && (order || lesson) && (state.dayuShift?.status !== 'offered' || !actionKind))
+        return finish({ ok: false, message: '大宇这次的邀约已经结束。', state });
+      if (state.phase !== 'business' && state.phase !== 'action')
+        return finish({ ok: false, message: '先处理当前事件或结算。', state });
+
+      let result: StreetActionResult;
+      if (lesson) {
+        const max = config.skills.find(s => s.id === 'cooking')?.maxLevel ?? 10;
+        const trained = applyStressDelta(state, config, -5);
+        result = finish({ ok: true, message: '手冲课', state: {
+          ...trained, skills: { ...trained.skills, cooking: Math.min(max, state.skills.cooking + 1) },
+          statsSummary: { ...trained.statsSummary, actionsTaken: trained.statsSummary.actionsTaken + 1 },
+        } });
+      } else {
+        result = applyWorkBonusAndArc(
+          performPartTimeJob(state, cafeJobConfig(config, order), 'night_helper', rng),
+          order ? '咖啡团单' : '吧台零工',
+          wangMods.partTimePayMultiplier * liuMods.cafeExpressMultiplier,
+          { enabled: true, favorGain: 5 },
+        );
+      }
+      if (!result.ok) return result;
+      if (!order && !lesson && (state.dayuShift || !dayOneStatus(state).started)) return result;
+
+      let next = result.state;
+      if (order) {
+        next = { ...next, cash: next.cash + ORDER_TIP,
+          partTimeIncomeThisTurn: (next.partTimeIncomeThisTurn ?? 0) + ORDER_TIP,
+          statsSummary: { ...next.statsSummary, totalEarned: next.statsSummary.totalEarned + ORDER_TIP } };
+      }
+      next = adjustArcNpcFavor(next, 'old_classmate', lesson ? 6 : order ? 3 : 5);
+      if (order || lesson) next = completeDayOneGoal(next, 'met').state;
+      const delta = (n: number) => n > 0 ? '+' + n : String(n);
+      const cashDelta = next.cash - state.cash;
+      const receipt = [
+        (revisit ? action!.label : lesson ? '手冲课' : order ? '团单' : '首班') + ' ' + formatClock(state.clockMinutes ?? 510) + ' → ' + formatClock(next.clockMinutes ?? 510),
+        lesson ? '厨艺 ' + delta(next.skills.cooking - state.skills.cooking) : '+' + formatMoney(cashDelta),
+        '精力 ' + delta(next.stats.energy - state.stats.energy),
+        '体力 ' + delta(next.stats.stamina - state.stats.stamina),
+        '压力 ' + delta(next.stats.stress - state.stats.stress),
+        '大宇好感 ' + delta(getNpcFavorability(next, 'old_classmate') - getNpcFavorability(state, 'old_classmate')),
+      ].join(' · ');
+      next = { ...next, dayuShift: revisit ? { ...state.dayuShift!, followupReceipt: receipt } : { status: lesson ? 'lesson' : order ? 'order' : 'offered', receipt, turn: state.turn } };
+      return { ok: true, cashDelta, state: next, message: receipt };
     }
     if (actionId === 'cafe_coffee') {
       return finish(buyShopItem(state, config, 'coffee'));

@@ -1,3 +1,4 @@
+import { normalizeClockMinutes } from './worldClock';
 import type {
   FurnitureTier,
   GameConfigBundle,
@@ -7,7 +8,7 @@ import type {
 } from '../types/game';
 import { getSkillTrainingCost } from './actionEngine';
 import { ensureChenArc } from './chenArcEngine';
-import { advanceClockForSleep, advanceGameMinutes } from './cityClock';
+import { advanceClockForSleep, advanceGameMinutes, formatClock } from './cityClock';
 import { completeDayOneGoal } from './dayOneGoals';
 import { clamp, formatMoney, getAgeAndQuarter } from './formatters';
 import { getRngFromState } from './gameLoop';
@@ -214,10 +215,16 @@ export function sleepAtHome(state: GameState, config: GameConfigBundle): HomeAct
     homeState: { ...home, sleepsThisTurn: (home.sleepsThisTurn ?? 0) + 1 },
   };
   next = applyStressDelta(next, config, stressDelta);
-  const msg =
-    energyGain > 0
-      ? `睡了一觉（+8 小时）· 精力 +${energyGain} · 体力 +${stamGain} · 压力 ${stressDelta}`
-      : `补觉歇息（+8 小时）· 体力 +${stamGain} · 压力 ${stressDelta}（本季精力恢复已达上限）`;
+  // Report actual changes after caps and stress modifiers, including a midnight wrap.
+  const start = normalizeClockMinutes(state.clockMinutes);
+  const end = normalizeClockMinutes(next.clockMinutes);
+  const delta = (key: 'energy' | 'stamina' | 'stress') => {
+    const change = next.stats[key] - state.stats[key];
+    return (change > 0 ? '+' : '') + change;
+  };
+  const msg = `${formatClock(start)}→${end < start ? '次日' : ''}${formatClock(end)} 醒来 · ` +
+    `精力${delta('energy')} 体力${delta('stamina')} 压力${delta('stress')}` +
+    (energyGain === 0 ? ' · 本季回精次数已满' : '');
   next = appendHomeLog(next, 'info', `【出租屋】${msg}`);
   return { ok: true, message: msg, state: next };
 }

@@ -23,6 +23,7 @@ export interface NeighborActionResult {
 export function ensureNeighborState(state: GameState): NeighborState {
   const existing = state.neighborState;
   return {
+    meiSoy: existing?.meiSoy,
     met: existing?.met ? { ...existing.met } : {},
     eventsDone: Array.isArray(existing?.eventsDone) ? [...existing.eventsDone] : [],
     pendingFollowups: Array.isArray(existing?.pendingFollowups) ? [...existing.pendingFollowups] : [],
@@ -91,6 +92,34 @@ function setFavor(state: GameState, npcId: string, delta: number): GameState {
     ...state,
     npcFavorability: { ...(state.npcFavorability ?? {}), [npcId]: nextVal },
   };
+}
+
+function meiAtStairs(state: GameState): boolean {
+  return getActiveNeighborsAt(state.clockMinutes ?? 510)
+    .some(n => n.id === 'neighbor_mei' && n.activity === '楼道口择菜');
+}
+
+// Called on a new interaction, never on redraw or the repeatable chat button.
+export function revisitMei(state: GameState): { state: GameState; greeting?: string } {
+  const ns = ensureNeighborState(state);
+  const memory = ns.meiSoy;
+  if (!memory || memory.revisited || !meiAtStairs(state)) return { state };
+  const helped = memory.choice === 'give_new' ? '你给的那瓶新酱油' : '上回借你那半瓶酱油';
+  const thanks = ns.pendingFollowups.includes('mei_radish')
+    ? '新酱油给你捎回来了，萝卜也是我自个儿腌的。拿不下就先放我这儿。'
+    : '下回你缺调料就去马叔那儿，晚上十点半才收摊。';
+  const greeting = memory.choice === 'no_soy'
+    ? '「上回咱俩家里都没酱油，我去马叔那儿买到了。你要是还缺，趁晚上十点半前去。」'
+    : `「${helped}可救了急，闺女连着吃了两碗饭。${thanks}」`;
+  return {
+    state: { ...state, neighborState: { ...ns, meiSoy: { ...memory, revisited: true } } },
+    greeting,
+  };
+}
+
+export function canCollectMeiRadish(state: GameState): boolean {
+  // Existing saves may already have a promised gift without a recorded choice.
+  return state.neighborState?.meiSoy?.revisited !== false && meiAtStairs(state);
 }
 
 export function getNeighborDialogue(state: GameState, id: NeighborId, rng?: Rng): string {
@@ -205,6 +234,9 @@ export function resolveNeighborEventChoice(
       ...ns,
       met: { ...ns.met, [neighborId]: true },
       eventsDone: [...ns.eventsDone, eventId],
+      meiSoy: eventId === 'mei_borrow_soy' &&
+        (choiceId === 'lend_bottle' || choiceId === 'give_new' || choiceId === 'no_soy')
+        ? { choice: choiceId, revisited: false } : ns.meiSoy,
       pendingFollowups: pending,
       maDebtYuan: ns.maDebtYuan + (choice.maDebtYuan ?? 0),
     },
@@ -230,8 +262,12 @@ export function claimNeighborFollowup(
   let message = copy.message;
 
   if (followupId === 'mei_radish') {
+    if (!canCollectMeiRadish(state)) {
+      return { ok: false, message: '等下次在楼道口见到梅姨再来拿吧。', state };
+    }
     const added = addItemToInventory(next, config, 'soy_sauce', 1);
-    if (added.ok) next = added.state;
+    if (!added.ok) return { ok: false, message: '背包装不下，梅姨会替你留着。', state };
+    next = added.state;
     next = {
       ...next,
       stats: { ...next.stats, stamina: clamp(next.stats.stamina + 6, 0, next.stats.staminaMax) },

@@ -301,6 +301,27 @@ describe('Dongqiao street goals, mobile and settlement', () => {
     expect(chosen.ok).toBe(true);
     expect(tracked(goals(chosen.state, config)).some((g) => g.id === 'auntie_wang')).toBe(false);
   });
+  it.each([620, 2400])('tracks only unpaid rent across the quarter and reload with cash %i', async cash => {
+    const tenant = executeStreetShopAction(fresh(), config, 'qinghe_store', 'chen_view_room').state;
+    const next = advanceStreetQuarter({ ...tenant, phase: 'summary', cash, partTimeCountThisTurn: 2 }, config).state;
+    expect(next.turn).toBe(2);
+    expect(next.partTimeCountThisTurn).toBe(0);
+    expect(next.cash).toBe(cash < 1350 ? cash : cash - 1350);
+    await persistStreetState(next);
+    const saved = acknowledgeReport((await loadOrCreateStreetSession(config)).state);
+    expect(saved.cash).toBe(next.cash);
+    const lead = tracked(goals(saved, config))[0];
+    if (cash >= 1350) {
+      expect(lead.id).not.toBe('rent_arrears');
+      return;
+    }
+    expect(lead.id).toBe('rent_arrears');
+    expect(lead.detail).toContain('当天凑钱结清');
+    const paid = executeStreetShopAction(saved, config, 'qinghe_store', 'chen_arrears_clear');
+    expect(paid.ok).toBe(true);
+    expect(paid.state.cash).toBe(cash - 450);
+    expect(goals(paid.state, config).some(g => g.id === 'rent_arrears')).toBe(false);
+  });
   it('keeps an unresolved choice through reload and cannot settle or bypass it twice', async () => {
     const s = shift();
     const pending = advanceStreetQuarter(

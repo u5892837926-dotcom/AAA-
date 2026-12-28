@@ -216,7 +216,7 @@ export const NEIGHBOR_PROFILES: Record<NeighborId, NeighborProfileDef> = {
             label: '连瓶递给她，让她用完再说',
             favorDelta: 5,
             conditionalFollowup: { id: 'mei_radish', minFavor: 30 },
-            resultText: '梅姨笑着说「顺手的事，明儿还你」。好感 +5。',
+            resultText: '梅姨笑着说「正好赶上锅里的肉要上色了」。好感 +5。',
           },
           {
             id: 'give_new',
@@ -381,9 +381,9 @@ export const NEIGHBOR_FOLLOWUP_COPY: Record<
   { title: string; buttonLabel: string; message: string }
 > = {
   mei_radish: {
-    title: '门口挂着梅姨的腌萝卜和新酱油',
+    title: '梅姨留给你的回礼',
     buttonLabel: '收下新酱油与腌萝卜',
-    message: '次日早上，一瓶新酱油和一小碗她腌的萝卜挂在你门把手上，不附字条。',
+    message: '收下新酱油一瓶，尝了口梅姨腌的萝卜，酸甜爽口。',
   },
   mei_mungbean: {
     title: '门口端来一碗冰镇绿豆汤',

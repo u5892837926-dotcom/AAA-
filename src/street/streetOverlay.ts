@@ -1,17 +1,21 @@
+import { routeHint } from './routeHint';
+import { energyGuidance } from '../engine/energyGuidance';
 import { playChapter } from './chapters';
 import { conversation } from './conversation';
 import { backpack } from './backpack';
 import { useInventoryItem } from '../engine/inventoryEngine';
-import { getRngFromState } from '../engine/gameLoop';
+import { STREET_RIDE, settleStreetRide } from '../engine/streetSession';
 import {
   getCareerStageInfo,
-  settleMinigameOutcome,
+  type MinigameSettlementReport,
   validateMinigameLaunch,
 } from '../engine/minigameEngine';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MinigameOverlay } from '../components/MinigameOverlay';
 import type { GameConfigBundle, GameState } from '../types/game';
+import { quarterlyLivingCost } from '../engine/businessEngine';
+import { quarterlyRent } from '../engine/chenArcEngine';
 import { formatMoney } from '../engine/formatters';
 import { getCareerState } from '../engine/careerEngine';
 import {
@@ -24,6 +28,7 @@ import {
   getChenStreetActions,
   getStreetHudSummary,
   getStreetShopActions,
+  cashRecoveryHint,
   periodFromClockMinutes,
   persistStreetState,
   resetStreetSession,
@@ -41,7 +46,7 @@ import { DAY_ONE_COPY } from './introStory';
 import { runNewGameFlow } from './newGameFlow';
 import { pixelAudio, type AudioPeriod } from '../engine/audio';
 import {
-  advanceClockForAction,
+
   confirmQuarterClock,
   getShopHours,
   pauseReasonFor,
@@ -103,6 +108,8 @@ import {
   NEIGHBOR_PROFILES,
 } from '../data/neighbors';
 import {
+  canCollectMeiRadish,
+  revisitMei,
   claimNeighborFollowup,
   ensureNeighborState,
   getActiveNeighborsAt,
@@ -379,7 +386,11 @@ export class StreetOverlay {
       this.controller.onStateChange((snap) => {
         const walked = snap.zone !== this.snapshot.zone && !!snap.zone && !!this.snapshot.zone;
         const prevPeriod = this.snapshot.period;
-        const roomChanged = this.snapshot.room !== snap.room;
+        const routeChanged = this.snapshot.room !== snap.room || this.snapshot.zone !== snap.zone ||
+          this.snapshot.entrance !== snap.entrance || this.snapshot.alleyPortal !== snap.alleyPortal ||
+          this.snapshot.canExitResidential !== snap.canExitResidential ||
+          this.snapshot.nearLandlordBoard !== snap.nearLandlordBoard ||
+          STREET_SHOP_CENTERS.some(shop => this.snapshot.shopsOpen?.[shop.id] !== snap.shopsOpen?.[shop.id]);
         const envChanged =
           this.snapshot.inside !== snap.inside ||
           prevPeriod !== snap.period ||
@@ -389,7 +400,7 @@ export class StreetOverlay {
         }
         this.snapshot = snap;
         if (envChanged) this.syncAudioEnvironment();
-        if (roomChanged) this.renderTracker();
+        if (routeChanged) this.renderTracker();
         if (snap.minute !== undefined) {
           if (!this.clockIsPaused && this.state.clockMinutes !== snap.minute)
             this.state = { ...this.state, clockMinutes: snap.minute };
@@ -535,7 +546,13 @@ export class StreetOverlay {
   }
 
   private openNeighbor(neighborId: NeighborId): void {
-    this.neighborLineText = getNeighborDialogue(this.state, neighborId);
+    if (this.mandatory || this.controller.side?.talking()) return;
+    const visit = neighborId === 'neighbor_mei' ? revisitMei(this.state) : undefined;
+    if (visit?.greeting) {
+      this.state = visit.state;
+      void this.save();
+    }
+    this.neighborLineText = visit?.greeting ?? getNeighborDialogue(this.state, neighborId);
     this.openDrawer({ kind: 'neighbor', neighborId });
   }
 
@@ -610,8 +627,9 @@ export class StreetOverlay {
     } else if (next.kind === 'phone') {
       this.phonePage = { app: 'lock' };
     }
-    // 第一天：跟街上任何一位店主/街坊说上话（打开交谈或店铺对话）就算认识第一个人。
-    if ((next.kind === 'talk' || next.kind === 'shop') && next.shopId) {
+    // The café counter has a real conversation choice after the first shift.
+    const atCounter = next.kind === 'shop' && next.shopId === 'camellia_cafe';
+    if (!atCounter && (next.kind === 'talk' || next.kind === 'shop') && next.shopId) {
       const res = completeDayOneGoal(this.state, 'met');
       if (res.changed) {
         this.state = res.state;
@@ -669,7 +687,10 @@ export class StreetOverlay {
       !delivery.xp &&
       list.some((t) => t.id === 'delivery');
     const selected = tracked(list, first ? 'delivery' : this.pinned, this.focusNpc);
-    if (first) this.controller.markShop('nanfeng_florist');
+    const lead = selected[0];
+    if (!this.pinned && (lead?.id === 'rent_arrears' || lead?.id === 'dayu_invite' || lead?.id.startsWith('day1_')))
+      this.controller.markShop(lead.place);
+    else if (first) this.controller.markShop('nanfeng_florist');
     if (!selected.length) this.tracker.append(el('p', '', '本轮已结束 · M 查看存档'));
     for (const [i, t] of selected.entries()) {
       const row = button('dq-track-row', '', () => {
@@ -680,14 +701,7 @@ export class StreetOverlay {
       row.append(
         icon(this.pinned === t.id ? 'pin' : i === 0 ? 'heart' : 'career'),
         el('span', '', t.title),
-        el(
-          'small',
-          '',
-          t.id === 'delivery'
-            ? (this.snapshot.room === 'nanfeng_florist' ? '柜台 E · ' : '南风花房 · ') +
-                t.next.replace('到南风花房', '')
-            : t.next,
-        ),
+        el('small', '', routeHint(t, this.snapshot)),
         el('b', '', t.progress),
       );
       this.tracker.append(row);
@@ -841,10 +855,15 @@ export class StreetOverlay {
     this.lastUnreadCount = nextUnread;
     this.lastCompletedGoals = nextCompleted;
     if (dayOneHit)
-      this.showDayOneFeedback(DAY_ONE_GOALS[dayOneHit].feedback, dayOneFinished, false);
+      this.showDayOneFeedback(
+        dayOneHit === 'job' && next.dayuShift?.status === 'offered'
+          ? '大宇留了个机会，回山茶咖啡吧台答复他。'
+          : DAY_ONE_GOALS[dayOneHit].feedback,
+        dayOneFinished, false);
 
-    this.syncHomeVisuals();
+    // Home visuals synchronously emit a snapshot. Publish the action time first.
     this.syncTime();
+    this.syncHomeVisuals();
     void this.save();
     this.renderAll();
     const brief = res.message.split(/ ｜ | · (?:王婶|刘站长)加了/)[0];
@@ -951,7 +970,9 @@ export class StreetOverlay {
       label = '返回东桥街';
     } else if (this.snapshot.nearHomeDoor) {
       const access = getHomeAccessStatus(this.state);
-      label = access.allowed ? '3号楼 · 进入出租屋（顶楼单间）' : '3号楼 · 未解锁（去2号楼找陈姐）';
+      label = access.allowed ? '3号楼 · 进入出租屋（顶楼单间）'
+        : access.status === 'arrears_locked' ? '3号楼 · 欠租锁门（去2号楼找陈姐）'
+        : '3号楼 · 未解锁（去2号楼找陈姐）';
     } else if (this.snapshot.room === 'home' && this.snapshot.canExitCafe) {
       label = '走出出租屋';
     } else if (this.snapshot.room === 'home' && this.snapshot.homeStation) {
@@ -1251,7 +1272,7 @@ export class StreetOverlay {
 
     body.append(el('div', 'dq-quote', this.neighborLineText || getNeighborDialogue(this.state, neighborId)));
     body.append(
-      button('dq-action-btn', `和${profile.name}搭句话（每日 +2 好感）`, () => {
+      button('dq-action-btn', `和${profile.name}搭句话（${ns.talkedTurn[neighborId] === this.state.turn ? '本季已聊过' : '本季首次好感 +2'}）`, () => {
         const res = talkToNeighbor(this.state, neighborId);
         this.neighborLineText = res.message.replace(/^[^：]+：/, '').replace(/（好感 \+2）$/, '');
         this.action(res, `和${profile.name}聊天`);
@@ -1269,7 +1290,7 @@ export class StreetOverlay {
 
     const followups = ns.pendingFollowups.filter((f) =>
       neighborId === 'neighbor_mei'
-        ? f === 'mei_radish' || f === 'mei_mungbean'
+        ? (f === 'mei_radish' && canCollectMeiRadish(this.state)) || f === 'mei_mungbean'
         : neighborId === 'neighbor_ma'
           ? f === 'ma_repay_soy'
           : false,
@@ -1283,8 +1304,13 @@ export class StreetOverlay {
         const top = el('div', 'dq-action-top');
         top.append(el('strong', undefined, fcopy.title), el('span', 'dq-tag gold', fcopy.buttonLabel));
         btn.append(top);
+        if (fid === 'mei_radish') {
+          btn.append(el('div', 'dq-action-detail', '酿造酱油 ×1 · 体力最多 +6 · 压力最多 -3。可留到下次见面再拿。'));
+        }
         btn.addEventListener('click', () => {
-          this.action(claimNeighborFollowup(this.state, this.config, fid), fcopy.title);
+          const claim = claimNeighborFollowup(this.state, this.config, fid);
+          if (claim.ok && fid === 'mei_radish') this.neighborLineText = claim.message;
+          this.action(claim, fcopy.title);
         });
         body.append(btn);
       }
@@ -1296,6 +1322,9 @@ export class StreetOverlay {
       for (const ev of openEvents) {
         const evCard = el('div', 'dq-card');
         evCard.append(el('strong', undefined, ev.title), el('div', 'dq-action-detail', ev.triggerText));
+        if (ev.id === 'mei_borrow_soy') {
+          evCard.append(el('div', 'dq-action-detail', '借给她后好感达到 30，下次在楼道口见面可收回礼。'));
+        }
         for (const ch of ev.choices) {
           const btn = el('button', 'dq-action-btn');
           btn.type = 'button';
@@ -1311,10 +1340,12 @@ export class StreetOverlay {
           top.append(el('strong', undefined, ch.label), el('span', 'dq-tag sage', tags.join(' · ')));
           btn.append(top);
           btn.addEventListener('click', () => {
-            this.action(
-              resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id),
-              ev.title,
-            );
+            const result = resolveNeighborEventChoice(this.state, this.config, neighborId, ev.id, ch.id);
+            if (result.ok && ev.id === 'mei_borrow_soy') {
+              this.neighborLineText = ch.resultText + (result.state.neighborState?.pendingFollowups.includes('mei_radish')
+                ? ' 下回在楼道口碰见梅姨，可以收下她的回礼。' : '');
+            }
+            this.action(result, ev.title);
           });
           evCard.append(btn);
         }
@@ -1424,7 +1455,7 @@ export class StreetOverlay {
     );
     addHomeBtn(
       '衣柜日记本 · 立即存档',
-      '记录当前东桥街与出租屋状态至自动存档槽',
+      '保存租约与家具进度。继续游戏从东桥街山茶咖啡门前出发。',
       this.saveStatusText,
       () => {
         void this.save().then((ok) => {
@@ -1492,6 +1523,48 @@ export class StreetOverlay {
       el('span', 'dq-tag', `兼职 ${this.state.partTimeCountThisTurn ?? 0}/2`),
     );
     body.append(metaRow);
+    const recovery = cashRecoveryHint(this.state, actions);
+    if (recovery) body.append(el('div', 'dq-quote', recovery));
+    const guide = energyGuidance(this.state, this.config);
+    if (guide.shiftsFull) {
+      body.append(el('div', 'dq-quote', '本季兼职已满 2/2 · 下季刷新。恢复精力后仍可做其他活动，不能再接兼职。'));
+    }
+    if (guide.exhausted) {
+      const advice = el('div', 'dq-quote');
+      advice.append(el('strong', '', '精力已用完 · 体力不能代替精力'));
+      for (const item of guide.items) {
+        const stress = item.effects?.stressDelta ?? 0;
+        const effect = stress ? ` · 压力${stress > 0 ? '+' : ''}${stress}` : '';
+        advice.append(button('dq-action-btn',
+          `使用背包里的${item.name} · 精力+${item.effects?.energyDelta}${effect}`,
+          () => this.action(useInventoryItem(this.state, this.config, item.id), '使用' + item.name)));
+      }
+      if (guide.sleeps) {
+        const path = this.controller.side ? '关掉柜台，按 M 选「回屋睡一觉」' : '回出租屋到床边按 E 睡觉';
+        advice.append(el('div', '', `${path}。本季还可睡觉回精 ${guide.sleeps} 次。`));
+      }
+      if (guide.coffee) {
+        const here = shopId === 'camellia_cafe';
+        advice.append(el('div', '', `${here ? '在下方' : '去山茶咖啡'}买杯冰美式（${formatMoney(guide.coffee.price)}），饮用后精力 +1。`));
+        if (here) actions.sort((a, b) => Number(b.id === 'cafe_coffee') - Number(a.id === 'cafe_coffee'));
+      }
+      if (!guide.items.length && !guide.sleeps && !guide.coffee) {
+        advice.append(el('div', '', '暂时没有可用的回精道具或睡眠次数。可先逛街，或手动结束本季。'));
+      }
+      body.append(advice);
+    }
+    const shift = this.state.dayuShift;
+    if (shopId === 'camellia_cafe' && shift) {
+      const slip = el('div', 'dq-quote');
+      slip.append(
+        el('strong', '', shift.status === 'offered' ? '大宇的邀约 · 两项选一，可稍后回复' :
+          shift.status === 'lesson' ? '手冲课已完成 · 团单交给了别人' : '团单已交货 · 已含 ¥300 加班费'),
+        el('div', '', '第 ' + shift.turn + ' 季 · ' + shift.receipt),
+      );
+      if (shift.followupReceipt)
+        slip.append(el('div', '', '第 ' + (shift.turn + 1) + ' 季 · 回访完成 · ' + shift.followupReceipt));
+      body.append(slip);
+    }
 
     for (const act of actions) {
       const btn = el('button', 'dq-action-btn');
@@ -1531,9 +1604,9 @@ export class StreetOverlay {
     }
 
     if (this.state.stats.energy <= 0) {
-      const advanceBtn = el('button', 'dq-primary-btn', '结束本季并推进到下一季');
+      const advanceBtn = el('button', 'dq-outline', '手动结束本季 · 查看事件与结算');
       advanceBtn.type = 'button';
-      advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
+      advanceBtn.addEventListener('click', () => this.requestQuarterEnd());
       body.append(advanceBtn);
     }
 
@@ -1555,12 +1628,20 @@ export class StreetOverlay {
       body,
     );
     if (kind === 'map') {
+      const list = goals(this.state, this.config);
+      const target = list.find(t => t.id === this.pinned && !t.complete) ?? tracked(list, undefined, this.focusNpc)[0];
+      const at = this.snapshot;
+      const current = at.room === 'home' ? '出租屋' : at.zone === 'residential' ? '生活区' :
+        STREET_SHOP_CENTERS.find(shop => shop.id === at.room)?.name ?? '东桥街';
+      const destinationId = target?.id === 'day1_met' ? undefined : target?.place;
+      body.append(el('div', 'dq-quote', '当前 · ' + current +
+        (target && destinationId ? '　下一步 · ' + routeHint(target, at) : '')));
       const grid = el('div', 'street-grid');
       for (const shop of this.controller.sandbox ? STREET_SHOP_CENTERS : shops) {
         const here = (this.snapshot.room ?? this.snapshot.nearestShopId) === shop.id;
         const reason = destination(this.state, shop.id);
         const b = button(
-          here ? 'here' : '',
+          [here ? 'here' : '', destinationId === shop.id ? 'route-target' : ''].join(' ').trim(),
           '',
           () => {
             const next = travel(this.state, shop.id);
@@ -1575,13 +1656,12 @@ export class StreetOverlay {
         );
         b.append(
           icon(
-            this.pinned &&
-              goals(this.state, this.config).some((t) => t.id === this.pinned && t.place === shop.id)
+            destinationId === shop.id
               ? 'pin'
               : 'home',
           ),
           el('strong', '', shop.name),
-          el('small', '', here ? '当前位置' : reason || '前往'),
+          el('small', '', (destinationId === shop.id ? '目标 · ' : '') + (here ? '当前位置' : reason || '前往')),
         );
         grid.append(b);
       }
@@ -1612,12 +1692,7 @@ export class StreetOverlay {
 
   private racing = false;
   private ride() {
-    const launch = {
-      minigameId: 'delivery',
-      careerId: 'delivery',
-      locationId: 'delivery_hub',
-      deliveryZone: 'low_residence',
-    } as const;
+    const launch = STREET_RIDE;
     const check = validateMinigameLaunch(this.state, this.config, launch);
     if (!check.ok) {
       this.showToast(check.reason ?? '暂不可接单');
@@ -1649,7 +1724,7 @@ export class StreetOverlay {
     }
     host.append(button('dq-outline', 'Esc · 返回柜台', close));
     document.addEventListener('keydown', escape, true);
-    const render = (report: ReturnType<typeof settleMinigameOutcome>['report'] | null) => {
+    const render = (report: MinigameSettlementReport | null) => {
       root.render(
         createElement(MinigameOverlay, {
           launch,
@@ -1659,19 +1734,7 @@ export class StreetOverlay {
           onCompletePlay: (outcome) => {
             if (settled || !this.racing) return;
             settled = true;
-            const outcomeRes = settleMinigameOutcome(
-              this.state,
-              this.config,
-              launch,
-              outcome,
-              getRngFromState(this.state),
-            );
-            const res = outcomeRes.ok
-              ? {
-                  ...outcomeRes,
-                  state: advanceClockForAction(outcomeRes.state, 'delivery_ride', 'work', this.config.clock),
-                }
-              : outcomeRes;
+            const res = settleStreetRide(this.state, this.config, outcome);
             this.action(res, '电动车派送');
             if (res.ok) render(res.report);
             else close();
@@ -1815,9 +1878,20 @@ export class StreetOverlay {
       ),
     );
 
+    const living = quarterlyLivingCost(this.state, this.config);
+    const rent = quarterlyRent(this.state);
+    const income = this.state.partTimeIncomeThisTurn ?? 0;
+    if (this.state.phase !== 'ended') {
+      body.append(
+        el('div', 'dq-quote', `本季兼职 ${this.state.partTimeCountThisTurn ?? 0}/2 · 已到账 ${formatMoney(income)}，季末不再发薪。`),
+        el('div', 'dq-quote', `季末预计支出 · 生活费 ${formatMoney(living)} ＋ 房租 ${formatMoney(rent)}。仅扣这两项后余 ${formatMoney(this.state.cash - living - rent)}，未计事件和经营收支。`),
+        el('div', 'dq-meta', '跨过午夜只改变城市时间。确认结束本季后才进入季度结算。'),
+      );
+    }
+
     const advanceBtn = el('button', 'dq-primary-btn', '结束本季 · 查看事件与结算');
     advanceBtn.type = 'button';
-    advanceBtn.addEventListener('click', () => this.handleAdvanceQuarter());
+    advanceBtn.addEventListener('click', () => this.requestQuarterEnd());
 
     advanceBtn.disabled = this.state.phase === 'ended';
     const row = el('div', 'dq-btn-row');
@@ -1856,7 +1930,10 @@ export class StreetOverlay {
     });
     row.append(saveBtn, resetBtn);
 
-    body.append(advanceBtn, row, this.districtButton());
+    body.append(advanceBtn, row);
+    if (this.controller.sandbox)
+      body.append(el('div', 'dq-meta', '保存游戏进度。继续游戏从东桥街山茶咖啡门前出发，不保留站位。'));
+    body.append(this.districtButton());
 
     if (this.controller.side)
       body.append(
@@ -1889,6 +1966,29 @@ export class StreetOverlay {
       }
     });
     return go;
+  }
+
+  private requestQuarterEnd(): void {
+    if (this.mandatory || this.state.phase === 'ended' || document.querySelector('.dq-guide[open]')) return;
+    const s = this.state;
+    const dialog = el('dialog', 'dq-guide');
+    dialog.append(
+      el('h2', '', '确定结束本季？'),
+      el('p', '', `现金 ${formatMoney(s.cash)} · 精力 ${s.stats.energy} · 本季兼职 ${s.partTimeCountThisTurn ?? 0}/2`),
+      el('p', '', `预计生活费 ${formatMoney(quarterlyLivingCost(s, this.config))}，房租 ${formatMoney(quarterlyRent(s))}。兼职已到账，事件和经营另计。`),
+      el('p', '', '确认后开始扣费并自动保存，无法返回本季继续行动。'),
+      button('dq-outline', '取消，继续本季', () => dialog.close()),
+      button('dq-primary-btn', '确认结束本季', () => dialog.close('confirm')),
+    );
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      this.syncClockPause();
+      if (dialog.returnValue === 'confirm') this.handleAdvanceQuarter();
+    }, { once: true });
+    document.body.append(dialog);
+    this.clockIsPaused = true;
+    this.controller.setClockPaused?.(true);
+    dialog.showModal();
   }
 
   private handleAdvanceQuarter(choiceId?: string): void {

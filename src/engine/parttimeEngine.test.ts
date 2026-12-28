@@ -294,7 +294,7 @@ describe('performPartTimeJob 执行与事件结算', () => {
 
     const expectedPay = Math.round(5200 * (1 + 2 * 0.3));
     expect(res.state.partTimeCountThisTurn).toBe(1);
-    expect(res.state.partTimeIncomeThisTurn).toBe(expectedPay);
+    expect(res.state.partTimeIncomeThisTurn).toBe(expectedPay + 2800);
     expect(res.state.cash).toBe(5000 + expectedPay + 2800);
     expect(res.state.stats.energy).toBe(2);
     expect(res.state.skills.coding).toBe(3);

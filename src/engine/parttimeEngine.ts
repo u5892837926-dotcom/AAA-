@@ -46,13 +46,15 @@ function appendLog(
   };
 }
 
+export const PART_TIME_LIMIT = 2;
+
 export function checkPartTimeRequirements(
   state: GameState,
   config: GameConfigBundle,
   job: PartTimeDef,
 ): { ok: boolean; reason?: string } {
   const count = state.partTimeCountThisTurn ?? 0;
-  if (count >= 2) {
+  if (count >= PART_TIME_LIMIT) {
     return { ok: false, reason: '本季兼职已达上限（2/2）' };
   }
   if (state.stats.energy < job.energyCost) {
@@ -153,7 +155,11 @@ export function performPartTimeJob(
   for (const evt of job.events) {
     if (rng.next() < evt.probability) {
       eventNote = `｜突发：${evt.summary}`;
-      if (evt.cashDelta) next.cash += evt.cashDelta;
+      if (evt.cashDelta) {
+        next.cash += evt.cashDelta;
+        next.partTimeIncomeThisTurn = (next.partTimeIncomeThisTurn ?? 0) + evt.cashDelta;
+        next.statsSummary.totalEarned += Math.max(0, evt.cashDelta);
+      }
       if (evt.staminaDelta) {
         next.stats.stamina = clamp(
           next.stats.stamina + evt.staminaDelta,
@@ -199,11 +205,11 @@ export function performPartTimeJob(
   next = appendLog(
     next,
     'income',
-    `兼职「${job.name}」结算进账 ${formatMoney(pay)}${eventNote}`,
+    `兼职「${job.name}」结算进账 ${formatMoney(next.cash - state.cash)}${eventNote}`,
   );
   return {
     ok: true,
-    message: `兼职「${job.name}」进账 ${formatMoney(pay)}${eventNote ? '（触发小事件）' : ''}`,
+    message: `兼职「${job.name}」进账 ${formatMoney(next.cash - state.cash)}${eventNote ? '（触发小事件）' : ''}`,
     state: next,
   };
 }

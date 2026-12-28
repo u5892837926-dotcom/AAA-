@@ -75,6 +75,7 @@ export interface MinigameMeta {
 }
 
 export interface MinigameSettlementReport {
+  streetRideDetail?: string;
   grade: MinigameGrade;
   score: number;
   skipped: boolean;
