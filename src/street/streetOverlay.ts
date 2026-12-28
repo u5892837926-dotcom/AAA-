@@ -970,7 +970,9 @@ export class StreetOverlay {
       label = '返回东桥街';
     } else if (this.snapshot.nearHomeDoor) {
       const access = getHomeAccessStatus(this.state);
-      label = access.allowed ? '3号楼 · 进入出租屋（顶楼单间）' : '3号楼 · 未解锁（去2号楼找陈姐）';
+      label = access.allowed ? '3号楼 · 进入出租屋（顶楼单间）'
+        : access.status === 'arrears_locked' ? '3号楼 · 欠租锁门（去2号楼找陈姐）'
+        : '3号楼 · 未解锁（去2号楼找陈姐）';
     } else if (this.snapshot.room === 'home' && this.snapshot.canExitCafe) {
       label = '走出出租屋';
     } else if (this.snapshot.room === 'home' && this.snapshot.homeStation) {
@@ -1453,7 +1455,7 @@ export class StreetOverlay {
     );
     addHomeBtn(
       '衣柜日记本 · 立即存档',
-      '记录当前东桥街与出租屋状态至自动存档槽',
+      '保存租约与家具进度。继续游戏从东桥街山茶咖啡门前出发。',
       this.saveStatusText,
       () => {
         void this.save().then((ok) => {
@@ -1928,7 +1930,10 @@ export class StreetOverlay {
     });
     row.append(saveBtn, resetBtn);
 
-    body.append(advanceBtn, row, this.districtButton());
+    body.append(advanceBtn, row);
+    if (this.controller.sandbox)
+      body.append(el('div', 'dq-meta', '保存游戏进度。继续游戏从东桥街山茶咖啡门前出发，不保留站位。'));
+    body.append(this.districtButton());
 
     if (this.controller.side)
       body.append(
