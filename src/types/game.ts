@@ -1021,6 +1021,116 @@ export interface DayuArcState extends NpcArcBaseState<DayuArcBranch> {
   craftSessions?: number;
 }
 
+export type FloristArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_wholesale'
+  | 'resolved_split';
+
+export type FloristArcBranch = 'partner' | 'craft_only' | 'wholesale' | 'split';
+
+export interface FloristArcState extends NpcArcBaseState<FloristArcBranch> {
+  stage: FloristArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  wholesaleCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
+export type BooksArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_pirate'
+  | 'resolved_split';
+
+export type BooksArcBranch = 'partner' | 'craft_only' | 'pirate' | 'split';
+
+export interface BooksArcState extends NpcArcBaseState<BooksArcBranch> {
+  stage: BooksArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  pirateCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
+export type BakeryArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_oem'
+  | 'resolved_split';
+
+export type BakeryArcBranch = 'partner' | 'craft_only' | 'oem' | 'split';
+
+export interface BakeryArcState extends NpcArcBaseState<BakeryArcBranch> {
+  stage: BakeryArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  oemCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
+export type StoreArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_gray'
+  | 'resolved_split';
+
+export type StoreArcBranch = 'partner' | 'craft_only' | 'gray' | 'split';
+
+export interface StoreArcState extends NpcArcBaseState<StoreArcBranch> {
+  stage: StoreArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  grayCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
+export type FruitArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_smuggle'
+  | 'resolved_split';
+
+export type FruitArcBranch = 'partner' | 'craft_only' | 'smuggle' | 'split';
+
+export interface FruitArcState extends NpcArcBaseState<FruitArcBranch> {
+  stage: FruitArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  smuggleCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -1122,6 +1232,11 @@ export interface GameState {
   };
   zhouArc?: ZhouArcState;
   dayuArc?: DayuArcState;
+  floristArc?: FloristArcState;
+  booksArc?: BooksArcState;
+  bakeryArc?: BakeryArcState;
+  storeArc?: StoreArcState;
+  fruitArc?: FruitArcState;
   homeState?: HomeState;
   neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */

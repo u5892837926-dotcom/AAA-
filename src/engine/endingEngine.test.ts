@@ -347,3 +347,105 @@ describe('大宇三个小结局', () => {
     expect(resolveRetirementEnding(s, config).id).not.toMatch(/^ending_dayu_/);
   });
 });
+
+describe('东桥街五店店主小结局（段 1：林穗）', () => {
+  const cases = [
+    ['lin_ending_bloom', 'ending_lin_bloom', '南风常开', '那扇玻璃窗后头的花一直开着。'],
+    ['lin_ending_vase', 'ending_lin_vase', '窗台一枝', '窗台那只玻璃瓶就没空过。'],
+    ['lin_ending_wither', 'ending_lin_wither', '残花装箱', '留不住的鲜花最后都折进了旧纸箱。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+    const allFlags = cases.map(([f]) => f);
+    expect(
+      resolveRetirementEnding(
+        makeState({ netWorth: 16_000_000, reputation: 50, heat: 10, flags: allFlags }),
+        config,
+      ).id,
+    ).toBe('ending_tycoon');
+  });
+});
+
+describe('东桥街五店店主小结局（段 2：何老师）', () => {
+  const cases = [
+    ['he_ending_lamp', 'ending_he_lamp', '静读角的灯', '永远留着一张能安静读书的桌子。'],
+    ['he_ending_margin', 'ending_he_margin', '页边批注', '写在页边的提醒却一直管用。'],
+    ['he_ending_shutters', 'ending_he_shutters', '打包旧书', '再厚的一摞旧书也只能扎进记忆里。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});
+
+describe('东桥街五店店主小结局（段 3：许哲）', () => {
+  const cases = [
+    ['xu_ending_oven', 'ending_xu_oven', '晨炉常暖', '这条街的清晨就永远有口热面包吃。'],
+    ['xu_ending_starter', 'ending_xu_starter', '一罐老面', '有人接着喂，就不会断。'],
+    ['xu_ending_flour', 'ending_xu_flour', '冷掉的烤盘', '再好的老面也等不到下一炉火。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});
+
+describe('东桥街五店店主小结局（段 4：阿凯）', () => {
+  const cases = [
+    ['kai_ending_neon', 'ending_kai_neon', '青禾长明', '晚归的人心里就踏实。'],
+    ['kai_ending_ledger', 'ending_kai_ledger', '红蓝账本', '比什么口头承诺都牢靠。'],
+    ['kai_ending_clearance', 'ending_kai_clearance', '清仓告示', '最后都会写在清仓告示上。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});
+
+describe('东桥街五店店主小结局（段 5：老海）', () => {
+  const cases = [
+    ['hai_ending_orchard', 'ending_hai_orchard', '鲜果满筐', '这筐鲜果一年四季都沉甸甸的。'],
+    ['hai_ending_scale', 'ending_hai_scale', '准星杆秤', '走哪条街的秤都不会偏。'],
+    ['hai_ending_dock', 'ending_hai_dock', '封条空箱', '最后都换成了冷库门口的白封条。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});

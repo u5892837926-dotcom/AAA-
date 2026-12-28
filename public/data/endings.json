@@ -957,5 +957,215 @@
       ],
       "priority": 31
     }
+  },
+  {
+    "id": "ending_lin_bloom",
+    "title": "南风常开",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "合伙守店满两季，新换的玻璃窗后头一年四季都是鲜切花",
+    "epilogue": "你和林穗合资扩了冷库，没让那间花房被团购低价拖垮。头一季账面不算宽裕，两个人轮着天不亮去花卉市场挑枝，回店里一桶一桶换水。满两季后换了整面花艺玻璃窗，清晨水珠滚在石板上，整条街最先醒来的还是南风花房。退休那天路过门口，里面摆着当季白桔梗，窗框边挂着那块旧木牌。\n\n南风吹过东桥街口，那扇玻璃窗后头的花一直开着。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_bloom"
+      ],
+      "priority": 29
+    }
+  },
+  {
+    "id": "ending_lin_vase",
+    "title": "窗台一枝",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那把修枝剪后，花房窗台永远给你留着一枝新花",
+    "epilogue": "你没往花房投一分钱，只把插花的手艺和挑花的眼力留在了东桥街 1 号。每季一堂课、一班学徒，剪下来的尤加利枝叶落了一地青草香。林穗习惯把最耐放的那一枝插在靠窗的玻璃瓶里，谁问都说「有人订了」。后来学徒也出师开了小花摊，换季总不忘抱一束回来。\n\n手艺传开以后，窗台那只玻璃瓶就没空过。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_vase"
+      ],
+      "priority": 28
+    }
+  },
+  {
+    "id": "ending_lin_wither",
+    "title": "残花装箱",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "团长卷款、冷库空了一半，南风花房的木牌收进了纸箱",
+    "epilogue": "那阵社区团购喊得响亮，鲜花压不起时间，冷库一满账就乱。团长失联那天，林穗把蔫掉的花材一箱箱封好，店门口石板干了很久。后来她去邻城给园林公司画图，偶尔寄回一张压着干花的卡片，字迹还是当年价签上那样工整。街口早换了别家招牌，只有下雨天路过，好像还能闻见一点湿润的青草味。\n\n花季总会过去，留不住的鲜花最后都折进了旧纸箱。",
+    "condition": {
+      "requiredFlags": [
+        "lin_ending_wither"
+      ],
+      "priority": 27
+    }
+  },
+  {
+    "id": "ending_he_lamp",
+    "title": "静读角的灯",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "合伙守住东桥书局，静读角的台灯每晚亮到九点",
+    "epilogue": "你和何老师没去碰那批来路不明的冲刺卷，合资把旧书局改成了安静的自习旧书社。桌腿还是垫着旧报纸，台灯却多添了四盏。傍晚下班的人、备考的年轻人挤在靠窗两排，翻书声沙沙响。退休那天你路过东桥街 2 号，玻璃门里面依然亮着暖黄的光，书架最高那层摆着你当年买过的旧词典。\n\n只要静读角的灯还亮着，这条街就永远留着一张能安静读书的桌子。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_lamp"
+      ],
+      "priority": 28
+    }
+  },
+  {
+    "id": "ending_he_margin",
+    "title": "页边批注",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那本旧笔记后，每季一堂读书课没断过",
+    "epilogue": "你没投钱，只把读书与算账的门道留在了静读角。何老师送的那本旧笔记本边角磨白，你每季来讲一堂课，顺手在页边添几行新批注。后来街上开店的小年轻遇上合同坑，头一个想到的就是来东桥书局问一句。退休那年你把笔记摆回玻璃柜，扉页上写着两代人的字。\n\n好书翻旧了会卷边，写在页边的提醒却一直管用。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_margin"
+      ],
+      "priority": 27
+    }
+  },
+  {
+    "id": "ending_he_shutters",
+    "title": "打包旧书",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "旧书一捆捆扎好，东桥书局拉下了卷帘门",
+    "epilogue": "那阵影印教辅的风刮得急，账面好看没几天，查扣清单就贴到了门口。何老师默默把剩下干净的旧书用麻绳捆齐，门口挂了暂停营业。后来他搬去省城带外孙，东桥街 2 号换成了卖手机贴膜的铺面。偶尔从街口走过，你还是会下意识往里看一眼，好像那几张旧书桌还在原来的地方。\n\n卷帘门拉下来以后，再厚的一摞旧书也只能扎进记忆里。",
+    "condition": {
+      "requiredFlags": [
+        "he_ending_shutters"
+      ],
+      "priority": 26
+    }
+  },
+  {
+    "id": "ending_xu_oven",
+    "title": "晨炉常暖",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "双层窑炉换上了，每天六点半的麦香飘满东桥街",
+    "epilogue": "你和许哲合资守住了老面招牌，没有被低价预制面团拖进泥坑。清晨四点半和面，六点半第一炉吐司出炉，隔壁大宇过来提走第一盘碱水结。满两季后多开了扇透明橱窗，上学的小孩、赶早班的街坊排到门口。退休那年再经过东桥街 4 号，暖黄的炉火还在玻璃后面轻轻跳着。\n\n晨炉一直暖着，这条街的清晨就永远有口热面包吃。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_oven"
+      ],
+      "priority": 27
+    }
+  },
+  {
+    "id": "ending_xu_starter",
+    "title": "一罐老面",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那半罐老面种，每季一堂烘焙课从没间断",
+    "epilogue": "你没投一分钱，只接过许哲递来的半罐老面种。每季一堂烘焙课、一班学徒，揉面台上永远沾着一层细白面粉。后来年轻的帮厨出师在外头开了小面包店，临走前照样舀走了半勺引子。老面传了一代又一代，酸香还是当年那股踏实的味道。\n\n手艺和酵母一样，有人接着喂，就不会断。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_starter"
+      ],
+      "priority": 26
+    }
+  },
+  {
+    "id": "ending_xu_flour",
+    "title": "冷掉的烤盘",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "代工烂尾、发酵箱熄灯，烤盘叠回铁架最底层",
+    "epilogue": "网红预制代工的单子催得急，许哲咬牙签了下去，没熬到回款就碰上客户跑路。他一个人把烤盘刷得锃亮，拉下了发酵箱的闸门。后来他去了别家酒店西点房帮衬，东桥街 4 号再没飘出清晨六点半的麦香。偶尔傍晚路过隔壁王婶的摊子，风里只剩下煎烤的油烟味。\n\n烤盘一旦冷透，再好的老面也等不到下一炉火。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_flour"
+      ],
+      "priority": 25
+    }
+  },
+  {
+    "id": "ending_kai_neon",
+    "title": "青禾长明",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "青禾便利仓升级完成，门前灯牌每晚亮到十点半",
+    "epilogue": "你和阿凯没碰那批临期尾货，老老实实把青禾商店升级成了街坊便利仓。陈姐的租客常把钥匙和快递寄在柜台，夜归的人进门总能买到一瓶冰水或一包救急药。满两季后冷柜和驿站架都换了新的，账本清清爽爽。退休那年再走过东桥街 5 号，那块绿底白字的灯牌依然是整条街最后熄灯的地方。\n\n只要青禾的灯还亮着，晚归的人心里就踏实。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_neon"
+      ],
+      "priority": 26
+    }
+  },
+  {
+    "id": "ending_kai_ledger",
+    "title": "红蓝账本",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那本红蓝账本，青禾的进销账再没乱过一笔",
+    "epilogue": "你没投钱，只替阿凯守住了账本这关。每季一堂对账课、一班盘点班，红笔写支出、蓝笔写进项，折损和押金单据全贴在页脚。后来阿凯开了第二家社区小站，头一件事就是照着那本老账本抄表头。人走得远了，账清楚，心就不慌。\n\n红蓝两支笔划过的数字，比什么口头承诺都牢靠。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_ledger"
+      ],
+      "priority": 25
+    }
+  },
+  {
+    "id": "ending_kai_clearance",
+    "title": "清仓告示",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "临期尾货翻车，纸箱搬上人行道，门口贴起清仓红纸",
+    "epilogue": "阿凯到底是想走快路，吃进了那批临期尾货，抽检一来罚单退货压得小店喘不过气。清仓告示贴了半个月，纸箱码到门前马路牙子。后来他去邻区给连锁超市当理货主管，偶尔发条消息说「当初听你的就好了」。东桥街 5 号换了几拨租客，只有驿站铁架上还留着几道旧划痕。\n\n想省掉的每一分规矩，最后都会写在清仓告示上。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_clearance"
+      ],
+      "priority": 24
+    }
+  },
+  {
+    "id": "ending_hai_orchard",
+    "title": "鲜果满筐",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "正经冷链一车车直达，东桥果行鲜果满筐",
+    "epilogue": "你和老海拒绝了旧码头的灰色拼柜，合资走正经冷链直采，再配合刘站长的同城派送，天不亮第一车蜜橘、芒果、柚子就码齐在东桥街 6 号。老海腿疼的时候坐在矮凳上看着过秤，秤星一点不亏街坊。退休那年走过东桥街尾，满筐柑橘皮香混着清晨的水汽，还是当年的味道。\n\n只要走正经路，这筐鲜果一年四季都沉甸甸的。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_orchard"
+      ],
+      "priority": 25
+    }
+  },
+  {
+    "id": "ending_hai_scale",
+    "title": "准星杆秤",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下老海那杆铜秤，挑果议价的手艺传了一代",
+    "epilogue": "你没投钱，只接过老海擦得发亮的那杆准星铜秤。每季一堂挑果议价课、一班码头分拣班，不贪便宜也不缺斤少两。后来街口新开果摊的年轻人，拿货前总先摸摸果蒂、查查检疫章。老海笑着说，这规矩比他当年跑码头还严实。\n\n准星定稳了，走哪条街的秤都不会偏。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_scale"
+      ],
+      "priority": 24
+    }
+  },
+  {
+    "id": "ending_hai_dock",
+    "title": "封条空箱",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "灰色拼柜扣在码头，冷库门口只剩贴了封条的空箱",
+    "epilogue": "老海还是念着旧码头的交情，拼了那票没检疫章的急柜。临检一来，整车货扣在港口，冷库门口堆着贴了封条的空箱。后来他回老家养腿，东桥街 6 号的橘子再没码得像集装箱那么齐整。偶尔在黄昏路过，街口空荡荡的，再没人喊一声「刚到的蜜橘」。\n\n欠下的那页检疫章，最后都换成了冷库门口的白封条。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_dock"
+      ],
+      "priority": 23
+    }
   }
 ]
