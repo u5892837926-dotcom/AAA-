@@ -1041,5 +1041,47 @@
       ],
       "priority": 26
     }
+  },
+  {
+    "id": "ending_xu_oven",
+    "title": "晨炉常暖",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "双层窑炉换上了，每天六点半的麦香飘满东桥街",
+    "epilogue": "你和许哲合资守住了老面招牌，没有被低价预制面团拖进泥坑。清晨四点半和面，六点半第一炉吐司出炉，隔壁大宇过来提走第一盘碱水结。满两季后多开了扇透明橱窗，上学的小孩、赶早班的街坊排到门口。退休那年再经过东桥街 4 号，暖黄的炉火还在玻璃后面轻轻跳着。\n\n晨炉一直暖着，这条街的清晨就永远有口热面包吃。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_oven"
+      ],
+      "priority": 27
+    }
+  },
+  {
+    "id": "ending_xu_starter",
+    "title": "一罐老面",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那半罐老面种，每季一堂烘焙课从没间断",
+    "epilogue": "你没投一分钱，只接过许哲递来的半罐老面种。每季一堂烘焙课、一班学徒，揉面台上永远沾着一层细白面粉。后来年轻的帮厨出师在外头开了小面包店，临走前照样舀走了半勺引子。老面传了一代又一代，酸香还是当年那股踏实的味道。\n\n手艺和酵母一样，有人接着喂，就不会断。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_starter"
+      ],
+      "priority": 26
+    }
+  },
+  {
+    "id": "ending_xu_flour",
+    "title": "冷掉的烤盘",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "代工烂尾、发酵箱熄灯，烤盘叠回铁架最底层",
+    "epilogue": "网红预制代工的单子催得急，许哲咬牙签了下去，没熬到回款就碰上客户跑路。他一个人把烤盘刷得锃亮，拉下了发酵箱的闸门。后来他去了别家酒店西点房帮衬，东桥街 4 号再没飘出清晨六点半的麦香。偶尔傍晚路过隔壁王婶的摊子，风里只剩下煎烤的油烟味。\n\n烤盘一旦冷透，再好的老面也等不到下一炉火。",
+    "condition": {
+      "requiredFlags": [
+        "xu_ending_flour"
+      ],
+      "priority": 25
+    }
   }
 ]

@@ -161,7 +161,30 @@ import {
   sendGiftToBooksViaPhone,
   type BooksInteractionId,
 } from './booksArcEngine';
+import {
+  chooseBakeryOpportunityBranch,
+  clearBakeryUnreadNotice,
+  ensureBakeryArc,
+  evaluateBakeryArcOnQuarterAdvance,
+  getBakeryArcOverview,
+  getBakeryEarlyPay,
+  getBakeryOemCost,
+  getBakeryPartnerCost,
+  getBakeryRushPay,
+  getBakeryTeachPay,
+  hasBakeryDayuBacking,
+  interactWithBakery,
+  isBakeryCoverAvailable,
+  isBakeryCraftTeachingUnlocked,
+  isBakeryFinaleAvailable,
+  isBakeryNode2Available,
+  isBakeryNode4Available,
+  isBakeryOpportunityReady,
+  sendGiftToBakeryViaPhone,
+  type BakeryInteractionId,
+} from './bakeryArcEngine';
 import type {
+  BakeryArcBranch,
   BooksArcBranch,
   ChenArcBranch,
   DayuArcBranch,
@@ -708,6 +731,341 @@ export function getChenStreetActions(
     });
   }
   return chenActions;
+}
+
+/** 许哲（日和面包店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季烘焙课/带徒班 */
+export function getBakeryStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const arc = ensureBakeryArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  if (arc.stage === 'unmet') {
+    actions.push(
+      {
+        id: 'xu_meet_pack',
+        kind: 'shop',
+        label: '【清晨出炉】帮装第一炉吐司袋',
+        detail: '许哲：「烫手，你手脚利索。」',
+        costTag: '30 分钟 · 体力 -6',
+        rewardTag: '+¥60 · 许哲好感 +5',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'xu_meet_dough',
+        kind: 'shop',
+        label: '【清晨出炉】帮搬面粉袋看发酵箱',
+        detail: '麦香扑面而来，顺势和许师傅搭上话。',
+        costTag: '45 分钟 · 体力 -4',
+        rewardTag: '压力 -2 · 许哲好感 +6',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'xu_meet_buy',
+        kind: 'shop',
+        label: '【清晨出炉】买个刚出炉的碱水结',
+        detail: '趁热咬一口，顺便认识后厨老板。',
+        costTag: '10 分钟 · -¥25',
+        rewardTag: '体力 +6 · 压力 -2 · 许哲好感 +4',
+        disabled: state.cash < 25,
+        disabledReason: state.cash < 25 ? '需 ¥25' : undefined,
+      },
+    );
+  }
+
+  if (isBakeryNode2Available(state)) {
+    actions.push(
+      {
+        id: 'xu_node2_check',
+        kind: 'shop',
+        label: '【预制代工】陪看代工合同与保质期条款',
+        detail: '网红渠道想找许哲贴牌预制面包，账期拖三个月。',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '许哲好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'xu_node2_warn',
+        kind: 'shop',
+        label: '【预制代工】直说“贴牌预制把口碑做坏，别接”',
+        detail: '许哲拍拍面粉，没接话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '许哲好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'xu_node2_bet',
+        kind: 'shop',
+        label: '【预制代工】凑 ¥200 帮试烤一炉样品',
+        detail: '先看看对面结款爽不爽快。',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '许哲好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  if (isBakeryCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'xu_cover_early',
+        kind: 'shop',
+        label: '【后厨顶班】揉面早班',
+        detail: '看发酵箱、出头一炉吐司。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getBakeryEarlyPay(state))} · 许哲好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'xu_cover_rush',
+        kind: 'shop',
+        label: '【后厨顶班】晚高峰出炉打包班',
+        detail: '下班人流涌进面包房，切片装袋连轴转。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getBakeryRushPay(state))} · 许哲好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'xu_cover_neighbor',
+        kind: 'shop',
+        label: '【后厨顶班】喊周姨/马叔照看柜台',
+        detail: '下一季许哲会给你留一条热吐司。',
+        costTag: '20 分钟',
+        rewardTag: '许哲好感 +2 · 街坊好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  if (isBakeryNode4Available(state)) {
+    actions.push(
+      {
+        id: 'xu_node4_contract',
+        kind: 'shop',
+        label: '【设备分期】逐条算设备分期与原料绑定账',
+        detail: '违约金比烤箱还贵，帮他捋清楚。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '许哲好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'xu_node4_loan',
+        kind: 'shop',
+        label: '【设备分期】借 ¥500 修旧烤箱劝守老面',
+        detail: '「熟客认的是老面味。」',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '许哲好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'xu_node4_rumor',
+        kind: 'shop',
+        label: '【设备分期】传代工跑路风声',
+        detail: hasBakeryDayuBacking(state)
+          ? '大宇递来实锤：对面代工已拖欠两家货款。'
+          : '把外头听到的风声告诉许哲。',
+        costTag: '30 分钟',
+        rewardTag: hasBakeryDayuBacking(state)
+          ? '许哲好感 +3 · 大宇实锤（判定提前 1 季）'
+          : '许哲好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'xu_node4_follow',
+        kind: 'shop',
+        label: '【设备分期】跟投 ¥1,000 订新烤炉',
+        detail: '一起赌这单代工。',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '许哲好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  if (arc.stage === 'opportunity_ready' || isBakeryOpportunityReady(state)) {
+    const notReady = arc.stage !== 'opportunity_ready';
+    const partnerCost = getBakeryPartnerCost(state);
+    const oemCost = getBakeryOemCost(state);
+    actions.push(
+      {
+        id: 'xu_branch_partner',
+        kind: 'career',
+        label: '【老面招牌与扩张】合资换双层窑炉守店',
+        detail: `出 ${formatMoney(partnerCost)} 和许哲守住老面招牌：每季分红 ¥300（满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 许哲好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由许哲正式开口'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'xu_branch_craft_only',
+        kind: 'career',
+        label: '【老面招牌与扩张】不投钱，只学老面烘焙',
+        detail: '每季 1 次烘焙课 + 带徒班 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '许哲好感 +6 · 厨艺 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由许哲正式开口' : undefined,
+      },
+      {
+        id: 'xu_branch_oem',
+        kind: 'career',
+        label: '【老面招牌与扩张】跟风签网红预制烘焙代工',
+        detail: '第 1 季有纸面账款，满 1 季判定烂尾：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(oemCost)}`,
+        rewardTag: '许哲好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < oemCost,
+        disabledReason: notReady
+          ? '推至下季由许哲正式开口'
+          : state.cash < oemCost
+            ? `需 ${formatMoney(oemCost)}`
+            : undefined,
+      },
+      {
+        id: 'xu_branch_split',
+        kind: 'career',
+        label: '【老面招牌与扩张】切割各干各的',
+        detail: '「这单我不跟着冒风险。」',
+        costTag: '免费',
+        rewardTag: '许哲好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由许哲正式开口' : undefined,
+      },
+    );
+  }
+
+  if (isBakeryFinaleAvailable(state)) {
+    if (arc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'xu_finale_a_expand',
+          kind: 'shop',
+          label: '【面包房收束】追加 ¥1,000 添出炉橱窗',
+          detail: '每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「晨炉常暖」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'xu_finale_a_hold',
+          kind: 'shop',
+          label: '【面包房收束】守住老窑炉，不扩',
+          detail: '晨炉常暖。',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「晨炉常暖」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'xu_finale_b_accept',
+          kind: 'shop',
+          label: '【面包房收束】收下半罐老面种，每季回来上课',
+          detail: '解锁每季 1 次烘焙课 + 1 班烘焙带徒班。',
+          costTag: '免费',
+          rewardTag: '结局「一罐老面」',
+          disabled: false,
+        },
+        {
+          id: 'xu_finale_b_decline',
+          kind: 'shop',
+          label: '【面包房收束】婉拒，只当熟客',
+          detail: '早起照常买个碱水结。',
+          costTag: '免费',
+          rewardTag: '许哲好感 +2',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'oem') {
+      actions.push(
+        {
+          id: 'xu_finale_c_help',
+          kind: 'shop',
+          label: '【面包房收束】陪他清理代工烂尾追尾款',
+          detail: '追回一部分损失。',
+          costTag: '体力 -6',
+          rewardTag: `许哲好感 +6 · 追回 ¥1,000–2,000${hasBakeryDayuBacking(state) ? '（大宇证词再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'xu_finale_c_ignore',
+          kind: 'shop',
+          label: '【面包房收束】不掺和',
+          detail: '许哲一个人熄了发酵箱的灯。',
+          costTag: '免费',
+          rewardTag: '许哲好感 -2 · 结局「冷掉的烤盘」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'split') {
+      actions.push(
+        {
+          id: 'xu_finale_d_toast',
+          kind: 'shop',
+          label: '【面包房收束】买走最后一袋切片吐司说声保重',
+          detail: '许哲点了点头。',
+          costTag: '免费',
+          rewardTag: '许哲好感 +4 · 结局「冷掉的烤盘」',
+          disabled: false,
+        },
+        {
+          id: 'xu_finale_d_cold',
+          kind: 'shop',
+          label: '【面包房收束】走过门口没停',
+          detail: '第二天烤炉再没点亮。',
+          costTag: '免费',
+          rewardTag: '许哲好感 -2 · 结局「冷掉的烤盘」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  if (isBakeryCraftTeachingUnlocked(state)) {
+    if ((visited.xu_teach_bake ?? -1) !== state.turn) {
+      actions.push({
+        id: 'xu_teach_bake',
+        kind: 'study',
+        label: '【烘焙课】在日和后厨上一堂烘焙课',
+        detail: '每季一次：喂老面、控炉温。',
+        costTag: '45 分钟',
+        rewardTag: '厨艺 +1 · 压力 -5 · 许哲好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.xu_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'xu_teach_class',
+        kind: 'shop',
+        label: '【烘焙带徒班】带一班学徒',
+        detail: '每季一班：教新人揉面成型。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getBakeryTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
 }
 
 /** 何老师（东桥书局店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季读书课/账务讲习 */
@@ -2231,6 +2589,7 @@ export function getStreetShopActions(
 
       return [
         ...extra,
+        ...getBakeryStreetActions(state, config),
         getPartTimeView(
           state,
           config,
@@ -2825,6 +3184,24 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'rihe_bakery') {
+    if (actionId.startsWith('xu_')) {
+      const xuBranchByAction: Record<string, BakeryArcBranch | undefined> = {
+        xu_branch_partner: 'partner',
+        xu_branch_craft_only: 'craft_only',
+        xu_branch_oem: 'oem',
+        xu_branch_split: 'split',
+      };
+      const kBranch = xuBranchByAction[actionId];
+      const res = kBranch
+        ? chooseBakeryOpportunityBranch(state, config, kBranch, rng)
+        : interactWithBakery(state, config, actionId as BakeryInteractionId, rng);
+      return {
+        ok: res.ok,
+        message: res.message,
+        cashDelta: res.state.cash - prevCash,
+        state: res.state,
+      };
+    }
     if (actionId === 'wang_help_prep') {
       return finish(interactWithWang(state, config, 'wang_help_prep'));
     }
@@ -3008,6 +3385,7 @@ export {
   clearDayuUnreadNotice as clearStreetDayuUnread,
   clearFloristUnreadNotice as clearStreetFloristUnread,
   clearBooksUnreadNotice as clearStreetBooksUnread,
+  clearBakeryUnreadNotice as clearStreetBakeryUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
@@ -3015,7 +3393,37 @@ export {
   getDayuArcOverview,
   getFloristArcOverview,
   getBooksArcOverview,
+  getBakeryArcOverview,
 };
+
+export function chooseStreetBakeryBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: BakeryArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseBakeryOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetBakeryGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToBakeryViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetBooksBranch(
   state: GameState,
@@ -3283,6 +3691,10 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: florist.state, notice: null }
       : evaluateBooksArcOnQuarterAdvance(florist.state, config);
+  const bakery =
+    raw.phase === 'ended'
+      ? { state: books.state, notice: null }
+      : evaluateBakeryArcOnQuarterAdvance(books.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
@@ -3291,9 +3703,10 @@ export function advanceStreetQuarter(
   const dayuDelta = dayu.state.cash - zhou.state.cash;
   const floristDelta = florist.state.cash - dayu.state.cash;
   const booksDelta = books.state.cash - florist.state.cash;
+  const bakeryDelta = bakery.state.cash - books.state.cash;
   const next = recordChange(
     settled,
-    books.state,
+    bakery.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
@@ -3303,20 +3716,22 @@ export function advanceStreetQuarter(
       { turn, label: '大宇 · 班次与分红', amount: dayuDelta, dividend: dayuDelta >= 0 },
       { turn, label: '林穗 · 班次与分红', amount: floristDelta, dividend: floristDelta >= 0 },
       { turn, label: '何老师 · 班次与分红', amount: booksDelta, dividend: booksDelta >= 0 },
+      { turn, label: '许哲 · 班次与分红', amount: bakeryDelta, dividend: bakeryDelta >= 0 },
     ].map((r) =>
       r.amount < 0 &&
       !r.label.startsWith('陈姐') &&
       !r.label.startsWith('老周') &&
       !r.label.startsWith('大宇') &&
       !r.label.startsWith('林穗') &&
-      !r.label.startsWith('何老师')
+      !r.label.startsWith('何老师') &&
+      !r.label.startsWith('许哲')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice, bakery.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

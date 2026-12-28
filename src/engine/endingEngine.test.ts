@@ -392,3 +392,22 @@ describe('东桥街五店店主小结局（段 2：何老师）', () => {
     }
   });
 });
+
+describe('东桥街五店店主小结局（段 3：许哲）', () => {
+  const cases = [
+    ['xu_ending_oven', 'ending_xu_oven', '晨炉常暖', '这条街的清晨就永远有口热面包吃。'],
+    ['xu_ending_starter', 'ending_xu_starter', '一罐老面', '有人接着喂，就不会断。'],
+    ['xu_ending_flour', 'ending_xu_flour', '冷掉的烤盘', '再好的老面也等不到下一炉火。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});
