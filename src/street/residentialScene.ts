@@ -43,7 +43,7 @@ export interface ResidentialDrawParams {
   neighbors: readonly ResidentialNeighborRender[];
   heroUmbrella: number;
   heroScale: number;
-  drawNeighborUmbrella: (id: NeighborNpcId) => void;
+  drawNeighborUmbrella: (n: ResidentialNeighborRender, column: number) => (() => void) | undefined;
   materials: {
     paving: HTMLImageElement;
     tile: HTMLImageElement;
@@ -1116,13 +1116,16 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         g.fill();
         if (n.img.naturalWidth) {
           const moving = n.spriteKey === 'elder' && n.activity.includes('太极');
-          const { frame } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
+          const { frame, column } = streetPose(n.img, n.facing, moving ? nowMs * 0.015 : 0, moving);
           g.imageSmoothingEnabled = false;
           const sway = moving ? Math.sin(nowMs * 0.0025) * 1.5 : 0;
-          g.drawImage(frame, -15 + sway, -PERSON * NEIGHBOR_SCALE, 30, PERSON * NEIGHBOR_SCALE);
+          g.save();
           g.translate(sway, 0);
-          g.scale(n.facing === 'left' ? -NEIGHBOR_SCALE : NEIGHBOR_SCALE, NEIGHBOR_SCALE);
-          params.drawNeighborUmbrella(n.id);
+          g.scale(NEIGHBOR_SCALE, NEIGHBOR_SCALE);
+          const paintGrip = params.drawNeighborUmbrella(n, column);
+          g.drawImage(frame, -15 / NEIGHBOR_SCALE, -PERSON, 30 / NEIGHBOR_SCALE, PERSON);
+          paintGrip?.();
+          g.restore();
         }
         g.restore();
       },

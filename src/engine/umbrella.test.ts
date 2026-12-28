@@ -4,6 +4,7 @@ import {
   stepStaggeredUmbrella,
   stepUmbrella,
   umbrellaPose,
+  heldUmbrella,
 } from './umbrella';
 
 describe('umbrella actions', () => {
@@ -62,4 +63,18 @@ describe('umbrella actions', () => {
     expect(s.progress).toBeLessThan(before);
     expect(s.progress).toBeGreaterThan(0);
   });
+});
+
+it('anchors the grip to each facing and gait column without swinging the open canopy', () => {
+  for (const facing of ['down','up','left','right'] as const) {
+    const idle = heldUmbrella(1, facing);
+    for (let column = 0; column <= 8; column++) {
+      const pose = heldUmbrella(1, facing, column);
+      expect(pose.tipX).toBe(idle.tipX);
+      expect(pose.handY).toBeGreaterThanOrEqual(-14);
+      expect(heldUmbrella(.4, facing, column).handX).toBe(pose.handX);
+    }
+  }
+  expect(heldUmbrella(1,'down',0,30 / 1.15).handX * 1.15).toBeCloseTo(-7.5);
+  expect(heldUmbrella(1,'up').handX).toBe(6);
 });
