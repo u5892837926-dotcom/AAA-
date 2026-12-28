@@ -696,26 +696,58 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         const u = projX(cx, wy);
         const v = projY(wy);
         shade(u, v, 48, 8, 0.42);
-        // Twin T-posts
-        rect(u - 36, v - 48, 3, 48, '#53585e');
-        rect(u + 33, v - 48, 3, 48, '#53585e');
-        rect(u - 40, v - 48, 80, 3, '#8d969d');
-        // Swaying laundry items
-        const colors = ri === 0
-          ? ['#d66b52', '#f2e8d4', '#5c8ca6', '#e6c572']
-          : ['#7aa088', '#e8dfd0', '#c76878', '#526f90'];
+        // Galvanised uprights sit in two chipped concrete feet.
+        for (const dx of [-36, 34]) {
+          box(cx + dx - 4, wy + 4, 10, 8, 4, '#746d63', '#b8ab94', '#524e48');
+          rect(u + dx, v - 49, 3, 48, '#43444a');
+          rect(u + dx + 1, v - 49, 1, 45, '#b8c2bb');
+          rect(u + dx - 1, v - 45, 5, 3, '#ad6941');
+        }
+        rect(u - 40, v - 49, 80, 4, '#444750');
+        rect(u - 40, v - 49, 80, 1.5, '#cfcbc0');
+        const colors = ri ? ['#6ca997','#f4dec1','#ce6376','#425d87'] :
+          ['#df7255','#466f92','#f5e8cd','#e4af50'];
         for (let k = 0; k < 4; k++) {
-          const sway = Math.round(Math.sin(nowMs * 0.0022 + k * 1.1 + ri) * (rain ? 3 : 1.5));
-          const sx = u - 29 + k * 16;
-          rect(sx, v - 45, 12, 4, '#4e4844');
-          g.beginPath();
-          g.moveTo(sx, v - 44);
-          g.lineTo(sx + 12, v - 44);
-          g.lineTo(sx + 12 + sway, v - 22 + (k % 2) * 4);
-          g.lineTo(sx + sway, v - 22 + (k % 2) * 4);
-          g.closePath();
-          g.fillStyle = colors[k];
-          g.fill();
+          const sway = Math.sin(nowMs * 0.0022 + k * 1.1 + ri) * (rain ? 3 : 1.5);
+          const kind = (k + ri) % 4;
+          g.save();
+          g.translate(u - 25 + k * 17, v - 46);
+          g.transform(1, 0, sway / 26, 1, 0, 0);
+          const cloth = colors[k];
+          if (kind === 0 || kind === 3) {
+            // Hanger, sleeves, ribbed collar, cuffs and pocket.
+            line(0, -2, 0, 4, '#433d39', 1);
+            line(-7, 7, 0, 3, '#463832', 1);
+            line(0, 3, 7, 7, '#463832', 1);
+            rect(-7, 6, 14, 17, '#553735');
+            rect(-9, 7, 18, 7, cloth);
+            rect(-6, 5, 12, 17, cloth);
+            rect(-3, 5, 6, 2, '#553735');
+            rect(-2, 7, 4, 1, '#fff2d9');
+            rect(-9, 12, 3, 1, '#fff0c2');
+            rect(6, 12, 3, 1, '#fff0c2');
+            rect(-6, 10, 2, 12, '#38233544');
+            rect(2, 10, 3, 3, '#fff0cc90');
+            if (kind === 3) for (const y of [14, 17, 20]) rect(-6, y, 12, 1, '#fff2cf');
+          } else if (kind === 1) {
+            rect(-7, 1, 14, 9, cloth);
+            rect(-7, 2, 14, 2, '#25284373');
+            for (const x of [-7, 1]) {
+              rect(x, 8, 6, 21, cloth);
+              rect(x, 5, 1.5, 24, '#29203666');
+              rect(x + 1, 26, 5, 2, '#adcadd');
+              rect(x + 2, 5, 3, 2, '#fff1d940');
+            }
+          } else {
+            rect(-7, 1, 14, 24, cloth);
+            rect(-7, 2, 2, 23, '#623f483d');
+            rect(2, 2, 2, 22, '#ffffff55');
+            for (const y of [4, 20, 22]) rect(-7, y, 14, 1, '#678892');
+            for (let x = -7; x < 7; x += 3) rect(x, 25, 1, 2, cloth);
+          }
+          if (kind === 1 || kind === 2)
+            for (const x of [-5, 4]) rect(x, -4, 2, 7, '#da984f');
+          g.restore();
         }
       },
     });
@@ -772,32 +804,67 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       // Courtyard shade tree
       shade(projX(cx - 38, wy - 20), projY(wy - 20), 68, 20, 0.5);
       drawProp(0, projX(cx - 38, wy - 20), projY(wy - 20), 116, 126);
-      // Stone round table + 4 stools + Xiangqi board
-      shade(u, v + 2, 42, 11, 0.45);
-      for (const [dx, dy] of [[-26, -6], [26, -6], [-18, 12], [20, 12]]) {
-        rect(u + dx - 7, v + dy - 12, 14, 12, '#8b8a82');
-        g.fillStyle = '#c8c4b8';
+      // Paired stone drums, with a recessed base under each polished seat.
+      const oval = (x: number, y: number, a: number, b: number, color: string) => {
         g.beginPath();
-        g.ellipse(u + dx, v + dy - 12, 8, 4, 0, 0, Math.PI * 2);
+        g.ellipse(u + x, v + y, a, b, 0, 0, Math.PI * 2);
+        g.fillStyle = color;
         g.fill();
+      };
+      const stool = (x: number, y: number) => {
+        oval(x - 2, y, 11, 4, '#30272c72');
+        oval(x, y - 2, 8, 4, '#68645d');
+        rect(u + x - 6, v + y - 13, 12, 11, '#878278');
+        rect(u + x + 2, v + y - 11, 3, 8, '#afa998');
+        oval(x, y - 11, 9, 5, '#59534e');
+        oval(x, y - 13, 9, 5, '#cfc6b4');
+        oval(x, y - 14, 7, 3, '#e7ddc6');
+      };
+      shade(u, v + 4, 48, 14, 0.55);
+      stool(-30, -8);
+      stool(30, -8);
+      oval(0, 0, 13, 5, '#78736b');
+      rect(u - 8, v - 22, 16, 22, '#736e67');
+      rect(u + 1, v - 18, 6, 17, '#a59e8d');
+      oval(0, -19, 28, 14, '#58544c');
+      oval(0, -21, 28, 14, '#a19583');
+      oval(0, -24, 28, 14, '#ded5be');
+      // Inlaid board on the same ground plane as the paving, with an open river.
+      g.save();
+      g.translate(u, v - 24);
+      g.transform(1, 0, .36, .62, 0, 0);
+      rect(-15, -16, 30, 33, '#77462b');
+      rect(-14, -15, 28, 30, '#eabf7b');
+      const ink = '#775035';
+      for (let y = -13.5; y <= 13.5; y += 3) line(-12, y, 12, y, ink, .65);
+      for (let x = -12; x <= 12; x += 3) {
+        line(x, -13.5, x, -1.5, ink, .6);
+        line(x, 1.5, x, 13.5, ink, .6);
       }
-      rect(u - 7, v - 22, 14, 22, '#7d7b74');
-      g.fillStyle = '#cec9bc';
-      g.beginPath();
-      g.ellipse(u, v - 22, 24, 11, 0, 0, Math.PI * 2);
-      g.fill();
-      // Xiangqi board grid
-      rect(u - 12, v - 28, 24, 12, '#d9b574');
-      g.strokeStyle = '#5c3c22';
-      g.lineWidth = 0.8;
-      g.strokeRect(u - 11, v - 27, 22, 10);
-      line(u - 11, v - 22, u + 11, v - 22, '#5c3c22', 0.8);
-      for (let gx = -6; gx <= 6; gx += 4) line(u + gx, v - 27, u + gx, v - 17, '#5c3c22', 0.6);
-      // Vintage radio + enamel mug
-      rect(u + 14, v - 32, 9, 7, '#6b3b28');
-      rect(u + 15, v - 30, 5, 3, '#e5d4a6');
-      rect(u - 18, v - 28, 5, 5, '#f2eee4');
-      rect(u - 18, v - 28, 5, 1.5, '#3d6ea2');
+      for (const side of [-1, 1]) {
+        line(-3, side * 13.5, 3, side * 7.5, ink, .7);
+        line(3, side * 13.5, -3, side * 7.5, ink, .7);
+      }
+      g.restore();
+      for (const [x,y,red] of [[0,-13.5,0],[-9,-7.5,0],[9,-10.5,0],[6,1.5,0],
+        [-6,1.5,1],[0,13.5,1],[9,7.5,1],[-12,7.5,1],[-3,-7.5,1]]) {
+        const dx = x + .36 * y, dy = .62 * y;
+        oval(dx, dy, 2.2, 1.6, '#63361f');
+        oval(dx, dy - 1, 2.1, 1.5, '#fff1bf');
+        oval(dx, dy - 1, 1.3, 1, red ? '#c42f21' : '#202431');
+      }
+      // Enamel tea mug and a transistor radio with dial and aerial.
+      rect(u - 26, v - 28, 4, 5, '#38485c');
+      rect(u - 24, v - 31, 6, 9, '#fff7dc');
+      oval(-21, -31, 3.6, 2, '#365886');
+      oval(-21, -31, 2.4, 1, '#966039');
+      line(u + 23, v - 33, u + 28, v - 45, '#4c4945', 1);
+      box(cx + 15, wy, 11, 5, 9, '#743d29', '#ad6740', '#533125', 24);
+      rect(u + 16, v - 32, 9, 2, '#ffd892');
+      for (let x = 16; x < 22; x += 2) rect(u + x, v - 29, 1, 4, '#291f24');
+      oval(24, -27, 1.3, 1.3, '#d4b692');
+      stool(-19, 15);
+      stool(21, 15);
       textAt('下棋点', u, v - 42, 10, '#fff2cf');
     },
   });
