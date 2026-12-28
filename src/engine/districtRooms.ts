@@ -3,6 +3,48 @@ import type { InteriorRenderInput } from './interiorRenderer';
 import { brush as b, bindStreet } from '../street';
 import { figure } from './districtRenderer';
 import { districtSigns, projectHD, roomGrid, zoomHD } from './districtLayout';
+import type { RoomSceneRenderer } from './rooms/roomPrimitives';
+import { renderHospitalRoom } from './rooms/hospitalScene';
+import { renderBarRoom } from './rooms/barScene';
+import { renderDeliveryHubRoom } from './rooms/deliveryHubScene';
+import {
+  renderCbdOfficeRoom,
+  renderCityPlazaRoom,
+  renderCommercialStreetRoom,
+  renderDockSuburbRoom,
+  renderIndustrialParkRoom,
+  renderPoliceStationRoom,
+  renderTrainingCenterRoom,
+  renderUniversityTownRoom,
+} from './rooms/businessRooms';
+import {
+  renderClubRoom,
+  renderLowResidenceRoom,
+  renderParkRoom,
+  renderStadiumRoom,
+  renderUpscaleResidenceRoom,
+  renderWasteYardRoom,
+} from './rooms/livingRooms';
+
+export const ROOM_RENDERERS: Record<string, RoomSceneRenderer> = {
+  hospital: renderHospitalRoom,
+  bar: renderBarRoom,
+  delivery_hub: renderDeliveryHubRoom,
+  cbd_office: renderCbdOfficeRoom,
+  police_station: renderPoliceStationRoom,
+  university_town: renderUniversityTownRoom,
+  industrial_park: renderIndustrialParkRoom,
+  dock_suburb: renderDockSuburbRoom,
+  commercial_street: renderCommercialStreetRoom,
+  training_center: renderTrainingCenterRoom,
+  city_plaza: renderCityPlazaRoom,
+  club: renderClubRoom,
+  waste_yard: renderWasteYardRoom,
+  upscale_residence: renderUpscaleResidenceRoom,
+  low_residence: renderLowResidenceRoom,
+  park: renderParkRoom,
+  stadium: renderStadiumRoom,
+};
 
 const {
   rect,
@@ -56,6 +98,11 @@ export function renderDistrictRoom(
   ty: number,
   wet: boolean,
 ) {
+  const custom = ROOM_RENDERERS[f.interior.id];
+  if (custom) {
+    custom(f, tx, ty, wet);
+    return;
+  }
   const { ctx: g, interior: room, timeSec: t } = f;
   bindStreet(g, t, f.dayPhase, wet, true);
   const tea = room.id === 'old_town',

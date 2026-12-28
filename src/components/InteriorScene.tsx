@@ -161,6 +161,7 @@ export const InteriorScene: React.FC<InteriorSceneProps> = ({
       facing: 'up',
     };
     walkRef.current.active = false;
+    camera.current = null;
     setOpenNpcId(null);
     setShowShopModal(false);
     const rolled = rollIndoorSurpriseEvent(state, location, getRngFromState(state));
