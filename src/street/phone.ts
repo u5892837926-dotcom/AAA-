@@ -1,8 +1,8 @@
-import {portraitAsset} from './paperPortrait';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { formatMoney } from '../engine/formatters';
 import { getPhoneContacts, sendContactGift } from '../engine/phoneEngine';
 import { hasInventoryItem } from '../engine/inventoryEngine';
+import { portraitAsset } from './paperPortrait';
 import {
   getStreetShopActions,
   executeStreetShopAction,
