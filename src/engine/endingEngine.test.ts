@@ -411,3 +411,22 @@ describe('东桥街五店店主小结局（段 3：许哲）', () => {
     }
   });
 });
+
+describe('东桥街五店店主小结局（段 4：阿凯）', () => {
+  const cases = [
+    ['kai_ending_neon', 'ending_kai_neon', '青禾长明', '晚归的人心里就踏实。'],
+    ['kai_ending_ledger', 'ending_kai_ledger', '红蓝账本', '比什么口头承诺都牢靠。'],
+    ['kai_ending_clearance', 'ending_kai_clearance', '清仓告示', '最后都会写在清仓告示上。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});

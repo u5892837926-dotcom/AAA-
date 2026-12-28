@@ -183,6 +183,28 @@ import {
   sendGiftToBakeryViaPhone,
   type BakeryInteractionId,
 } from './bakeryArcEngine';
+import {
+  chooseStoreOpportunityBranch,
+  clearStoreUnreadNotice,
+  ensureStoreArc,
+  evaluateStoreArcOnQuarterAdvance,
+  getStoreArcOverview,
+  getStoreDayPay,
+  getStoreGrayCost,
+  getStoreNightPay,
+  getStorePartnerCost,
+  getStoreTeachPay,
+  hasStoreZhouBacking,
+  interactWithStore,
+  isStoreCoverAvailable,
+  isStoreCraftTeachingUnlocked,
+  isStoreFinaleAvailable,
+  isStoreNode2Available,
+  isStoreNode4Available,
+  isStoreOpportunityReady,
+  sendGiftToStoreViaPhone,
+  type StoreInteractionId,
+} from './storeArcEngine';
 import type {
   BakeryArcBranch,
   BooksArcBranch,
@@ -190,6 +212,7 @@ import type {
   DayuArcBranch,
   FloristArcBranch,
   LiuArcBranch,
+  StoreArcBranch,
   WangArcBranch,
   ZhouArcBranch,
 } from '../types/game';
@@ -731,6 +754,341 @@ export function getChenStreetActions(
     });
   }
   return chenActions;
+}
+
+/** 阿凯（青禾商店店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季对账课/盘点班 */
+export function getStoreStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const arc = ensureStoreArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  if (arc.stage === 'unmet') {
+    actions.push(
+      {
+        id: 'kai_meet_stock',
+        kind: 'shop',
+        label: '【盘点货架】帮理整排饮料货架',
+        detail: '阿凯：「够麻利，下回到货还喊你。」',
+        costTag: '30 分钟 · 体力 -6',
+        rewardTag: '+¥60 · 阿凯好感 +5',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'kai_meet_audit',
+        kind: 'shop',
+        label: '【盘点货架】帮他把乱账对清一页',
+        detail: '阿凯的进销本子记得乱，顺手帮他捋顺。',
+        costTag: '45 分钟 · 体力 -3',
+        rewardTag: '压力 -2 · 阿凯好感 +6',
+        disabled: state.stats.stamina < 3,
+        disabledReason: state.stats.stamina < 3 ? '体力不足' : undefined,
+      },
+      {
+        id: 'kai_meet_drink',
+        kind: 'shop',
+        label: '【盘点货架】买两瓶冰水坐门口聊行情',
+        detail: '顺势和阿凯混个脸熟。',
+        costTag: '10 分钟 · -¥20',
+        rewardTag: '压力 -3 · 阿凯好感 +4',
+        disabled: state.cash < 20,
+        disabledReason: state.cash < 20 ? '需 ¥20' : undefined,
+      },
+    );
+  }
+
+  if (isStoreNode2Available(state)) {
+    actions.push(
+      {
+        id: 'kai_node2_check',
+        kind: 'shop',
+        label: '【临期尾货群】陪查供货商质检与退货单',
+        detail: '批发群推了批低价饮料，标都快蹭掉了。',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '阿凯好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'kai_node2_warn',
+        kind: 'shop',
+        label: '【临期尾货群】直说“临期改码出事要封店，别碰”',
+        detail: '阿凯把手机扣在柜台上，没接话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '阿凯好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'kai_node2_bet',
+        kind: 'shop',
+        label: '【临期尾货群】借 ¥200 试拿一箱样品测销路',
+        detail: '先拿一箱看看回头客反应。',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '阿凯好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  if (isStoreCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'kai_cover_day',
+        kind: 'shop',
+        label: '【商店顶班】白班收银理货',
+        detail: '扫码收银、代收快递。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getStoreDayPay(state))} · 阿凯好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'kai_cover_night',
+        kind: 'shop',
+        label: '【商店顶班】夜班补货快递高峰',
+        detail: '晚上下班人流扎堆，补货拆箱忙到打烊。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getStoreNightPay(state))} · 阿凯好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'kai_cover_neighbor',
+        kind: 'shop',
+        label: '【商店顶班】找马叔/周姨替看收银台',
+        detail: '下一季阿凯会给你留一袋宵夜零食。',
+        costTag: '20 分钟',
+        rewardTag: '阿凯好感 +2 · 街坊好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  if (isStoreNode4Available(state)) {
+    actions.push(
+      {
+        id: 'kai_node4_contract',
+        kind: 'shop',
+        label: '【前置仓邀约】逐条算扣点、押金与损耗账',
+        detail: '平台扣点狠，损耗全归小店兜底。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '阿凯好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'kai_node4_loan',
+        kind: 'shop',
+        label: '【前置仓邀约】借 ¥500 补常销日用品劝稳街坊盘',
+        detail: '「把熟客留住，比折腾前置仓稳。」',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '阿凯好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'kai_node4_rumor',
+        kind: 'shop',
+        label: '【前置仓邀约】传尾货改标查处风声',
+        detail: hasStoreZhouBacking(state)
+          ? '老周递来实锤：改标尾货窝点昨晚刚被端。'
+          : '提醒阿凯最近查改标尾货盯得紧。',
+        costTag: '30 分钟',
+        rewardTag: hasStoreZhouBacking(state)
+          ? '阿凯好感 +3 · 老周实锤（判定提前 1 季）'
+          : '阿凯好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'kai_node4_follow',
+        kind: 'shop',
+        label: '【前置仓邀约】跟投 ¥1,000 囤爆款礼盒',
+        detail: '节前冲一波销量。',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '阿凯好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  if (arc.stage === 'opportunity_ready' || isStoreOpportunityReady(state)) {
+    const notReady = arc.stage !== 'opportunity_ready';
+    const partnerCost = getStorePartnerCost(state);
+    const grayCost = getStoreGrayCost(state);
+    actions.push(
+      {
+        id: 'kai_branch_partner',
+        kind: 'career',
+        label: '【青禾升级】合资升级街坊便利仓',
+        detail: `出 ${formatMoney(partnerCost)} 和阿凯升级便利仓：每季分红 ¥300（满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 阿凯好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由阿凯正式开口'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'kai_branch_craft_only',
+        kind: 'career',
+        label: '【青禾升级】不投钱，只当账务理货顾问',
+        detail: '每季 1 次对账课 + 盘点班 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '阿凯好感 +6 · 财务 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由阿凯正式开口' : undefined,
+      },
+      {
+        id: 'kai_branch_gray',
+        kind: 'career',
+        label: '【青禾升级】跟风吃临期尾货冲量',
+        detail: '第 1 季有纸面利差，满 1 季判定抽检：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(grayCost)}`,
+        rewardTag: '阿凯好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < grayCost,
+        disabledReason: notReady
+          ? '推至下季由阿凯正式开口'
+          : state.cash < grayCost
+            ? `需 ${formatMoney(grayCost)}`
+            : undefined,
+      },
+      {
+        id: 'kai_branch_split',
+        kind: 'career',
+        label: '【青禾升级】切割各算各账',
+        detail: '「这批货我不跟你分。」',
+        costTag: '免费',
+        rewardTag: '阿凯好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由阿凯正式开口' : undefined,
+      },
+    );
+  }
+
+  if (isStoreFinaleAvailable(state)) {
+    if (arc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'kai_finale_a_expand',
+          kind: 'shop',
+          label: '【商店收束】追加 ¥1,000 升级驿站冷柜',
+          detail: '每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「青禾长明」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'kai_finale_a_hold',
+          kind: 'shop',
+          label: '【商店收束】守住便利小店，不扩',
+          detail: '青禾长明。',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「青禾长明」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'kai_finale_b_accept',
+          kind: 'shop',
+          label: '【商店收束】收下红蓝账本，每季回来对账',
+          detail: '解锁每季 1 次对账课 + 1 班盘点班。',
+          costTag: '免费',
+          rewardTag: '结局「红蓝账本」',
+          disabled: false,
+        },
+        {
+          id: 'kai_finale_b_decline',
+          kind: 'shop',
+          label: '【商店收束】婉拒，只当常客',
+          detail: '常来买瓶冰汽水就行。',
+          costTag: '免费',
+          rewardTag: '阿凯好感 +2',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'gray') {
+      actions.push(
+        {
+          id: 'kai_finale_c_help',
+          kind: 'shop',
+          label: '【商店收束】陪他清理退货向供货商追责',
+          detail: '追回一部分损失。',
+          costTag: '体力 -6',
+          rewardTag: `阿凯好感 +6 · 追回 ¥1,000–2,000${hasStoreZhouBacking(state) ? '（老周实锤再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'kai_finale_c_ignore',
+          kind: 'shop',
+          label: '【商店收束】不掺和',
+          detail: '阿凯一个人搬清仓纸箱。',
+          costTag: '免费',
+          rewardTag: '阿凯好感 -2 · 结局「清仓告示」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'split') {
+      actions.push(
+        {
+          id: 'kai_finale_d_soda',
+          kind: 'shop',
+          label: '【商店收束】放下一罐冰汽水说声保重',
+          detail: '阿凯笑了笑，说下回再一起算账。',
+          costTag: '免费',
+          rewardTag: '阿凯好感 +4 · 结局「清仓告示」',
+          disabled: false,
+        },
+        {
+          id: 'kai_finale_d_cold',
+          kind: 'shop',
+          label: '【商店收束】没有进门',
+          detail: '第二天青禾贴出清仓告示。',
+          costTag: '免费',
+          rewardTag: '阿凯好感 -2 · 结局「清仓告示」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  if (isStoreCraftTeachingUnlocked(state)) {
+    if ((visited.kai_teach_ledger ?? -1) !== state.turn) {
+      actions.push({
+        id: 'kai_teach_ledger',
+        kind: 'study',
+        label: '【对账课】在青禾商店上一堂对账课',
+        detail: '每季一次：理清进销存与毛利账。',
+        costTag: '45 分钟',
+        rewardTag: '财务 +1 · 压力 -5 · 阿凯好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.kai_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'kai_teach_class',
+        kind: 'shop',
+        label: '【盘点班】带一班盘点班',
+        detail: '每季一班：教新人核货清库。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getStoreTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
 }
 
 /** 许哲（日和面包店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季烘焙课/带徒班 */
@@ -2405,6 +2763,7 @@ export function getStreetShopActions(
       return [
         ...room,
         ...chenActions,
+        ...getStoreStreetActions(state, config),
         upgrade,
         getPartTimeView(
           state,
@@ -3136,6 +3495,24 @@ export function executeStreetShopAction(
     if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
   }
   if (shopId === 'qinghe_store') {
+    if (actionId.startsWith('kai_')) {
+      const kaiBranchByAction: Record<string, StoreArcBranch | undefined> = {
+        kai_branch_partner: 'partner',
+        kai_branch_craft_only: 'craft_only',
+        kai_branch_gray: 'gray',
+        kai_branch_split: 'split',
+      };
+      const sBranch = kaiBranchByAction[actionId];
+      const res = sBranch
+        ? chooseStoreOpportunityBranch(state, config, sBranch, rng)
+        : interactWithStore(state, config, actionId as StoreInteractionId, rng);
+      return {
+        ok: res.ok,
+        message: res.message,
+        cashDelta: res.state.cash - prevCash,
+        state: res.state,
+      };
+    }
     if (actionId.startsWith('chen_')) {
       const branchByAction: Record<string, ChenArcBranch | undefined> = {
         chen_branch_contract: 'contract',
@@ -3386,6 +3763,7 @@ export {
   clearFloristUnreadNotice as clearStreetFloristUnread,
   clearBooksUnreadNotice as clearStreetBooksUnread,
   clearBakeryUnreadNotice as clearStreetBakeryUnread,
+  clearStoreUnreadNotice as clearStreetStoreUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
@@ -3394,7 +3772,37 @@ export {
   getFloristArcOverview,
   getBooksArcOverview,
   getBakeryArcOverview,
+  getStoreArcOverview,
 };
+
+export function chooseStreetStoreBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: StoreArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseStoreOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetStoreGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToStoreViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetBakeryBranch(
   state: GameState,
@@ -3695,6 +4103,10 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: books.state, notice: null }
       : evaluateBakeryArcOnQuarterAdvance(books.state, config);
+  const store =
+    raw.phase === 'ended'
+      ? { state: bakery.state, notice: null }
+      : evaluateStoreArcOnQuarterAdvance(bakery.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
@@ -3704,9 +4116,10 @@ export function advanceStreetQuarter(
   const floristDelta = florist.state.cash - dayu.state.cash;
   const booksDelta = books.state.cash - florist.state.cash;
   const bakeryDelta = bakery.state.cash - books.state.cash;
+  const storeDelta = store.state.cash - bakery.state.cash;
   const next = recordChange(
     settled,
-    bakery.state,
+    store.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
@@ -3717,6 +4130,7 @@ export function advanceStreetQuarter(
       { turn, label: '林穗 · 班次与分红', amount: floristDelta, dividend: floristDelta >= 0 },
       { turn, label: '何老师 · 班次与分红', amount: booksDelta, dividend: booksDelta >= 0 },
       { turn, label: '许哲 · 班次与分红', amount: bakeryDelta, dividend: bakeryDelta >= 0 },
+      { turn, label: '阿凯 · 班次与分红', amount: storeDelta, dividend: storeDelta >= 0 },
     ].map((r) =>
       r.amount < 0 &&
       !r.label.startsWith('陈姐') &&
@@ -3724,14 +4138,15 @@ export function advanceStreetQuarter(
       !r.label.startsWith('大宇') &&
       !r.label.startsWith('林穗') &&
       !r.label.startsWith('何老师') &&
-      !r.label.startsWith('许哲')
+      !r.label.startsWith('许哲') &&
+      !r.label.startsWith('阿凯')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice, bakery.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice, bakery.notice, store.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

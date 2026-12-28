@@ -1083,5 +1083,47 @@
       ],
       "priority": 25
     }
+  },
+  {
+    "id": "ending_kai_neon",
+    "title": "青禾长明",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "青禾便利仓升级完成，门前灯牌每晚亮到十点半",
+    "epilogue": "你和阿凯没碰那批临期尾货，老老实实把青禾商店升级成了街坊便利仓。陈姐的租客常把钥匙和快递寄在柜台，夜归的人进门总能买到一瓶冰水或一包救急药。满两季后冷柜和驿站架都换了新的，账本清清爽爽。退休那年再走过东桥街 5 号，那块绿底白字的灯牌依然是整条街最后熄灯的地方。\n\n只要青禾的灯还亮着，晚归的人心里就踏实。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_neon"
+      ],
+      "priority": 26
+    }
+  },
+  {
+    "id": "ending_kai_ledger",
+    "title": "红蓝账本",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下那本红蓝账本，青禾的进销账再没乱过一笔",
+    "epilogue": "你没投钱，只替阿凯守住了账本这关。每季一堂对账课、一班盘点班，红笔写支出、蓝笔写进项，折损和押金单据全贴在页脚。后来阿凯开了第二家社区小站，头一件事就是照着那本老账本抄表头。人走得远了，账清楚，心就不慌。\n\n红蓝两支笔划过的数字，比什么口头承诺都牢靠。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_ledger"
+      ],
+      "priority": 25
+    }
+  },
+  {
+    "id": "ending_kai_clearance",
+    "title": "清仓告示",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "临期尾货翻车，纸箱搬上人行道，门口贴起清仓红纸",
+    "epilogue": "阿凯到底是想走快路，吃进了那批临期尾货，抽检一来罚单退货压得小店喘不过气。清仓告示贴了半个月，纸箱码到门前马路牙子。后来他去邻区给连锁超市当理货主管，偶尔发条消息说「当初听你的就好了」。东桥街 5 号换了几拨租客，只有驿站铁架上还留着几道旧划痕。\n\n想省掉的每一分规矩，最后都会写在清仓告示上。",
+    "condition": {
+      "requiredFlags": [
+        "kai_ending_clearance"
+      ],
+      "priority": 24
+    }
   }
 ]
