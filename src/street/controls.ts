@@ -52,6 +52,7 @@ export const defaults = {
   scale: 100,
   font: 16,
   pin: false,
+  phoneLock: "",
   reduced: false,
   notifications: true,
   preview: true,

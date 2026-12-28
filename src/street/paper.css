@@ -124,3 +124,8 @@ dialog.dq-intro{width:100vw;height:100dvh;max-width:none;max-height:none;padding
 .ride-stage .ride-receipt.minigame-report-card :is(.ride-grade,.ride-pay,.ride-pay span) {
   color: #873d13 !important;
 }
+
+.dq-pin{display:grid;gap:10px;padding:14px;margin:12px;background:var(--fiber);border:var(--rule);border-radius:var(--r)}
+.dq-pin input{color:var(--ink);font:inherit;text-align:center;letter-spacing:.2em;padding:10px;background:var(--sheet);border:1px solid var(--edge);min-width:0}
+#street-ui .dq-panel.dq-phone .dq-pin .dq-cta{color:var(--ink)!important;text-shadow:none;background:var(--gold)!important}
+.dq-pin p:empty{display:none}
