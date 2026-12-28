@@ -205,12 +205,35 @@ import {
   sendGiftToStoreViaPhone,
   type StoreInteractionId,
 } from './storeArcEngine';
+import {
+  chooseFruitOpportunityBranch,
+  clearFruitUnreadNotice,
+  ensureFruitArc,
+  evaluateFruitArcOnQuarterAdvance,
+  getFruitArcOverview,
+  getFruitDawnPay,
+  getFruitMarketPay,
+  getFruitPartnerCost,
+  getFruitSmuggleCost,
+  getFruitTeachPay,
+  hasFruitZhouBacking,
+  interactWithFruit,
+  isFruitCoverAvailable,
+  isFruitCraftTeachingUnlocked,
+  isFruitFinaleAvailable,
+  isFruitNode2Available,
+  isFruitNode4Available,
+  isFruitOpportunityReady,
+  sendGiftToFruitViaPhone,
+  type FruitInteractionId,
+} from './fruitArcEngine';
 import type {
   BakeryArcBranch,
   BooksArcBranch,
   ChenArcBranch,
   DayuArcBranch,
   FloristArcBranch,
+  FruitArcBranch,
   LiuArcBranch,
   StoreArcBranch,
   WangArcBranch,
@@ -754,6 +777,341 @@ export function getChenStreetActions(
     });
   }
   return chenActions;
+}
+
+/** 老海（东桥果行店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季挑果议价课/码头分拣班 */
+export function getFruitStreetActions(
+  state: GameState,
+  _config?: GameConfigBundle,
+): StreetShopActionView[] {
+  const arc = ensureFruitArc(state);
+  const visited = state.npcVisitedTurns ?? {};
+  const actions: StreetShopActionView[] = [];
+
+  if (arc.stage === 'unmet') {
+    actions.push(
+      {
+        id: 'hai_meet_crate',
+        kind: 'shop',
+        label: '【天亮卸橘箱】帮搬一车鲜橘进库',
+        detail: '老海：「码得齐整，像在码头干过的。」',
+        costTag: '30 分钟 · 体力 -6',
+        rewardTag: '+¥60 · 老海好感 +5',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'hai_meet_sort',
+        kind: 'shop',
+        label: '【天亮卸橘箱】帮挑烂果分等级装箱',
+        detail: '挑出磕碰果子，按个头重新码箱。',
+        costTag: '45 分钟 · 体力 -3',
+        rewardTag: '压力 -2 · 老海好感 +6',
+        disabled: state.stats.stamina < 3,
+        disabledReason: state.stats.stamina < 3 ? '体力不足' : undefined,
+      },
+      {
+        id: 'hai_meet_buy',
+        kind: 'shop',
+        label: '【天亮卸橘箱】称两斤蜜橘边剥边聊',
+        detail: '顺势认识这位码头退下来的老海。',
+        costTag: '10 分钟 · -¥25',
+        rewardTag: '体力 +5 · 压力 -2 · 老海好感 +4',
+        disabled: state.cash < 25,
+        disabledReason: state.cash < 25 ? '需 ¥25' : undefined,
+      },
+    );
+  }
+
+  if (isFruitNode2Available(state)) {
+    actions.push(
+      {
+        id: 'hai_node2_check',
+        kind: 'shop',
+        label: '【港口拼柜】陪核对提单与检疫章',
+        detail: '旧码头熟人拉老海拼一柜进口果，少了页检疫证明。',
+        costTag: '60 分钟 · 体力 -4 · 压力 +2',
+        rewardTag: '老海好感 +4',
+        disabled: state.stats.stamina < 4,
+        disabledReason: state.stats.stamina < 4 ? '体力不足' : undefined,
+      },
+      {
+        id: 'hai_node2_warn',
+        kind: 'shop',
+        label: '【港口拼柜】直说“没检疫章的拼柜扣一车全白干”',
+        detail: '老海抽了口烟，没接话。',
+        costTag: '10 分钟 · 压力 -1',
+        rewardTag: '老海好感 -3',
+        disabled: false,
+      },
+      {
+        id: 'hai_node2_bet',
+        kind: 'shop',
+        label: '【港口拼柜】借 ¥200 帮试拼两箱进口果',
+        detail: '先看看走货和成色。',
+        costTag: '10 分钟 · -¥200',
+        rewardTag: '老海好感 +6',
+        disabled: state.cash < 200,
+        disabledReason: state.cash < 200 ? '需 ¥200' : undefined,
+      },
+    );
+  }
+
+  if (isFruitCoverAvailable(state)) {
+    actions.push(
+      {
+        id: 'hai_cover_dawn',
+        kind: 'shop',
+        label: '【果行顶班】清晨卸果称重班',
+        detail: '冷链到货过秤入库。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getFruitDawnPay(state))} · 老海好感 +4`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'hai_cover_market',
+        kind: 'shop',
+        label: '【果行顶班】傍晚批零高峰班',
+        detail: '下班买果子的街坊排满秤前。',
+        costTag: '180 分钟 · -1 精力 · -10 体力 · 压力 +3',
+        rewardTag: `班次费 +${formatMoney(getFruitMarketPay(state))} · 老海好感 +6`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      },
+      {
+        id: 'hai_cover_neighbor',
+        kind: 'shop',
+        label: '【果行顶班】喊秦伯/马叔搭手看果摊',
+        detail: '下一季老海会塞给你一袋鲜果。',
+        costTag: '20 分钟',
+        rewardTag: '老海好感 +2 · 街坊好感 +1',
+        disabled: false,
+      },
+    );
+  }
+
+  if (isFruitNode4Available(state)) {
+    actions.push(
+      {
+        id: 'hai_node4_contract',
+        kind: 'shop',
+        label: '【旧码头来电】逐条核对冷链清关与货损条款',
+        detail: '非正规拼柜出事一分不赔，还得吃罚单。',
+        costTag: '90 分钟 · 体力 -6 · 压力 +1',
+        rewardTag: '老海好感 +8 · 节点 5 合资成本 -¥1,000',
+        disabled: state.stats.stamina < 6,
+        disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+      },
+      {
+        id: 'hai_node4_loan',
+        kind: 'shop',
+        label: '【旧码头来电】借 ¥500 付冷库电费劝走正经货',
+        detail: '「守着正经冷链，睡得踏实。」',
+        costTag: '10 分钟 · -¥500',
+        rewardTag: '老海好感 +5 · 压力 -2',
+        disabled: state.cash < 500,
+        disabledReason: state.cash < 500 ? '需 ¥500' : undefined,
+      },
+      {
+        id: 'hai_node4_rumor',
+        kind: 'shop',
+        label: '【旧码头来电】把码头查缉风声告诉他',
+        detail: hasFruitZhouBacking(state)
+          ? '老周递来实锤：这批水货拼柜已在临检名单里。'
+          : '提醒老海码头查得紧。',
+        costTag: '30 分钟',
+        rewardTag: hasFruitZhouBacking(state)
+          ? '老海好感 +3 · 老周实锤（判定提前 1 季）'
+          : '老海好感 +3',
+        disabled: false,
+      },
+      {
+        id: 'hai_node4_follow',
+        kind: 'shop',
+        label: '【旧码头来电】跟投 ¥1,000 拼一票急柜',
+        detail: '一起押这一趟急柜。',
+        costTag: '10 分钟 · -¥1,000',
+        rewardTag: '老海好感 +10 · 压力 +5',
+        disabled: state.cash < 1000,
+        disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+      },
+    );
+  }
+
+  if (arc.stage === 'opportunity_ready' || isFruitOpportunityReady(state)) {
+    const notReady = arc.stage !== 'opportunity_ready';
+    const partnerCost = getFruitPartnerCost(state);
+    const smuggleCost = getFruitSmuggleCost(state);
+    actions.push(
+      {
+        id: 'hai_branch_partner',
+        kind: 'career',
+        label: '【冷链与拼柜】合资建正经冷链直采',
+        detail: `出 ${formatMoney(partnerCost)} 和老海做正经冷链：每季分红 ¥300（满 2 季且好感 ≥70 后 ¥500）。`,
+        costTag: `-${formatMoney(partnerCost)}`,
+        rewardTag: '每季分红 ¥300–500 · 老海好感 +12',
+        disabled: notReady || state.cash < partnerCost,
+        disabledReason: notReady
+          ? '推至下季由老海给准话'
+          : state.cash < partnerCost
+            ? `需 ${formatMoney(partnerCost)}`
+            : undefined,
+      },
+      {
+        id: 'hai_branch_craft_only',
+        kind: 'career',
+        label: '【冷链与拼柜】不投钱，只学选果议价眼力',
+        detail: '每季 1 次挑果议价课 + 码头分拣班 ¥60–160。',
+        costTag: '免费',
+        rewardTag: '老海好感 +6 · 谈判 ≥3 再 +1',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由老海给准话' : undefined,
+      },
+      {
+        id: 'hai_branch_smuggle',
+        kind: 'career',
+        label: '【冷链与拼柜】跟旧码头熟人走灰色拼柜',
+        detail: '第 1 季有纸面账款，满 1 季判定扣柜：热度 ≥3 或随机 <0.35 → 损失 ¥2,000–5,000、热度 +2。',
+        costTag: `-${formatMoney(smuggleCost)}`,
+        rewardTag: '老海好感 +8 · 压力 +4 · 高风险',
+        disabled: notReady || state.cash < smuggleCost,
+        disabledReason: notReady
+          ? '推至下季由老海给准话'
+          : state.cash < smuggleCost
+            ? `需 ${formatMoney(smuggleCost)}`
+            : undefined,
+      },
+      {
+        id: 'hai_branch_split',
+        kind: 'career',
+        label: '【冷链与拼柜】切割各走各道',
+        detail: '「码头的浑水我不趟。」',
+        costTag: '免费',
+        rewardTag: '老海好感 -10 · 压力 -2',
+        disabled: notReady,
+        disabledReason: notReady ? '推至下季由老海给准话' : undefined,
+      },
+    );
+  }
+
+  if (isFruitFinaleAvailable(state)) {
+    if (arc.branch === 'partner') {
+      actions.push(
+        {
+          id: 'hai_finale_a_expand',
+          kind: 'shop',
+          label: '【果行收束】追加 ¥1,000 添双温冷链柜',
+          detail: '每季分红 ¥300 → 满 2 季后 ¥500。',
+          costTag: '-¥1,000',
+          rewardTag: '每季分红 ¥500 · 结局「鲜果满筐」',
+          disabled: state.cash < 1000,
+          disabledReason: state.cash < 1000 ? '需 ¥1,000' : undefined,
+        },
+        {
+          id: 'hai_finale_a_hold',
+          kind: 'shop',
+          label: '【果行收束】守住冷链筐，不扩',
+          detail: '鲜果满筐。',
+          costTag: '免费',
+          rewardTag: '每季分红 ¥300 · 结局「鲜果满筐」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'craft_only') {
+      actions.push(
+        {
+          id: 'hai_finale_b_accept',
+          kind: 'shop',
+          label: '【果行收束】收下准星铜秤，每季回来学艺',
+          detail: '解锁每季 1 次挑果议价课 + 1 班码头分拣班。',
+          costTag: '免费',
+          rewardTag: '结局「准星杆秤」',
+          disabled: false,
+        },
+        {
+          id: 'hai_finale_b_decline',
+          kind: 'shop',
+          label: '【果行收束】婉拒，只当熟客',
+          detail: '常来称蜜橘就行。',
+          costTag: '免费',
+          rewardTag: '老海好感 +2',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'smuggle') {
+      actions.push(
+        {
+          id: 'hai_finale_c_help',
+          kind: 'shop',
+          label: '【果行收束】陪他跑扣柜核验与申诉',
+          detail: '追回一部分货损。',
+          costTag: '体力 -6',
+          rewardTag: `老海好感 +6 · 追回 ¥1,000–2,000${hasFruitZhouBacking(state) ? '（老周实锤再 +¥500）' : ''}`,
+          disabled: state.stats.stamina < 6,
+          disabledReason: state.stats.stamina < 6 ? '体力不足' : undefined,
+        },
+        {
+          id: 'hai_finale_c_ignore',
+          kind: 'shop',
+          label: '【果行收束】不掺和',
+          detail: '冷库门口贴着封条空箱。',
+          costTag: '免费',
+          rewardTag: '老海好感 -2 · 结局「封条空箱」',
+          disabled: false,
+        },
+      );
+    } else if (arc.branch === 'split') {
+      actions.push(
+        {
+          id: 'hai_finale_d_orange',
+          kind: 'shop',
+          label: '【果行收束】称走最后一袋蜜橘说声保重',
+          detail: '老海照旧给你多添了一个。',
+          costTag: '免费',
+          rewardTag: '老海好感 +4 · 结局「封条空箱」',
+          disabled: false,
+        },
+        {
+          id: 'hai_finale_d_cold',
+          kind: 'shop',
+          label: '【果行收束】绕开果行门口',
+          detail: '第二天东桥果行挂出歇业牌。',
+          costTag: '免费',
+          rewardTag: '老海好感 -2 · 结局「封条空箱」',
+          disabled: false,
+        },
+      );
+    }
+  }
+
+  if (isFruitCraftTeachingUnlocked(state)) {
+    if ((visited.hai_teach_grade ?? -1) !== state.turn) {
+      actions.push({
+        id: 'hai_teach_grade',
+        kind: 'study',
+        label: '【挑果议价课】在果行上一堂挑果议价课',
+        detail: '每季一次：摸果蒂、核提单、练议价。',
+        costTag: '45 分钟',
+        rewardTag: '谈判 +1 · 压力 -5 · 老海好感 +4',
+        disabled: false,
+      });
+    }
+    if ((visited.hai_teach_class ?? -1) !== state.turn) {
+      actions.push({
+        id: 'hai_teach_class',
+        kind: 'shop',
+        label: '【码头分拣班】带一班码头分拣班',
+        detail: '每季一班：教新人分级装箱。',
+        costTag: '180 分钟 · -1 精力 · -8 体力 · 压力 +2',
+        rewardTag: `班次费 +${formatMoney(getFruitTeachPay(state))}`,
+        disabled: state.stats.energy < 1,
+        disabledReason: state.stats.energy < 1 ? '精力不足' : undefined,
+      });
+    }
+  }
+
+  return actions;
 }
 
 /** 阿凯（青禾商店店主）跨季度长线：节点 1–6、4 分支抉择、分支 b 每季对账课/盘点班 */
@@ -2733,6 +3091,7 @@ export function getStreetShopActions(
       return [
         getPartTimeView(state,config,'village_porter','fruit_porter','帮忙卸果箱','把今天到货的箱子搬进库房，按搬运散工日结。',wangMods.partTimePayMultiplier,ptTag),
         getItemBuyView(state,config,'tea_gift_box','fruit_tea','买茶叶礼盒','随果篮搭售的街坊伴手礼。'),
+        ...getFruitStreetActions(state, config),
       ];
     case 'qinghe_store': {
       const offer = streetPackOffer(state, config);
@@ -3490,6 +3849,24 @@ export function executeStreetShopAction(
   }
 
   if (shopId === 'dongqiao_fruit') {
+    if (actionId.startsWith('hai_')) {
+      const haiBranchByAction: Record<string, FruitArcBranch | undefined> = {
+        hai_branch_partner: 'partner',
+        hai_branch_craft_only: 'craft_only',
+        hai_branch_smuggle: 'smuggle',
+        hai_branch_split: 'split',
+      };
+      const frBranch = haiBranchByAction[actionId];
+      const res = frBranch
+        ? chooseFruitOpportunityBranch(state, config, frBranch, rng)
+        : interactWithFruit(state, config, actionId as FruitInteractionId, rng);
+      return {
+        ok: res.ok,
+        message: res.message,
+        cashDelta: res.state.cash - prevCash,
+        state: res.state,
+      };
+    }
     if (actionId === 'fruit_porter') return applyWorkBonusAndArc(
       performPartTimeJob(state,config,'village_porter',rng), '搬运果箱', wangMods.partTimePayMultiplier);
     if (actionId === 'fruit_tea') return finish(buyShopItem(state, config, 'tea_gift_box'));
@@ -3764,6 +4141,7 @@ export {
   clearBooksUnreadNotice as clearStreetBooksUnread,
   clearBakeryUnreadNotice as clearStreetBakeryUnread,
   clearStoreUnreadNotice as clearStreetStoreUnread,
+  clearFruitUnreadNotice as clearStreetFruitUnread,
   getWangArcOverview,
   getLiuArcOverview,
   getChenArcOverview,
@@ -3773,7 +4151,37 @@ export {
   getBooksArcOverview,
   getBakeryArcOverview,
   getStoreArcOverview,
+  getFruitArcOverview,
 };
+
+export function chooseStreetFruitBranch(
+  state: GameState,
+  config: GameConfigBundle,
+  branch: FruitArcBranch,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = chooseFruitOpportunityBranch(state, config, branch);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
+
+export function sendStreetFruitGift(
+  state: GameState,
+  config: GameConfigBundle,
+): StreetActionResult {
+  const prevCash = state.cash;
+  const res = sendGiftToFruitViaPhone(state, config);
+  return {
+    ok: res.ok,
+    message: res.message,
+    cashDelta: res.state.cash - prevCash,
+    state: res.state,
+  };
+}
 
 export function chooseStreetStoreBranch(
   state: GameState,
@@ -4107,6 +4515,10 @@ export function advanceStreetQuarter(
     raw.phase === 'ended'
       ? { state: bakery.state, notice: null }
       : evaluateStoreArcOnQuarterAdvance(bakery.state, config);
+  const fruit =
+    raw.phase === 'ended'
+      ? { state: store.state, notice: null }
+      : evaluateFruitArcOnQuarterAdvance(store.state, config);
   const turn = settled.turn;
   const wangDelta = wang.state.cash - raw.cash;
   const liuDelta = liu.state.cash - wang.state.cash;
@@ -4117,9 +4529,10 @@ export function advanceStreetQuarter(
   const booksDelta = books.state.cash - florist.state.cash;
   const bakeryDelta = bakery.state.cash - books.state.cash;
   const storeDelta = store.state.cash - bakery.state.cash;
+  const fruitDelta = fruit.state.cash - store.state.cash;
   const next = recordChange(
     settled,
-    store.state,
+    fruit.state,
     '跨季调整',
     [
       { turn, label: '王婶 · 分红与补贴', amount: wangDelta, dividend: true },
@@ -4131,6 +4544,7 @@ export function advanceStreetQuarter(
       { turn, label: '何老师 · 班次与分红', amount: booksDelta, dividend: booksDelta >= 0 },
       { turn, label: '许哲 · 班次与分红', amount: bakeryDelta, dividend: bakeryDelta >= 0 },
       { turn, label: '阿凯 · 班次与分红', amount: storeDelta, dividend: storeDelta >= 0 },
+      { turn, label: '老海 · 班次与分红', amount: fruitDelta, dividend: fruitDelta >= 0 },
     ].map((r) =>
       r.amount < 0 &&
       !r.label.startsWith('陈姐') &&
@@ -4139,14 +4553,15 @@ export function advanceStreetQuarter(
       !r.label.startsWith('林穗') &&
       !r.label.startsWith('何老师') &&
       !r.label.startsWith('许哲') &&
-      !r.label.startsWith('阿凯')
+      !r.label.startsWith('阿凯') &&
+      !r.label.startsWith('老海')
         ? { ...r, label: r.label.split(' · ')[0] + ' · 关系损失', dividend: false }
         : r.amount < 0
           ? { ...r, dividend: false }
           : r,
     ),
   );
-  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice, bakery.notice, store.notice].filter(
+  const notes = [wang.notice, liu.notice, chen.notice, zhou.notice, dayu.notice, florist.notice, books.notice, bakery.notice, store.notice, fruit.notice].filter(
     (s): s is string => !!s,
   );
   return result(finishReport(settled, next, notes), '季度结算', notes.join(' ｜ ') || null);

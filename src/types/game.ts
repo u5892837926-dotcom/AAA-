@@ -1109,6 +1109,28 @@ export interface StoreArcState extends NpcArcBaseState<StoreArcBranch> {
   craftSessions?: number;
 }
 
+export type FruitArcStage =
+  | 'unmet'
+  | 'acquainted'
+  | 'opportunity_ready'
+  | 'resolved_partner'
+  | 'resolved_craft_only'
+  | 'resolved_smuggle'
+  | 'resolved_split';
+
+export type FruitArcBranch = 'partner' | 'craft_only' | 'smuggle' | 'split';
+
+export interface FruitArcState extends NpcArcBaseState<FruitArcBranch> {
+  stage: FruitArcStage;
+  totalEarned: number;
+  nodesDone: string[];
+  partnerExpanded?: boolean;
+  smuggleCollapsed?: boolean;
+  paperDividendTotal?: number;
+  finaleChoice?: 'a' | 'b';
+  craftSessions?: number;
+}
+
 export interface StreetAccount {
   turn: number;
   cash: number;
@@ -1214,6 +1236,7 @@ export interface GameState {
   booksArc?: BooksArcState;
   bakeryArc?: BakeryArcState;
   storeArc?: StoreArcState;
+  fruitArc?: FruitArcState;
   homeState?: HomeState;
   neighborState?: NeighborState;
   /** 路线经营账本：累计收益（毛收入，退赔罚没不冲减）、经营季度数、收手回合 */

@@ -14,6 +14,7 @@ import {
   getBooksArcOverview,
   getBakeryArcOverview,
   getStoreArcOverview,
+  getFruitArcOverview,
   sendStreetWangGift,
   sendStreetLiuGift,
   sendStreetChenGift,
@@ -23,6 +24,7 @@ import {
   sendStreetBooksGift,
   sendStreetBakeryGift,
   sendStreetStoreGift,
+  sendStreetFruitGift,
 } from '../engine/streetSession';
 import { STREET_EXTRA_SHOPKEEPERS } from '../data/shopkeepers';
 import { getNpcFavorability, getNpcFavorabilityTier } from '../engine/npcEngine';
@@ -167,6 +169,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     getBooksArcOverview(s, c),
     getBakeryArcOverview(s, c),
     getStoreArcOverview(s, c),
+    getFruitArcOverview(s, c),
   ];
   const giftSenders: Record<string, typeof sendStreetWangGift> = {
     auntie_wang: sendStreetWangGift,
@@ -178,6 +181,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     teacher_he: sendStreetBooksGift,
     bakery_xu: sendStreetBakeryGift,
     partner: sendStreetStoreGift,
+    old_hai: sendStreetFruitGift,
   };
   const arcShopMeta: Record<string, { place: StreetShopId; branchPrefix: string }> = {
     auntie_wang: { place: 'rihe_bakery', branchPrefix: 'wang_branch_' },
@@ -189,6 +193,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     teacher_he: { place: 'dongqiao_books', branchPrefix: 'he_branch_' },
     bakery_xu: { place: 'rihe_bakery', branchPrefix: 'xu_branch_' },
     partner: { place: 'qinghe_store', branchPrefix: 'kai_branch_' },
+    old_hai: { place: 'dongqiao_fruit', branchPrefix: 'hai_branch_' },
   };
   const selected = contacts.find((n) => n.npc.id === page.id);
   const arc = arcs.find((a) => a.npcId === page.id);

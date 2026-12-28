@@ -1125,5 +1125,47 @@
       ],
       "priority": 24
     }
+  },
+  {
+    "id": "ending_hai_orchard",
+    "title": "鲜果满筐",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "正经冷链一车车直达，东桥果行鲜果满筐",
+    "epilogue": "你和老海拒绝了旧码头的灰色拼柜，合资走正经冷链直采，再配合刘站长的同城派送，天不亮第一车蜜橘、芒果、柚子就码齐在东桥街 6 号。老海腿疼的时候坐在矮凳上看着过秤，秤星一点不亏街坊。退休那年走过东桥街尾，满筐柑橘皮香混着清晨的水汽，还是当年的味道。\n\n只要走正经路，这筐鲜果一年四季都沉甸甸的。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_orchard"
+      ],
+      "priority": 25
+    }
+  },
+  {
+    "id": "ending_hai_scale",
+    "title": "准星杆秤",
+    "tier": "good",
+    "triggerType": "retirement",
+    "subtitle": "收下老海那杆铜秤，挑果议价的手艺传了一代",
+    "epilogue": "你没投钱，只接过老海擦得发亮的那杆准星铜秤。每季一堂挑果议价课、一班码头分拣班，不贪便宜也不缺斤少两。后来街口新开果摊的年轻人，拿货前总先摸摸果蒂、查查检疫章。老海笑着说，这规矩比他当年跑码头还严实。\n\n准星定稳了，走哪条街的秤都不会偏。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_scale"
+      ],
+      "priority": 24
+    }
+  },
+  {
+    "id": "ending_hai_dock",
+    "title": "封条空箱",
+    "tier": "neutral",
+    "triggerType": "retirement",
+    "subtitle": "灰色拼柜扣在码头，冷库门口只剩贴了封条的空箱",
+    "epilogue": "老海还是念着旧码头的交情，拼了那票没检疫章的急柜。临检一来，整车货扣在港口，冷库门口堆着贴了封条的空箱。后来他回老家养腿，东桥街 6 号的橘子再没码得像集装箱那么齐整。偶尔在黄昏路过，街口空荡荡的，再没人喊一声「刚到的蜜橘」。\n\n欠下的那页检疫章，最后都换成了冷库门口的白封条。",
+    "condition": {
+      "requiredFlags": [
+        "hai_ending_dock"
+      ],
+      "priority": 23
+    }
   }
 ]

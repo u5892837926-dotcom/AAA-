@@ -430,3 +430,22 @@ describe('东桥街五店店主小结局（段 4：阿凯）', () => {
     }
   });
 });
+
+describe('东桥街五店店主小结局（段 5：老海）', () => {
+  const cases = [
+    ['hai_ending_orchard', 'ending_hai_orchard', '鲜果满筐', '这筐鲜果一年四季都沉甸甸的。'],
+    ['hai_ending_scale', 'ending_hai_scale', '准星杆秤', '走哪条街的秤都不会偏。'],
+    ['hai_ending_dock', 'ending_hai_dock', '封条空箱', '最后都换成了冷库门口的白封条。'],
+  ] as const;
+
+  it('三个标记分别命中对应退休小结局，不提前结束且不抢主线', () => {
+    for (const [flag, id, title, tail] of cases) {
+      const s = makeState({ netWorth: 200_000, flags: [flag] });
+      const resolved = resolveRetirementEnding(s, config);
+      expect(resolved.id, flag).toBe(id);
+      expect(resolved.title, flag).toBe(title);
+      expect(resolved.epilogue.endsWith(tail), flag).toBe(true);
+      expect(checkMidgameEnding(s, config), flag).toBeNull();
+    }
+  });
+});
