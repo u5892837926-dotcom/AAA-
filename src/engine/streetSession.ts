@@ -282,6 +282,18 @@ export function streetPackOffer(state: GameState, config: GameConfigBundle) {
   return tier < 3 ? { size, price: Math.round(pack.price * 2 ** (tier - 1)) } : null;
 }
 
+/** Only suggest counter jobs that pay on completion and require no deposit. */
+export function cashRecoveryHint(state: GameState, actions: StreetShopActionView[] = []): string {
+  if (state.cash >= 0 || state.phase === 'ended') return '';
+  const gap = formatMoney(-state.cash);
+  const balance = `现金回零还差 ${gap} · 另计负债 ${formatMoney(state.debt)}。工资先补现金缺口，不会自动还债。`;
+  const job = actions.find(a => !a.disabled && [
+    'dayu_repeat', 'dayu_order', 'cafe_parttime', 'fruit_porter', 'store_porter',
+    'bakery_helper', 'bakery_partner_shift',
+  ].includes(a.id));
+  return job ? balance + ` 本店可接「${job.label}」，无需垫付，占一次兼职。` : balance;
+}
+
 function getItemBuyView(
   state: GameState,
   config: GameConfigBundle,
@@ -317,7 +329,7 @@ function getItemBuyView(
     disabledReason: alreadyOwned
       ? '已持有'
       : notEnough
-        ? `需 ${formatMoney(effectivePrice)}`
+        ? state.cash < 0 ? `还差 ${formatMoney(effectivePrice - state.cash)}` : `需 ${formatMoney(effectivePrice)}`
         : undefined,
   };
 }

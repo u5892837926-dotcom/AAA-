@@ -4,7 +4,7 @@ import { checkChoiceRequirement, getChoiceSuccessRate } from '../engine/eventEng
 import { getNpcFavorability } from '../engine/npcEngine';
 import { formatMoney } from '../engine/formatters';
 import { groups, rentArrearsGoal, type Goal } from '../engine/streetGoals';
-import { DONGQIAO_SHOP_PROFILES as shops } from '../engine/streetSession';
+import { cashRecoveryHint, DONGQIAO_SHOP_PROFILES as shops } from '../engine/streetSession';
 import { totals } from '../engine/streetJournal';
 import { button, icon, el, dateLabel, signed } from './controls';
 
@@ -182,6 +182,8 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
   }
   body.append(columns);
   if (s.phase !== 'ended') {
+    const recovery = cashRecoveryHint(s);
+    if (recovery) body.append(el('div', 'dq-quote', recovery));
     const debt = rentArrearsGoal(s);
     body.append(el('div', 'dq-quote',
       `${dateLabel(s.turn)} · 精力 ${s.stats.energy} · 兼职 ${s.partTimeCountThisTurn ?? 0}/2` +

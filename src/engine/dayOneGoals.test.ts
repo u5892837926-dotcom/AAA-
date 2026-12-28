@@ -21,6 +21,7 @@ import { goals, tracked } from './streetGoals';
 import {
   executeStreetShopAction,
   getStreetShopActions,
+  cashRecoveryHint,
   loadOrCreateStreetSession,
   persistStreetState,
   resetStreetSession,
@@ -531,4 +532,28 @@ it('先送花再租房，注册不算工作，骑行只结算一次并保留首�
   expect(repeat.report.streetRideDetail).not.toContain('第一份活到手');
   const last = completeDayOneGoal(completeDayOneGoal(registered, 'lodging').state, 'met').state;
   expect(settleStreetRide(last, config, { score: 50, skipped: true }).state.flags).toContain('day1_done');
+});
+
+describe('负现金下的柜台提示', () => {
+  const counter = (s: GameState) => getStreetShopActions(s, config, 'camellia_cafe');
+  const hint = (s: GameState) => cashRecoveryHint(s, counter(s));
+  it('单列负债，按实际差额提示消费，打工不自动还债或结季', () => {
+    const s = { ...legacySave(), cash: -9200, debt: 500 };
+    expect(hint(s)).toContain('另计负债 ¥500');
+    expect(hint(s)).toContain('吧台打零工');
+    expect(counter(s).find(a => a.id === 'cafe_coffee')).toMatchObject({
+      disabled: true, disabledReason: '还差 ¥9,380',
+    });
+    const work = executeStreetShopAction(s, config, 'camellia_cafe', 'cafe_parttime');
+    expect(work.ok).toBe(true);
+    expect(work.state.cash).toBeGreaterThan(s.cash);
+    expect(work.state.debt).toBe(s.debt);
+    expect(work.state.turn).toBe(s.turn);
+    expect(hint({ ...s, cash: 0 })).toBe('');
+  });
+  it('精力不足或次数已满时不推荐不可接的班', () => {
+    const s = { ...legacySave(), cash: -1 };
+    expect(hint({ ...s, partTimeCountThisTurn: 2 })).not.toContain('本店可接');
+    expect(hint({ ...s, stats: { ...s.stats, energy: 0 } })).not.toContain('本店可接');
+  });
 });

@@ -27,6 +27,7 @@ import {
   getChenStreetActions,
   getStreetHudSummary,
   getStreetShopActions,
+  cashRecoveryHint,
   periodFromClockMinutes,
   persistStreetState,
   resetStreetSession,
@@ -1522,6 +1523,8 @@ export class StreetOverlay {
       el('span', 'dq-tag', `兼职 ${this.state.partTimeCountThisTurn ?? 0}/2`),
     );
     body.append(metaRow);
+    const recovery = cashRecoveryHint(this.state, actions);
+    if (recovery) body.append(el('div', 'dq-quote', recovery));
     const guide = energyGuidance(this.state, this.config);
     if (guide.shiftsFull) {
       body.append(el('div', 'dq-quote', '本季兼职已满 2/2 · 下季刷新。恢复精力后仍可做其他活动，不能再接兼职。'));
