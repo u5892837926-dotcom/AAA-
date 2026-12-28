@@ -1558,6 +1558,8 @@ export class StreetOverlay {
           shift.status === 'lesson' ? '手冲课已完成 · 团单交给了别人' : '团单已交货 · 已含 ¥300 加班费'),
         el('div', '', '第 ' + shift.turn + ' 季 · ' + shift.receipt),
       );
+      if (shift.followupReceipt)
+        slip.append(el('div', '', '第 ' + (shift.turn + 1) + ' 季 · 回访完成 · ' + shift.followupReceipt));
       body.append(slip);
     }
 

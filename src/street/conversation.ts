@@ -1,6 +1,6 @@
 import type { GameState, GameConfigBundle } from '../types/game';
 import { getPhoneContacts } from '../engine/phoneEngine';
-import { DONGQIAO_SHOP_PROFILES } from '../engine/streetSession';
+import { dayuReturn, DONGQIAO_SHOP_PROFILES } from '../engine/streetSession';
 import { button, el } from './controls';
 import { lines } from './sideState';
 import { STREET_SHOP_CENTERS, type StreetShopId } from './streetBridge';
@@ -26,7 +26,12 @@ export function conversation(
     el('span', '', contact.favorLabel + '  ·  ' + contact.favorability),
   );
   const dayu = id === 'camellia_cafe' ? state.dayuShift?.status : undefined;
-  const words = dayu ? {
+  const visit = dayu && dayuReturn(state);
+  const past = dayu && dayu !== 'offered' && state.turn > state.dayuShift!.turn;
+  const words = visit ? (visit.ready ? [visit.words, '这季都能来，忙的话先去忙。'] :
+    ['咱俩最近有点生分了。', '这回先坐下来聊聊吧。']) :
+    past ? (dayu === 'order' ? ['楼上还在用你那套杯签。', '忙起来也没人拿错了。'] :
+      ['还记得那半袋豆子吗？', '今天这杯回甘慢，你再尝一口。']) : dayu ? {
     offered: ['刚才那排杯子码得真齐！', '楼上订了二十杯。你想接单，还是跟我学手冲？'],
     order: ['二十杯，一杯没洒。加班费跟工钱一块儿转了！', '今天辛苦了，坐会儿再走吧。'],
     lesson: ['这杯你自己冲的，尝尝看。', '下次水别太烫，豆子的甜味就出来了。'],

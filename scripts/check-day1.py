@@ -292,6 +292,65 @@ with sync_playwright() as pw:
         assert after['npcFavorability']['old_classmate'] == 28
     print(after['dayuShift'])
     save_shot(page,tick,route)
+    if os.getenv('CHECK_DAYU_RETURN'):
+        order = route == 'order'
+        label = '接下楼上的回头单' if order else '独立试冲当季拼配'
+        def press(key):
+            page.keyboard.press(key)
+            tick(4)
+        press('Escape')
+        press('m')
+        click('结束本季 · 查看事件')
+        click('确认结束本季')
+        page.wait_for_timeout(2200)
+        tick(6)
+        print(page.locator('.dq-question').inner_text())
+        page.locator('.dq-question button:enabled').first.click(force=True)
+        page.wait_for_timeout(1500)
+        tick(15)
+        save_shot(page,tick,route+'-quarter')
+        click('确认，进入下一季')
+        click('翻开新一季')
+        prior = state()
+        assert prior['turn'] == 2 and prior['dayuShift'] == after['dayuShift']
+        drawer = page.locator('.dq-drawer')
+        walk('e',2)
+        assert label in drawer.inner_text()
+        save_shot(page,tick,route+'-invite')
+        press('Escape')
+        walk('e',2)
+        assert state()['cash'] == prior['cash']
+        drawer.locator('button').filter(has_text=label).first.click()
+        page.wait_for_timeout(800)
+        tick(4)
+        paid = state()
+        print('RESULT',paid['dayuShift'],paid['skills']['cooking'],prior['skills']['cooking'])
+        assert paid['turn'] == 2 and paid['partTimeCountThisTurn'] == int(order)
+        assert paid['clockMinutes'] == prior['clockMinutes'] + (180 if order else 45)
+        assert paid['cash'] - prior['cash'] == (paid['partTimeIncomeThisTurn'] if order else 0)
+        assert paid['skills']['cooking'] == prior['skills']['cooking'] + int(not order)
+        assert paid['dayuShift']['receipt'] == after['dayuShift']['receipt']
+        assert label in paid['dayuShift']['followupReceipt']
+        save_shot(page,tick,route+'-paid')
+        press('Escape')
+        walk('e',2)
+        assert not drawer.locator('button').filter(has_text=label).count()
+        press('Escape')
+        press('m')
+        click('立即保存')
+        page.reload()
+        page.wait_for_timeout(2500)
+        tick(6)
+        page.locator('[data-menu-id=continue]').first.click(force=True)
+        page.wait_for_timeout(1200)
+        tick(6)
+        for key in ('cash','turn','skills','stats','npcFavorability','dayuShift','partTimeCountThisTurn','clockMinutes'):
+            assert paid[key] == state()[key],key
+        assert label not in page.locator('body').inner_text()
+        assert not errors, errors
+        print('PASS',route)
+        browser.close()
+        raise SystemExit(0)
     if route == 'order':
         assert after['clockMinutes'] == (before['clockMinutes'] + 180) % 1440
         assert after['partTimeIncomeThisTurn'] == after['cash'] - (start - 900)

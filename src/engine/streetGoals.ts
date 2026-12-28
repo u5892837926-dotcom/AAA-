@@ -2,6 +2,7 @@ import type { GameState, GameConfigBundle } from '../types/game';
 import {
   getStreetShopActions,
   getChenStreetActions,
+  dayuReturn,
   getWangArcOverview,
   getLiuArcOverview,
   DONGQIAO_SHOP_PROFILES as shops,
@@ -82,6 +83,13 @@ export function goals(s: GameState, c: GameConfigBundle) {
       group: 0, id: 'dayu_invite', priority: 39.5, title: '大宇等你回话',
       detail: '团单多拿 ¥300，或免费学手冲。只能选一项，离开后可回来再答。',
       next: '山茶咖啡 · 到吧台按 E', place: cafe, progress: '二选一',
+    });
+  const visit = dayuReturn(s);
+  if (visit?.ready)
+    list.push({
+      group: 1, id: 'dayu_return', priority: 35, title: visit.title,
+      detail: visit.words + ' 本季结束前回到柜台，可自行决定是否接下。',
+      next: '山茶咖啡 · 到吧台按 E', place: cafe, progress: '仅本季',
     });
   if (reserve)
     list.push({
