@@ -1,3 +1,5 @@
+@import './districtDock.css';
+
 .app-shell {
   min-height: 100vh;
   max-width: 100vw;
