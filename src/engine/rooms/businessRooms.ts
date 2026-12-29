@@ -1,3 +1,4 @@
+import { assemblyLine, partsBins } from './assemblyDetails';
 import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
@@ -22,7 +23,6 @@ import {
   m,
   rect,
   shade,
-  stamp,
   textAt,
   type RoomLayer,
 } from './roomPrimitives';
@@ -465,33 +465,35 @@ export function renderIndustrialParkRoom(f: InteriorRenderInput, tx: number, ty:
       y,
       paint: () => {
         if (id === 'ind_line') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.5);
-          box(x, y, w, d, 28, '#4a4a48', '#2c2e30', '#30302e');
-          const shift = Math.floor(t * 24) % 36;
-          for (let rx = u + 10; rx < u + w - 14; rx += 22) rect(rx, v - 32, 7, 4, '#9ea3a6');
-          for (let px = 0; px < 4; px++) {
-            const ox = u + 18 + ((px * 84 + shift) % Math.max(48, w - 40));
-            rect(ox, v - 43, 26, 13, px % 2 ? '#d98a42' : '#4a8a5f');
-            rect(ox + 4, v - 40, 18, 5, '#fff3cf');
-          }
-          for (let gx = 48; gx < w - 24; gx += 120) {
-            rect(u + gx, v - 66, 5, 36, '#696e73');
-            rect(u + gx - 12, v - 68, 29, 6, '#d98a42');
-          }
+          assemblyLine(x, y, w, d, t);
         } else if (id === 'ind_crates') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.48);
           box(x, y, w * 0.52, d * 0.55, 44, '#9a6536', '#d6a46c', '#694322');
           box(x + w * 0.46, y - 6, w * 0.5, d * 0.5, 56, '#825025', '#c89259', '#573417');
-          if (m.snacks?.naturalWidth) stamp(m.snacks, u + 12, v - 66, 36, 26);
-          rect(u + 16, v - 36, 22, 8, '#f5e8ca');
-          rect(u + w * 0.54, v - 46, 22, 8, '#edbf68');
+          partsBins(u, v, w);
+          for (const dx of [10, 49]) {
+            ground(x + w * 0.46 + dx, y - 6 - d * 0.5, 5, d * 0.5, '#64462f', 57);
+            ground(x + w * 0.46 + dx, y - 6 - d * 0.5, 2, d * 0.5, '#eec988', 57);
+          }
+          ground(x + w * 0.46 + 19, y - 43, 23, 18, '#f7eac5', 57);
+          for (let i = 0; i < 4; i++) ground(x + w * 0.46 + 22, y - 39 + i * 3, 15, 1, '#5d5951', 58);
         } else if (id === 'ind_punch') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.44);
           box(x, y, w, d, 56, '#24415e', '#456f96', '#142638');
+          ground(x + 7, y - d + 6, w - 14, d - 14, '#304a62', 57);
+          for (let i = 0; i < 8; i++) ground(x + 14 + i * 5, y - d + 13, 2, 27, '#162a3b', 58);
+          ground(x + 62, y - 43, 30, 30, '#e5debf', 58);
+          for (let i = 0; i < 5; i++) ground(x + 66, y - 39 + i * 4, 19, 2, '#7e7872', 59);
+          ground(x + 93, y - 39, 3, 24, '#192634', 59);
           rect(u + 8, v - 50, w - 16, 19, '#102133');
           textAt('招工 / 考勤', u + w * 0.5, v - 37, 9, '#ffe29c');
           rect(u + 16, v - 24, 24, 13, '#d4cdc0');
           rect(u + 20, v - 21, 16, 6, '#52a36e');
+          for (let i = 0; i < 3; i++) {
+            rect(u + 51 + i * 16, v - 28, 13, 19, '#21303d');
+            rect(u + 52 + i * 16, v - 26 + i, 11, 14, '#e1d7b5');
+            rect(u + 54 + i * 16, v - 22 + i, 7, 2, '#ae5744');
+          }
         }
       },
     });
