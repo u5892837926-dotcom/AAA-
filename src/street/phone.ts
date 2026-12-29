@@ -43,7 +43,8 @@ import {
   type Settings,
 } from './controls';
 
-const apps = { contacts: '联系人', messages: '消息', wallet: '钱包', settings: '设置' };
+import { renderPhoneShop } from './phoneShop';
+const apps = { bag:'网购', contacts: '联系人', messages: '消息', wallet: '钱包', settings: '设置' };
 type App = keyof typeof apps;
 export type PhonePage = { app: App | 'lock' | 'home'; id?: string };
 interface PhoneHost {
@@ -241,6 +242,7 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
     if (unread.length && h.settings.preview) note.append(el('span', '', unread[0].text));
     body.append(note, el('span', 'dq-unlock', '轻触应用打开'));
   } else if (page.app === 'settings') settingsView(body, h);
+  else if (page.app === 'bag') renderPhoneShop(body, s, c, h);
   else if (page.app === 'wallet') {
     const records = j.entries.filter((r) => r.turn === s.turn),
       v = totals(records);

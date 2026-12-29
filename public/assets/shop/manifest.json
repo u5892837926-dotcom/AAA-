@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "backdrop": "#F6EEDC",
+  "assets": [
+    {
+      "id": "grocery_pack",
+      "label": "买菜食材包",
+      "file": "public/assets/shop/grocery_pack.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 22374,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "soy_sauce",
+      "label": "酿造酱油",
+      "file": "public/assets/shop/soy_sauce.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 17785,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "coffee",
+      "label": "冰美式咖啡",
+      "file": "public/assets/shop/coffee.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 19022,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "cap_mask",
+      "label": "鸭舌帽+口罩",
+      "file": "public/assets/shop/cap_mask.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 19584,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "running_shoes",
+      "label": "专业跑鞋",
+      "file": "public/assets/shop/running_shoes.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 19877,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "tea_gift_box",
+      "label": "茶叶礼盒",
+      "file": "public/assets/shop/tea_gift_box.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 20724,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "walkie_talkie",
+      "label": "对讲机",
+      "file": "public/assets/shop/walkie_talkie.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 16571,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "pos_machine",
+      "label": "移动POS机",
+      "file": "public/assets/shop/pos_machine.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 18327,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "camera",
+      "label": "微单相机",
+      "file": "public/assets/shop/camera.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 21918,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "laptop",
+      "label": "高性能笔记本",
+      "file": "public/assets/shop/laptop.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 17601,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "bed_2",
+      "label": "实木单人床",
+      "file": "public/assets/shop/bed_2.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 20195,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "bed_3",
+      "label": "乳胶大床带暖灯",
+      "file": "public/assets/shop/bed_3.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 19276,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "desk_2",
+      "label": "实木书桌带台灯",
+      "file": "public/assets/shop/desk_2.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 16727,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "desk_3",
+      "label": "双屏工作台+人体工学椅",
+      "file": "public/assets/shop/desk_3.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 18423,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "appliance_2",
+      "label": "双灶+电热水器+小冰箱",
+      "file": "public/assets/shop/appliance_2.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 16603,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "appliance_3",
+      "label": "整体小厨+恒温花洒+变频空调",
+      "file": "public/assets/shop/appliance_3.png",
+      "size": "160x160",
+      "format": "PNG RGB",
+      "bytes": 16454,
+      "source": {
+        "kind": "original_vector_rendered",
+        "note": "Rendered offline via Playwright Chromium 2x supersample from project-authored layered gradient SVG; fallback after image-generator (gemini-nano-banana-3) returned HTTP 503 UNAVAILABLE."
+      },
+      "license": "project_original",
+      "technical_checks_passed": true
+    }
+  ]
+}

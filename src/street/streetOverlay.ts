@@ -134,6 +134,7 @@ type DrawerMode =
   | { kind: 'career' | 'map' | 'bag' | 'log' }
   | { kind: 'menu' };
 
+import {doorstep} from '../engine/doorstep';
 export class StreetOverlay {
   private readonly root: HTMLElement;
   private readonly config: GameConfigBundle;
@@ -1406,6 +1407,12 @@ export class StreetOverlay {
       body.append(btn);
     };
 
+    for(const id of new Set(this.state.doorstepParcels??[])){
+      const count=this.state.doorstepParcels!.filter(x=>x===id).length;
+      const name=this.config.items.find(i=>i.id===id)?.name??id;
+      addHomeBtn('领取 '+name+' × '+count,'每次取一件，背包满时保留在门口','已付款',
+        ()=>this.action(doorstep(this.state,this.config,id,true),'签收 '+name));
+    }
     const bedSpec = FURNITURE_CATALOG.bed[home.bedLevel - 1];
     const deskSpec = FURNITURE_CATALOG.desk[home.deskLevel - 1];
     const appSpec = FURNITURE_CATALOG.appliance[home.applianceLevel - 1];

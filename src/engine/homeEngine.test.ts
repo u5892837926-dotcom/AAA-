@@ -252,8 +252,8 @@ describe('店铺精力指引', () => {
 
   it('现金、营业时间、背包容量不足时不建议买咖啡', () => {
     const s = empty();
-    expect(energyGuidance(s, config).coffee?.price).toBe(180);
-    expect(energyGuidance({ ...s, cash: 179 }, config).coffee).toBeUndefined();
+    expect(energyGuidance(s, config).coffee?.price).toBe(18);
+    expect(energyGuidance({ ...s, cash: 17 }, config).coffee).toBeUndefined();
     expect(energyGuidance({ ...s, clockMinutes: 1320 }, config).coffee).toBeUndefined();
     const full = { ...s, inventoryState: { ...getInventoryState(s), baseCapacity: 0 } };
     expect(energyGuidance(full, config).coffee).toBeUndefined();
@@ -270,4 +270,81 @@ describe('店铺精力指引', () => {
     expect(energyGuidance(used, config)).toMatchObject({ exhausted: false, shiftsFull: true, items: [] });
     expect(used.turn).toBe(s.turn);
   });
+});
+
+import { existsSync, readFileSync as readRawFile } from 'node:fs';
+import { resolve } from 'node:path';
+import { catalogue, doorstep } from './doorstep';
+import { SHOP_PRODUCT_IMAGES } from '../street/phoneShop';
+
+it('receives a paid parcel exactly once even after saving',()=>{
+  const s=makeState();
+  expect(doorstep(s,config,'coffee').ok).toBe(false);
+  s.chenArc={...ensureChenArc(s),renting:true};
+  const paid=doorstep(s,config,'coffee').state;
+  expect(paid.cash).toBe(s.cash-18);
+  const taken=doorstep(JSON.parse(JSON.stringify(paid)),config,'coffee',true);
+  expect(taken.ok).toBe(true);
+  expect(taken.state.cash).toBe(paid.cash);
+  expect(doorstep(taken.state,config,'coffee',true).ok).toBe(false);
+});
+
+it('covers all 16 shop products with valid PNG assets and calibrated real-world prices', () => {
+  const expectedItemPrices: Record<string, [number, number]> = {
+    grocery_pack: [18, 0],
+    soy_sauce: [8, 0],
+    coffee: [18, 0],
+    cap_mask: [39, 10],
+    running_shoes: [399, 120],
+    tea_gift_box: [168, 80],
+    walkie_talkie: [158, 50],
+    pos_machine: [299, 90],
+    camera: [4699, 2300],
+    laptop: [5999, 2900],
+  };
+  const ids = Object.values(catalogue).flat();
+  expect(ids).toHaveLength(10);
+  for (const id of ids) {
+    const def = config.items.find((i) => i.id === id);
+    expect(def, id).toBeDefined();
+    expect([def!.price, def!.sellPrice], id).toEqual(expectedItemPrices[id]);
+    expect(SHOP_PRODUCT_IMAGES[id], id).toBe(`./assets/shop/${id}.png`);
+    const file = resolve(`public/assets/shop/${id}.png`);
+    expect(existsSync(file), file).toBe(true);
+    const bytes = readRawFile(file);
+    expect(bytes.length, id).toBeGreaterThan(500);
+    expect([...bytes.subarray(0, 4)], id).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  }
+
+  const expectedFurnPrices: Record<string, number> = {
+    bed_2: 600,
+    bed_3: 1800,
+    desk_2: 580,
+    desk_3: 2200,
+    appliance_2: 1180,
+    appliance_3: 2680,
+  };
+  for (const key of ['bed', 'desk', 'appliance'] as const) {
+    for (const tier of [2, 3] as const) {
+      const spec = FURNITURE_CATALOG[key][tier - 1];
+      const imgKey = `${key}_${tier}`;
+      expect(spec.cost, imgKey).toBe(expectedFurnPrices[imgKey]);
+      expect(SHOP_PRODUCT_IMAGES[imgKey], imgKey).toBe(`./assets/shop/${imgKey}.png`);
+      const file = resolve(`public/assets/shop/${imgKey}.png`);
+      expect(existsSync(file), file).toBe(true);
+      const bytes = readRawFile(file);
+      expect(bytes.length, imgKey).toBeGreaterThan(500);
+      expect([...bytes.subarray(0, 4)], imgKey).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    }
+  }
+
+  // Legacy save without doorstepParcels still reads, orders, and collects cleanly
+  const legacy = { ...makeState(), chenArc: { ...ensureChenArc(makeState()), renting: true } };
+  delete legacy.doorstepParcels;
+  const ordered = doorstep(legacy, config, 'cap_mask');
+  expect(ordered.ok).toBe(true);
+  expect(ordered.state.cash).toBe(legacy.cash - 39);
+  const collected = doorstep(ordered.state, config, 'cap_mask', true);
+  expect(collected.ok).toBe(true);
+  expect(collected.state.doorstepParcels).toEqual([]);
 });
