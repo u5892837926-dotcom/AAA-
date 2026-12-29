@@ -270,7 +270,12 @@ export function drawHomeRoom(params: {
       const x = start + i * 8;
       rect(x, -158, 8, 96 + (i % 2) * 3, '#587879');
       rect(x, -158, 4, 97 + (i % 2) * 3, '#89a39a');
+      for (let j = 0; j < 6; j++) {
+        rect(x + 1, -149 + 13 * j, 3, 1, '#e0eedb55');
+        rect(x + 6, -142 + 13 * j, 1, 5, '#28444e66');
+      }
       rect(x, -71, 8, 3, '#ded7aa');
+      rect(x + 1, -66, 4, 1, '#304f56');
       rect(x + 2, -164, 3, 7, '#b69462');
     }
   }
@@ -278,6 +283,11 @@ export function drawHomeRoom(params: {
   rect(-166, -135, 46, 55, '#7f5b45');
   rect(-164, -133, 42, 52, '#fff2cb');
   rect(-164, -133, 42, 12, '#b04b39');
+  for (const x of [-156, -131]) {
+    rect(x, -136, 3, 8, '#624634');
+    rect(x + 1, -136, 1, 6, '#ffdd96');
+  }
+  path('#c09965', 0, -129, -81, -122, -88, -122, -81);
   for (let i = 0; i < 7; i++)
     for (let j = 0; j < 5; j++) rect(-161 + i * 5, -116 + j * 7, 3, 4, i > 4 ? '#bf4a34' : '#635446');
   path('#b34e33', 1, -151, -103, -144, -103, -144, -96, -151, -96, -151, -103);
@@ -401,6 +411,16 @@ export function drawHomeRoom(params: {
       g.save();
       g.transform(1, 0, 0.36, 0.62, -349 + 0.36 * seam, 0.62 * seam - z - 14);
       const drop = d - 45;
+      // Turned-under hem and uneven tension across the foot of the quilt.
+      for (let x = 0; x < w - 12; x += 6) {
+        const hem = drop - 6 - Math.round(2 * Math.sin(x / 13));
+        rect(x, hem, 6, 5, '#43213244');
+        rect(x, hem, 4, 1.5, '#fff1ccaa');
+      }
+      for (const x of [9, w - 22]) {
+        path('#371e2d55', 0, x, 7, x + 9, 24, x + 2, drop - 4);
+        path('#ffebbe88', 1, x, 9, x + 6, 23, x, drop - 6);
+      }
       for (let i = 5; i < w - 20; i += 23) {
         path('#3c233345', 0, i, drop, i + 8, drop * 0.3, i + 5, drop);
         path('#fff3c660', 2, i + 5, drop - 1, i + 9, drop * 0.48);
@@ -433,6 +453,10 @@ export function drawHomeRoom(params: {
         box(x, seam - 3, 58, 23, 8, '#d4bfa6', '#fff6df', '#c7ac92', z + 6);
         ground(x + 4, seam - 23, 50, 17, '#fffcf2', z + 15);
         ground(x + 9, seam - 24, 2, 19, '#dcc194', z + 15);
+        for (let i = 0; i < 5; i++) {
+          ground(x + 17 + i * 5, seam - 15 - Math.min(i, 4 - i), 5, 4, '#dab99355', z + 15);
+        }
+        ground(x + 50, seam - 21, 2, 13, '#dec9b3', z + 15);
       }
 
       // A pair left askew, soft soles and striped straps.
@@ -442,12 +466,17 @@ export function drawHomeRoom(params: {
         oval(x, y, 8, 13, '#eee0bc');
         oval(x, y - 4, 9, 7, b === 3 ? '#7d3540' : '#365d68');
         rect(x - 7, y - 4, 14, 2, '#ebbf7b');
+        oval(x, y + 7, 5, 3, '#c1a37b88');
+        path('#ffedc894', 1, x - 6, y - 6, x - 2, y - 9, x + 3, y - 8);
       }
       const nx = -352 + w + 5;
       box(nx, 132, 48, 39, 32, '#74472e', '#c18b59', '#513022');
       const a = nx + 0.36 * 132;
       rect(a + 4, 54, 40, 15, '#a96f42');
       rect(a + 19, 58, 9, 3, '#ffd085');
+      rect(a + 20, 61, 9, 2, '#603528');
+      rect(a + 7, 64, 12, 1, '#c88659');
+      rect(a + 32, 57, 7, 1, '#7e4929');
       oval(a + 5, 34, 10, 4, '#483528');
       rect(a + 3, 10, 4, 25, '#dba764');
       path('#e8a454', 0, a - 8, 16, a - 3, 0, a + 13, 0, a + 18, 16);
@@ -514,6 +543,11 @@ export function drawHomeRoom(params: {
       rect(49, -114, 42, 111, '#936441');
       rect(54, -108, 32, 95, '#744931');
       rect(56, -106, 29, 90, '#865838');
+      for (const x of [58, 65, 74, 81]) {
+        path('#51291755', 1, x, -103, x - 2, -79, x + 1, -61, x, -21);
+      }
+      oval(73, -40, 3, 6, '#633b2866');
+      oval(73, -40, 1, 4, '#a97144');
       rect(54, -64, 4, 16, '#f5c878');
       path('#a87850', 0, 0, -116, -18, -106, -18, 10, 0, 0);
       rect(-15, -59, 3, 14, '#e6c380');
@@ -578,6 +612,10 @@ export function drawHomeRoom(params: {
         for (let k = 0; k < 10; k++) rect(sx + 3 + j * 2 + k * 5, 7 + j * 3, 4, 2, '#343847');
       rect(sx + 29, 20, 13, 5, '#7c8998');
       mug(u + 9, 29);
+      // Faint cup stain on the laminate, edge stitching beside the upgraded mouse.
+      oval(u + 21, 29, 8, 3, '#945c3044');
+      oval(u + 21, 29, 6, 2, top);
+      path('#f4f3dc33', 0, sx, -30, sx + 18, -30, sx + 4, 2, sx, 2);
       if (dk >= 2) {
         const px = u + 89;
         rect(px, -17, 13, 20, '#3c625a');
@@ -585,6 +623,8 @@ export function drawHomeRoom(params: {
           path(['#d38b4b', '#ad4334', '#262839'][i], 2, px + 5 + i * 2, -12, px - 2 + i * 8, -30 - i * 3);
         oval(px + 7, 25, 7, 9, '#3f4353');
         rect(px + 6, 17, 2, 5, '#d4bf9b');
+        path('#f6e6b855', 1, px - 4, 16, px + 1, 17, px, 27);
+        for (let i = 0; i < 5; i++) rect(px - 6 + i * 6, 35, 3, 1, '#ecd39c');
       }
       if (dk === 3) {
         const mx = u + 109;
@@ -673,6 +713,9 @@ export function drawHomeRoom(params: {
       oval(u + 16, v - 18, 14, 5, '#a53f26');
       oval(u + 16, v - 32, 15, 6, '#e8d2a6');
       oval(u + 16, v - 36, 5, 3, '#362826');
+      rect(u + 4, v - 26, 3, 8, '#ffd79b77');
+      rect(u + 24, v - 24, 5, 2, '#e7bca1');
+      rect(u + 25, v - 23, 3, 2, '#523130');
       rect(u + 64, v - 23, 22, 3, '#522e1e');
       oval(u + 57, v - 21, 16, 8, '#14161e');
       oval(u + 57, v - 23, 12, 5, '#5b514a');
@@ -771,6 +814,11 @@ export function drawHomeRoom(params: {
       if (app === 3) halo(36, -62, 61, '#fff5bda0');
       rect(8, -89, 53, 52, app === 3 ? '#fff2bc' : '#50483e');
       rect(11, -86, 47, 46, '#83b4c9');
+      for (const x of [14, 27, 43, 50]) {
+        const end = -68 + (x % 9);
+        rect(x, -84, 1, end + 84, '#e3ffff80');
+        oval(x, end, 1.5, 2, '#e3ffffb0');
+      }
       path('#dceff2a3', 0, 11, -85, 45, -85, 11, -53);
       for (let i = 0; i < 6; i++) oval(20 + i * 6, -52 - (i % 3) * 5, 8, 10, '#fffdee55');
       path('#658c9c', 2, 23, -58, 30, -51, 45, -65);
