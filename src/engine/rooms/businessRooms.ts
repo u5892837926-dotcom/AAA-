@@ -1,3 +1,4 @@
+import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -171,6 +172,36 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
     },
     drawWall() {
       drawRoomWindow(g, -222, -138, 92, 68, sky, wet, t, { frame: '#3d3630', sill: '#b8aa98' });
+      // Locked files, numbered binders and a community notice strip.
+      rect(232, -120, 146, 110, '#334861');
+      rect(236, -117, 138, 104, '#8096a3');
+      for (let shelf = 0; shelf < 3; shelf++) {
+        const y = -114 + shelf * 25;
+        rect(241, y, 128, 24, '#21384b');
+        for (let i = 0; i < 12; i++) {
+          const x = 243 + i * 10;
+          const color = ['#c7a276', '#91a8b0', '#ebd19c', '#6e879f'][(i + shelf) % 4];
+          rect(x, y + 2, 9, 22, color);
+          rect(x + 1, y + 5, 7, 6, '#f1e8d5');
+          rect(x + 3, y + 15, 3, 3, '#3d4c5e');
+        }
+      }
+      for (let i = 0; i < 2; i++) {
+        const x = 241 + i * 65;
+        rect(x, -37, 62, 21, '#516375');
+        rect(x + 20, -36, 21, 5, '#ccd8d8');
+        rect(x + 27, -30, 6, 3, '#263548');
+        rect(x + 13, -113, 4, 71, '#d2ffff30');
+      }
+      rect(302, -116, 5, 79, '#728796');
+      rect(-95, -101, 98, 70, '#263c54');
+      rect(-92, -98, 92, 64, '#ecede1');
+      textAt('值班公示', -46, -84, 11, '#29446b');
+      for (let i = 0; i < 4; i++) {
+        rect(-85, -78 + 10 * i, 77, 1, '#adbac5');
+        rect(-83, -75 + 10 * i, 14, 4, i === 0 ? '#b04541' : '#48678a');
+        rect(-62, -75 + 10 * i, 48 - i * 5, 3, '#77858a');
+      }
       // Civic shield emblem & subtle blue/red desk beacon below central plaque
       rect(114, -56, 28, 24, '#243f6b');
       rect(118, -52, 20, 16, '#edbf68');
@@ -198,6 +229,7 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [pu, pv] = iso(x, wy);
+          onDuty(pu + 77, pv - 94, 'desk');
           drawWoodTopBox(x, wy, w, vd, 30, '#243f6b', '#ebe4d8', '#142645', '#edbf68');
           rect(pu + 8, pv - 21, w - 16, 11, '#f7f3ea');
           textAt('接警值班 · 110', pu + w * 0.5, pv - 12, 9, '#243f6b');
@@ -206,6 +238,23 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
           drawDisplayMonitor(pu + w - 66, pv - 48, 28, 16, '#10243b', '#6ad196');
           rect(pu + w * 0.45, pv - 36, 26, 6, '#f5e8ca');
           rect(pu + w * 0.45 + 6, pv - 38, 14, 3, '#a23928');
+          for (const offset of [14, 119, 172, w - 17]) {
+            rect(pu + offset, pv - 56, 3, 26, '#62788a');
+            rect(pu + offset + 3, pv - 56, 1, 26, '#f1faff');
+          }
+          rect(pu + 14, pv - 56, w - 28, 2, '#b7d4df');
+          // Radio, desk phone, stamp pad and open incident register.
+          rect(pu + 70, pv - 48, 10, 17, '#263345');
+          rect(pu + 71, pv - 57, 2, 10, '#152230');
+          rect(pu + 72, pv - 45, 6, 4, '#76b99b');
+          rect(pu + 89, pv - 40, 22, 10, '#43576c');
+          rect(pu + 87, pv - 43, 26, 5, '#202938');
+          for (let i = 0; i < 3; i++) rect(pu + 94 + i * 5, pv - 36, 3, 4, '#a1b2be');
+          rect(pu + 128, pv - 44, 33, 12, '#fff2ce');
+          rect(pu + 144, pv - 44, 1, 12, '#baa88c');
+          for (let i = 0; i < 3; i++) rect(pu + 130, pv - 42 + i * 3, 11, 1, '#758798');
+          rect(pu + 181, pv - 36, 15, 6, '#a23928');
+          rect(pu + 185, pv - 42, 6, 7, '#76312b');
         } else if (id === 'pol_board') {
           const vd = Math.min(d, 26);
           const wy = y - d + vd;
@@ -217,12 +266,16 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
             for (let c = 0; c < 3; c++) {
               rect(bu + 10 + c * 26, bv - 53 + r * 21, 20, 16, (r + c) % 2 ? '#f7e6a8' : '#f5f0e6');
               rect(bu + 12 + c * 26, bv - 51 + r * 21, 14, 3, '#a23928');
+              for (let n = 0; n < 3; n++)
+                rect(bu + 12 + c * 26, bv - 46 + r * 21 + n * 3, 14 - n * 2, 1, '#6e7380');
             }
           }
         } else if (id === 'pol_cell') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.45);
           box(x + 14, y - d + 20, w - 28, 18, 18, '#6e7378', '#9ea2a6', '#4a4e52');
           rect(u, v - 74, w, 7, '#39414a');
+          rect(u + w - 54, v - 89, 54, 15, '#293f56');
+          textAt('询问区', u + w - 27, v - 78, 10, '#fff8e2');
           rect(u, v - 8, w, 8, '#39414a');
           for (let bx = u + 6; bx < u + w - 2; bx += 12) {
             rect(bx, v - 74, 4, 74, '#929aa1');
@@ -230,6 +283,16 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
           }
         } else if (id === 'pol_bench') {
           drawBenchSeats(x, y, w, d, '#4e5964', '#262b30', '#6d7a87', 3);
+          for (let j = 0; j < 3; j++) {
+            const sx = u + 6 + j * Math.floor((w - 10) / 3);
+            rect(sx, v - 32, 49, 2, '#b0bcc2');
+            for (let i = 0; i < 7; i++) rect(sx + 6 + i * 5, v - 26, 2, 6, '#42546a');
+            rect(sx + 47, v - 24, 4, 16, '#b7c4cb');
+            rect(sx + 43, v - 25, 8, 3, '#dce0dd');
+          }
+          rect(u + 18, v - 22, 29, 11, '#f7e7c2');
+          rect(u + 20, v - 21, 24, 3, '#8a403c');
+          rect(u + 20, v - 16, 18, 2, '#738a9e');
         }
       },
     });
