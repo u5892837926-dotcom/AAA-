@@ -1,3 +1,4 @@
+import { TripCards } from './components/TripCards';
 import { chapterSequence, playChapter } from './street/chapters';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CareerId, GameConfigBundle, GameState, MapId, SkillKey } from './types/game';
@@ -552,6 +553,32 @@ export function App() {
   return (
     <div className={streetTrip?"app-shell street-trip":"app-shell"}>
       {screen === 'playing' && gameState && hudAge && hudStressStage && hudHeatTier && (
+        streetTrip && playingView === 'map' ? (
+          <header className="trip-head">
+            <TripCards
+              state={gameState}
+              config={config}
+              origin={hudOrigin?.name ?? '档案'}
+              age={hudAge.label}
+              stress={hudStressStage}
+              reputation={{ label: hudLegalRep + '·' + hudLegalRepTier.label, hint: hudLegalRepTier.hint }}
+              heat={hudHeatTier}
+              onProfile={() => { setProfileTab('overview'); setPlayingView('profile'); }}
+            >
+              <AnimatedHudMoney value={gameState.cash} />
+              {hudPopups.map(p => (
+                <span key={p.id} className={`cash-float-delta ${p.delta > 0 ? 'pos' : 'neg'}`}>
+                  {p.delta > 0 ? `+¥${p.delta.toLocaleString('zh-CN')}` : `-¥${Math.abs(p.delta).toLocaleString('zh-CN')}`}
+                </span>
+              ))}
+            </TripCards>
+            <div className="trip-tools">
+              <button disabled={!!activeMinigame || !!activeConfrontation} onClick={backToStreet}>返回东桥街</button>
+              <button onClick={toggleAudioQuick} title="一键开关音效与都市环境音">{audioOn ? '🔊' : '🔇'}</button>
+            </div>
+            {(configErrors.length > 0 || toast) && <span className="trip-message">{configErrors.length > 0 && '配置警告 '}{toast}</span>}
+          </header>
+        ) : (
         <header className="topbar">
           <div className="topbar-brand">
             <button
@@ -682,6 +709,7 @@ export function App() {
             </>}
           </div>
         </header>
+        )
       )}
 
       {trophyToast && (
