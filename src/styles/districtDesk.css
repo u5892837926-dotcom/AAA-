@@ -1,0 +1,121 @@
+/* Scoped to the district trip. The drawer keeps its original inset and scroll owner. */
+.street-trip .location-drawer {
+  --text-primary: #362b20;
+  --text-secondary: #58432d;
+  --text-muted: #70563b;
+  --neon-amber: #854615;
+  --neon-cyan: #235961;
+  --neon-green: #305d46;
+  --neon-red: #982f21;
+  --neon-magenta: #83354b;
+  --bg-asphalt: #efdfbd;
+  --border-highlight: #b79969;
+  --border-pixel: #cbb48c;
+  color: var(--text-primary);
+  font: 13px/1.45 'Microsoft YaHei', sans-serif;
+  border: 1px solid #64472c;
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(0deg, #9568300a 0 1px, transparent 1px 24px),
+    linear-gradient(112deg, #fff5dd, #f5e8ca 60%, #e6cf9e);
+  box-shadow: inset 0 0 0 3px #fffae6, inset 0 0 0 4px #be9d68, -5px 9px 24px #2d1a1166;
+}
+
+.street-trip .location-drawer-header {
+  margin: 5px 6px 0;
+  padding: 10px 12px;
+  align-items: center;
+  background: linear-gradient(90deg, #efd6a2, #fff4dc);
+  border-bottom: 3px double #99733e;
+  border-left: 5px solid #a23928;
+}
+.street-trip .location-drawer-header > button {
+  flex: none;
+  white-space: nowrap;
+}
+.street-trip .location-drawer-body {
+  margin: 0 5px 5px;
+  padding: 14px;
+  gap: 18px;
+  scrollbar-color: #927249 #ebd8af;
+  scrollbar-width: thin;
+}
+.street-trip .location-drawer .loc-section-title {
+  font: bold 15px/1.5 'STKaiti', 'KaiTi', serif;
+  color: #68351e;
+  border-bottom: 1px dashed #a58358;
+  padding-bottom: 6px;
+}
+.street-trip .location-drawer .pixel-card {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #b79a6b;
+  border-radius: 5px;
+  background: linear-gradient(130deg, #fffaf0, #f9edcf);
+  box-shadow: inset 0 0 0 2px #fff7e3, 0 2px 2px #55381024;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+.street-trip .location-drawer > .pixel-card {
+  color: #803a1c !important;
+  background: #ffe5af;
+  margin: 5px 10px 0;
+}
+.street-trip .location-drawer :is(.loc-route-list, .loc-action-grid) > .pixel-card {
+  border-top: 3px solid var(--neon-green);
+}
+/* A single profession or shift reads as one entry across the ledger. */
+.street-trip .location-drawer .loc-action-grid > .pixel-card:only-child {
+  grid-column: 1 / -1;
+}
+.street-trip .location-drawer .pixel-card:has(button:disabled):not(:has(button:enabled)) {
+  border-top-color: #a48662;
+  background: #f4e8d2;
+}
+.street-trip .location-drawer .tag {
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: #785126;
+  background: #fff4da;
+  text-shadow: none;
+}
+.street-trip .location-drawer .tag:is(.legal, .cyan) { color: var(--neon-green); }
+.street-trip .location-drawer .tag.illegal { color: var(--neon-red); }
+
+.street-trip .location-drawer .pixel-btn {
+  padding: 6px 10px;
+  border: 1px solid #957346;
+  border-radius: 5px;
+  font: bold 12px/1.45 'Microsoft YaHei', sans-serif;
+  color: #553b21;
+  background: #ffefcc;
+  box-shadow: 0 2px #ae8b55;
+  text-shadow: none;
+  height: auto;
+  white-space: normal;
+}
+.street-trip .location-drawer .pixel-btn:is(.primary, .auto):enabled {
+  background: #366450;
+  color: #fff5dd;
+  border-color: #284939;
+  box-shadow: 0 2px #243e32;
+}
+.street-trip .location-drawer .pixel-btn.danger:enabled {
+  background: #a23928;
+  color: #fff5dd;
+  border-color: #752619;
+  box-shadow: 0 2px #612116;
+}
+.street-trip .location-drawer .pixel-btn:enabled:is(:hover, :focus-visible) {
+  outline: 2px solid #9a5a1d;
+  outline-offset: 1px;
+  filter: brightness(1.08);
+}
+.street-trip .location-drawer .pixel-btn:disabled {
+  background: #eadcc3;
+  color: #644f39;
+  border: 1px dashed #967859;
+  box-shadow: none;
+  opacity: 1;
+  filter: none;
+}
