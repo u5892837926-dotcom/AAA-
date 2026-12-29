@@ -36,7 +36,27 @@ export function movingVehicles(
   });
 }
 export const zoomHD = 68 / 36;
+export const districtSigns: Record<string, string[]> = {
+  bar: ['暮色酒吧','调酒台','卡座','#843552'],
+  club: ['霓虹会所','迎宾台','贵宾区','#763875'],
+  hospital: ['中心医院','挂号处','门诊部','#28797a'],
+  cbd_office: ['东桥银行','现金业务','理财咨询','#285179'],
+  police_station: ['东桥派出所','接警台','户籍窗口','#244776'],
+  delivery_hub: ['骑士驿站','取餐台','配送调度','#bd6c17'],
+  university_town: ['大学城 · 图书馆','借阅处','自习区','#356557'],
+  industrial_park: ['东桥制造 · 装配车间','加工区','检验区','#905330'],
+  dock_suburb: ['江岸码头','收货台','水产交易','#295878'],
+  waste_yard: ['再生资源回收站','地磅','分拣台','#526034'],
+  upscale_residence: ['御景华府','物业前台','礼宾处','#805638'],
+  low_residence: ['幸福里 · 邻里中心','活动室','社区服务','#996246'],
+  commercial_street: ['东桥百货','精品柜','收银台','#913b50'],
+  park: ['街心公园','湖畔','棋社','#447443'],
+  stadium: ['东桥体育场','跑道','器械区','#254d64'],
+  training_center: ['东桥技能培训','实训室','报名处','#63423a'],
+  city_plaza: ['城市演播厅','演出舞台','服务台','#8f3332'],
+};
 export const sampleRooms = new Set([
+  ...Object.keys(districtSigns),
   'urban_village',
   'old_town',
   'night_market',

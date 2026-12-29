@@ -1,0 +1,507 @@
+@import '../street/paperTokens.css';
+
+/* Full-bleed viewport when exploring any of the 17 unified sandbox interiors */
+body:has(.paper-room) .topbar,
+body:has(.paper-room) .map-top-pills,
+body:has(.paper-room) .district-status,
+body:has(.paper-room) .map-hud-bottom {
+  display: none !important;
+}
+
+body:has(.paper-room) .app-shell,
+body:has(.paper-room) .playing-stage,
+body:has(.paper-room) .fullscreen-map-enter,
+body:has(.paper-room) .fullscreen-map-shell,
+body:has(.paper-room) .city-map-frame {
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #141118 !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+}
+
+.interior-scene-shell.paper-room {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #141118;
+  font-family: 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.paper-room .interior-top-bar {
+  display: none;
+}
+
+.paper-room .interior-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #141118;
+  cursor: pointer;
+}
+
+.paper-room .interior-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==================== Top Floating Paper HUD ==================== */
+.paper-room-hud-top {
+  position: absolute;
+  inset: 18px 22px auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  z-index: 16;
+  pointer-events: none;
+  font-size: 16px;
+}
+
+.paper-room-vitals,
+.paper-room-card,
+.paper-room-clock {
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  pointer-events: auto;
+  text-shadow: none;
+}
+
+.paper-room-vitals {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 16px 8px 78px;
+  min-height: 76px;
+  box-sizing: border-box;
+}
+
+.paper-room-vitals img {
+  position: absolute;
+  left: 11px;
+  top: 8px;
+  width: 56px;
+  height: 60px;
+  object-fit: cover;
+  object-position: top;
+  background: var(--edge);
+  border: 2px double var(--paper-muted);
+  border-radius: 50%;
+  image-rendering: pixelated;
+}
+
+.paper-vital-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 14em;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.paper-vital-row::after {
+  content: '';
+  width: 7.8em;
+  height: 0.62em;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9%, var(--sheet) 9% 10%),
+    linear-gradient(90deg, var(--bar, var(--leaf)) var(--pct), var(--edge) var(--pct));
+}
+
+.paper-vital-row.energy {
+  --bar: var(--gold);
+}
+
+.paper-vital-row.stamina {
+  --bar: var(--leaf);
+}
+
+.paper-vital-row.stress {
+  --bar: var(--seal);
+}
+
+.paper-room-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 122px;
+  height: 76px;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+
+.paper-card-label {
+  font-size: 0.85em;
+  color: var(--paper-muted);
+  line-height: 1.2;
+}
+
+.paper-card-value {
+  font: var(--figures);
+  color: var(--ink);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.paper-room-clock {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 248px;
+  height: 76px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+.paper-clock-main {
+  font: bold 1.85em/1.1 Georgia, 'Microsoft YaHei', serif;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.paper-clock-main .paper-sky-glyph {
+  color: var(--seal);
+  margin-right: 0.28em;
+  font-style: normal;
+}
+
+.paper-clock-sub {
+  font-size: 0.86em;
+  color: var(--paper-muted);
+  line-height: 1.2;
+}
+
+/* ==================== Bottom-Left Sticky Note ==================== */
+.paper-room-note {
+  position: absolute;
+  left: 22px;
+  bottom: 20px;
+  width: 274px;
+  padding: 13px 16px 10px;
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  color: var(--ink);
+  rotate: -0.5deg;
+  z-index: 16;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.paper-room-note::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 39%;
+  width: 22%;
+  height: 15px;
+  background: var(--gold);
+  opacity: 0.72;
+  rotate: 3deg;
+  pointer-events: none;
+}
+
+.paper-note-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.96em;
+  color: var(--ink);
+  padding-bottom: 4px;
+}
+
+.paper-note-head svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--seal);
+  fill: none;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.paper-note-sub {
+  font-size: 0.8em;
+  color: var(--paper-muted);
+  line-height: 1.4;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 2px;
+}
+
+.paper-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 6px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88em;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s var(--ease), translate 0.16s var(--ease);
+}
+
+.paper-note-row:first-of-type {
+  border-top: 0;
+}
+
+.paper-note-row:hover {
+  background: var(--gold);
+  translate: 0 -1px;
+}
+
+.paper-note-row b {
+  font-size: 0.82em;
+  color: var(--seal);
+  font-family: Georgia, 'Microsoft YaHei', serif;
+  white-space: nowrap;
+}
+
+/* ==================== Bottom-Right Square Icon Dock ==================== */
+.paper-room-dock {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  display: flex;
+  gap: 8px;
+  z-index: 16;
+  pointer-events: auto;
+}
+
+.paper-dock-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  cursor: pointer;
+  transition: translate 0.18s var(--ease), background-color 0.18s var(--ease), box-shadow 0.18s;
+}
+
+.paper-dock-btn svg {
+  width: 22px;
+  height: 22px;
+  stroke: var(--seal);
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paper-dock-btn:enabled:hover {
+  background: var(--gold);
+  translate: 0 -2px;
+  box-shadow: var(--light);
+}
+
+.paper-dock-btn:enabled:active {
+  translate: 0 1px;
+  box-shadow: none;
+}
+
+.paper-dock-key {
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--gold);
+  border: 1px solid #b99669;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==================== Interactive Hotspot Pills & E Bubble ==================== */
+.paper-room .interior-hotspot-pill:not(:hover):not(:focus) {
+  background: #edbf68cc;
+  border: 1px solid #625034;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px #1c130b66;
+}
+
+.paper-room .interior-hotspot-pill:is(:hover, :focus) {
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  color: var(--ink);
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.paper-room .rpg-e-bubble {
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  color: var(--ink);
+  font-family: 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translate(-50%, 16px);
+  animation: none;
+  text-shadow: none;
+}
+
+.paper-room .rpg-e-bubble::after {
+  display: none;
+}
+
+.paper-room .e-key-cap {
+  background: var(--gold);
+  color: var(--ink);
+  border: 1px solid #625034;
+  border-radius: 3px;
+  font-weight: 800;
+  padding: 1px 5px;
+  margin-right: 4px;
+}
+
+/* ==================== Modals, Notice Banner, Dialogue & Drawer ==================== */
+.paper-room .interior-notice-banner {
+  top: 104px;
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-family: 'Microsoft YaHei', sans-serif;
+  text-shadow: none;
+  padding: 8px 18px;
+}
+
+.paper-room .interior-shop-modal,
+.paper-room .interior-surprise-modal {
+  background: var(--fiber);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-family: 'Microsoft YaHei', sans-serif;
+  z-index: 26;
+}
+
+.paper-room .interior-modal-head {
+  border-bottom: 1px solid var(--edge);
+  color: var(--ink);
+  font: var(--title);
+  font-size: 1.2em;
+}
+
+.paper-room .interior-shop-card {
+  background: #93642710;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  color: var(--ink);
+}
+
+.paper-room .interior-shop-card > div > div:first-child {
+  color: var(--ink) !important;
+}
+
+.paper-room .interior-shop-card > div > div:last-child {
+  color: var(--paper-muted) !important;
+}
+
+.paper-room .pixel-btn {
+  background: #93642718;
+  border: 1px solid var(--paper-muted);
+  border-radius: var(--r);
+  box-shadow: none;
+  color: var(--ink);
+  text-shadow: none;
+  font-family: 'Microsoft YaHei', sans-serif;
+}
+
+.paper-room .pixel-btn:enabled:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.paper-room .tag {
+  background: var(--edge);
+  border-color: var(--paper-muted);
+  color: var(--ink);
+  text-shadow: none;
+}
+
+body:has(.paper-room) .rpg-bottom-dialogue-wrap {
+  z-index: 28;
+}
+
+body:has(.paper-room) .rpg-gold-dialogue-box {
+  background: var(--fiber) !important;
+  border: var(--rule) !important;
+  border-radius: var(--r) !important;
+  box-shadow: var(--lift) !important;
+  color: var(--ink) !important;
+}
+
+body:has(.paper-room) .rpg-gold-dialogue-box strong,
+body:has(.paper-room) .rpg-dlg-text {
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+body:has(.paper-room) .location-drawer {
+  z-index: 27;
+  background: var(--fiber);
+  border-left: var(--rule);
+  box-shadow: var(--lift);
+  color: var(--ink);
+}

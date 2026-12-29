@@ -1273,6 +1273,11 @@ export const CityMap: React.FC<CityMapProps> = ({
             onRunLeisure={handleRunLeisure}
             onResolveSurpriseState={(nextS, msg) => onUpdateGameState?.(nextS, msg)}
             onBuyItem={onBuyItem}
+            onOpenProfile={onOpenProfile}
+            onToggleLogsDrawer={onToggleLogsDrawer}
+            onProceedToAction={onProceedToAction}
+            onFinishQuarterActions={onFinishQuarterActions}
+            onAutoAdvance={onAutoAdvance}
           />
         ) : (
           <>
