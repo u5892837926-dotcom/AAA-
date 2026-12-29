@@ -271,16 +271,7 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
             }
           }
         } else if (id === 'pol_cell') {
-          shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.45);
-          box(x + 14, y - d + 20, w - 28, 18, 18, '#6e7378', '#9ea2a6', '#4a4e52');
-          rect(u, v - 74, w, 7, '#39414a');
-          rect(u + w - 54, v - 89, 54, 15, '#293f56');
-          textAt('询问区', u + w - 27, v - 78, 10, '#fff8e2');
-          rect(u, v - 8, w, 8, '#39414a');
-          for (let bx = u + 6; bx < u + w - 2; bx += 12) {
-            rect(bx, v - 74, 4, 74, '#929aa1');
-            rect(bx + 1, v - 74, 1, 74, '#e0e3e6');
-          }
+          drawInquiryRoom(g, x, y, w, d);
         } else if (id === 'pol_bench') {
           drawBenchSeats(x, y, w, d, '#4e5964', '#262b30', '#6d7a87', 3);
           for (let j = 0; j < 3; j++) {
@@ -872,4 +863,92 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
     });
   }
   drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f5ede0', multiplyNight: '#bab6c4' });
+}
+
+/** Cutaway with a closed door on the original solid footprint. */
+function drawInquiryRoom(g: CanvasRenderingContext2D, x: number, y: number, w: number, d: number) {
+  const [u, v] = iso(x, y);
+  const [back, base] = iso(x, y - d);
+  const navy = '#243f6b', steel = '#57758a', white = '#f5f4eb', trim = '#b0c3c9';
+  ground(x, y - d, w, d, '#8896a04a');
+  rect(back, base - 71, w, 71, '#e7ece9');
+  rect(back, base - 71, w, 3, steel);
+  rect(back, base - 28, w, 28, '#56799c');
+  rect(back, base - 29, w, 3, navy);
+  rect(back, base - 4, w, 4, '#354960');
+  rect(back + 29, base - 63, 86, 5, trim);
+  rect(back + 31, base - 62, 82, 3, '#fffbe1');
+
+  // Framed procedure sheet and a small clock under the wall light.
+  rect(back + 13, base - 54, 25, 35, navy);
+  rect(back + 15, base - 52, 21, 31, white);
+  rect(back + 18, base - 49, 15, 3, '#a84837');
+  for (let row = 0; row < 5; row++) rect(back + 18, base - 43 + row * 4, row === 4 ? 8 : 15, 1, steel);
+  rect(back + w - 36, base - 50, 18, 18, navy);
+  rect(back + w - 34, base - 48, 14, 14, white);
+  rect(back + w - 28, base - 46, 2, 6, navy);
+  rect(back + w - 28, base - 42, 6, 2, navy);
+
+  // Side panes follow the existing room projection.
+  for (const offset of [0, w]) {
+    g.save();
+    g.translate(back + offset, base);
+    g.transform((u - back) / (v - base), 1, 0, 1, 0, 0);
+    rect(0, -71, v - base, 71, '#9dc6d36b');
+    rect(0, -43, v - base, 16, '#eefaf8a3');
+    rect(0, -71, v - base, 3, steel);
+    rect(0, -13, v - base, 13, navy);
+    rect(0, -12, v - base, 2, trim);
+    g.restore();
+    rect(back + (offset ? w - 3 : 0), base - 71, 3, 71, steel);
+  }
+
+  function chair(cx: number, cy: number, side: number) {
+    const [a, b] = iso(cx, cy);
+    for (const dx of [1, 18]) {
+      rect(a + dx, b - 14, 3, 14, steel);
+      rect(a + dx, b - 2, 3, 2, navy);
+    }
+    box(cx, cy, 22, 19, 4, navy, '#7794b1', steel, 11);
+    const edge = side < 0 ? a : a + 18;
+    rect(edge, b - 33, 4, 20, navy);
+    rect(edge - 6, b - 34, 11, 17, '#416289');
+    rect(edge - 5, b - 34, 9, 2, trim);
+  }
+  chair(x + 22, y - 71, -1);
+  chair(x + 106, y - 71, 1);
+  drawWoodTopBox(x + 49, y - 44, 47, 50, 26, '#926646', '#dfb582', '#714831', '#ffdaa1');
+  const [a, b] = iso(x + 49, y - 44);
+  rect(a + 9, b - 46, 21, 16, navy);
+  rect(a + 11, b - 45, 17, 14, white);
+  for (let k = 0; k < 4; k++) rect(a + 13, b - 42 + k * 3, k === 3 ? 6 : 12, 1, steel);
+  rect(a + 32, b - 43, 2, 13, navy);
+  rect(a - 5, b - 53, 13, 4, navy);
+  rect(a, b - 72, 3, 20, steel);
+  rect(a, b - 73, 16, 3, navy);
+  rect(a + 9, b - 71, 13, 5, steel);
+  rect(a + 10, b - 66, 11, 2, '#fff8c3');
+  halo(a + 15, b - 51, 23, '#ffe39977', 0.65);
+
+  const door = u + w - 50;
+  rect(u, v - 71, w, 71, '#9cd0da26');
+  rect(u, v - 43, w, 16, '#e4f5f680');
+  rect(u, v - 25, w, 2, '#efffffad');
+  rect(u, v - 13, w, 13, navy);
+  rect(u, v - 12, w, 2, trim);
+  for (const post of [u, door, u + w - 4]) {
+    rect(post, v - 71, 4, 71, steel);
+    rect(post, v - 71, 1, 71, white);
+  }
+  rect(u, v - 72, w, 3, steel);
+  rect(u, v - 72, w, 1, trim);
+  for (const dx of [12, 22, w - 22]) {
+    for (let k = 0; k < 7; k++) rect(u + dx - k, v - 65 + k * 2, 2, 3, '#ffffff55');
+  }
+  rect(door + 4, v - 68, 42, 66, '#b8dbe555');
+  rect(door + 8, v - 41, 4, 18, navy);
+  rect(door + 9, v - 40, 2, 15, white);
+  rect(door - 3, v - 87, 54, 17, white);
+  rect(door - 2, v - 86, 52, 15, navy);
+  textAt('询问室', door + 24, v - 75, 11, white);
 }
