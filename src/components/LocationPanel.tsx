@@ -31,6 +31,7 @@ import {
   getStdCureCost,
   getStressHealthState,
 } from '../engine/stressEngine';
+import { BarSign } from './BarSign';
 import { getLocationOpenStatus, getTimeOfDayInfo, resolveScheduledLocationForNpc } from '../engine/worldClock';
 import { PixelArtBox } from './PixelArtBox';
 
@@ -253,6 +254,14 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
     config,
     useSpecialProtection,
   );
+
+  if (location.id === 'bar' && !openStatus.open) {
+    return (
+      <div className="location-drawer">
+        <BarSign hours={openStatus.hint} onClose={onClose} />
+      </div>
+    );
+  }
 
   return (
     <div className="location-drawer">

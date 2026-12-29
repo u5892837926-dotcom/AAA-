@@ -1,4 +1,6 @@
 import '../styles/paperRoom.css';
+import { getLocationOpenStatus } from '../engine/worldClock';
+import { BarSign } from './BarSign';
 import {hdInput,viewPose,removeShear} from '../engine/viewMotion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -67,7 +69,22 @@ interface InteriorSceneProps {
   onAutoAdvance?: () => void;
 }
 
-export const InteriorScene: React.FC<InteriorSceneProps> = ({
+// Check before mounting the room so a closed door never runs arrival events or hotspots.
+export const InteriorScene: React.FC<InteriorSceneProps> = (props) => {
+  if (props.location.id === 'bar') {
+    const status = getLocationOpenStatus(props.location, props.state.clockMinutes);
+    if (!status.open) {
+      return (
+        <div className="interior-scene-shell paper-room">
+          <BarSign hours={status.hint} onClose={props.onExit} paused={props.isModalOpen} />
+        </div>
+      );
+    }
+  }
+  return <OpenInterior {...props} />;
+};
+
+const OpenInterior: React.FC<InteriorSceneProps> = ({
   interior,
   location,
   state,

@@ -1,0 +1,51 @@
+.bar-shutter {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 45% 20%, #ffdcb938, #180f1dde 95%),
+    repeating-linear-gradient(0deg, #251d24 0 3px, #564451 3px 17px, #715865 17px 19px);
+}
+.bar-hours {
+  position: relative;
+  padding: 24px 32px;
+  background: var(--fiber);
+  border: 5px solid #522d24;
+  outline: 2px solid var(--gold);
+  box-shadow: 0 15px 28px #130d12aa;
+  text-align: center;
+}
+.bar-hours::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 39px);
+  top: -41px;
+  width: 76px;
+  height: 76px;
+  transform: rotate(45deg);
+  border: 2px solid var(--gold);
+  clip-path: polygon(0 0, 68% 0, 0 68%);
+}
+.bar-hours strong {
+  font: var(--title);
+}
+.bar-hours h2 {
+  margin: 16px auto;
+  width: fit-content;
+  border: 2px solid;
+  padding: 3px 12px;
+  color: var(--seal);
+  transform: rotate(-4deg);
+}
+.bar-hours button {
+  cursor: pointer;
+  background: var(--leaf);
+  border: var(--rule);
+  padding: 8px 16px;
+  border-radius: 5px;
+  color: #fff5dd;
+}
+.bar-hours button:hover {
+  background: #264d40;
+}

@@ -260,6 +260,10 @@ export function getLocationOpenStatus(
   clockMinutes?: number,
 ): LocationOpenStatus {
   const info = getTimeOfDayInfo(clockMinutes);
+  // The night shift spans midnight. At 02:00 the next shift has not started yet.
+  if (loc.id === 'bar' && info.minutes >= 2 * 60 && info.minutes < 18 * 60) {
+    return { open: false, badgeText: '尚未营业', hint: '营业时间 18:00 – 次日 02:00' };
+  }
   if (info.isLateNight && DAYTIME_CLOSING_IDS.has(loc.id)) {
     return {
       open: false,

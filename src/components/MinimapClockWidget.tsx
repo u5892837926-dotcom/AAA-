@@ -99,7 +99,7 @@ export const MinimapClockWidget: React.FC<MinimapClockWidgetProps> = ({
               key={loc.id}
               className={`minimap-loc-dot ${isTrend ? 'trending' : ''} ${!isOpen ? 'closed' : ''}`}
               style={{ left: `${loc.x}%`, top: `${loc.y}%` }}
-              title={`${loc.name}${!isOpen ? '（深夜打烊）' : ''}`}
+              title={`${loc.name}${isOpen ? '' : loc.id === 'bar' ? '（18:00 开门）' : '（深夜打烊）'}`}
             />
           );
         })}
