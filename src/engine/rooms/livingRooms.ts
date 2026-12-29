@@ -1,3 +1,4 @@
+import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -59,6 +60,14 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
     },
     drawWall() {
       rect(-380, -64, 760, 3, '#c97888');
+      for (const [px, label, light] of [[-141, '翡翠', '#f1bc75'], [302, '黑金', '#a3dbed']] as const) {
+        rect(px - 68, -72, 136, 8, light + '30');
+        rect(px - 68, -69, 136, 2, light);
+        rect(px - 36, -53, 72, 27, '#ce995b');
+        rect(px - 34, -51, 68, 23, '#321e34');
+        textAt(label, px, -35, 12, light);
+        for (const side of [-29, 27]) rect(px + side, -42, 3, 3, '#ffe7a5');
+      }
       drawPendantLamp(-140, -108, '#5c2642', '#ffd8a8', '#ffba6655');
       drawPendantLamp(128, -108, '#6e2336', '#ffe4b8', '#ff967855');
       drawPendantLamp(310, -108, '#2d4566', '#d8f0f5', '#8ac4d844');
@@ -79,11 +88,17 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
+          onDuty(cu + 68, cv - 88, 'bar');
           drawWoodTopBox(x, wy, w, vd, 30, '#42203b', '#ebe4d6', '#261222', '#edbf68');
           rect(cu + 4, cv - 15, w - 8, 2, '#c9687c');
           textAt('VIP 迎宾', cu + w * 0.5, cv - 18, 10, '#fff0c8');
           drawDisplayMonitor(cu + 26, cv - 45, 28, 15, '#241430', '#f0c4d8');
-          rect(cu + w - 46, cv - 38, 18, 8, '#edbf68');
+          rect(cu + w - 48, cv - 34, 22, 4, '#805439');
+          rect(cu + w - 46, cv - 40, 18, 6, '#e3ad56');
+          rect(cu + w - 43, cv - 43, 12, 4, '#ffdf9a');
+          rect(cu + w - 39, cv - 46, 4, 4, '#b88d54');
+          rect(cu + 6, cv - 29, w - 12, 2, '#f4c976');
+          for (let i = 0; i < 4; i++) rect(cu + 120, cv - 42 + i*3, 21 - i, 2, '#846759');
         } else if (id === 'club_booth_l' || id === 'club_booth_r') {
           const isLeft = id === 'club_booth_l';
           const sofaCol = isLeft ? '#2e6b54' : '#353d69';
@@ -91,11 +106,31 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.5);
           box(x, y - d + 10, w, 12, 26, sofaCol, trimCol, '#171c26');
           box(x, y - d + 22, w, 18, 14, sofaCol, trimCol + '88', '#171c26');
+          const [sx, sy] = iso(x, y - d + 10);
+          for (let i = 1; i < 6; i++) {
+            const seam = Math.round(i * w / 6);
+            rect(sx + seam, sy - 24, 2, 15, '#15162899');
+            rect(sx + seam + 2, sy - 23, 1, 13, '#f6f1cd55');
+            rect(sx + seam - 9, sy - 18, 3, 3, trimCol);
+            ground(x + seam, y - d + 10, 2, 12, '#201e31aa', 15);
+          }
+          for (const arm of [0, w - 11]) {
+            box(x + arm, y - d + 25, 11, 19, 20, sofaCol, trimCol, '#252234');
+          }
           box(x + 18, y - 6, w - 36, 26, 17, '#30282c', trimCol + 'aa', '#1c181a');
-          rect(u + w * 0.5 - 9, v - 30, 18, 11, '#dfd8cc');
-          rect(u + w * 0.5 - 4, v - 39, 5, 9, '#366450');
-          rect(u + 34, v - 26, 8, 6, '#ffe49e');
-          rect(u + w - 42, v - 26, 8, 6, '#f2b8c4');
+          const bucket = u + w/2 - 10;
+          rect(bucket + 4, v - 49, 6, 15, '#264e43');
+          rect(bucket + 3, v - 50, 8, 4, '#daa655');
+          rect(bucket, v - 40, 14, 11, '#3e715b');
+          rect(bucket - 4, v - 35, 23, 15, '#788296');
+          rect(bucket - 5, v - 35, 25, 3, '#f9f4e5');
+          rect(bucket, v - 32, 4, 10, '#c2deea');
+          for (const gx of [u + 34, u + w - 46]) {
+            rect(gx, v - 38, 11, 8, '#e4f8ff99');
+            rect(gx + 1, v - 34, 9, 4, isLeft ? '#ffa548' : '#df7493');
+            rect(gx + 4, v - 30, 2, 7, '#f6e8da');
+            rect(gx + 1, v - 23, 9, 2, '#e8d6c7');
+          }
           halo(u + w * 0.5, v - 24, 52, trimCol + '48', 0.58);
         } else if (id === 'club_stage') {
           const vd = Math.min(d, 30);
@@ -106,7 +141,12 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
           for (let r = 0; r < 3; r++) {
             const sy = sv - 15 - r * 17;
             rect(su + 6, sy, w - 12, 2, '#edbf68');
-            for (let bx = su + 12; bx < su + w - 16; bx += 13) rect(bx, sy - 12, 8, 12, r % 2 ? '#edbf68' : '#b84252');
+            for (let bx = su + 12; bx < su + w - 16; bx += 13) {
+              rect(bx + 2, sy - 14, 4, 6, '#deaa57');
+              rect(bx, sy - 10, 8, 10, ['#ac4738','#45867c','#ba762a'][r]);
+              rect(bx + 1, sy - 7, 6, 4, '#fee6ad');
+              rect(bx + 1, sy - 10, 1, 7, '#fff9dd88');
+            }
           }
         }
       },
@@ -169,17 +209,48 @@ export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: numb
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
           box(x, y, w, d, 7, '#4e692c', '#6c8a3d', '#33451c');
           for (let gx = 12; gx < w - 12; gx += 22) ground(x + gx, y - d + 4, 10, d - 8, '#3f5722', 8);
+          for (let i = 0; i < 20; i++) {
+            const gx = x + 6 + i * (w - 12) / 20;
+            ground(gx, y - 14, 2, i%5 ? 6 : 12, '#f2cf72', 9);
+            ground(gx, y - d + 7 + (i*17 % 29), 7, 2, '#d1d5ae88', 9);
+          }
+          for (const rail of [3, w-9]) {
+            ground(x + rail, y - d + 1, 6, d-2, '#979b90', 9);
+            for (const end of [6, d-10]) ground(x + rail + 1, y - end, 4, 4, '#343534', 10);
+          }
           rect(u + w - 26, v - 52, 5, 46, '#363b38');
           rect(u + w - 42, v - 62, 38, 17, '#222624');
           textAt('0.00t', u + w - 23, v - 50, 9, '#f07862');
         } else if (id === 'wst_pile') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
+          onDuty(u + 15, v - 86, 'guest');
+          rect(u + 20, v - 86, 24, 9, '#e99530');
+          rect(u + 17, v - 79, 32, 4, '#ffcf5c');
+          rect(u + 17, v - 54, 28, 5, '#ffbc55');
           box(x, y, 64, 38, 30, '#a16c30', '#cfa05e', '#6e471c');
           box(x + 60, y - 6, 56, 36, 36, '#565c5e', '#8e9699', '#383d40');
           rect(u + 72, v - 39, 32, 20, '#1c2022');
           rect(u + 76, v - 35, 24, 13, '#6e767a');
           box(x + 120, y, 56, 34, 28, '#366450', '#5b9676', '#224234');
-          if (m.drinks?.naturalWidth) stamp(m.drinks, u + 180, v - 28, 34, 26);
+          for (const [dx, label] of [[0,'纸类'], [120,'塑料']] as const) {
+            rect(u + dx, v - 29, 56, 4, '#312c25');
+            rect(u + dx + 9, v - 22, 34, 15, '#e9dcb7');
+            textAt(label, u + dx + 26, v - 11, 9, '#364039');
+            for (const edge of [4,48]) rect(u + dx + edge, v - 24, 2, 22, '#fff0b944');
+          }
+          for (let i = 0; i < 4; i++) {
+            rect(u + 4 + i*3, v - 34 - i*4, 37, 4, i%2 ? '#faf0cb' : '#b99c72');
+            rect(u + 22, v - 34 - i*4, 3, 4, '#64452c');
+            rect(u + 120 + i*11, v - 39 - i%2*4, 9, 10 + i%2*4, i%2 ? '#9cc9c5' : '#79aabd');
+            rect(u + 122 + i*11, v - 42 - i%2*4, 5, 4, '#f0cea1');
+          }
+          for (let i = 0; i < 5; i++) rect(u + 73 + 5*i, v - 15, 2, 5, '#242726');
+          rect(u + 100, v - 15, 4, 4, '#e59150');
+          for (const px of [u+179, u+195, u+207]) {
+            rect(px, v-12, 10, 8, '#3b4145');
+            rect(px+2, v-13, 7, 6, '#b7b3a8');
+            rect(px+4, v-12, 3, 4, '#43494b');
+          }
         } else if (id === 'wst_shed') {
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
@@ -189,7 +260,15 @@ export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: numb
           for (let sx = 6; sx < w - 6; sx += 18) ground(x + sx, wy - vd + 2, 4, vd - 4, '#54595a', 52);
           rect(su + 6, sv - 50, w - 12, 10, '#edbf68');
           textAt('工具杂货棚', su + w * 0.5, sv - 42, 9, '#362b20');
-          for (let i = 0; i < 4; i++) rect(su + 14 + i * 32, sv - 28, 22, 13, i % 2 ? '#d98a42' : '#4a85a8');
+          rect(su + 9, sv - 38, w - 18, 30, '#302f2d');
+          for (let i = 0; i < 5; i++) {
+            const px = su + 19 + i*26;
+            rect(px, sv - 33, 4, 21, i%2 ? '#cc7a32' : '#608ca1');
+            rect(px - 3, sv - 36, 10, 6, '#ccc6af');
+            if (i%2) rect(px, sv - 36, 4, 4, '#302f2d');
+            else rect(px - 7, sv - 36, 6, 7, '#91918b');
+          }
+          rect(su + 7, sv - 9, w - 14, 3, '#a48160');
         }
       },
     });
