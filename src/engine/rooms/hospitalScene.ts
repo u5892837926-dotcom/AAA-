@@ -1,3 +1,4 @@
+import { reader, triageNurse } from './roomExtras';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -26,12 +27,7 @@ import {
  * 暖象牙水磨石地砖（真实铺装纹理）+ 鼠尾草绿导诊地标线 + 奶白抹灰墙与窗景
  * + 分离式挂号分诊台 / 西药房取药窗 + 候诊排椅 + 心理疏导磨砂诊室。
  */
-export function renderHospitalRoom(
-  f: InteriorRenderInput,
-  tx: number,
-  ty: number,
-  wet: boolean,
-): void {
+export function renderHospitalRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
   const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
 
   drawRoomShell(g, t, {
@@ -44,8 +40,8 @@ export function renderHospitalRoom(
     tileStepY: 38,
     tileLineColor: '#6d827e2c',
     wallMaterial: 'plaster',
-    wallBase: '#ebe4d6',
-    wallCrown: '#f2ece0',
+    wallBase: '#dfe9ea',
+    wallCrown: '#f3fbff',
     wallTop: '#9caba6',
     wainscot: '#8db3ac',
     wainscotLine: '#2c6f6c',
@@ -75,6 +71,19 @@ export function renderHospitalRoom(
       [-40, 232, 92],
     ],
     drawWall() {
+      // Department directory and a pinboard of clipped duty sheets.
+      rect(-372, -105, 122, 80, '#324f59');
+      rect(-369, -102, 116, 74, '#e8f3ef');
+      for (const [i, label] of ['01   门诊挂号', '02   取药窗口', '03   心理门诊'].entries()) {
+        const y = -101 + i * 24;
+        rect(-368, y, 114, 22, i === 0 ? '#286768' : '#c7dcde');
+        textAt(label, -320, y + 15, 11, i === 0 ? '#ffffff' : '#264857');
+        textAt(i === 0 ? '↓' : '→', -268, y + 15, 12, i === 0 ? '#ffffff' : '#264857');
+      }
+      rect(-50, -63, 42, 46, '#517475');
+      rect(-46, -58, 34, 37, '#ecf6ee');
+      rect(-38, -61, 18, 5, '#8ca0a4');
+      for (let j = 0; j < 5; j++) rect(-43, -52 + j * 6, j === 4 ? 17 : 26, 2, j === 0 ? '#b95b51' : '#91afb5');
       drawRoomWindow(g, -92, -138, 92, 72, sky, wet, t, {
         frame: '#4a3a2f',
         sill: '#b8aa98',
@@ -123,11 +132,19 @@ export function renderHospitalRoom(
           rect(ru + 4, rv - 24, w - 8, 9, '#236966');
           rect(ru + 4, rv - 12, w - 8, 2, '#a23928');
           textAt('分诊 · 挂号台', ru + w * 0.5, rv - 16, 10, '#fff7e2');
+          triageNurse(ru + 39, rv - 80);
           // Acrylic sneeze guard
           rect(ru + 10, rv - 52, w - 20, 22, '#cbe7ec55');
           rect(ru + 10, rv - 52, w - 20, 2, '#f2fbff');
           rect(ru + 10, rv - 52, 2, 22, '#6d949b');
           rect(ru + w - 12, rv - 52, 2, 22, '#6d949b');
+          for (const offset of [30, 128, 136]) {
+            for (let i = 0; i < 7; i++) rect(ru + offset - i, rv - 50 + i * 3, 4, 3, '#ffffff77');
+          }
+          rect(ru + 93, rv - 51, 3, 21, '#64888d');
+          rect(ru + 95, rv - 51, 1, 21, '#e7ffff');
+          rect(ru + 101, rv - 39, 20, 9, '#305158');
+          rect(ru + 103, rv - 37, 16, 7, '#f2ffff');
           // Triage monitor, clipboard stack, card reader & red cross plaque
           drawDisplayMonitor(ru + 26, rv - 48, 30, 17, '#152e33', '#8ae8cf');
           rect(ru + 74, rv - 36, 26, 6, '#f7f3e8');
@@ -137,7 +154,12 @@ export function renderHospitalRoom(
           rect(ru + w - 54, rv - 43, 28, 15, '#fdf7ec');
           rect(ru + w - 42, rv - 41, 4, 11, '#a23928');
           rect(ru + w - 46, rv - 37, 12, 4, '#a23928');
-          drawStationTag('分诊挂号', ru + w * 0.5, rv - 58, false);
+          rect(ru + 61, rv - 41, 22, 13, '#317e87');
+          rect(ru + 63, rv - 40, 17, 10, '#fff7dc');
+          rect(ru + 66, rv - 38, 11, 2, '#a85339');
+          rect(ru + 66, rv - 34, 8, 1, '#80989a');
+          for (let j = 0; j < 4; j++) rect(ru + 6 + j * 9, rv - 9, 5, 5, '#809799');
+          drawStationTag('分诊挂号', ru + w * 0.61, rv - 58, false);
         } else if (id === 'hosp_pharm') {
           // Slimmed wall-hugging pharmacy window cabinet (eliminates giant slab roof!)
           const vd = Math.min(d, 34);
@@ -156,8 +178,19 @@ export function renderHospitalRoom(
               const bw = Math.floor((w - 34) / 5);
               const bx = pu + 12 + col * (bw + 2);
               const by = pv - 43 + row * 11;
-              rect(bx, by, bw, 9, (row + col) % 2 === 0 ? '#f8f5ec' : '#d5e5e0');
-              rect(bx + 3, by + 3, 6, 3, (row + col) % 3 === 0 ? '#a23928' : '#366450');
+              rect(bx, by, bw, 9, '#486469');
+              for (let i = 0; i < 4; i++) {
+                const x0 = bx + i * 8;
+                const tone = ['#bf5746', '#4a95ae', '#d89942', '#45836e'][(row + col + i) % 4];
+                if ((i + col + row) % 3 === 0) {
+                  rect(x0 + 1, by + 3, 6, 6, '#e5ba87');
+                  rect(x0 + 2, by + 1, 4, 2, '#f6faf3');
+                  rect(x0 + 1, by + 5, 6, 2, '#fffde6');
+                } else {
+                  rect(x0, by + 1, 7, 8, '#f9f6e8');
+                  rect(x0, by + 3, 7, 2, tone);
+                }
+              }
             }
           }
           rect(pu + 6, pv - 48, w - 12, 2, '#5c847d');
@@ -177,15 +210,28 @@ export function renderHospitalRoom(
             rect(sx, v - 28, sw - 4, 16, '#2b617d');
             rect(sx + 2, v - 26, sw - 8, 5, '#4b86a3');
             rect(sx, v - 14, sw - 4, 5, '#1d4459');
-            rect(sx + sw - 5, v - 21, 3, 10, '#96a5ad');
+            rect(sx + 1, v - 29, sw - 6, 2, '#a3c5cd');
+            for (let j = 0; j < 6; j++) rect(sx + 4 + j * 5, v - 20, 2, 3, '#1d4459');
+            rect(sx + sw - 5, v - 21, 3, 13, '#96a5ad');
+            rect(sx + sw - 7, v - 21, 6, 3, '#e6ebdf');
           }
+          reader(u + sw + 5, v - 55);
+          rect(u + sw * 2 + 17, v - 26, 14, 9, '#673e33');
+          rect(u + sw * 2 + 19, v - 24, 10, 7, '#356583');
+          rect(u + sw * 2 + 11, v - 21, 25, 13, '#c38747');
+          rect(u + sw * 2 + 11, v - 15, 25, 2, '#814e32');
+          rect(u + sw * 2 + 21, v - 16, 5, 4, '#ffdf88');
         } else if (id === 'hosp_room') {
           // Warm frosted-glass psychology clinic booth with realistic consultation desk
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.4);
           box(x, y - d + 8, w, 7, 46, '#b7cac6', '#edf4f2', '#6f8b87');
-          rect(u + 12, v - 66, w - 24, 28, '#dfefedaa');
-          rect(u + 12, v - 66, w - 24, 12, '#366450');
-          textAt('心理疏导诊室', u + w * 0.5, v - 57, 9, '#fff7e2');
+          const [panelX, panelY] = iso(x, y - d + 8);
+          for (let j = 0; j < 4; j++) {
+            rect(panelX + 8 + j * 48, panelY - 44, 2, 43, '#729c9d');
+            rect(panelX + 15 + j * 48, panelY - 43, 7, 40, '#f3ffff66');
+          }
+          rect(panelX + 52, panelY - 41, 104, 16, '#366450');
+          textAt('心理疏导诊室', panelX + 104, panelY - 29, 10, '#fff7e2');
           // Slimmer wood consultation desk with paper charts, tissue box & warm lamp
           const deskD = 42;
           const deskY = y - 14;
@@ -201,10 +247,12 @@ export function renderHospitalRoom(
           rect(du + w - 81, dv - 44, 18, 7, '#edbf68');
           halo(du + w - 72, dv - 34, 42, '#ffd47866', 0.62);
           // Visitor chairs in front of desk
-          rect(du + 26, dv + 2, 18, 12, '#365e7a');
-          rect(du + 26, dv - 5, 18, 7, '#27475d');
-          rect(du + 78, dv + 2, 18, 12, '#365e7a');
-          rect(du + 78, dv - 5, 18, 7, '#27475d');
+          for (const dx of [26, 84]) {
+            for (const leg of [0, 22]) rect(du + dx + leg, dv + 2, 3, 14, '#475762');
+            rect(du + dx, dv - 3, 25, 8, '#284959');
+            rect(du + dx, dv - 12, 25, 11, '#568693');
+            rect(du + dx, dv - 13, 25, 2, '#a3bbc4');
+          }
         } else {
           drawDeskWorkstation(x, y, w, d, '#dfd7c8', '#8d9b98', '#566967', 22);
         }
@@ -214,11 +262,11 @@ export function renderHospitalRoom(
 
   drawRoomFurnitureAndActors(f, g, t, layers, {
     wet,
-    multiplyDay: '#fdf9f0',
+    multiplyDay: '#f3fbff',
     multiplyNight: '#c4cdd0',
     lightPools: [
-      [-160, 74, 138, '#fff0c430'],
-      [180, 74, 148, '#fff2d033'],
+      [-160, 74, 138, '#b4ebff42'],
+      [180, 74, 148, '#b4ebff42'],
       [255, 200, 112, '#ffcf7830'],
     ],
   });

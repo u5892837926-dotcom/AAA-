@@ -1,3 +1,4 @@
+import { sorter } from './roomExtras';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -24,19 +25,14 @@ import {
  * 暖灰水泥铺装地坪（真实纹理）+ 赭黄安全通道标线 + 砖瓦瓷墙与半开卷帘门
  * + 全城派单调度大屏 + 独立恒温取餐货架 + 独立自助换电柜 + 骑手歇脚长椅。
  */
-export function renderDeliveryHubRoom(
-  f: InteriorRenderInput,
-  tx: number,
-  ty: number,
-  wet: boolean,
-): void {
+export function renderDeliveryHubRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
   const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
 
   drawRoomShell(g, t, {
     floorMaterial: 'concrete',
     floorBase: '#888c88',
     floorTint: '#7a8488aa',
-    wallMaterial: 'tile_wall',
+    wallMaterial: 'plaster',
     wallBase: '#cfd6d2',
     wallTop: '#4e6370',
     wallTint: '#d8e0dca8',
@@ -68,17 +64,58 @@ export function renderDeliveryHubRoom(
       [196, 128, 114],
     ],
     drawWall() {
+      // Galvanised wall panels, exposed conduit and hazard-striped shutter rails.
+      for (let i = -396; i < 398; i += 56) {
+        rect(i, -199, 2, 134, '#53677066');
+        rect(i + 2, -199, 2, 134, '#ffffff70');
+        rect(i, -78, 3, 3, '#40505b');
+      }
+      rect(-397, -154, 794, 5, '#526068');
+      rect(-397, -153, 794, 1, '#eff1de');
+      for (const x of [-346, -203]) {
+        rect(x, -135, 10, 132, '#293b45');
+        for (let j = 0; j < 8; j++) {
+          rect(x, -130 + j * 16, 5, 7, '#f5ae41');
+          rect(x + 5, -127 + j * 16, 5, 7, '#f5ae41');
+        }
+      }
+      rect(-346, -140, 153, 10, '#465664');
+      rect(-340, -140, 141, 2, '#c6d3d3');
       rect(-334, -124, 126, 116, night ? '#1b2738' : '#8cb3cc');
       for (let sl = 0; sl < 6; sl++) {
         rect(-338, -124 + sl * 9, 134, 8, sl % 2 ? '#6e7678' : '#868d8f');
       }
       rect(-338, -68, 134, 4, '#edbf68');
+      rect(-334, -64, 130, 63, night ? '#283f54' : '#91b5c6');
+      for (let i = 0; i < 5; i++) {
+        const x = -334 + i * 26;
+        const y = -43 + ((i * 17) % 22);
+        rect(x, y, 26, -y, night ? '#142632' : '#527485');
+        for (let j = 0; j < 3; j++) rect(x + 4 + j * 7, y + 5, 4, 7, night ? '#ffd687' : '#adc8cb');
+      }
+      rect(-334, -9, 130, 9, '#475767');
+      rect(-160, -92, 102, 40, '#234562');
+      textAt('进站  →  扫码分拣', -109, -75, 10, '#ffeaaf');
+      rect(-155, -69, 92, 2, '#d19b52');
+      rect(245, -115, 115, 53, '#3c4a53');
+      rect(248, -112, 109, 47, '#976d4b');
+      for (let j = 0; j < 4; j++) {
+        const x = 253 + j * 25,
+          y = -107 + (j % 2) * 6;
+        rect(x, y, 21, 31, j === 2 ? '#ffda88' : '#f3ebd3');
+        rect(x + 8, y - 2, 4, 4, '#bc4a33');
+        for (let i = 0; i < 4; i++) rect(x + 3, y + 7 + i * 5, i === 3 ? 8 : 15, 2, '#7a807f');
+      }
       // Helmet & raincoat pegboard positioned below HUD cards
       rect(246, -58, 114, 44, '#2a4559');
       rect(248, -56, 110, 40, '#35546b');
       for (let i = 0; i < 4; i++) {
         const hx = 259 + i * 25;
         rect(hx, -41, 15, 13, i % 2 ? '#edbf68' : '#4a8ab5');
+        rect(hx + 3, -44, 9, 4, i % 2 ? '#efb745' : '#4382ad');
+        rect(hx + 4, -42, 5, 2, '#fff4ce');
+        rect(hx - 1, -35, 18, 2, '#152c3e');
+        rect(hx + 4, -28, 8, 2, '#132736');
         rect(hx + 3, -34, 9, 5, '#1d2730');
       }
       drawCeilingLightStrip(-182, -134, 112, '#fff8e2', '#ffe9aa38');
@@ -96,11 +133,28 @@ export function renderDeliveryHubRoom(
       ground(202, 340, 3, 94, '#edbf68cc');
       ground(345, 340, 3, 94, '#edbf68cc');
       if (m.drinks?.naturalWidth) stamp(m.drinks, 326, 26, 32, 26);
+      // The sorter works behind the incoming parcels, outside the centre aisle.
+      sorter(-302, -52);
       for (const [bx, by, col] of [
         [-348, 36, '#edbf68'],
         [-306, 36, '#3675a6'],
+        [-268, 36, '#b27b50'],
       ] as const) {
         box(bx, by, 34, 26, 24, col, '#ede4cf', '#2b3238');
+        const [u, v] = iso(bx, by);
+        rect(u + 14, v - 24, 6, 24, '#ad7643');
+        rect(u + 3, v - 18, 12, 9, '#f8efce');
+        rect(u + 4, v - 16, 8, 3, '#354858');
+      }
+      // Slatted roller lip, end stops and castors under the unloading bench.
+      rect(-337, 22, 119, 7, '#2d4050');
+      for (let i = 0; i < 15; i++) {
+        rect(-335 + i * 8, 22, 6, 5, '#81969a');
+        rect(-335 + i * 8, 22, 6, 2, '#d3e0da');
+      }
+      for (const x of [-337, -225]) {
+        rect(x, 20, 7, 12, '#e6ac39');
+        rect(x, 32, 7, 5, '#242732');
       }
       for (const [bx, by, col] of [
         [352, 78, '#edbf68'],
@@ -154,19 +208,32 @@ export function renderDeliveryHubRoom(
           for (let row = 0; row < 3; row++) {
             const sy = rv - 14 - row * 18;
             rect(ru + 4, sy, w - 8, 3, '#c8b698');
-            rect(ru + 8, sy - 13, 28, 13, row % 2 === 0 ? '#edbf68' : '#3675a6');
-            rect(ru + 14, sy - 10, 14, 3, '#2b241c');
-            if (w > 78) {
-              rect(ru + 44, sy - 14, 28, 14, row % 2 === 0 ? '#3675a6' : '#edbf68');
-              rect(ru + 50, sy - 10, 16, 3, '#f7f0e0');
+          }
+          // Insulated bags and taped parcels with printed route slips.
+          for (let row = 0; row < 3; row++) {
+            const sy = rv - 14 - row * 18;
+            for (let j = 0; j < 3; j++) {
+              const x0 = ru + 8 + j * 36;
+              const paper = (j + row) % 2 === 0;
+              rect(x0, sy - 13, 28, 13, paper ? '#c48343' : '#3279a0');
+              rect(x0, sy - 13, 28, 3, paper ? '#e6ba7a' : '#86b9c8');
+              rect(x0 + 12, sy - 13, 4, 13, paper ? '#f4d191' : '#173d59');
+              rect(x0 + 2, sy - 10, 10, 8, '#fff4d9');
+              for (let i = 0; i < 4; i++) rect(x0 + 3 + i * 2, sy - 8, 1, 4, '#362f2a');
+              if (!paper) rect(x0 + 18, sy - 6, 9, 2, '#efc05a');
             }
-            if (w > 108) rect(ru + 82, sy - 13, 24, 13, '#c9623b');
+          }
+          for (const dx of [4, w - 7]) {
+            rect(ru + dx, rv - 64, 4, 62, '#92a9af');
+            for (let j = 0; j < 6; j++) rect(ru + dx + 1, rv - 48 + j * 8, 2, 3, '#2c3439');
           }
           // Spare delivery box & clipboard sitting on top of rack
           rect(ru + 14, rv - 76, 30, 12, '#edbf68');
           rect(ru + 56, rv - 74, 28, 10, '#3675a6');
           rect(ru + 4, rv - 64, w - 8, 10, '#edbf68');
           textAt('A1 · A2 取餐货架', ru + w * 0.5, rv - 56, 8, '#362b20');
+          rect(ru + 18, rv - 75, 5, 11, '#fae2ae');
+          rect(ru + 60, rv - 72, 15, 6, '#fff0cd');
           drawStationTag('取餐货架', ru + w * 0.5, rv - 82, false);
         } else if (id === 'del_battery') {
           // Slimmed steel-blue self-service battery swap cabinet with vent hood
@@ -187,6 +254,7 @@ export function renderDeliveryHubRoom(
               rect(bx, by, bw, 10, '#162d3d');
               const ready = (row * 3 + col) % 3 !== 1;
               rect(bx + 3, by + 3, 6, 4, ready ? '#58c980' : '#e08e45');
+              for (let vent = 0; vent < 4; vent++) rect(bx + 14 + vent * 4, by + 3, 2, 5, '#536e79');
               rect(bx + bw - 6, by + 2, 3, 6, '#7a8a94');
             }
           }
@@ -204,6 +272,15 @@ export function renderDeliveryHubRoom(
           rect(u + w * 0.45 + 3, v - 26, 14, 2, '#362b20');
           rect(u + w - 42, v - 32, 18, 12, '#3675a6');
           rect(u + w - 39, v - 26, 12, 5, '#2b241e');
+          for (const dx of [20, w - 42]) {
+            rect(u + dx + 3, v - 36, 12, 5, dx === 20 ? '#efbd4e' : '#4786b4');
+            rect(u + dx + 4, v - 34, 5, 2, '#fff8dc');
+            rect(u + dx - 2, v - 28, 22, 2, '#283239');
+          }
+          rect(u + 56, v - 40, 10, 21, '#277989');
+          rect(u + 56, v - 43, 10, 5, '#e3e2d2');
+          rect(u + 57, v - 36, 2, 12, '#b9dcdc');
+          rect(u + 108, v - 28, 3, 10, '#d04e30');
         }
       },
     });
