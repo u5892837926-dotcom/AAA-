@@ -1,3 +1,4 @@
+import { bookLabels, breadTray, pastry } from './shopDetails';
 // Sizes are world units. The renderer and swept collision both use the same footprints.
 export type Fixture = [
   number,
@@ -103,8 +104,10 @@ export function drawStock(
       width,
       height,
     );
+    if(kind==='shelf') bookLabels(g,width,height,seed);
     return;
   }
+  if (shop === 3 && kind === 'island') breadTray(g,width,height,seed);
   const rows = kind === 'island' ? 1 : Math.max(1, Math.floor(height / (shop === 0 ? 29 : 20)));
   r(0, -height, width, height, ink);
   for (let j = 0; j < rows; j++) {
@@ -120,17 +123,7 @@ export function drawStock(
       for (let x = 5; x < width - 9; x += shop === 3 ? 21 : 10) {
         const n = Math.abs(Math.floor(x * 19 + j * 31 + seed));
         if (shop === 3) {
-          if (n % 3 === 1) {
-            r(x, y - 9, 18, 9, '#9e4920');
-            r(x + 2, y - 12, 14, 10, '#de8634');
-            r(x + 5, y - 14, 8, 6, brass);
-            for (let k = 0; k < 3; k++) r(x + 4 + 4 * k, y - 9, 2, 5, '#ffe49a');
-            continue;
-          }
-          r(x, y - 7, 17, 7, '#b35b25');
-          r(x + 1, y - 10, 15, 8, '#ec9e38');
-          r(x + 3, y - 12, 11, 6, '#ffca6d');
-          for (let k = 0; k < 3; k++) r(x + 3 + 4 * k, y - 11, 2, 5, '#a85427');
+          pastry(g,x,y,n + Math.floor(j / 2));
         } else if (shop === 5) {
           for (let k = 1; k >= 0; k--) {
             const v = y - 9 - k * 8;

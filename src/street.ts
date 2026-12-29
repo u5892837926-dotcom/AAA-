@@ -22,6 +22,7 @@ import {
   loopHalf,
   walkingRoute,
 } from './engine/streetTraffic';
+import { shopGuest, registerTop } from './street/shopDetails';
 import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
 import { periodFromClockMinutes,clockMinutesFromPeriod } from './engine/streetSession';
@@ -2320,19 +2321,13 @@ function room() {
       g.save();
       g.translate(u,v);
       drawStock(g,roomIndex,w,h,kind,x+y,material);
-      if(kind==='island') {
+      if(kind==='island' && roomIndex!==3) {
         for(let k=0;k<w-26;k+=28){
           if(roomIndex===0)prop(2,k+12,-h-3,31,35);
           else if(roomIndex===1)books(k+5,-h-5,4);
           else if(roomIndex===5 && material.props.naturalWidth)
              g.drawImage(material.props,630,225,265,109,k-7,-h-23,35,23);
-          else if(roomIndex===3) {
-            for(let j=0;j<3;j++){
-              rect(k+j*8-4,-h-20,7,17,'#b55e21');
-              rect(k+j*8-3,-h-21,5,15,'#ffbb54');
-              rect(k+j*8-2,-h-18,2,8,'#ffdf92');
-            }
-          } else stamp(k%3?material.drinks:material.snacks,k,-h-23,25,22);
+          else stamp(k%3?material.drinks:material.snacks,k,-h-23,25,22);
         }
       }
       g.restore();
@@ -2340,6 +2335,7 @@ function room() {
     } else if(kind==='reading'){
       prop(4,u+8,v,36,42);
       prop(5,u+55,v,76,72);
+      if(x===153) shopGuest(g,u+12,v-2,false);
     } else if(kind==='fern')prop(2,u+w/2,v,w,h);
     else if(kind==='cart')prop(1,u+w/2-9,v,w,h);
     else if (kind === 'case') {
@@ -4734,8 +4730,9 @@ function counter(u: number, v: number, w: number) {
   else if(roomIndex===1) books(27,-3,5);
   else if(roomIndex===4)stamp(material.drinks,5,-34,45,30);
   else if(roomIndex===5 && material.props.naturalWidth) g.drawImage(material.props,630,225,265,109,5,-27,62,26);
-  else for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
-  for (let i = 0; i < 4; i++) {
+  else if(roomIndex!==3) for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
+  if(roomIndex===1 || roomIndex===3) registerTop(g,roomIndex===1);
+  else for (let i = 0; i < 4; i++) {
     const x = 75 + i * 7;
     rect(x, -17, 5, 12, '#733c25');
     rect(x + 1, -15, 3, 6, '#f7d28d');
