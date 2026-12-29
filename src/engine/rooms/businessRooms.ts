@@ -96,18 +96,46 @@ export function renderCbdOfficeRoom(f: InteriorRenderInput, tx: number, ty: numb
           textAt('ATM', au + w * 0.5, av - 53, 9, '#ffe29c');
           rect(au + 8, av - 46, w - 16, 20, '#0f2433');
           rect(au + 10, av - 44, w - 20, 16, '#5ca8d1');
+          for (let j = 0; j < 3; j++) {
+            rect(au + 14, av - 42 + j*5, 12, 3, '#dceffc');
+            rect(au + w - 26, av - 42 + j*5, 12, 3, '#dceffc');
+          }
           rect(au + 12, av - 20, 24, 9, '#dbd3c5');
+          for (let j = 0; j < 8; j++) rect(au + 14 + j%4*5, av - 19 + (j>>2)*4, 4, 3, '#465566');
+          rect(au + 12, av - 8, w - 24, 4, '#102436');
           rect(au + w - 22, av - 19, 11, 5, '#4c9e6f');
         } else if (id === 'cbd_counter') {
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
+          // A clerk behind the first pane, separate from the two floor contacts.
+          const clerk = cu + 57;
+          onDuty(clerk, cv - 86, 'guest');
+          rect(clerk + 7, cv - 59, 19, 14, '#324961');
+          rect(clerk + 14, cv - 59, 7, 10, '#e9eef2');
+          rect(clerk + 17, cv - 56, 2, 8, '#913747');
           drawWoodTopBox(x, wy, w, vd, 29, '#3a3028', '#ebe2d1', '#261e18', '#edbf68');
           rect(cu + 4, cv - 13, w - 8, 2, '#c9964a88');
           for (let i = 0; i < 3; i++) {
             const ww = Math.floor((w - 40) / 3);
             const wx = cu + 14 + i * (ww + 6);
             rect(wx, cv - 56, ww, 26, '#d8e8ec44');
+            for (const edge of [wx, wx + ww - 3]) {
+              rect(edge, cv - 55, 3, 26, '#63707a');
+              rect(edge, cv - 55, 1, 25, '#ffefc3');
+            }
+            for (let j = 0; j < 9; j++) rect(wx + ww - 10 - j, cv - 53 + 2*j, 5, 2, '#f8ffff55');
+            rect(wx + 39, cv - 35, 29, 6, '#756254');
+            rect(wx + 41, cv - 35, 25, 3, '#302b30');
+            if (i !== 1) {
+              rect(wx + 43, cv - 33, 19, 8, '#b9a68a');
+              rect(wx + 44, cv - 34, 19, 8, '#fff7df');
+              for (let j = 0; j < 3; j++) rect(wx + 47, cv - 33 + j*2, 12-j, 1, '#827770');
+              rect(wx + 58, cv - 30, 3, 3, '#ac493f');
+            } else {
+              rect(wx + 45, cv - 46, 19, 10, '#612b2e');
+              textAt('综合窗', wx + 54, cv - 38, 6, '#ffe39a');
+            }
             rect(wx, cv - 56, ww, 2, '#eae2d3');
             rect(wx + ww * 0.3, cv - 60, 24, 11, '#243a54');
             textAt(`${i + 1}号`, wx + ww * 0.3 + 12, cv - 51, 8, '#ffe29c');
@@ -125,6 +153,10 @@ export function renderCbdOfficeRoom(f: InteriorRenderInput, tx: number, ty: numb
           box(x, y, 42, 28, 52, '#283847', '#53687a', '#17212b');
           rect(u + 6, v - 48, 30, 18, '#69b0d1');
           textAt('取号', u + 21, v - 36, 8, '#17212b');
+          rect(u + 8, v - 25, 26, 5, '#131d26');
+          rect(u + 13, v - 23, 15, 11, '#fff1cc');
+          rect(u + 15, v - 20, 11, 2, '#634f43');
+          rect(u + 15, v - 16, 6, 1, '#634f43');
           drawBenchSeats(x + 48, y, Math.max(40, w - 48), Math.min(d - 6, 40), '#5a4332', '#362b20', '#8c694a', 2);
         }
       },
@@ -349,13 +381,23 @@ export function renderUniversityTownRoom(f: InteriorRenderInput, tx: number, ty:
           shade(bu + w * 0.45, bv + 1, w * 0.85, vd * 0.4, 0.38);
           box(x, wy, w, vd, 64, '#854d27', '#a8673a', '#4a2a14');
           rect(bu + 6, bv - 58, w - 12, 46, '#c89b62');
+          rect(bu + 4, bv - 62, w - 8, 3, '#f1bd74');
+          rect(bu + 5, bv - 12, w - 10, 3, '#552e21');
           const notes = ['#fef08a', '#dceaf2', '#f2cfd4', '#cce6cd', '#f5dec4'];
-          for (let r = 0; r < 2; r++) {
-            for (let c = 0; c < 6; c++) {
-              rect(bu + 14 + c * 30, bv - 52 + r * 20, 22, 15, notes[(r + c) % notes.length]);
-              rect(bu + 16 + c * 30, bv - 48 + r * 20, 15, 2, '#544a42');
-            }
+          for (let i = 0; i < 9; i++) {
+            const px = bu + 11 + i%5 * 31;
+            const py = bv - 55 + (i%3) + (i>=5 ? 20 : 0);
+            rect(px + 2, py + 2, 26, 16, '#75402288');
+            rect(px, py, 26, 16, notes[i%5]);
+            rect(px + 3, py + 4, 17, 2, '#485469');
+            for (let j = 0; j < 3; j++) rect(px + 3, py + 8 + j*2, 20 - (i+j)%7, 1, '#7f6659');
+            rect(px + 12, py - 1, 3, 3, i%2 ? '#982e29' : '#285961');
           }
+          rect(bu + w - 48, bv - 55, 37, 39, '#e6ebda');
+          rect(bu + w - 46, bv - 53, 33, 13, '#325951');
+          textAt('家教', bu + w - 30, bv - 43, 9, '#fff6d0');
+          for (let j = 0; j < 4; j++) rect(bu + w - 44, bv - 37 + 3*j, 26 - j*3, 1, '#576356');
+          for (let j of [0,1,3,4]) rect(bu + w - 46 + 7*j, bv - 21, 5, 8, '#faf5db');
         } else if (id === 'uni_lib') {
           // Slimmer bookcase so the rich cafe bookshelves show clearly instead of a slab roof
           const vd = Math.min(d, 34);
@@ -384,10 +426,31 @@ export function renderUniversityTownRoom(f: InteriorRenderInput, tx: number, ty:
             const ry = y - rowOff;
             const rd = 28;
             const [du, dv] = iso(x, ry);
+            if (rowOff) {
+              onDuty(du + 82, dv - 75, 'guest');
+              rect(du + 98, dv - 62, 12, 6, '#332937');
+              rect(du + 100, dv - 61, 7, 4, '#cbd6cb');
+              rect(du + 116, dv - 45, 2, 13, '#e7b451');
+            }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#6e4a2f', '#422c1b', 22);
             for (let k = 0; k < 3; k++) {
-              rect(du + 20 + k * 60, dv - 31, 26, 7, k % 2 ? '#edbf68' : '#f5efe2');
-              rect(du + 28 + k * 60, dv - 35, 12, 4, '#a23928');
+              const px = du + 20 + k * 60;
+              const py = dv - 34;
+              if (k === (rowOff ? 2 : 0)) {
+                for (let j = 0; j < 3; j++) {
+                  rect(px + j*2, py + 7 - j*5, 24, 5, ['#31496a','#a54a32','#3b6c59'][j]);
+                  rect(px + 2 + j*2, py + 8 - j*5, 21, 2, '#edd6ad');
+                }
+              } else {
+                rect(px, py + 1, 31, 12, '#633d32');
+                for (const offset of [1,16]) {
+                  rect(px + offset, py, 14, 11, '#fff1cf');
+                  for (let j = 0; j < 4; j++) rect(px + offset + 2, py + 2 + j*2, 10-j, 1, '#978574');
+                }
+                rect(px + 16, py + 7, 2, 8, '#b13932');
+                rect(px + 34, py, 2, 10, '#243957');
+                rect(px + 34, py, 2, 2, '#ffcd56');
+              }
               drawStool(du + 32 + k * 60, dv + 8, '#4f463c');
             }
             // Classic green glass banker lamp
