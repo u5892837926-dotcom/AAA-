@@ -738,9 +738,22 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
           shade(bu + w * 0.45, bv + 1, w * 0.85, vd * 0.4, 0.42);
           box(x, wy, w, vd, 74, '#734a2e', '#9c6a44', '#472c1a');
           rect(bu + 10, bv - 67, w * 0.56, 52, '#2d5742');
-          rect(bu + 20, bv - 54, 148, 3, '#e8efe2');
-          rect(bu + 20, bv - 42, 118, 3, '#d6e3cc');
-          rect(bu + 20, bv - 30, 178, 3, '#c4d6b8');
+          // Chalk lesson, wiped patches, and a shallow ledge.
+          for (let i = 0; i < 6; i++) rect(bu + 32 + i*13, bv - 51 + (i%3)*4, 45, 5, '#deeacf13');
+          textAt('练习   收入 − 成本 = 利润', bu + 95, bv - 49, 11, '#fff4cb');
+          rect(bu + 24, bv - 45, 144, 1, '#d0e6c8');
+          textAt('① 记录   ② 比较   ③ 复盘', bu + 96, bv - 29, 10, '#dbeed4');
+          rect(bu + 184, bv - 60, 1, 33, '#cee7da');
+          rect(bu + 184, bv - 27, 66, 1, '#cee7da');
+          for (let i = 0; i < 5; i++) {
+            const h = [8,16,11,21,27][i];
+            rect(bu + 190 + 12*i, bv - 27 - h, 7, h, i === 4 ? '#f6d183' : '#98caba');
+          }
+          rect(bu + 9, bv - 16, w*.56, 4, '#bb9460');
+          rect(bu + 23, bv - 22, 24, 6, '#323935');
+          rect(bu + 24, bv - 23, 22, 4, '#c17c48');
+          rect(bu + 57, bv - 18, 11, 2, '#fff5da');
+          rect(bu + 73, bv - 18, 6, 2, '#ffe0a0');
           rect(bu + w * 0.62, bv - 67, w * 0.33, 50, '#f5efe2');
           textAt('11项核心技能', bu + w * 0.785, bv - 38, 12, '#2c4d69');
         } else if (id === 'tr_desks_l' || id === 'tr_desks_r') {
@@ -749,18 +762,43 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
             const ry = y - rowOff;
             const rd = 30;
             const [du, dv] = iso(x, ry);
+            const reading = id === 'tr_desks_r';
+            if (reading && rowOff) {
+              onDuty(du + 99, dv - 78, 'guest');
+              rect(du + 117, dv - 65, 12, 6, '#45302d');
+              rect(du + 119, dv - 64, 8, 4, '#c3d5d6');
+              rect(du + 131, dv - 45, 2, 12, '#843232');
+            }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#5e432e', '#3a291c', 22);
             for (let i = 0; i < 3; i++) {
               const dx = du + 20 + i * 68;
               if (id === 'tr_desks_l') {
                 drawDisplayMonitor(dx, dv - 42, 34, 17, '#122638', '#7ac4e8');
+                for (let j = 0; j < 4; j++) {
+                  const h = 3 + (j*2 + i + rowOff)%7;
+                  rect(dx + 19 + j*3, dv - 28 - h, 2, h, '#e1c87d');
+                }
+                rect(dx + 35, dv - 33, 10, 1, '#282c32');
+                rect(dx + 44, dv - 33, 1, 7, '#282c32');
+                rect(dx + 42, dv - 27, 5, 6, '#47525a');
+                rect(dx + 43, dv - 26, 2, 2, '#abbac0');
+                rect(dx + 3, dv - 23, 31, 6, '#272937');
+                for (let j = 0; j < 9; j++) rect(dx + 5 + j*3, dv - 22, 2, 2, '#c8c5b6');
+                rect(dx + 13, dv - 19, 12, 1, '#afbaca');
               } else {
                 rect(dx + 10, dv - 36, 4, 12, '#7a7266');
                 rect(dx + 6, dv - 41, 12, 6, '#edbf68');
-                rect(dx + 22, dv - 28, 18, 5, '#f5e8ca');
+                rect(dx + 21, dv - 34, 24, 13, '#875843');
+                rect(dx + 22, dv - 36, 21, 13, '#fff3d5');
+                rect(dx + 23, dv - 34, 16, 2, i%2 ? '#804339' : '#466579');
+                for (let j = 0; j < 3; j++) rect(dx + 24, dv - 31 + j*3, 14-j*2, 1, '#94816e');
+                rect(dx + 45, dv - 32, 2, 10, '#294764');
                 halo(dx + 12, dv - 32, 26, '#ffe69444', 0.45);
               }
               drawStool(dx + 18, dv + 9, '#365878', '#2c2926');
+              for (const leg of [8,26]) rect(dx + leg, dv - 7, 2, 13, '#43362b');
+              rect(dx + 7, dv - 9, 22, 7, '#3d5267');
+              rect(dx + 9, dv - 8, 18, 2, '#80989d');
             }
           }
         }
@@ -804,6 +842,10 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
     },
     drawWall() {
       // Lighting truss & warm studio spotlights
+      rect(-300, -150, 600, 3, '#403942');
+      for (let i = 0; i < 30; i++) {
+        for (let j = 0; j < 5; j++) rect(-300 + i*20 + j*4, -147 + (i%2 ? 4-j : j)*2, 5, 3, '#685e60');
+      }
       rect(-300, -138, 600, 6, '#3d3936');
       for (const sx of [-190, -40, 120, 260]) {
         rect(sx - 7, -132, 14, 11, '#222024');
@@ -834,12 +876,41 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
           rect(lu + 18, lv - 60, 52, 16, '#a23928');
           textAt('LIVE ●', lu + 44, lv - 48, 10, '#fff7e2');
           textAt('东桥都市频道', lu + (w - 56) * 0.5 + 16, lv - 39, 13, '#ffe4a8');
+          // Side light towers, audio rack and headset operator, within the deck.
+          for (const edge of [lu - 20, lu + w - 52]) {
+            rect(edge, lv - 70, 11, 51, '#242333');
+            for (let i = 0; i < 6; i++) rect(edge + 3, lv - 67 + i*8, 5, 4, i%2 ? '#cc915e' : '#ffdfa2');
+          }
+          const rack = u + w - 95;
+          onDuty(rack + 1, v - 75, 'guest');
+          rect(rack + 7, v - 72, 19, 3, '#242534');
+          rect(rack + 6, v - 70, 3, 16, '#242534');
+          rect(rack + 5, v - 62, 8, 9, '#323349');
+          rect(rack + 11, v - 54, 15, 2, '#181a29');
+          rect(rack - 6, v - 37, 52, 21, '#1a1b2c');
+          for (let i = 0; i < 7; i++) {
+            const px = rack - 2 + i*7;
+            rect(px, v - 34, 4, 3, i%3 ? '#79c5aa' : '#f3a355');
+            rect(px + 1, v - 29, 2, 11, '#636079');
+            rect(px, v - 27 + i%3*3, 5, 3, '#d4d0bf');
+          }
           // Anchor desk + laptop + mic stand on stage deck
           drawWoodTopBox(x + w * 0.34, y - 10, w * 0.32, 22, 14, '#30293d', '#ebe2d1', '#1a1521', '#edbf68');
           const [du, dv] = iso(x + w * 0.34, y - 10);
           rect(du + w * 0.11, dv - 23, 24, 9, '#2a303c');
-          rect(u + 26, v - 34, 18, 13, '#3d3936');
-          rect(u + 33, v - 21, 4, 11, '#756f66');
+          rect(du + 9, dv - 25, 26, 12, '#f5e8d1');
+          for (let i = 0; i < 4; i++) rect(du + 11, dv - 23 + i*2, 20-i, 1, '#79574f');
+          rect(du + 88, dv - 33, 2, 17, '#191c29');
+          rect(du + 85, dv - 38, 8, 10, '#343448');
+          rect(du + 86, dv - 36, 6, 2, '#bab6b8');
+          rect(du + 82, dv - 17, 14, 3, '#252838');
+          const prompt = u + 28;
+          rect(prompt + 15, v - 34, 4, 17, '#777682');
+          rect(prompt + 6, v - 19, 22, 3, '#252433');
+          rect(prompt, v - 51, 36, 22, '#151927');
+          rect(prompt + 3, v - 48, 30, 16, '#273750');
+          for (let j = 0; j < 4; j++) rect(prompt + 6, v - 46 + 4*j, 22-j, 2, j===1 ? '#ffcd77' : '#abc9cf');
+          rect(prompt + 15, v - 54, 6, 3, '#ff6348');
           drawMiniPlant(u + w - 26, v - 12, '#6e4e38', 36, 40);
           halo(u + w * 0.5, v - 36, 128, '#ffe29c33', 0.52);
         } else if (id === 'cp_fount') {
