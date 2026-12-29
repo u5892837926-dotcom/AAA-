@@ -1,0 +1,185 @@
+@import '../street/paperTokens.css';
+
+/* Street cards sit on the viewport, never on the moving scene. */
+.app-shell.street-trip .district-hd .map-hud-bottom {
+  inset: auto 28px 26px 29px;
+  align-items: flex-end;
+  gap: 12px;
+  font: 14px/1.4 "Microsoft YaHei", sans-serif;
+}
+.app-shell.street-trip .district-hd .map-hud-bottom .map-footer-mini {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 336px;
+  gap: 11px 6px;
+  padding: 18px 15px;
+  background: var(--fiber);
+  color: var(--ink);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  font: inherit;
+  white-space: normal;
+  overflow: visible;
+}
+.street-trip .district-hd .map-footer-mini::before {
+  content: '';
+  position: absolute;
+  left: 39%;
+  top: -7px;
+  width: 22%;
+  height: 16px;
+  background: var(--gold);
+  opacity: .75;
+  rotate: 3deg;
+}
+.street-trip .district-hd .map-footer-mini .district-status {
+  position: static;
+  flex-basis: 100%;
+  max-width: 100%;
+  background: none;
+  color: var(--ink);
+  padding: 0 0 7px;
+  border: 0;
+  border-bottom: 1px dashed var(--paper-muted);
+  border-radius: 0;
+  box-shadow: none;
+  font: bold 15px/1.45 "Microsoft YaHei", sans-serif;
+}
+.street-trip .district-hd .map-footer-mini .district-status span {
+  display: block;
+  padding: 0;
+  margin: 4px 0 0;
+  border: 0;
+  color: var(--paper-muted);
+  font: normal 13px/1.4 "Microsoft YaHei", sans-serif;
+}
+.street-trip .district-hd .map-hud-bottom .map-footer-mini > span {
+  flex-basis: 100%;
+  border: 0;
+  padding: 0;
+  color: var(--paper-muted) !important;
+  font-size: 13px;
+}
+.street-trip .district-hd .map-hud-bottom .map-footer-mini strong {
+  font-size: 15px;
+  color: var(--ink) !important;
+}
+.app-shell.street-trip .district-hd .map-hud-bottom .map-footer-mini button {
+  border: var(--rule);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 13px !important;
+  text-shadow: none;
+  padding: 6px 8px !important;
+  box-shadow: 0 1px var(--paper-muted);
+  border-radius: 4px;
+  white-space: normal;
+}
+.app-shell.street-trip .district-hd .map-hud-bottom .map-footer-mini button.primary {
+  color: var(--sheet);
+  background: var(--leaf);
+}
+.app-shell.street-trip .district-hd .map-hud-bottom .map-fab-dock {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 8px;
+  overflow: visible;
+  pointer-events: none;
+}
+.app-shell.street-trip .district-hd .map-fab-dock button.pixel-btn {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  background: var(--fiber);
+  color: var(--ink);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  font: bold 12px/1.2 "Microsoft YaHei", sans-serif;
+  text-shadow: none;
+  pointer-events: auto;
+}
+.street-trip .district-hd .map-fab-dock svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--seal);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.street-trip .district-hd .map-fab-dock kbd {
+  position: absolute;
+  top: -5px;
+  right: 1px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--sheet);
+  font: bold 11px monospace;
+}
+.street-trip .district-hd .city-map-viewport > .rpg-e-bubble {
+  left: 50%;
+  /* The viewport has a 3px frame. */
+  bottom: 83px;
+  transform: translateX(-50%);
+  animation: none;
+  min-width: 157px;
+  min-height: 38px;
+  justify-content: center;
+  pointer-events: auto;
+  font: 16px/1.25 "Microsoft YaHei", sans-serif;
+  background: var(--fiber);
+  color: var(--ink);
+  border: var(--rule);
+  border-radius: var(--r);
+  box-shadow: var(--light);
+  text-shadow: none;
+  padding: 7px 8px;
+  gap: 8px;
+}
+.app-shell.street-trip .district-hd :is(.map-hud-bottom button,.city-map-viewport > .rpg-e-bubble):enabled:is(:hover,:focus-visible) {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+.app-shell.street-trip .district-hd:has(.map-right-drawer) .map-hud-bottom {
+  right: 588px;
+  flex-wrap: nowrap;
+}
+.street-trip .district-hd:has(.map-right-drawer) .city-map-viewport > .rpg-e-bubble {
+  left: auto;
+  right: 711px;
+  transform: translateX(50%);
+  bottom: 96px;
+  max-width: 250px;
+}
+@media (max-width: 1240px) {
+  .app-shell.street-trip .district-hd:has(.map-right-drawer) .map-hud-bottom { left: 14px; }
+  .app-shell.street-trip .district-hd:has(.map-right-drawer) .map-footer-mini {
+    padding: 11px 9px;
+    gap: 6px 4px;
+  }
+}
+
+/* Use the street's intrinsic clock width for the umbrella glyph at each DPI. */
+.street-trip:has(.district-hd .weather-rainy) .trip-clock {
+  flex-basis: auto;
+  width: max-content;
+  padding-inline: 1.1em;
+  font-size: 16px;
+}
+.street-trip:has(.district-hd .weather-rainy) .trip-clock > span {
+  max-width: 269px;
+  font-size: .91em;
+}
+.street-trip:has(.district-hd .weather-rainy) .trip-clock b {
+  word-spacing: -.03em;
+}
