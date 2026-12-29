@@ -1,6 +1,7 @@
 import { paperWipe } from '../street/chapters';
 import {hdInput,viewPose,vehicleBlocks,removeShear,livingInput} from '../engine/viewMotion';
 import '../styles/district.css';
+import { TripShortcut } from './TripShortcut';
 import {stepUmbrella} from '../engine/umbrella';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -1208,12 +1209,38 @@ export const CityMap: React.FC<CityMapProps> = ({
       )
     : 15;
 
+  // The street prompt belongs to the viewport, outside the transformed world layer.
+  const tripDock = district && new URLSearchParams(window.location.search).has('fromStreet');
+  const districtStatus = district && !enteredLocId && (
+    <aside className="district-status">
+      {['经营', '行动', '事件', '季结'][phaseIndex - 1]}　·　精力 {state.stats.energy}/{effectiveEnergyMax}
+      {activeTrends.length > 0 && (
+        <span>{activeTrends.map(({ def, rem }) => def?.name + ' · ' + rem + '季').join('　')}</span>
+      )}
+    </aside>
+  );
+  let interaction = null;
+  if (nearby && !openNpcId && state.phase !== 'event') {
+    const point = tripDock ? null : marker(nearby.x, nearby.y);
+    interaction = (
+      <button
+        type="button"
+        className="rpg-e-bubble"
+        style={point ? { left: `${point[0]}${unit}`, top: `${point[1]}${unit}` } : undefined}
+        onClick={(e) => {
+          e.stopPropagation();
+          triggerNearbyInteraction(nearby);
+        }}
+      >
+        <span className="e-key-cap">E</span>
+        <span>{nearby.prompt.replace(/^按\s*E\s*/, '')}</span>
+      </button>
+    );
+  }
+
   return (
     <main className={`fullscreen-map-shell ${district?"district-hd":""}`}>
-      {district && !enteredLocId && <aside className="district-status">
-        {['经营','行动','事件','季结'][phaseIndex-1]}　·　精力 {state.stats.energy}/{effectiveEnergyMax}
-        {activeTrends.length>0&&<span>{activeTrends.map(({def,rem})=>def?.name+' · '+rem+'季').join('　')}</span>}
-      </aside>}
+      {!tripDock && districtStatus}
       {/* 精简浮动顶部状态条 */}
       <div className="map-top-pills">
         <div className="phase-steps">
@@ -1516,24 +1543,9 @@ export const CityMap: React.FC<CityMapProps> = ({
               );
             })}
 
-            {nearby && !openNpcId && state.phase !== 'event' && (() => {
-              const [nearX, nearY] = marker(nearby.x,nearby.y);
-              return (
-              <button
-                type="button"
-                className="rpg-e-bubble"
-                style={{ left: `${nearX}${unit}`, top: `${nearY}${unit}` }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerNearbyInteraction(nearby);
-                }}
-              >
-                <span className="e-key-cap">E</span>
-                <span>{nearby.prompt.replace(/^按\s*E\s*/, '')}</span>
-              </button>
-              );
-            })()}
+            {!tripDock && interaction}
           </div>
+          {tripDock && interaction}
         </div>
           </>
         )}
@@ -1589,6 +1601,7 @@ export const CityMap: React.FC<CityMapProps> = ({
       {/* 左下角操作提示、位置、缩放 + 右下角浮动按钮组 */}
       <div className="map-hud-bottom">
         <div className="map-footer-mini">
+          {tripDock && districtStatus}
           {enteredInterior && enteredLocation ? (
             <>
               <span>
@@ -1676,12 +1689,12 @@ export const CityMap: React.FC<CityMapProps> = ({
         <div className="map-fab-dock">
           {state.phase === 'business' && (
             <button className="pixel-btn primary" onClick={onProceedToAction}>
-              进入行动 →
+              {tripDock ? <TripShortcut kind="act" /> : '进入行动 →'}
             </button>
           )}
           {state.phase === 'action' && (
             <button className="pixel-btn primary" onClick={onFinishQuarterActions}>
-              结束本季 →
+              {tripDock ? <TripShortcut kind="finish" /> : '结束本季 →'}
             </button>
           )}
           {(state.phase === 'business' || state.phase === 'action') && (
@@ -1693,14 +1706,14 @@ export const CityMap: React.FC<CityMapProps> = ({
                 onAutoAdvance();
               }}
             >
-              ⚡ 自动推进
+              {tripDock ? <TripShortcut kind="auto" /> : '⚡ 自动推进'}
             </button>
           )}
           <button className="pixel-btn primary" onClick={() => onOpenProfile('bag')}>
-            🎒 背包 (B)
+            {tripDock ? <TripShortcut kind="bag" /> : '🎒 背包 (B)'}
           </button>
           <button className="pixel-btn auto" onClick={() => onOpenProfile('overview')}>
-            📋 档案 (C)
+            {tripDock ? <TripShortcut kind="profile" /> : '📋 档案 (C)'}
           </button>
         </div>
       </div>
