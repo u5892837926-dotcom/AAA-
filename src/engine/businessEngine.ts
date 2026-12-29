@@ -606,10 +606,14 @@ export function settleBusinessesForQuarter(
   );
 
   // 路线账本：记录本季各路线实际到账的营收与经营季度数（停工 / 暂停的产业不计）
+  const earningRoutes = new Set<string>();
   for (const biz of updatedBusinesses) {
     if (biz.lastQuarterRevenue > 0) {
       next = recordRouteIncome(next, biz.routeId, biz.lastQuarterRevenue, state.turn);
-      next = recordRouteQuarter(next, biz.routeId, state.turn);
+      if (!earningRoutes.has(biz.routeId)) {
+        earningRoutes.add(biz.routeId);
+        next = recordRouteQuarter(next, biz.routeId, state.turn);
+      }
     }
   }
   // 营收倍率（停工 / 减量）消耗一个季度
