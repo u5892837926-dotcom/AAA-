@@ -23,6 +23,7 @@ import {
   walkingRoute,
 } from './engine/streetTraffic';
 import { shopGuest, registerTop } from './street/shopDetails';
+import { floristBench, fruitBench, marketGlow } from './street/marketDetails';
 import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
 import { periodFromClockMinutes,clockMinutesFromPeriod } from './engine/streetSession';
@@ -2321,15 +2322,25 @@ function room() {
       g.save();
       g.translate(u,v);
       drawStock(g,roomIndex,w,h,kind,x+y,material);
-      if(kind==='island' && roomIndex!==3) {
+      if(kind==='island' && (roomIndex===0 || roomIndex===5)) {
+        g.save();
+        g.translate(0,-h);
+        if(roomIndex===0) {
+          floristBench(g,x,y,w);
+          if(y===334 && (x===-265 || x===241)) {
+            prop(2,16,-3,43,48);
+            prop(2,48,-6,43,54);
+          }
+        }
+        else fruitBench(g,x,y,w);
+        g.restore();
+      } else if(kind==='island' && roomIndex!==3) {
         for(let k=0;k<w-26;k+=28){
-          if(roomIndex===0)prop(2,k+12,-h-3,31,35);
-          else if(roomIndex===1)books(k+5,-h-5,4);
-          else if(roomIndex===5 && material.props.naturalWidth)
-             g.drawImage(material.props,630,225,265,109,k-7,-h-23,35,23);
+          if(roomIndex===1)books(k+5,-h-5,4);
           else stamp(k%3?material.drinks:material.snacks,k,-h-23,25,22);
         }
       }
+      if(roomIndex===0 || roomIndex===5) marketGlow(g,w,h,roomIndex===0);
       g.restore();
       if(kind==='oven')halo(u+w/2,v-30,w*.7,'#ff852357',.52);
     } else if(kind==='reading'){

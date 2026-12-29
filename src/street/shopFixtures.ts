@@ -114,7 +114,13 @@ export function drawStock(
     const y = -Math.round((j * height) / rows) - 6;
     r(0, y, width, 6, '#744227');
     r(0, y, width, 1, brass);
-    if (shop === 0) {
+    if (shop === 0 && kind === 'island') {
+      for (let k = 4; k < width - 18; k += 20) {
+        r(k, y - 12, 14, 12, '#9c5133');
+        r(k + 2, y - 11, 3, 10, '#c77748');
+        r(k - 1, y - 15, 16, 4, '#de9359');
+      }
+    } else if (shop === 0) {
       for (let x = 1; x < width - 20; x += 28) {
         if (assets.props.naturalWidth)
           g.drawImage(assets.props, 1034 + (x % 3) * 101, 40, 270, 484, x, y - 43, 31, 43);
@@ -128,7 +134,7 @@ export function drawStock(
           for (let k = 1; k >= 0; k--) {
             const v = y - 9 - k * 8;
             r(x + 1, v + 1, 7, 8, '#672b1f');
-            r(x, v + 2, 9, 5, ['#de4931', '#fdac24', '#8bac3a', '#bd3f42'][j % 4]);
+            r(x, v + 2, 9, 5, ['#de4931', '#fdac24', '#8bac3a', '#bd3f42'][(j + Math.abs(seed) + Math.floor(x * 3 / width)) % 4]);
             r(x + 1, v + 2, 3, 2, '#ffe194');
             r(x + 5, v - 2, 4, 2, '#6c9236');
           }
@@ -153,5 +159,21 @@ export function drawStock(
   for (let x = 0; x <= width; x += Math.ceil(width / 3)) {
     r(x, -height, 3, height, '#613620');
     r(x, -height, 1, height, '#bf874f');
+  }
+  if (shop === 5) {
+    // Decorative price cards, never quote an invented shop price.
+    g.save();
+    g.font = 'bold 10px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      const cx = Math.round(width * (i + 0.5) / 3);
+      r(cx - 12, -12, 24, 12, '#ffe4a6');
+      g.fillStyle = '#983329';
+      g.fillText('¥', cx - 6, -6);
+      r(cx, -7, 9, 2, '#82432c');
+      r(cx, -4, 6, 1, '#82432c');
+    }
+    g.restore();
   }
 }
