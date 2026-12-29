@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { routeTerms, starterNotice } from './legalDiscovery';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   CareerId,
   GameConfigBundle,
@@ -220,6 +221,8 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
   }, [location.id, timeInfo.phase]);
 
   const localRoutes = config.routes.filter((r) => location.routeIds.includes(r.id));
+  const notice = starterNotice(state, config, location);
+  const starterCard = useRef<HTMLDivElement>(null);
   const localBusinesses = state.businesses.filter((b) =>
     location.routeIds.includes(b.routeId),
   );
@@ -296,6 +299,23 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
       )}
 
       <div className="location-drawer-body">
+        {notice && (
+          <aside className="loc-section" aria-label="本地合法经营" style={{ flexShrink: 0, lineHeight: 1.5 }}>
+            <div className="loc-section-title" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <strong style={{ flex: '1 1 200px' }}>合法经营 · {notice.route.name}</strong>
+              <button className="pixel-btn" type="button" onClick={() => starterCard.current?.scrollIntoView({ block: 'center' })}>
+                查看立项条件 ↓
+              </button>
+            </div>
+            <div style={{ fontSize: 13 }}>
+              启动 {formatMoney(notice.route.entryCost)} · {notice.cost}
+              <div style={{ color: notice.ready ? 'var(--neon-green)' : 'var(--neon-amber)' }}>
+                {notice.ready ? '符合条件。按季结算，立项时没有收入。' : notice.reason}
+              </div>
+              {notice.alternative && <div>{notice.alternative}</div>}
+            </div>
+          </aside>
+        )}
         {/* 1. 本地职业岗位（解锁 / 激活切换 / 专属玩法） */}
         {localCareers.length > 0 && (
           <section className="loc-section">
@@ -643,8 +663,9 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
               <div className="loc-route-list">
                 {localRoutes.map((route) => {
                   const check = canStartRoute(state, route, config);
+                  const terms = route.category === 'legal' ? routeTerms(state, config, route, check) : undefined;
                   return (
-                    <div key={route.id} className="pixel-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 5 }}>
+                    <div key={route.id} ref={notice?.route.id === route.id ? starterCard : undefined} className="pixel-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 5 }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4 }}>
                           <strong style={{ fontSize: 12 }}>{route.name}</strong>
@@ -653,10 +674,12 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
                           </span>
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--neon-amber)', marginTop: 2 }}>
-                          启动 {formatMoney(route.entryCost)} · 季收 {formatMoney(route.quarterlyRevenueRange[0])}~{formatMoney(route.quarterlyRevenueRange[1])}
+                          启动 {formatMoney(route.entryCost)} · {terms ? '季度营收' : '季收'} {formatMoney(route.quarterlyRevenueRange[0])}~{formatMoney(route.quarterlyRevenueRange[1])}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
                           {route.description}
+                          {terms && <div style={{ color: 'var(--text-primary)', fontSize: 12 }}>{terms.cost}</div>}
+                          {terms?.reason && <div style={{ color: 'var(--neon-amber)', fontSize: 12 }}>{terms.reason}</div>}
                         </div>
                       </div>
                       <button
@@ -664,7 +687,7 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
                         disabled={!isBusinessPhase || !check.ok}
                         onClick={() => onStartRoute(route.id)}
                       >
-                        {!isBusinessPhase ? '仅经营阶段可开新盘' : check.ok ? '在此地立项开干' : check.reason}
+                        {!isBusinessPhase ? '仅经营阶段可开新盘' : check.ok ? '在此地立项开干' : terms ? '暂未满足条件' : check.reason}
                       </button>
                     </div>
                   );
