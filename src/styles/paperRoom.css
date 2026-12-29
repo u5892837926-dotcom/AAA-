@@ -2,6 +2,7 @@
 
 /* Full-bleed viewport when exploring any of the 17 unified sandbox interiors */
 body:has(.paper-room) .topbar,
+body:has(.paper-room) .trip-head,
 body:has(.paper-room) .map-top-pills,
 body:has(.paper-room) .district-status,
 body:has(.paper-room) .map-hud-bottom {
