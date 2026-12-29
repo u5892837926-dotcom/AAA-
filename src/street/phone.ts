@@ -1,3 +1,4 @@
+import { pinForm } from './phonePin';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { formatMoney } from '../engine/formatters';
 import { getPhoneContacts, sendContactGift } from '../engine/phoneEngine';
@@ -69,6 +70,7 @@ export function settingsView(body: HTMLElement, h: Pick<PhoneHost, 'root' | 'set
     applySettings(h.root, s);
     if (isAudio) h.onAudioChange?.(s);
   };
+  body.append(pinForm(s, () => save()));
   const muteMap = {
     music: 'musicMuted',
     effects: 'effectsMuted',
@@ -118,7 +120,7 @@ export function settingsView(body: HTMLElement, h: Pick<PhoneHost, 'root' | 'set
     }
   }
   for (const [key, title] of [
-    ['pin', '显示装饰密码点（免密）'],
+
     ['reduced', '简化手机动画'],
     ['notifications', 'HUD 未读提醒'],
     ['preview', '锁屏显示消息内容'],
@@ -232,8 +234,10 @@ export function renderPhone(frame: HTMLElement, s: GameState, c: GameConfigBundl
       el('p', '', dateLabel(s.turn) + '　' + h.weather),
       el('strong', '', clockLabel(s.clockMinutes)),
     );
-    if (h.settings.pin && page.app === 'lock')
-      body.append(button('dq-cosmetic', '●  ●  ●  ●　轻触解锁', () => go({ app: 'home' })));
+    if (h.settings.phoneLock && page.app === 'lock') {
+      body.append(pinForm(h.settings, () => go({app:'home'}), true));
+      return;
+    }
     const note = button('dq-lock-notice', '', () => go({ app: 'messages' }));
     note.append(
       icon('messages'),
