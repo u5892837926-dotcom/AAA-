@@ -299,6 +299,31 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
     // Courtyard low enclosing brick walls (west & east)
     box(-720, 430, 34, 440, 68, '#6e5245', '#9d8c78', '#423338');
     box(686, 430, 34, 440, 68, '#6e5245', '#9d8c78', '#423338');
+    // Divided stone coping, old courses and drain slots on the courtyard returns.
+    for (const x of [-720, 686]) {
+      const view = g.getTransform();
+      if (view.e + (x + 200) * view.a < 0 || view.e + (x - 10) * view.a > width) continue;
+      for (let y = -10; y < 430; y += 40) {
+        ground(x, y, 34, 38, '#8e7d6e', 68);
+        ground(x + 2, y, 30, 35, '#af9e84', 68);
+        ground(x, y, 2, 38, '#e4cba4', 68);
+      }
+      g.save();
+      g.translate(x, 0);
+      g.transform(.36, .62, 0, 1, 0, 0);
+      rect(-10, -67, 440, 7, '#2d2733');
+      for (let j = 0; j < 6; j++) {
+        const top = -60 + j * 10;
+        rect(-10, top, 440, 1, '#896856');
+        for (let y = j % 2 * 17; y < 430; y += 34) rect(y, top, 2, 10, '#2f2831');
+      }
+      for (const y of [42, 182, 322]) {
+        rect(y, -49, 48, 24, '#2d2730');
+        for (let i = 0; i < 4; i++) rect(y + 5 + i * 11, -48, 5, 23, '#8e7662');
+        rect(y - 3, -25, 54, 3, '#bc997b');
+      }
+      g.restore();
+    }
     // North boundary wall behind apartments
     ground(-920, -240, 1900, 240, '#2a2d3a55');
 
@@ -314,6 +339,38 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
         rect(x+9,y,2,24,'#424753');
       }
       rect(bx - 60 + 0.36 * -210, -210 * 0.62 - bh, 180, bh, '#232c4244');
+    }
+
+    // Recessed service alleys. Everything stays north of the walkable apron.
+    for (const [i, b] of RESIDENTIAL_BUILDINGS.entries()) {
+      const x = b.centerX + b.width / 2;
+      const next = RESIDENTIAL_BUILDINGS[i + 1] ?? RESIDENTIAL_KIOSK;
+      const span = next.centerX - next.width / 2 - x;
+      ground(x, -156, span, 156, '#292337a8');
+      box(x, -94, span, 5, 76, '#50474a', '#97806b');
+      for (let j = 0; j < 5; j++) {
+        const u = x - 34 + j * 13;
+        rect(u, -116, 11, 31, '#252938');
+        rect(u + 1, -115, 9, 28, j === i + 2 ? '#c38d60' : '#535762');
+        rect(u, -101, 11, 2, '#35343b');
+      }
+      for (let n = 0; n < 4; n++) {
+        box(x, -80 + n * 9, span, 9, 4, '#362e33', '#746a63', '#39343b', 12 - n * 4);
+      }
+      ground(x, -44, 10, 44, '#21182688');
+      ground(x + 12, -42, 2, 42, '#eadcb32e');
+      // The service lamp hangs from the cross wire, behind the front wall.
+      const lamp = x + 18 + i * 3;
+      line(x - 18, -84, lamp, -73, '#272332', 2);
+      line(lamp, -73, x + span, -80, '#272332', 2);
+      rect(lamp - 1, -74, 2, 10, '#282634');
+      rect(lamp - 4, -64, 8, 7, sky.lightAlpha > .1 ? '#ffda86' : '#b2aaa0');
+      rect(lamp - 7, -66, 14, 3, '#30494b');
+      rect(lamp - 3, -68, 6, 2, '#52706e');
+      if (sky.lightAlpha > .1) {
+        halo(lamp, -60, 28, '#ffad5588');
+        halo(lamp, -23, 21, '#ffb75566', .35);
+      }
     }
 
     // Draw Chen's three self-built apartment buildings (1/2/3号楼)
@@ -477,6 +534,22 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       for(const dx of [10,b.width-63]){
         rect(left+dx,-53,53,31,'#726050');
         rect(left+dx+2,-51,49,27,'#354144');
+        // Different households behind the grilles: gathered curtains or bamboo blinds.
+        const wx = left + dx;
+        if (bi === 1 && dx === 10) {
+          for (let j = 0; j < 6; j++) rect(wx + 2, -51 + j * 3, 49, 2, '#b48c5b');
+          rect(wx + 44, -50, 1, 23, '#eed6a3');
+        } else {
+          const fabric = ['#a66b59', '#4b7974', '#57708a'][bi];
+          for (const edge of [wx + 2, wx + 39]) {
+            rect(edge, -51, 12, 27, fabric);
+            rect(edge + 3, -51, 2, 26, '#fff4cb49');
+            rect(edge, -36, 12, 2, '#c5a273');
+          }
+          rect(wx + 24, -51, 2, 27, '#1e2b34');
+        }
+        rect(wx - 2, -23, 57, 4, '#48362e88');
+        rect(wx - 2, -24, 57, 2, '#e2c99d');
         for(let bar=0;bar<7;bar++) rect(left+dx+4+bar*7,-51,2,27,'#a49a85');
       }
       // Ground floor doorway & plaque
@@ -487,6 +560,32 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       if (bi!==1) for(const dx of [-14,52]){
         rect(doorX+dx,DOOR_Y,10,sandboxScale.doorway,'#a82c1d');
         [...(dx<0?'平安如意':'福满家门')].forEach((ch,i)=>textAt(ch,doorX+dx+5,DOOR_Y+13+i*15,9,'#ffd588'));
+      }
+      // Inset steel panels and paired pulls, inside the existing door opening.
+      for (const dx of [2, 26]) {
+        const u = doorX + dx;
+        rect(u, -39, 20, 35, '#271f22');
+        rect(u + 1, -38, 18, 33, ['#655245', '#475351', '#55484a'][bi]);
+        rect(u + 2, -7, 17, 2, '#aa8d69');
+        for (let j = 0; j < 3; j++) rect(u + 4, -17 + 3 * j, 12, 1, '#211e23');
+        const pull = u + (dx === 2 ? 15 : 3);
+        rect(pull, -34, 3, 11, '#2a2220');
+        rect(pull, -33, 2, 9, '#d0ab67');
+      }
+      rect(doorX + 12, GLASS_Y - 2, 24, 16, '#241f22');
+      if (bi === 1) {
+        // Resident mailboxes and conduit to the left of the rental notice.
+        rect(doorX - 19, -61, 2, 26, '#786556');
+        rect(doorX - 30, -40, 24, 24, '#372e2a');
+        for (let n = 0; n < 4; n++) {
+          const u = doorX - 29 + n % 2 * 11;
+          const v = -39 + Math.floor(n / 2) * 11;
+          rect(u, v, 10, 10, '#587069');
+          rect(u + 1, v + 2, 8, 2, '#242831');
+          rect(u + 3, v + 6, 4, 2, '#f0d59c');
+        }
+        rect(doorX - 17, -37, 8, 5, '#fff1cd');
+        rect(doorX - 12, -36, 2, 2, '#b9422a');
       }
       // Warm stairwell window above door
       if (sky.lightAlpha > 0.08) {
@@ -567,6 +666,19 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       for (let sx = left - 6; sx < left + k.width + 4; sx += 16) {
         rect(sx, -50, 16, 10, (Math.floor((sx - left) / 16) % 2 === 0 ? '#a83c30' : '#eadec4'));
       }
+      // Folded canvas hem, with the pickup sign on its own bracket.
+      for (let j = 0; j < 12; j++) {
+        const u = left - 6 + j * 16;
+        rect(u + 1, -41, 14, 4, j % 2 ? '#c5aa88' : '#832c26');
+        rect(u, -50, 16, 2, '#ffe9bd5c');
+      }
+      const tag = left + k.width + 7;
+      rect(tag - 12, -86, 34, 3, '#342f32');
+      rect(tag + 6, -84, 2, 9, '#453231');
+      rect(tag, -77, 21, 54, '#352b29');
+      rect(tag + 2, -75, 17, 50, kioskOpen ? '#ffda8a' : '#9a886d');
+      [...'快递代收'].forEach((ch, j) => textAt(ch, tag + 10, -64 + j * 12, 10, '#873922'));
+      if (kioskOpen && sky.lightAlpha > .1) halo(tag + 10, -48, 36, '#ffad494d');
       // Open counter window or shuttered roll-up door
       if (kioskOpen) {
         rect(left + 16, -40, k.width - 32, 34, '#2b201b');
@@ -1035,6 +1147,18 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       const u = projX(x0, wy);
       const v = projY(wy);
       shade(u + w / 2, v, 86, 16, 0.45);
+      // Charging rail and sockets on the back of the shelter, behind the bikes.
+      rect(u - 5, v - 57, w, 23, '#263439');
+      rect(u - 5, v - 54, w, 2, '#637979');
+      for (let i = 0; i < 4; i++) {
+        const x = u + 6 + i * 32;
+        rect(x, v - 50, 16, 14, '#bec2ad');
+        rect(x + 2, v - 48, 7, 5, '#23313a');
+        rect(x + 11, v - 47, 3, 3, i === 1 ? '#545d61' : '#f3b54e');
+        if (i === 1) continue;
+        line(x + 5, v - 44, x + 3, v - 30, '#242431', 2);
+        line(x + 3, v - 30, x + 12, v - 24, '#242431', 2);
+      }
       // 4 parked bikes/e-bikes
       for (let i = 0; i < 4; i++) {
         g.save();
@@ -1060,6 +1184,12 @@ export function drawResidentialScene(params: ResidentialDrawParams): void {
       for (let s = 8; s < w; s += 14) rect(s, 0, 2, d, '#9ac9e566');
       rect(0, d - 3, w, 3, '#2c4152');
       g.restore();
+      rect(u, v - 57, w, 5, '#273949');
+      rect(u, v - 57, w, 1, '#95b5bd');
+      for (const x of [u + 4, u + w - 8]) {
+        rect(x, v - 18, 4, 14, '#d4a645');
+        rect(x, v - 14, 4, 4, '#322c32');
+      }
       textAt('电动车棚', u + w / 2 + 6, v - 61, 10, '#e8f4ff');
     },
   });
