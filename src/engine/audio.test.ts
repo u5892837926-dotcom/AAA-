@@ -198,4 +198,63 @@ describe('unified 3-bus audio system', () => {
     expect(migrated.audioPreferences).toBeUndefined();
     expect(migrated.cash).toBe(fresh.cash);
   });
+
+  // Exercise the real dispatcher with isolated sinks, without unlocking the shared browser engine.
+  function feedbackProbe() {
+    const tone = vi.fn();
+    const noiseBurst = vi.fn();
+    const engine = Object.assign(Object.create(pixelAudio), {
+      unlocked: true, ensureContext: () => ({}), sfxBus: {}, lastPlayedAt: new Map(),
+      activeSfxVoices: 0, tone, noiseBurst,
+    }) as typeof pixelAudio;
+    return { engine, tone, noiseBurst };
+  }
+
+  it('separates a single shift payout from the goal, relationship and mail cues', () => {
+    const { engine, tone, noiseBurst } = feedbackProbe();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    try {
+      for (const cue of ['cash', 'task_complete', 'relation_up', 'phone_msg'] as const) {
+        expect(engine.play(cue)).toBe(true);
+      }
+      expect(noiseBurst).toHaveBeenCalledOnce();
+      expect(tone.mock.calls.map(call => call[3].delaySec ?? 0)).toEqual([0, .028, .076, .127, .266]);
+      expect(engine.play('cash')).toBe(false);
+      expect(engine.play('button')).toBe(false);
+      expect(engine.getState().activeSfxVoices).toBe(4);
+      clock.mockReturnValue(1041);
+      expect(engine.play('button')).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('keeps a single door latch and opposite relationship gestures distinct', () => {
+    const { engine, tone, noiseBurst } = feedbackProbe();
+    expect(engine.play('door')).toBe(true);
+    expect(engine.play('door')).toBe(false);
+    expect(noiseBurst).toHaveBeenCalledOnce();
+    tone.mockClear();
+    engine.play('relation_up');
+    engine.play('relation_down');
+    const [up, down] = tone.mock.calls;
+    expect(up[0]).toBeLessThan(up[1]);
+    expect(down[0]).toBeGreaterThan(down[1]);
+    expect(up[3].delaySec).toBe(0);
+  });
+
+  it('does not queue muted or zero volume feedback or use its cooldown', () => {
+    const { engine, tone, noiseBurst } = feedbackProbe();
+    for (const channels of [{ effectsMuted: true }, { effectsMuted: false, effects: 0 }]) {
+      engine.setChannels(channels);
+      for (const cue of ['cash', 'door', 'relation_down', 'relation_up'] as const) {
+        expect(engine.play(cue)).toBe(false);
+      }
+    }
+    expect(tone).not.toHaveBeenCalled();
+    expect(noiseBurst).not.toHaveBeenCalled();
+    engine.setChannels({ effects: 0.1 });
+    expect(engine.play('cash')).toBe(true);
+    expect(engine.getState().channels.effects).toBe(0.1);
+  });
 });
