@@ -1,0 +1,136 @@
+/* Trip-only paper surfaces. No changes to the radar viewBox or hit targets. */
+.street-trip .district-hd .rpg-minimap-widget .rpg-minimap-radar {
+  background: #f4e5c4;
+  outline: 1px solid #96754d;
+  border-radius: 3px;
+}
+.street-trip .district-hd .rpg-minimap-radar svg.minimap-base-img { opacity: 1; }
+.street-trip .district-hd .minimap-base-img rect { fill: #f4e5c4; }
+.street-trip .district-hd .minimap-base-img polygon { fill: #bca883; stroke: #957653; }
+.street-trip .district-hd .minimap-base-img line { stroke: #543719; }
+.street-trip .district-hd .minimap-loc-dot:not(.trending, .closed) {
+  background: #fff9e6;
+  border-color: #453324;
+}
+.street-trip .district-hd .minimap-npc-dot { box-shadow: 0 0 0 1px #352719; }
+.street-trip .district-hd .minimap-hero-cursor { box-shadow: 0 0 0 1px #145238, 0 0 5px #22764a; }
+
+.street-trip .district-hd .rpg-world-overlay .rpg-e-bubble,
+.street-trip .district-hd .hd-room .rpg-e-bubble,
+.street-trip .district-hd .map-hotspot:is(:hover, :focus-visible) .hotspot-header {
+  background: linear-gradient(108deg, #fff8e8, #f3e2bd);
+  color: #362b20;
+  border-color: #806140;
+  border-radius: 5px;
+  text-shadow: none;
+  box-shadow: inset 0 0 0 2px #fff9e7, 0 3px 5px #2c1b1059;
+}
+.street-trip .district-hd .rpg-e-bubble .e-key-cap {
+  color: #fff7e2;
+  background: #9b3727;
+  border-radius: 3px;
+  text-shadow: none;
+}
+
+/* The profile replaces the city map, so its backdrop needs a separate scope. */
+.street-trip:has(.profile-dossier-page) {
+  background: #d7bd90;
+}
+.street-trip .profile-dossier-page {
+  --text-primary: #362b20;
+  --text-secondary: #51402d;
+  --text-muted: #705636;
+  --bg-void: #efe0c3;
+  --bg-asphalt: #ead8b6;
+  --bg-panel: #f6e8c8;
+  --bg-panel-alt: #f1dfbd;
+  --bg-card: #fff7e6;
+  --border-pixel: #ba9f74;
+  --border-highlight: #927348;
+  --neon-cyan: #205654;
+  --neon-green: #32624d;
+  --neon-amber: #854415;
+  --neon-magenta: #873354;
+  --neon-red: #9f3525;
+  --neon-purple: #65416e;
+  color: var(--text-primary);
+  scrollbar-color: #987047 #efdfbf;
+}
+.street-trip .profile-dossier-page .pixel-panel {
+  background: repeating-linear-gradient(0deg, #99754409 0 1px, transparent 1px 26px),
+    linear-gradient(108deg, #fff6e0, #f5e8ca 68%, #e9d3a8);
+  border-color: #eed9ac;
+  outline: 1px solid #7e5c38;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #fff9ea, 0 3px 6px #55331340;
+}
+.street-trip .profile-dossier-page .panel-heading {
+  background: linear-gradient(90deg, #ead2a2, transparent);
+  border-bottom: 1px dashed #9a774b;
+  color: #733521;
+  text-shadow: none;
+}
+.street-trip .profile-dossier-page :is(.stat-cell, .pixel-card, .log-list) {
+  color: var(--text-primary);
+  background: #fff8e7;
+  border-radius: 4px;
+  box-shadow: 0 2px 2px #61461e24;
+  text-shadow: none;
+}
+.street-trip .profile-dossier-page .inv-empty-slot {
+  color: #765a36;
+  background: #e9d8b6;
+  border-radius: 4px;
+}
+.street-trip .profile-dossier-page :is(.vital-track, .axis-block:not(.filled)) {
+  background: #e6d4ae;
+  border-color: #ae895c;
+  box-shadow: none;
+}
+.street-trip .profile-dossier-page .tag {
+  color: #684d2b;
+  background: #f7e8c9;
+  border-color: currentColor;
+  text-shadow: none;
+}
+.street-trip .profile-dossier-page .tag.legal { color: var(--neon-green); }
+.street-trip .profile-dossier-page .tag.illegal { color: var(--neon-red); }
+.street-trip .profile-dossier-page .pixel-btn {
+  background: #fff5de;
+  color: var(--text-primary);
+  border-color: #987044;
+  border-radius: 5px;
+  box-shadow: 0 2px #9c7547;
+  text-shadow: none;
+}
+.street-trip .profile-dossier-page .pixel-btn.primary {
+  background: #366450;
+  color: #fff7e5;
+  border-color: #254332;
+  box-shadow: 0 2px #254332;
+}
+.street-trip .profile-dossier-page .pixel-btn.danger {
+  color: #fff8e6;
+  background: #a23928;
+  border-color: #82311f;
+}
+.street-trip .profile-dossier-page .pixel-btn:enabled:is(:hover, :focus-visible) {
+  background: #ffe3a4;
+  color: #562d1c;
+  outline: 2px solid #883820;
+}
+
+/* Tier colours supplied inline target dark backgrounds. Preserve hue and darken the values. */
+.street-trip .profile-dossier-page :is(.axis-header strong, .stat-val) {
+  filter: brightness(.68);
+}
+.street-trip .profile-dossier-page .talent-grid .stat-cell > div:first-child {
+  color: #653d1b !important;
+}
+.street-trip .profile-dossier-page .talent-grid .stat-cell[style*="opacity: 0.45"] {
+  opacity: .85 !important;
+  background: #ebdec2;
+  border-style: dashed;
+}
+.street-trip .district-hd .minimap-loc-dot.closed { opacity: .9; }
+.street-trip .district-hd .minimap-loc-dot.trending { border-color: #6b3b09; }
