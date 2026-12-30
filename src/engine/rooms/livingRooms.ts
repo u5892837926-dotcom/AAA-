@@ -482,6 +482,13 @@ export function renderParkRoom(f: InteriorRenderInput, tx: number, ty: number, w
         rect(txOff, -68, 9, 68, '#5c3c24');
         rect(txOff - 26, -104, 62, 48, night ? '#1c4230' : '#4a7f52');
         rect(txOff - 18, -118, 46, 26, night ? '#27573f' : '#659962');
+        // Backlit crowns and low branches behind the lakeside path.
+        for (const [dx, dy, size] of [[-34,-96,24],[-22,-117,33],[5,-128,28],[23,-103,21],[-4,-97,30]]) {
+          rect(txOff + dx, dy, size, 21, night ? '#234936' : '#578c4d');
+          rect(txOff + dx + 4, dy - 5, size - 8, 9, night ? '#366246' : '#83ad63');
+          rect(txOff + dx + 5, dy + 16, size - 9, 8, '#173d3259');
+        }
+        rect(txOff + 1, -70, 3, 66, '#a17850');
       }
       rect(-14, -96, 5, 96, '#2e3336');
       rect(-20, -106, 17, 12, '#ffe8a8');
@@ -510,6 +517,9 @@ export function renderParkRoom(f: InteriorRenderInput, tx: number, ty: number, w
           for (const [lx, ly] of [[52, 34], [164, 82], [238, 36]]) {
             ground(x + lx, y - d + ly, 20, 14, '#367549', 6);
             ground(x + lx + 6, y - d + ly + 4, 6, 5, '#f2b8c4', 7);
+            ground(x + lx + 3, y - d + ly - 2, 13, 4, '#78ab57', 7);
+            ground(x + lx + 5, y - d + ly + 3, 9, 3, '#ffded5', 9);
+            ground(x + lx + 8, y - d + ly + 2, 3, 4, '#fff0aa', 10);
           }
           for (let i = 0; i < 14; i++) {
             const rx = x + 16 + ((i * 33 + Math.floor(t * 14)) % Math.max(24, w - 40));
@@ -524,22 +534,44 @@ export function renderParkRoom(f: InteriorRenderInput, tx: number, ty: number, w
             ground(x + 38 + j * ((w - 76) / 4), y - d + 8, 1, d - 16, '#5c3318', 19);
             ground(x + 38, y - d + 8 + j * ((d - 16) / 4), w - 76, 1, '#5c3318', 19);
           }
+          // A game in progress, with a tea flask on the stone rim.
+          for (const [col, row, dark] of [[1,1,1],[2,1,0],[3,2,1],[1,3,0],[2,2,1],[0,2,0],[3,3,1]]) {
+            const px = x + 38 + col * ((w - 76) / 4);
+            const py = y - d + 8 + row * ((d - 16) / 4);
+            ground(px - 5, py - 5, 10, 11, '#583624', 20);
+            ground(px - 5, py - 5, 10, 9, dark ? '#302e33' : '#fff1ce', 22);
+            ground(px - 3, py - 4, 4, 2, dark ? '#877873' : '#ffffff', 23);
+          }
+          rect(u + 16, v - 53, 10, 29, '#315d57');
+          rect(u + 18, v - 51, 2, 24, '#84b49e');
+          rect(u + 16, v - 55, 10, 6, '#d8d5bf');
           drawStool(u + 4, v - 8, '#a39e93', '#524f49');
           drawStool(u + w - 4, v - 8, '#a39e93', '#524f49');
         } else if (id === 'pk_bench') {
           drawBenchSeats(x, y, w, d, '#9a5b32', '#2e2a28', '#b87143', 3);
+          for (let i = 0; i < 3; i++) {
+            rect(u + 4 + i * (w / 3), v - 13, w / 3 - 10, 2, '#e6995b');
+          }
+          rect(u + 9, v - 42, 27, 22, '#c5a373');
+          rect(u + 13, v - 39, 19, 16, '#e6cb93');
+          rect(u + 15, v - 52, 14, 3, '#705039');
+          for (const dx of [15, 26]) rect(u + dx, v - 50, 3, 13, '#705039');
         } else if (id === 'pk_spkr') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.44);
           box(x + 22, y - 4, 52, 34, 48, '#2b2829', '#454042', '#171516');
           rect(u + 32, v - 44, 32, 14, '#141213');
           rect(u + 38, v - 40, 20, 6, Math.sin(t * 6) > 0 ? '#d96e52' : '#edbf68');
           rect(u + 34, v - 24, 28, 18, '#542c3c');
+          for (let i = 0; i < 4; i++) rect(u + 36, v - 22 + i * 4, 24, 2, '#19181d');
+          rect(u + 34, v - 65, 25, 4, '#252327');
+          for (const dx of [34, 55]) rect(u + dx, v - 63, 4, 10, '#252327');
           halo(u + 48, v - 22, 38, '#ff9c5e3c', 0.48);
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#9bb3b8' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#9bb3b8' },
+    { sprite: 'auntie', x: 89, y: 34, facing: 'left' });
 }
 
 /** 体育场 · 塑胶内场（半户外） */
@@ -574,11 +606,24 @@ export function renderStadiumRoom(f: InteriorRenderInput, tx: number, ty: number
     drawWall() {
       for (let tier = 0; tier < 3; tier++) {
         rect(-404, -56 + tier * 15, 808, 13, tier % 2 ? '#2c5475' : '#3a6c94');
+        for (let seat = 0; seat < 40; seat++) {
+          const sx = -400 + seat * 20;
+          const sy = -56 + tier * 15;
+          if (seat % 10 === 4) {
+            rect(sx, sy, 20, 14, '#858884');
+            rect(sx, sy + 9, 20, 3, '#ebc579');
+          } else {
+            rect(sx, sy + 1, 17, 10, tier === 1 ? '#5187ab' : '#44749e');
+            rect(sx + 1, sy, 15, 2, '#a2c0d3');
+            rect(sx, sy + 10, 18, 3, '#233f56');
+          }
+        }
       }
       for (const lx of [-280, 320]) {
         rect(lx, -142, 9, 98, '#545b61');
         rect(lx - 20, -148, 49, 16, '#262b30');
         rect(lx - 15, -143, 39, 7, '#fff3c4');
+        for (let i = 1; i < 5; i++) rect(lx - 16 + i * 8, -144, 2, 10, '#655e50');
         halo(lx + 4, -138, 92, '#fff3c444', 0.58);
       }
     },
@@ -601,6 +646,11 @@ export function renderStadiumRoom(f: InteriorRenderInput, tx: number, ty: number
             ground(x + 4, y - d + (lane * d) / 4, w - 8, 2, '#f5efe2');
           }
           ground(x + 14, y - d + 4, 5, d - 8, '#edbf68');
+          // Relay exchange ticks and a chequered finish strip.
+          for (let i = 0; i < 16; i++) {
+            ground(x + w - 34 + (i % 2) * 6, y - d + i * d / 16, 6, d / 16, '#fff2d4');
+            ground(x + 70 + (i % 4) * 116, y - d + Math.floor(i / 4) * d / 4 + 5, 4, 9, '#f1bb64');
+          }
           for (let lane = 0; lane < 4; lane++) {
             textAt(String(lane + 1), x + 0.36 * (y - d + 10 + (lane * d) / 4) + 34, 0.62 * (y - d + 10 + (lane * d) / 4), 10, '#fff7e2');
           }
@@ -613,13 +663,31 @@ export function renderStadiumRoom(f: InteriorRenderInput, tx: number, ty: number
           rect(u + 6, v - 52, 9, 17, '#1d2024');
           rect(u + w - 16, v - 52, 9, 17, '#1d2024');
           rect(u + 42, v - 24, 54, 13, '#4e9664');
+          for (const edge of [u + 7, u + w - 18]) {
+            rect(edge, v - 61, 11, 33, '#141d25');
+            rect(edge + 2, v - 59, 3, 27, '#667380');
+            rect(edge + 6, v - 58, 3, 25, '#a44832');
+          }
+          for (const leg of [u + 20, u + w - 28]) {
+            rect(leg - 6, v - 12, 18, 4, '#a1a7a8');
+            for (let j = 0; j < 4; j++) rect(leg + 2, v - 37 + j * 6, 2, 3, '#303439');
+          }
+          rect(u + 46, v - 25, 45, 2, '#92b993');
         } else if (id === 'st_stand') {
           drawBenchSeats(x, y, w, d, '#2e6385', '#222629', '#4f85a6', 3);
+          // Striped team towel, water bottle and cap.
+          rect(u + 23, v - 57, 27, 43, '#e0ddd4');
+          rect(u + 26, v - 55, 5, 39, '#b4bfc4');
+          for (const dy of [20, 25]) rect(u + 23, v - dy, 27, 3, '#af493a');
+          rect(u + 54, v - 42, 12, 24, '#66a7b1');
+          rect(u + 56, v - 46, 8, 5, '#ea8247');
+          rect(u + 56, v - 39, 3, 17, '#bee1dc');
           rect(u + w + 5, v - 28, 16, 20, '#4f85a6');
           rect(u + w + 7, v - 16, 12, 7, '#f0e9db');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#a4b7c9' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f4eb', multiplyNight: '#a4b7c9' },
+    { sprite: 'commuter_teal', x: 10, y: 60, facing: 'right' });
 }

@@ -707,7 +707,7 @@ export function drawRoomFurnitureAndActors(
     lightPools?: ReadonlyArray<readonly [number, number, number, string?]>;
     extraGlow?: () => void;
   },
-  resident?: { sprite: 'office_lady' | 'student_amber'; x: number; y: number; facing: Facing },
+  resident?: { sprite: 'office_lady' | 'student_amber' | 'auntie' | 'commuter_teal'; x: number; y: number; facing: Facing },
 ): void {
   const scale = sandboxRoomScale(f.width, f.height);
   const actorBoost = sandboxRoomActorBoost(f.width, f.height);
