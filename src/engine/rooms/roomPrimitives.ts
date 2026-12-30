@@ -707,6 +707,7 @@ export function drawRoomFurnitureAndActors(
     lightPools?: ReadonlyArray<readonly [number, number, number, string?]>;
     extraGlow?: () => void;
   },
+  resident?: { sprite: 'office_lady' | 'student_amber'; x: number; y: number; facing: Facing },
 ): void {
   const scale = sandboxRoomScale(f.width, f.height);
   const actorBoost = sandboxRoomActorBoost(f.width, f.height);
@@ -767,6 +768,12 @@ export function drawRoomFurnitureAndActors(
       false,
       n.npc.name.split('（')[0],
     );
+  }
+
+  // Visual-only residents share projection, contact shadow and depth with named actors.
+  // No label, interaction record, or additional entity in game state.
+  if (resident) {
+    pushActor('walkers/' + resident.sprite, f.npcs.length + 1, resident.x, resident.y, resident.facing, false);
   }
 
   for (const l of layers.sort((a, d) => a.y - d.y)) l.paint();

@@ -235,6 +235,16 @@ export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, t
     },
     drawWall() {
       drawRoomWindow(g, -220, -142, 92, 72, sky, wet, t, { frame: '#5a3a26', sill: '#c9b394', curtains: '#9c784e' });
+      // Pleated edges, tiebacks and brass dado rail.
+      for (const edge of [-219, -140]) {
+        for (let j = 0; j < 3; j++) rect(edge + j*4, -139, 2, 66, '#67402777');
+        rect(edge - 1, -101, 13, 4, '#ebc887');
+      }
+      rect(-376, -58, 752, 2, '#d6ad66');
+      for (let j = 0; j < 12; j++) {
+        rect(-369 + 62*j, -54, 2, 47, '#39231988');
+        rect(-367 + 62*j, -54, 1, 47, '#deb77688');
+      }
       drawPendantLamp(128, -116, '#b48a2c', '#fff9db', '#ffdb8866');
       drawPendantLamp(-40, -112, '#b48a2c', '#fff9db', '#ffdb8855');
       drawPendantLamp(296, -112, '#b48a2c', '#fff9db', '#ffdb8855');
@@ -259,6 +269,12 @@ export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, t
           textAt('礼宾 · 门禁', u + w * 0.5, v - 14, 9, '#fff0c8');
           drawDisplayMonitor(u + 22, v - 48, 28, 16, '#142a3d', '#86cbe0');
           drawDisplayMonitor(u + 74, v - 48, 28, 16, '#142a3d', '#6ad196');
+          ground(x + w - 59, y - 39, 32, 31, '#513933', 31);
+          ground(x + w - 56, y - 38, 26, 26, '#f8edd8', 32);
+          for (let j = 0; j < 4; j++) ground(x + w - 53, y - 33 + 5*j, 18, 1, '#786c61', 33);
+          ground(x + w - 25, y - 31, 3, 20, '#263643', 32);
+          rect(u + 8, v - 6, w - 16, 2, '#be9556');
+          for (const px of [u + 14, u + w - 17]) rect(px, v - 24, 3, 18, '#a88250');
         } else if (id === 'up_fount') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.4);
           box(x, y, w, d, 9, '#c9bfb0', '#f0ebe1', '#8f867a');
@@ -268,6 +284,10 @@ export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, t
           rect(u + w * 0.5 - 2, v - 31 - jet, 4, jet + 2, '#e0f2fe');
           rect(u + w * 0.5 - 9, v - 24 - jet * 0.5, 3, 3, '#bae6fd');
           rect(u + w * 0.5 + 7, v - 22 - jet * 0.4, 3, 3, '#bae6fd');
+          for (let i = 0; i < 4; i++) {
+            ground(x + 17 + i*20, y - 18 - (i%2)*6, 13, 2, '#ace4e9aa', 11);
+            rect(u + 4 + i*26, v - 7, 23, 2, '#f9eed6');
+          }
           halo(u + w * 0.5, v - 30, 42, '#ccebf744', 0.45);
         } else if (id === 'up_locker') {
           const vd = Math.min(d, 36);
@@ -281,14 +301,25 @@ export function renderUpscaleResidenceRoom(f: InteriorRenderInput, tx: number, t
             for (let c = 0; c < 4; c++) {
               const bw = Math.floor((w - 20) / 4);
               rect(lu + 7 + c * (bw + 2), lv - 48 + r * 13, bw, 11, '#e9dfc7');
-              if (r === 1 && c === 1) rect(lu + 9 + c * (bw + 2), lv - 46 + r * 13, bw - 4, 7, '#5ba6cc');
+              const left = lu + 7 + c * (bw + 2);
+              const top = lv - 48 + r * 13;
+              if (r === 1 && c === 1) {
+                rect(left + 1, top + 1, bw - 2, 9, '#243a54');
+                rect(left + 3, top + 2, bw - 12, 6, '#77c2d5');
+                rect(left + bw - 7, top + 4, 3, 3, '#9cdd9a');
+              } else {
+                rect(left + 3, top + 3, 9, 2, '#90734b');
+                rect(left + bw - 6, top + 3, 2, 6, '#473f37');
+                rect(left, top + 10, bw, 1, '#af9871');
+              }
             }
           }
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff8ec', multiplyNight: '#c4b8a6' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff8ec', multiplyNight: '#c4b8a6' },
+    { sprite: 'office_lady', x: 65, y: 32, facing: 'right' });
 }
 
 /** 幸福里 · 老筒子楼中庭 */
@@ -328,11 +359,23 @@ export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: n
       // Vintage green mailboxes & community chalkboard below plaque
       rect(32, -56, 76, 48, '#2d6a4f');
       for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) rect(38 + c * 17, -50 + r * 13, 13, 10, '#9ec4aa');
+        for (let c = 0; c < 4; c++) {
+          const px = 38 + c*17, py = -50 + r*13;
+          rect(px, py, 13, 10, (r+c)%3 ? '#9ec4aa' : '#7ead91');
+          rect(px + 2, py + 2, 9, 2, '#25443e');
+          rect(px + 9, py + 6, 2, 2, '#735e43');
+          if (c === r) rect(px + 3, py + 3, 7, 5, '#ffedc4');
+        }
       }
       rect(128, -56, 98, 48, '#2b2e30');
       rect(132, -52, 90, 40, '#224a38');
       textAt('社区通知', 177, -36, 10, '#ffe8b0');
+      for (let i = 0; i < 3; i++) {
+        const px = 138 + 27*i;
+        rect(px, -31, 22, 15, i===1 ? '#ebb98e' : '#f1e6c9');
+        rect(px + 9, -32, 3, 3, '#af4230');
+        for (let j = 0; j < 3; j++) rect(px + 3, -27 + j*3, 14-j, 1, '#746454');
+      }
       drawPendantLamp(-86, -110, '#8a522c', '#fff0b8', '#ffca6e55');
       drawPendantLamp(280, -110, '#2d6a4f', '#fff0b8', '#ffca6e55');
       // Vintage tear-off calendar matching homeRoom.ts craft
@@ -357,10 +400,20 @@ export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: n
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
           box(x, y, w, d, 21, '#734224', '#2d6a4f', '#452414');
           ground(x + 14, y - d + 10, w - 28, d - 20, '#3d8a62', 22);
-          for (let k = 0; k < 6; k++) {
-            rect(u + 42 + k * 11, v - 38, 8, 5, '#f7f0dc');
-            rect(u + 42 + k * 11, v - 23, 8, 5, '#f7f0dc');
+          // Place the tile walls on the felt rather than the vertical table apron.
+          for (const edge of [17, d-25]) {
+            for (let k = 0; k < 9; k++) {
+              const px = x + 34 + k*11;
+              ground(px, y - edge, 9, 8, '#b49864', 23);
+              ground(px, y - edge, 9, 7, '#fff2d8', 25);
+              ground(px + 3, y - edge + 2, 3, 3, k%3 ? '#234447' : '#bf4434', 26);
+            }
           }
+          for (const px of [x + 71, x + 84, x + 101]) {
+            ground(px, y - d/2, 9, 10, '#f7efc9', 23);
+            ground(px + 3, y - d/2 + 2, 3, 5, '#af3c2d', 24);
+          }
+          rect(u + 4, v - 18, w - 8, 2, '#aa714a');
           drawStool(u + w * 0.5, v + 9, '#a23928', '#362b20');
           drawStool(u - 7, v - 8, '#365e7a', '#362b20');
           drawStool(u + w + 9, v - 8, '#a23928', '#362b20');
@@ -368,6 +421,12 @@ export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: n
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.42);
           box(x, y, w, d, 29, '#8a4c28', '#d9a45b', '#452414');
           rect(u + 6, v - 22, w - 12, 13, '#f7ecd4');
+          for (let j = 0; j < 4; j++) {
+            const px = u + w - 63 + j*13;
+            rect(px, v - 48 + j%2*4, 11, 17, j%2 ? '#ad5033' : '#58784b');
+            rect(px + 1, v - 46 + j%2*4, 9, 2, '#ffe3a9');
+            rect(px + 3, v - 41 + j%2*4, 5, 4, '#f6d9a1');
+          }
           textAt('零食 · 冰饮', u + w * 0.5, v - 12, 9, '#6e3a1f');
           if (m.drinks?.naturalWidth) stamp(m.drinks, u + 14, v - 54, 42, 26);
           if (m.snacks?.naturalWidth) stamp(m.snacks, u + 68, v - 54, 42, 26);
@@ -376,12 +435,17 @@ export function renderLowResidenceRoom(f: InteriorRenderInput, tx: number, ty: n
           drawDeskWorkstation(x, y, w, d, '#d9cfc0', '#243e5c', '#16283d', 23);
           rect(u + 20, v - 32, 20, 8, '#f5e8ca');
           rect(u + 56, v - 36, 9, 13, '#a23928');
+          rect(u + 55, v - 38, 11, 3, '#e7d4ba');
+          rect(u + 65, v - 34, 3, 7, '#ae684a');
+          for (let j = 0; j < 3; j++) rect(u + 23, v - 31 + j*2, 14-j, 1, '#72665c');
+          rect(u + 44, v - 33, 2, 10, '#20375c');
           drawDisplayMonitor(u + w - 42, v - 42, 24, 14, '#102438', '#6ad196');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff6e8', multiplyNight: '#c2b6a4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff6e8', multiplyNight: '#c2b6a4' },
+    { sprite: 'student_amber', x: 89, y: 44, facing: 'left' });
 }
 
 /** 街心公园 · 湖畔木栈道（半户外） */
