@@ -8,12 +8,17 @@ export function advanceWalk(elapsed: number, delta: number, paused: boolean) {
 export const lanes = {
   delivery_hub: { left: 16, right: 27, y: 26, travel: 2.2, dwell: 1.4 },
   upscale_residence: { left: 49, right: 64, y: 32, travel: 3, dwell: 1.8 },
+  // The back passage between the noticeboard and the games table.
+  low_residence: { left: 54, right: 68, y: 23, travel: 2.8, dwell: 1.7 },
+  // Opposite ends of the open apron, outside the central entrance aisle.
+  park: { left: 63, right: 78, y: 76, travel: 3.4, dwell: 2.1 },
+  stadium: { left: 21, right: 37, y: 81, travel: 2.8, dwell: 1.3 },
 } as const;
 
 type Lane = (typeof lanes)[keyof typeof lanes];
 
 export function laneFor(id: string) {
-  return id === 'delivery_hub' || id === 'upscale_residence' ? lanes[id] : undefined;
+  return Object.prototype.hasOwnProperty.call(lanes, id) ? lanes[id as keyof typeof lanes] : undefined;
 }
 
 // Phase is derived from active seconds, never a per-frame displacement.
