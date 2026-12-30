@@ -588,8 +588,7 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
           for (const post of [46, w-49]) rect(u + post, v - 34, 4, 22, '#332e2b');
           rect(u + 12, v - 15, w - 24, 4, '#c9a06e');
           for (let i = 0; i < 3; i++) rect(u + 25 + i*39, v - 28, 11, 12, '#f6e3b8');
-          // Loader checking the manifest beside the hatch.
-          onDuty(u + w - 42, v - 46, 'guest');
+          // The manifest stays on the sill while the loader walks the quay.
           rect(u + w - 38, v - 47, 23, 8, '#d48b32');
           rect(u + w - 40, v - 40, 32, 4, '#ffc656');
           rect(u + w - 34, v - 16, 16, 5, '#ffaf44');
@@ -636,7 +635,8 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f2e8', multiplyNight: '#a4b2c4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f2e8', multiplyNight: '#a4b2c4' },
+    { sprite: 'commuter_teal', x: 56, y: 48, facing: 'left' });
 }
 
 /** 商业街 · 潮牌精品百货馆 */
@@ -749,7 +749,6 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
           const [tu, tv] = iso(x, wy);
           drawWoodTopBox(x, wy, w, vd, 29, '#8c3b48', '#f5e8d6', '#54222a', '#edbf68');
           textAt('生椰拿铁', tu + w * 0.5, tv - 12, 9, '#fff0c8');
-          onDuty(tu + 13, tv - 76, 'guest');
           rect(tu + 39, tv - 46, 9, 14, '#fac89a');
           rect(tu + 38, tv - 47, 11, 3, '#fff4dc');
           rect(tu + 42, tv - 54, 2, 7, '#482f33');
@@ -771,7 +770,8 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fcf6ec', multiplyNight: '#c2b6b8' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fcf6ec', multiplyNight: '#c2b6b8' },
+    { sprite: 'office_lady', x: 80, y: 78, facing: 'left' });
 }
 
 /** 技能培训中心 · 阶梯教室 */

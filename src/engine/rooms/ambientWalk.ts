@@ -13,6 +13,9 @@ export const lanes = {
   // Opposite ends of the open apron, outside the central entrance aisle.
   park: { left: 63, right: 78, y: 76, travel: 3.4, dwell: 2.1 },
   stadium: { left: 21, right: 37, y: 81, travel: 2.8, dwell: 1.3 },
+  // Between the dispatch window and the pond, north of the entry aisle.
+  dock_suburb: { left: 46, right: 56, y: 48, travel: 1.9, dwell: 1.6 },
+  commercial_street: { left: 65, right: 80, y: 78, travel: 3.2, dwell: 1.8 },
 } as const;
 
 type Lane = (typeof lanes)[keyof typeof lanes];

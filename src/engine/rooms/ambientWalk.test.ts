@@ -12,7 +12,8 @@ it.each(Object.entries(lanes))('%s lane stays clear over a full cycle', (id, lan
     expect(Math.abs(p.x - previous)).toBeLessThan(0.06);
     previous = p.x;
     expect(p.x >= 10 && p.x <= 90 && p.y > 20 && p.y < 85).toBe(true);
-    if (id === 'park' || id === 'stadium') expect(Math.abs(p.x - 50)).toBeGreaterThan(12);
+    if (id === 'park' || id === 'stadium' || id === 'commercial_street') expect(Math.abs(p.x - 50)).toBeGreaterThan(12);
+    if (id === 'dock_suburb') expect(p.y).toBeLessThan(55);
     for (const f of room.furniture) {
       expect(p.x < f.x1 - 4 || p.x > f.x2 + 4 || p.y < f.y1 - 4 || p.y > f.y2 + 4).toBe(true);
     }
@@ -35,8 +36,8 @@ it('counts active seconds at different frame rates and discards paused or stale 
   }
 });
 
-it('only opts in five rooms and yields to an overlapping player in projected space', () => {
-  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(5);
+it('only opts in seven rooms and yields to an overlapping player in projected space', () => {
+  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(7);
   expect(laneFor('__proto__')).toBeUndefined();
   expect(laneFor('hospital')).toBeUndefined();
   expect(clearance(0, 0)).toBe(0);
