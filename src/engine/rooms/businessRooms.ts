@@ -230,10 +230,10 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [pu, pv] = iso(x, wy);
-          onDuty(pu + 77, pv - 94, 'desk');
           drawWoodTopBox(x, wy, w, vd, 30, '#243f6b', '#ebe4d8', '#142645', '#edbf68');
           rect(pu + 8, pv - 21, w - 16, 11, '#f7f3ea');
           textAt('接警值班 · 110', pu + w * 0.5, pv - 12, 9, '#243f6b');
+          onDuty(pu + 196, pv - 24, 'desk', f);
           rect(pu + 14, pv - 52, w - 28, 22, '#cce2eb40');
           drawDisplayMonitor(pu + 30, pv - 48, 28, 16, '#10243b', '#93c5fd');
           drawDisplayMonitor(pu + w - 66, pv - 48, 28, 16, '#10243b', '#6ad196');

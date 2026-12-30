@@ -1,4 +1,4 @@
-import { reader, triageNurse } from './roomExtras';
+import { drawStationedPerson } from './stationedPerson';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -132,7 +132,7 @@ export function renderHospitalRoom(f: InteriorRenderInput, tx: number, ty: numbe
           rect(ru + 4, rv - 24, w - 8, 9, '#236966');
           rect(ru + 4, rv - 12, w - 8, 2, '#a23928');
           textAt('分诊 · 挂号台', ru + w * 0.5, rv - 16, 10, '#fff7e2');
-          triageNurse(ru + 39, rv - 80);
+          drawStationedPerson(g, f, t, ru + 40, rv - 24, 'triage');
           // Acrylic sneeze guard
           rect(ru + 10, rv - 52, w - 20, 22, '#cbe7ec55');
           rect(ru + 10, rv - 52, w - 20, 2, '#f2fbff');
@@ -215,7 +215,7 @@ export function renderHospitalRoom(f: InteriorRenderInput, tx: number, ty: numbe
             rect(sx + sw - 5, v - 21, 3, 13, '#96a5ad');
             rect(sx + sw - 7, v - 21, 6, 3, '#e6ebdf');
           }
-          reader(u + sw + 5, v - 55);
+          drawStationedPerson(g, f, t, u + 8 + sw * 1.5, v, 'reader');
           rect(u + sw * 2 + 17, v - 26, 14, 9, '#673e33');
           rect(u + sw * 2 + 19, v - 24, 10, 7, '#356583');
           rect(u + sw * 2 + 11, v - 21, 25, 13, '#c38747');
