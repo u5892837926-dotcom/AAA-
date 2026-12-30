@@ -17,6 +17,8 @@ export const lanes = {
   dock_suburb: { left: 46, right: 56, y: 48, travel: 1.9, dwell: 1.6 },
   commercial_street: { left: 65, right: 80, y: 78, travel: 3.2, dwell: 1.8 },
   waste_yard: { left: 60, right: 76, y: 57, travel: 3.1, dwell: 1.6 },
+  // Inspect the outbound end of the belt, leaving the work prompt and crates clear.
+  industrial_park: { left: 50, right: 60, y: 47, travel: 2.1, dwell: 1.7 },
 } as const;
 
 type Lane = (typeof lanes)[keyof typeof lanes];
