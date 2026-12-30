@@ -83,34 +83,6 @@ export const reader = figure(
   2.5,
 );
 
-export const sorter = figure(
-  [
-    '....xxxxxxx......',
-    '...xyyyyyyyxx....',
-    '..xywwwyyyyoox...',
-    '..xooooooyyyyyxx.',
-    '..xhhxxssssxxxxx.',
-    '..xhhxfffxffx....',
-    '..xhsffffxfffx...',
-    '..xxhsssffffx....',
-    '...xbxxssrrx.....',
-    '..xbbbbxxx.......',
-    '.xbyybbbybx......',
-    '.xbyybbbybx..xxx.',
-    '.xbwwbbbwbbxxxtx.',
-    '.xbccbbbcbbsxcttx',
-    '.xbyybbbbbbssxxnx',
-    '.xbyybbxxbbbssxx.',
-    '.xbbbbbbxxxxxx...',
-    '.xnnnnnnnnx......',
-    '.xbbbnnnbbx......',
-    '.xbbbnxnbbx......',
-    '.xbgbnxnbbx......',
-    '.xnnnx.xnbbx.....',
-    '.xnbbx.xnbbx.....',
-    '.xnnnx.xnnnx.....',
-    '.xhhhxx.xhhhxx...',
-    '.xxxxxx.xxxxxx...',
-  ],
-  2.65,
-);
+// Display-only positions, in the same floor coordinates as the regular cast.
+export const unloadingStaff = { sprite: 'commuter_teal', x: 26, y: 26, facing: 'left' } as const;
+export const assemblyStaff = { sprite: 'student_amber', x: 38, y: 22, facing: 'down' } as const;

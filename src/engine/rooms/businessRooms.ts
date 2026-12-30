@@ -1,3 +1,4 @@
+import { assemblyStaff } from './roomExtras';
 import { assemblyLine, partsBins } from './assemblyDetails';
 import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
@@ -498,7 +499,7 @@ export function renderIndustrialParkRoom(f: InteriorRenderInput, tx: number, ty:
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f1e6', multiplyNight: '#b4babf' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f1e6', multiplyNight: '#b4babf' }, assemblyStaff);
 }
 
 /** 江岸码头 · 集装箱仓库与鱼塘（半户外） */
