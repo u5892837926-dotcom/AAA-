@@ -561,6 +561,22 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
           box(x + w * 0.54, y - 4, w * 0.46, d * 0.9, 58, '#9c3e32', '#c45b4a', '#63251d');
           for (let cx = u + 8; cx < u + w * 0.52; cx += 14) rect(cx, v - 60, 3, 56, '#1f4263');
           for (let cx = u + w * 0.58; cx < u + w - 8; cx += 14) rect(cx, v - 56, 3, 52, '#7d2f25');
+          // Tie-downs follow the lid in ground space, then fold over the front.
+          for (const offset of [10, w * .46, w * .66, w - 13]) {
+            const blue = offset < w * .54;
+            const height = blue ? 64 : 58;
+            const front = blue ? y : y - 4;
+            const depth = blue ? d : d * .9;
+            const [px, py] = iso(x + offset, front);
+            ground(x + offset, front - depth, 5, depth, '#e2b963', height + 1);
+            rect(px, py - height, 5, height - 2, '#a47839');
+            rect(px + 1, py - height, 2, height - 3, '#f0c780');
+            rect(px - 2, py - 17, 9, 7, '#252f39');
+            rect(px, py - 16, 5, 3, '#b4babc');
+          }
+          rect(u + w - 58, v - 46, 25, 18, '#e4ddbd');
+          for (let i = 0; i < 8; i++) rect(u + w - 55 + i*2, v - 43, 1 + (i%3===0 ? 1 : 0), 8, '#474748');
+          rect(u + w - 55, v - 33, 13, 2, '#a34430');
           textAt('DOCK-04', u + w * 0.28, v - 28, 10, '#f0e9db');
         } else if (id === 'dock_wh') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
@@ -568,6 +584,17 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
           rect(u + 6, v - 50, w - 12, 12, '#2b241e');
           textAt('夜间调度台', u + w * 0.5, v - 41, 9, '#edbf68');
           rect(u + 18, v - 32, w - 36, 18, '#ffe29c44');
+          for (let j = 0; j < 5; j++) ground(x + 6, y - 8 - j*11, w - 12, 2, '#514537', 53);
+          for (const post of [46, w-49]) rect(u + post, v - 34, 4, 22, '#332e2b');
+          rect(u + 12, v - 15, w - 24, 4, '#c9a06e');
+          for (let i = 0; i < 3; i++) rect(u + 25 + i*39, v - 28, 11, 12, '#f6e3b8');
+          // Loader checking the manifest beside the hatch.
+          onDuty(u + w - 42, v - 46, 'guest');
+          rect(u + w - 38, v - 47, 23, 8, '#d48b32');
+          rect(u + w - 40, v - 40, 32, 4, '#ffc656');
+          rect(u + w - 34, v - 16, 16, 5, '#ffaf44');
+          rect(u + w - 21, v - 15, 14, 12, '#e7dbba');
+          rect(u + w - 18, v - 13, 8, 2, '#695644');
           halo(u + w * 0.5, v - 48, 56, '#ffcf7338', 0.5);
         } else if (id === 'dock_pond') {
           box(x, y, w, d, 5, '#5e564c', '#a39988', '#3d3730');
@@ -576,6 +603,32 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
             const rx = x + 14 + ((i * 31 + Math.floor(t * 16)) % Math.max(24, w - 36));
             const ry = y - 12 - ((i * 19) % Math.max(24, d - 24));
             ground(rx, ry, 16, 2, '#d4eef799', 7);
+          }
+          // Wet landing, reflected light and mooring gear inside the pond footprint.
+          for (let j = 0; j < 7; j++) {
+            const sy = y - d + 6 + j * (d - 12) / 7;
+            ground(x + 5, sy, 32, (d - 12) / 7, '#453a35', 8);
+            ground(x + 6, sy, 30, (d - 12) / 7 - 2, j%2 ? '#81654d' : '#977859', 9);
+            ground(x + 9, sy + 2, 13 + j%3*5, 2, '#e5dbc088', 10);
+            ground(x + 32, sy + 6, 2, 2, '#47362c', 10);
+            ground(x + 37, sy, 8 + j%3*6, 6, '#12364888', 8);
+          }
+          for (const offset of [d * .3, d * .73]) {
+            const [px, py] = iso(x + 39, y - offset);
+            g.save();
+            for (const [radius, color] of [[11,'#192633'],[9,'#445361'],[6,'#122535']] as const) {
+              g.beginPath();
+              g.ellipse(px, py - 6, radius, radius*.8, 0, 0, Math.PI*2);
+              g.strokeStyle = color;
+              g.lineWidth = 3;
+              g.stroke();
+            }
+            g.restore();
+            rect(px - 20, py - 22, 7, 14, '#372e29');
+            rect(px - 23, py - 23, 13, 4, '#b8a180');
+            for (let i = 0; i < 5; i++) rect(px - 21 + i*4, py - 17 + i, 6, 3, i%2 ? '#bc8e53' : '#f2cd89');
+            rect(px + 11, py + 1, 15, 2, '#acded5');
+            rect(px + 15, py + 5, 6, 1, '#94ceda');
           }
           rect(u + 12, v - 18, 14, 14, '#3675a6');
           rect(u + 28, v - 30, 2, 26, '#c98842');
@@ -646,7 +699,32 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
           for (let row = 0; row < 2; row++) {
             const sy = sv - 18 - row * 21;
             rect(su + 8, sy, w - 16, 2, '#edbf68');
-            for (let k = 0; k < 5; k++) rect(su + 18 + k * 34, sy - 13, 16, 13, k % 2 ? '#5c9e8d' : '#d98a4a');
+            for (let k = 0; k < 5; k++) {
+              const px = su + 16 + k * 36;
+              const tint = ['#d38953', '#78b6b3', '#eba0a5', '#92a3c7', '#d5b762'][k];
+              rect(px - 2, sy - 2, 26, 2, '#392739');
+              if (row) {
+                // Unboxed animal figures next to their illustrated cartons.
+                rect(px, sy - 16, 10, 15, tint);
+                rect(px + 2, sy - 14, 6, 6, '#fff2cf');
+                rect(px + 2, sy - 6, 5, 2, '#58364a');
+                rect(px + 14, sy - 9, 9, 8, tint);
+                rect(px + 12, sy - 14, 13, 9, '#fce4b7');
+                for (const dx of [13, 21]) {
+                  rect(px + dx, sy - 16 - k%2*3, 3, 5, tint);
+                  rect(px + dx + 1, sy - 11, 2, 2, '#392837');
+                }
+              } else {
+                rect(px + 5, sy - 17, 11, 7, '#392631');
+                rect(px + 7, sy - 15, 7, 5, '#705056');
+                rect(px, sy - 12, 21, 11, tint);
+                rect(px, sy - 11, 21, 2, '#ffe7bb');
+                rect(px + 8, sy - 9, 5, 4, '#784836');
+              }
+              rect(px + 10, sy, 12, 4, '#fff0c8');
+              rect(px + 12, sy + 1, 6, 1, '#735346');
+            }
+            for (let i = 0; i < 10; i++) rect(su + w - 13 - i, sy - 18 + i*2, 4, 2, '#fffbea55');
           }
           halo(su + w * 0.5, sv - 36, 68, '#ffca7836', 0.5);
         } else if (id === 'cm_gym') {
@@ -671,7 +749,24 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
           const [tu, tv] = iso(x, wy);
           drawWoodTopBox(x, wy, w, vd, 29, '#8c3b48', '#f5e8d6', '#54222a', '#edbf68');
           textAt('生椰拿铁', tu + w * 0.5, tv - 12, 9, '#fff0c8');
-          for (let i = 0; i < 4; i++) rect(tu + 16 + i * 28, tv - 40, 10, 11, i % 2 ? '#5ca89a' : '#edbf68');
+          onDuty(tu + 13, tv - 76, 'guest');
+          rect(tu + 39, tv - 46, 9, 14, '#fac89a');
+          rect(tu + 38, tv - 47, 11, 3, '#fff4dc');
+          rect(tu + 42, tv - 54, 2, 7, '#482f33');
+          for (let i = 0; i < 3; i++) {
+            const cx = tu + 59 + i*17;
+            rect(cx, tv - 40, 10, 11, i % 2 ? '#5ca89a' : '#edbf68');
+            rect(cx - 1, tv - 41, 12, 2, '#fff1de');
+            rect(cx + 2, tv - 36, 6, 3, '#fff7ca');
+            rect(cx + 3, tv - 46, 2, 5, '#7c393e');
+          }
+          const bag = tu + w - 35;
+          rect(bag + 6, tv - 60, 13, 11, '#7d5435');
+          rect(bag + 8, tv - 58, 9, 8, '#f8e2ba');
+          rect(bag, tv - 52, 25, 22, '#ad6647');
+          rect(bag, tv - 51, 21, 21, '#eabe85');
+          rect(bag + 5, tv - 46, 11, 9, '#88394a');
+          rect(bag + 9, tv - 44, 3, 5, '#ffe7b6');
         }
       },
     });
