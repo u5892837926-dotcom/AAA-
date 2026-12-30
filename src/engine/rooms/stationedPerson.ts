@@ -3,7 +3,7 @@ import { figure } from '../districtRenderer';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import { rect, sandboxRoomActorBoost, shade } from './roomPrimitives';
 
-const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder' } as const;
+const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student' } as const;
 
 // These people never leave their furniture. Paint in its sorted layer, behind
 // the glass and above the worktop, or between the bench back and the reader's book.
@@ -51,7 +51,7 @@ export function drawStationedPerson(
     rect(13, -25, 6, 2, '#4b8385');
     rect(5, -23, 5, 1, '#96816e');
     rect(1, -22, 5, 5, '#f3b778');
-  } else {
+  } else if (role !== 'trainee') {
     const nurse = role === 'triage';
     const fabric = nurse ? '#f1f7ed' : '#294364';
     rect(-13, -36, 26, 20, fabric);

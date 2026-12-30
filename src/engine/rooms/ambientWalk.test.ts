@@ -13,6 +13,15 @@ it.each(Object.entries(lanes))('%s lane stays clear over a full cycle', (id, lan
     previous = p.x;
     expect(p.x >= 10 && p.x <= 90 && p.y > 20 && p.y < 85).toBe(true);
     if (id === 'park' || id === 'stadium' || id === 'commercial_street') expect(Math.abs(p.x - 50)).toBeGreaterThan(12);
+    if (id === 'city_plaza') {
+      const stage = room.furniture.find(f => f.id === 'cp_stage')!;
+      expect(p.x > stage.x2 && p.y > stage.y2).toBe(true);
+      // At this depth the operator's shadow is level with the front row labels.
+      for (const n of room.npcSlots) {
+        const gap = (p.x - n.x) * 8 + (p.y - n.y) * 7 * 0.36;
+        expect(gap).toBeGreaterThan(60);
+      }
+    }
     if (id === 'industrial_park') {
       const belt = room.furniture.find(f => f.id === 'ind_line')!;
       expect(p.y > belt.y2 && p.x <= belt.x2).toBe(true);
@@ -44,8 +53,8 @@ it('counts active seconds at different frame rates and discards paused or stale 
   }
 });
 
-it('only opts in nine rooms and yields to an overlapping player in projected space', () => {
-  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(9);
+it('only opts in ten rooms and yields to an overlapping player in projected space', () => {
+  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(10);
   expect(laneFor('__proto__')).toBeUndefined();
   expect(laneFor('hospital')).toBeUndefined();
   expect(clearance(0, 0)).toBe(0);

@@ -1,5 +1,6 @@
 import { assemblyStaff } from './roomExtras';
 import { assemblyLine, partsBins } from './assemblyDetails';
+import { drawStationedPerson } from './stationedPerson';
 import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
@@ -860,10 +861,8 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
             const [du, dv] = iso(x, ry);
             const reading = id === 'tr_desks_r';
             if (reading && rowOff) {
-              onDuty(du + 99, dv - 78, 'guest');
-              rect(du + 117, dv - 65, 12, 6, '#45302d');
-              rect(du + 119, dv - 64, 8, 4, '#c3d5d6');
-              rect(du + 131, dv - 45, 2, 12, '#843232');
+              // The desk and open workbook occlude the seated student's legs.
+              drawStationedPerson(g, f, t, du + 101, dv - 7, 'trainee');
             }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#5e432e', '#3a291c', 22);
             for (let i = 0; i < 3; i++) {
@@ -902,6 +901,21 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
     });
   }
   drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff8ec', multiplyNight: '#bcc0c9' });
+}
+
+// Local actor coordinates. The boom mic follows the direction of travel.
+function studioHeadset(g: CanvasRenderingContext2D, facing: string) {
+  if (facing === 'left') g.scale(-1, 1);
+  g.fillStyle = '#222532';
+  g.fillRect(-4, -42, 3, 13);
+  g.fillRect(-5, -34, 6, 7);
+  g.fillRect(-1, -29, 9, 1);
+  g.fillRect(7, -30, 3, 2);
+  g.fillStyle = '#8495a2';
+  g.fillRect(-3, -41, 1, 8);
+  g.fillRect(-4, -33, 4, 5);
+  g.fillStyle = '#e7b451';
+  g.fillRect(-3, -32, 2, 2);
 }
 
 /** 市中心广场 · 城市演播大厅 */
@@ -972,17 +986,12 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
           rect(lu + 18, lv - 60, 52, 16, '#a23928');
           textAt('LIVE ●', lu + 44, lv - 48, 10, '#fff7e2');
           textAt('东桥都市频道', lu + (w - 56) * 0.5 + 16, lv - 39, 13, '#ffe4a8');
-          // Side light towers, audio rack and headset operator, within the deck.
+          // The operator walks beside the deck. The audio rack stays on stage.
           for (const edge of [lu - 20, lu + w - 52]) {
             rect(edge, lv - 70, 11, 51, '#242333');
             for (let i = 0; i < 6; i++) rect(edge + 3, lv - 67 + i*8, 5, 4, i%2 ? '#cc915e' : '#ffdfa2');
           }
           const rack = u + w - 95;
-          onDuty(rack + 1, v - 75, 'guest');
-          rect(rack + 7, v - 72, 19, 3, '#242534');
-          rect(rack + 6, v - 70, 3, 16, '#242534');
-          rect(rack + 5, v - 62, 8, 9, '#323349');
-          rect(rack + 11, v - 54, 15, 2, '#181a29');
           rect(rack - 6, v - 37, 52, 21, '#1a1b2c');
           for (let i = 0; i < 7; i++) {
             const px = rack - 2 + i*7;
@@ -1031,7 +1040,8 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f5ede0', multiplyNight: '#bab6c4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f5ede0', multiplyNight: '#bab6c4' },
+    { sprite: 'commuter_teal', x: 78, y: 40, facing: 'left', accessory: studioHeadset });
 }
 
 /** Cutaway with a closed door on the original solid footprint. */

@@ -7,7 +7,7 @@ vi.mock('../../street', () => ({ brush: { person: calls.person } }));
 vi.mock('../districtRenderer', () => ({ figure: calls.figure }));
 vi.mock('./roomPrimitives', () => ({ sandboxRoomActorBoost: () => 1.6, rect: vi.fn(), shade: vi.fn() }));
 
-it.each(['reader', 'triage', 'duty'] as const)('%s uses a non-interactive walker at actor scale', role => {
+it.each(['reader', 'triage', 'duty', 'trainee'] as const)('%s uses a non-interactive walker at actor scale', role => {
   const g = { save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
     beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn() };
   const npcs = Object.freeze([]);
@@ -15,6 +15,9 @@ it.each(['reader', 'triage', 'duty'] as const)('%s uses a non-interactive walker
   drawStationedPerson(g as unknown as CanvasRenderingContext2D,
     { width: 1440, height: 900, npcs } as unknown as InteriorRenderInput, 0, 11, 15, role);
   expect(calls.figure.mock.lastCall?.[0]).toMatch(/^walkers\//);
+  if (role === 'trainee') {
+    expect(calls.figure.mock.lastCall).toEqual(['walkers/student', 1, 0, 0, 'down', false, 0]);
+  }
   expect(calls.person).toHaveBeenCalledTimes(1);
   expect(g.scale).toHaveBeenCalledWith(1.6, 1.6);
   expect(g.clip).toHaveBeenCalledTimes(1);
