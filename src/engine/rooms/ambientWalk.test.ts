@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import interiors from '../../../public/data/interiors.json';
+import { advanceWalk, clearance, laneFor, laneOffset, lanes } from './ambientWalk';
+
+it.each(Object.entries(lanes))('%s lane stays clear over a full cycle', (id, lane) => {
+  const room = interiors.find(r => r.id === id)!;
+  const before = JSON.stringify(room);
+  const cycle = 2 * (lane.travel + lane.dwell);
+  let previous = lane.right as number;
+  for (let i = 0; i <= 1000; i++) {
+    const p = laneOffset(lane, cycle * i / 1000);
+    expect(Math.abs(p.x - previous)).toBeLessThan(0.06);
+    previous = p.x;
+    expect(p.x >= 10 && p.x <= 90 && p.y > 20 && p.y < 85).toBe(true);
+    for (const f of room.furniture) {
+      expect(p.x < f.x1 - 4 || p.x > f.x2 + 4 || p.y < f.y1 - 4 || p.y > f.y2 + 4).toBe(true);
+    }
+    for (const h of room.hotspots) expect(Math.hypot(p.x - h.x, p.y - h.y)).toBeGreaterThan(9);
+    for (const n of room.npcSlots) expect(clearance(p.x - n.x, p.y - n.y)).toBe(1);
+  }
+  expect(JSON.stringify(room)).toBe(before);
+  expect(laneOffset(lane, lane.travel + 0.1)).toMatchObject({ moving: false, x: lane.left });
+  expect(laneOffset(lane, cycle / 2 + 0.2)).toMatchObject({ moving: true, facing: 'right' });
+  expect(laneOffset(lane, cycle - 0.1)).toMatchObject({ moving: false, x: lane.right });
+});
+
+it('counts active seconds at different frame rates and discards paused or stale ticks', () => {
+  for (const fps of [15, 30, 60, 144]) {
+    let t = 0;
+    for (let i = 0; i < fps * 7; i++) t = advanceWalk(t, 1 / fps, false);
+    expect(t).toBeCloseTo(7, 8);
+    expect(advanceWalk(t, 0.1, true)).toBe(t);
+    for (const gap of [NaN, -1, Infinity, 30]) expect(advanceWalk(t, gap, false)).toBe(t);
+  }
+});
+
+it('only opts in two rooms and yields to an overlapping player in projected space', () => {
+  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(2);
+  expect(laneFor('hospital')).toBeUndefined();
+  expect(clearance(0, 0)).toBe(0);
+  expect(clearance(-3, 10)).toBe(0);
+  expect(clearance(5, 0)).toBeGreaterThan(0);
+  expect(clearance(5, 0)).toBeLessThan(1);
+  expect(clearance(0, 20)).toBe(1);
+});
