@@ -26,6 +26,20 @@ import {
   type RoomLayer,
 } from './roomPrimitives';
 
+// Draw in the same 43-unit actor space as the worker, including its fade.
+function sorterHelmet(g: CanvasRenderingContext2D, facing: string) {
+  const brim = facing === 'left' ? -11 : -8;
+  g.fillStyle = '#633e2a';
+  g.fillRect(-8, -41, 16, 6);
+  g.fillRect(brim, -37, 19, 3);
+  g.fillStyle = '#e99530';
+  g.fillRect(-7, -42, 14, 6);
+  g.fillRect(-5, -43, 10, 2);
+  g.fillStyle = '#ffcf5c';
+  g.fillRect(brim, -37, 19, 2);
+  g.fillRect(-5, -42, 5, 2);
+}
+
 /** 霓虹会所 · VIP 走廊 */
 export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, wet: boolean): void {
   const { g, t, night, sky } = beginRoomCanvas(f, tx, ty, wet);
@@ -223,10 +237,6 @@ export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: numb
           textAt('0.00t', u + w - 23, v - 50, 9, '#f07862');
         } else if (id === 'wst_pile') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
-          onDuty(u + 15, v - 86, 'guest');
-          rect(u + 20, v - 86, 24, 9, '#e99530');
-          rect(u + 17, v - 79, 32, 4, '#ffcf5c');
-          rect(u + 17, v - 54, 28, 5, '#ffbc55');
           box(x, y, 64, 38, 30, '#a16c30', '#cfa05e', '#6e471c');
           box(x + 60, y - 6, 56, 36, 36, '#565c5e', '#8e9699', '#383d40');
           rect(u + 72, v - 39, 32, 20, '#1c2022');
@@ -273,7 +283,8 @@ export function renderWasteYardRoom(f: InteriorRenderInput, tx: number, ty: numb
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f0e2', multiplyNight: '#a8ab9b' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f0e2', multiplyNight: '#a8ab9b' },
+    { sprite: 'commuter_teal', x: 76, y: 57, facing: 'left', accessory: sorterHelmet });
 }
 
 /** 御景华府 · 精装大堂 */

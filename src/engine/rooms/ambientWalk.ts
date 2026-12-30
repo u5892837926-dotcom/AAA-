@@ -16,6 +16,7 @@ export const lanes = {
   // Between the dispatch window and the pond, north of the entry aisle.
   dock_suburb: { left: 46, right: 56, y: 48, travel: 1.9, dwell: 1.6 },
   commercial_street: { left: 65, right: 80, y: 78, travel: 3.2, dwell: 1.8 },
+  waste_yard: { left: 60, right: 76, y: 57, travel: 3.1, dwell: 1.6 },
 } as const;
 
 type Lane = (typeof lanes)[keyof typeof lanes];

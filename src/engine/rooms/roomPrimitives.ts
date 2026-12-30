@@ -708,7 +708,8 @@ export function drawRoomFurnitureAndActors(
     lightPools?: ReadonlyArray<readonly [number, number, number, string?]>;
     extraGlow?: () => void;
   },
-  resident?: { sprite: 'office_lady' | 'student_amber' | 'auntie' | 'commuter_teal'; x: number; y: number; facing: Facing },
+  resident?: { sprite: 'office_lady' | 'student_amber' | 'auntie' | 'commuter_teal'; x: number; y: number; facing: Facing;
+    accessory?: (ctx: CanvasRenderingContext2D, facing: Facing) => void },
 ): void {
   const scale = sandboxRoomScale(f.width, f.height);
   const actorBoost = sandboxRoomActorBoost(f.width, f.height);
@@ -740,6 +741,10 @@ export function drawRoomFurnitureAndActors(
         g.scale(actorBoost, actorBoost);
         g.translate(-au, -av);
         b.person(p, index - 1);
+        if (resident?.accessory && index === f.npcs.length + 1 && p.img?.naturalWidth) {
+          g.translate(au, av);
+          resident.accessory(g, facing);
+        }
         g.restore();
       },
     });
