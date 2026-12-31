@@ -53,8 +53,8 @@ it('counts active seconds at different frame rates and discards paused or stale 
   }
 });
 
-it('only opts in ten rooms and yields to an overlapping player in projected space', () => {
-  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(10);
+it('only opts in eleven rooms and yields to an overlapping player in projected space', () => {
+  expect(interiors.filter(r => laneFor(r.id))).toHaveLength(11);
   expect(laneFor('__proto__')).toBeUndefined();
   expect(laneFor('hospital')).toBeUndefined();
   expect(clearance(0, 0)).toBe(0);

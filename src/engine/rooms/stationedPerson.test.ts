@@ -7,7 +7,7 @@ vi.mock('../../street', () => ({ brush: { person: calls.person } }));
 vi.mock('../districtRenderer', () => ({ figure: calls.figure }));
 vi.mock('./roomPrimitives', () => ({ sandboxRoomActorBoost: () => 1.6, rect: vi.fn(), shade: vi.fn() }));
 
-it.each(['reader', 'triage', 'duty', 'trainee'] as const)('%s uses a non-interactive walker at actor scale', role => {
+it.each(['reader', 'triage', 'duty', 'trainee', 'bartender'] as const)('%s uses a non-interactive walker at actor scale', role => {
   const g = { save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
     beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn() };
   const npcs = Object.freeze([]);

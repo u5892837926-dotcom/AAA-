@@ -21,6 +21,8 @@ export const lanes = {
   industrial_park: { left: 50, right: 60, y: 47, travel: 2.1, dwell: 1.7 },
   // Stage right, beyond the presenter and the approach to the mixing desk.
   city_plaza: { left: 82, right: 90, y: 40, travel: 1.8, dwell: 1.8 },
+  // Clear aisle between the two booths, north of the night driver prompt.
+  bar: { left: 52, right: 60, y: 55, travel: 1.7, dwell: 2.3 },
 } as const;
 
 type Lane = (typeof lanes)[keyof typeof lanes];

@@ -1,4 +1,4 @@
-import { onDuty } from './shiftFigures';
+import { drawStationedPerson } from './stationedPerson';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -162,7 +162,7 @@ export function renderBarRoom(f: InteriorRenderInput, tx: number, ty: number, we
           const vd = Math.min(d, 40);
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
-          onDuty(cu + w - 74, cv - 98, 'bar');
+          drawStationedPerson(g, f, t, cu + w - 56, cv - 32, 'bartender');
           drawWoodTopBox(x, wy, w, vd, 29, '#633422', '#8f5534', '#381c14', '#edbf68');
           for (let px = cu + 8; px < cu + w - 8; px += 12) {
             rect(px, cv - 24, 2, 20, '#3a1c14');
@@ -232,7 +232,6 @@ export function renderBarRoom(f: InteriorRenderInput, tx: number, ty: number, we
           }
           box(x, y - d + 22, w, 16, 13, '#7e2435', '#a63448', '#4a151f');
           const tx0 = x + 18;
-          onDuty(u + 79, v - 87, 'guest');
           const tw = w - 36;
           const td = 34;
           const ty0 = y - 6;
@@ -289,7 +288,7 @@ export function renderBarRoom(f: InteriorRenderInput, tx: number, ty: number, we
       [196, 138, 128, '#ff9c5438'],
       [128, 220, 136, '#ffbf6832'],
     ],
-  });
+  }, { sprite: 'commuter_teal', x: 60, y: 55, facing: 'left' });
 }
 
 function pvOr(v: number): number {

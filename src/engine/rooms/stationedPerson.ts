@@ -3,7 +3,7 @@ import { figure } from '../districtRenderer';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import { rect, sandboxRoomActorBoost, shade } from './roomPrimitives';
 
-const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student' } as const;
+const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student', bartender: 'commuter' } as const;
 
 // These people never leave their furniture. Paint in its sorted layer, behind
 // the glass and above the worktop, or between the bench back and the reader's book.
@@ -51,6 +51,15 @@ export function drawStationedPerson(
     rect(13, -25, 6, 2, '#4b8385');
     rect(5, -23, 5, 1, '#96816e');
     rect(1, -22, 5, 5, '#f3b778');
+  } else if (role === 'bartender') {
+    // Burgundy waistcoat, white collar and a steel shaker above the counter.
+    rect(-11, -33, 22, 16, '#502336');
+    rect(-5, -33, 10, 5, '#fff0d5');
+    rect(-3, -32, 7, 3, '#971c35');
+    rect(9, -34, 7, 15, '#73848d');
+    rect(10, -36, 5, 2, '#e3e2ce');
+    rect(10, -31, 2, 8, '#d2dbd4');
+    rect(6, -25, 8, 5, '#efb77c');
   } else if (role !== 'trainee') {
     const nurse = role === 'triage';
     const fabric = nurse ? '#f1f7ed' : '#294364';
