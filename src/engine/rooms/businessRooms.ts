@@ -1,4 +1,6 @@
+import { assemblyStaff } from './roomExtras';
 import { assemblyLine, partsBins } from './assemblyDetails';
+import { drawStationedPerson } from './stationedPerson';
 import { onDuty } from './shiftFigures';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
@@ -96,18 +98,42 @@ export function renderCbdOfficeRoom(f: InteriorRenderInput, tx: number, ty: numb
           textAt('ATM', au + w * 0.5, av - 53, 9, '#ffe29c');
           rect(au + 8, av - 46, w - 16, 20, '#0f2433');
           rect(au + 10, av - 44, w - 20, 16, '#5ca8d1');
+          for (let j = 0; j < 3; j++) {
+            rect(au + 14, av - 42 + j*5, 12, 3, '#dceffc');
+            rect(au + w - 26, av - 42 + j*5, 12, 3, '#dceffc');
+          }
           rect(au + 12, av - 20, 24, 9, '#dbd3c5');
+          for (let j = 0; j < 8; j++) rect(au + 14 + j%4*5, av - 19 + (j>>2)*4, 4, 3, '#465566');
+          rect(au + 12, av - 8, w - 24, 4, '#102436');
           rect(au + w - 22, av - 19, 11, 5, '#4c9e6f');
         } else if (id === 'cbd_counter') {
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
+          // A clerk behind the first pane, separate from the two floor contacts.
+          drawStationedPerson(g, f, t, cu + 72, cv - 22, 'teller');
           drawWoodTopBox(x, wy, w, vd, 29, '#3a3028', '#ebe2d1', '#261e18', '#edbf68');
           rect(cu + 4, cv - 13, w - 8, 2, '#c9964a88');
           for (let i = 0; i < 3; i++) {
             const ww = Math.floor((w - 40) / 3);
             const wx = cu + 14 + i * (ww + 6);
             rect(wx, cv - 56, ww, 26, '#d8e8ec44');
+            for (const edge of [wx, wx + ww - 3]) {
+              rect(edge, cv - 55, 3, 26, '#63707a');
+              rect(edge, cv - 55, 1, 25, '#ffefc3');
+            }
+            for (let j = 0; j < 9; j++) rect(wx + ww - 10 - j, cv - 53 + 2*j, 5, 2, '#f8ffff55');
+            rect(wx + 39, cv - 35, 29, 6, '#756254');
+            rect(wx + 41, cv - 35, 25, 3, '#302b30');
+            if (i !== 1) {
+              rect(wx + 43, cv - 33, 19, 8, '#b9a68a');
+              rect(wx + 44, cv - 34, 19, 8, '#fff7df');
+              for (let j = 0; j < 3; j++) rect(wx + 47, cv - 33 + j*2, 12-j, 1, '#827770');
+              rect(wx + 58, cv - 30, 3, 3, '#ac493f');
+            } else {
+              rect(wx + 45, cv - 46, 19, 10, '#612b2e');
+              textAt('综合窗', wx + 54, cv - 38, 6, '#ffe39a');
+            }
             rect(wx, cv - 56, ww, 2, '#eae2d3');
             rect(wx + ww * 0.3, cv - 60, 24, 11, '#243a54');
             textAt(`${i + 1}号`, wx + ww * 0.3 + 12, cv - 51, 8, '#ffe29c');
@@ -125,6 +151,10 @@ export function renderCbdOfficeRoom(f: InteriorRenderInput, tx: number, ty: numb
           box(x, y, 42, 28, 52, '#283847', '#53687a', '#17212b');
           rect(u + 6, v - 48, 30, 18, '#69b0d1');
           textAt('取号', u + 21, v - 36, 8, '#17212b');
+          rect(u + 8, v - 25, 26, 5, '#131d26');
+          rect(u + 13, v - 23, 15, 11, '#fff1cc');
+          rect(u + 15, v - 20, 11, 2, '#634f43');
+          rect(u + 15, v - 16, 6, 1, '#634f43');
           drawBenchSeats(x + 48, y, Math.max(40, w - 48), Math.min(d - 6, 40), '#5a4332', '#362b20', '#8c694a', 2);
         }
       },
@@ -229,10 +259,10 @@ export function renderPoliceStationRoom(f: InteriorRenderInput, tx: number, ty: 
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [pu, pv] = iso(x, wy);
-          onDuty(pu + 77, pv - 94, 'desk');
           drawWoodTopBox(x, wy, w, vd, 30, '#243f6b', '#ebe4d8', '#142645', '#edbf68');
           rect(pu + 8, pv - 21, w - 16, 11, '#f7f3ea');
           textAt('接警值班 · 110', pu + w * 0.5, pv - 12, 9, '#243f6b');
+          onDuty(pu + 196, pv - 24, 'desk', f);
           rect(pu + 14, pv - 52, w - 28, 22, '#cce2eb40');
           drawDisplayMonitor(pu + 30, pv - 48, 28, 16, '#10243b', '#93c5fd');
           drawDisplayMonitor(pu + w - 66, pv - 48, 28, 16, '#10243b', '#6ad196');
@@ -349,13 +379,23 @@ export function renderUniversityTownRoom(f: InteriorRenderInput, tx: number, ty:
           shade(bu + w * 0.45, bv + 1, w * 0.85, vd * 0.4, 0.38);
           box(x, wy, w, vd, 64, '#854d27', '#a8673a', '#4a2a14');
           rect(bu + 6, bv - 58, w - 12, 46, '#c89b62');
+          rect(bu + 4, bv - 62, w - 8, 3, '#f1bd74');
+          rect(bu + 5, bv - 12, w - 10, 3, '#552e21');
           const notes = ['#fef08a', '#dceaf2', '#f2cfd4', '#cce6cd', '#f5dec4'];
-          for (let r = 0; r < 2; r++) {
-            for (let c = 0; c < 6; c++) {
-              rect(bu + 14 + c * 30, bv - 52 + r * 20, 22, 15, notes[(r + c) % notes.length]);
-              rect(bu + 16 + c * 30, bv - 48 + r * 20, 15, 2, '#544a42');
-            }
+          for (let i = 0; i < 9; i++) {
+            const px = bu + 11 + i%5 * 31;
+            const py = bv - 55 + (i%3) + (i>=5 ? 20 : 0);
+            rect(px + 2, py + 2, 26, 16, '#75402288');
+            rect(px, py, 26, 16, notes[i%5]);
+            rect(px + 3, py + 4, 17, 2, '#485469');
+            for (let j = 0; j < 3; j++) rect(px + 3, py + 8 + j*2, 20 - (i+j)%7, 1, '#7f6659');
+            rect(px + 12, py - 1, 3, 3, i%2 ? '#982e29' : '#285961');
           }
+          rect(bu + w - 48, bv - 55, 37, 39, '#e6ebda');
+          rect(bu + w - 46, bv - 53, 33, 13, '#325951');
+          textAt('家教', bu + w - 30, bv - 43, 9, '#fff6d0');
+          for (let j = 0; j < 4; j++) rect(bu + w - 44, bv - 37 + 3*j, 26 - j*3, 1, '#576356');
+          for (let j of [0,1,3,4]) rect(bu + w - 46 + 7*j, bv - 21, 5, 8, '#faf5db');
         } else if (id === 'uni_lib') {
           // Slimmer bookcase so the rich cafe bookshelves show clearly instead of a slab roof
           const vd = Math.min(d, 34);
@@ -384,10 +424,30 @@ export function renderUniversityTownRoom(f: InteriorRenderInput, tx: number, ty:
             const ry = y - rowOff;
             const rd = 28;
             const [du, dv] = iso(x, ry);
+            if (rowOff) {
+              // The desk and open book occlude the seated student's lap.
+              drawStationedPerson(g, f, t, du + 96, dv - 9, 'scholar');
+              rect(du + 116, dv - 45, 2, 13, '#e7b451');
+            }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#6e4a2f', '#422c1b', 22);
             for (let k = 0; k < 3; k++) {
-              rect(du + 20 + k * 60, dv - 31, 26, 7, k % 2 ? '#edbf68' : '#f5efe2');
-              rect(du + 28 + k * 60, dv - 35, 12, 4, '#a23928');
+              const px = du + 20 + k * 60;
+              const py = dv - 34;
+              if (k === (rowOff ? 2 : 0)) {
+                for (let j = 0; j < 3; j++) {
+                  rect(px + j*2, py + 7 - j*5, 24, 5, ['#31496a','#a54a32','#3b6c59'][j]);
+                  rect(px + 2 + j*2, py + 8 - j*5, 21, 2, '#edd6ad');
+                }
+              } else {
+                rect(px, py + 1, 31, 12, '#633d32');
+                for (const offset of [1,16]) {
+                  rect(px + offset, py, 14, 11, '#fff1cf');
+                  for (let j = 0; j < 4; j++) rect(px + offset + 2, py + 2 + j*2, 10-j, 1, '#978574');
+                }
+                rect(px + 16, py + 7, 2, 8, '#b13932');
+                rect(px + 34, py, 2, 10, '#243957');
+                rect(px + 34, py, 2, 2, '#ffcd56');
+              }
               drawStool(du + 32 + k * 60, dv + 8, '#4f463c');
             }
             // Classic green glass banker lamp
@@ -498,7 +558,7 @@ export function renderIndustrialParkRoom(f: InteriorRenderInput, tx: number, ty:
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f1e6', multiplyNight: '#b4babf' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f1e6', multiplyNight: '#b4babf' }, assemblyStaff);
 }
 
 /** 江岸码头 · 集装箱仓库与鱼塘（半户外） */
@@ -560,6 +620,22 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
           box(x + w * 0.54, y - 4, w * 0.46, d * 0.9, 58, '#9c3e32', '#c45b4a', '#63251d');
           for (let cx = u + 8; cx < u + w * 0.52; cx += 14) rect(cx, v - 60, 3, 56, '#1f4263');
           for (let cx = u + w * 0.58; cx < u + w - 8; cx += 14) rect(cx, v - 56, 3, 52, '#7d2f25');
+          // Tie-downs follow the lid in ground space, then fold over the front.
+          for (const offset of [10, w * .46, w * .66, w - 13]) {
+            const blue = offset < w * .54;
+            const height = blue ? 64 : 58;
+            const front = blue ? y : y - 4;
+            const depth = blue ? d : d * .9;
+            const [px, py] = iso(x + offset, front);
+            ground(x + offset, front - depth, 5, depth, '#e2b963', height + 1);
+            rect(px, py - height, 5, height - 2, '#a47839');
+            rect(px + 1, py - height, 2, height - 3, '#f0c780');
+            rect(px - 2, py - 17, 9, 7, '#252f39');
+            rect(px, py - 16, 5, 3, '#b4babc');
+          }
+          rect(u + w - 58, v - 46, 25, 18, '#e4ddbd');
+          for (let i = 0; i < 8; i++) rect(u + w - 55 + i*2, v - 43, 1 + (i%3===0 ? 1 : 0), 8, '#474748');
+          rect(u + w - 55, v - 33, 13, 2, '#a34430');
           textAt('DOCK-04', u + w * 0.28, v - 28, 10, '#f0e9db');
         } else if (id === 'dock_wh') {
           shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.46);
@@ -567,6 +643,16 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
           rect(u + 6, v - 50, w - 12, 12, '#2b241e');
           textAt('夜间调度台', u + w * 0.5, v - 41, 9, '#edbf68');
           rect(u + 18, v - 32, w - 36, 18, '#ffe29c44');
+          for (let j = 0; j < 5; j++) ground(x + 6, y - 8 - j*11, w - 12, 2, '#514537', 53);
+          for (const post of [46, w-49]) rect(u + post, v - 34, 4, 22, '#332e2b');
+          rect(u + 12, v - 15, w - 24, 4, '#c9a06e');
+          for (let i = 0; i < 3; i++) rect(u + 25 + i*39, v - 28, 11, 12, '#f6e3b8');
+          // The manifest stays on the sill while the loader walks the quay.
+          rect(u + w - 38, v - 47, 23, 8, '#d48b32');
+          rect(u + w - 40, v - 40, 32, 4, '#ffc656');
+          rect(u + w - 34, v - 16, 16, 5, '#ffaf44');
+          rect(u + w - 21, v - 15, 14, 12, '#e7dbba');
+          rect(u + w - 18, v - 13, 8, 2, '#695644');
           halo(u + w * 0.5, v - 48, 56, '#ffcf7338', 0.5);
         } else if (id === 'dock_pond') {
           box(x, y, w, d, 5, '#5e564c', '#a39988', '#3d3730');
@@ -576,13 +662,40 @@ export function renderDockSuburbRoom(f: InteriorRenderInput, tx: number, ty: num
             const ry = y - 12 - ((i * 19) % Math.max(24, d - 24));
             ground(rx, ry, 16, 2, '#d4eef799', 7);
           }
+          // Wet landing, reflected light and mooring gear inside the pond footprint.
+          for (let j = 0; j < 7; j++) {
+            const sy = y - d + 6 + j * (d - 12) / 7;
+            ground(x + 5, sy, 32, (d - 12) / 7, '#453a35', 8);
+            ground(x + 6, sy, 30, (d - 12) / 7 - 2, j%2 ? '#81654d' : '#977859', 9);
+            ground(x + 9, sy + 2, 13 + j%3*5, 2, '#e5dbc088', 10);
+            ground(x + 32, sy + 6, 2, 2, '#47362c', 10);
+            ground(x + 37, sy, 8 + j%3*6, 6, '#12364888', 8);
+          }
+          for (const offset of [d * .3, d * .73]) {
+            const [px, py] = iso(x + 39, y - offset);
+            g.save();
+            for (const [radius, color] of [[11,'#192633'],[9,'#445361'],[6,'#122535']] as const) {
+              g.beginPath();
+              g.ellipse(px, py - 6, radius, radius*.8, 0, 0, Math.PI*2);
+              g.strokeStyle = color;
+              g.lineWidth = 3;
+              g.stroke();
+            }
+            g.restore();
+            rect(px - 20, py - 22, 7, 14, '#372e29');
+            rect(px - 23, py - 23, 13, 4, '#b8a180');
+            for (let i = 0; i < 5; i++) rect(px - 21 + i*4, py - 17 + i, 6, 3, i%2 ? '#bc8e53' : '#f2cd89');
+            rect(px + 11, py + 1, 15, 2, '#acded5');
+            rect(px + 15, py + 5, 6, 1, '#94ceda');
+          }
           rect(u + 12, v - 18, 14, 14, '#3675a6');
           rect(u + 28, v - 30, 2, 26, '#c98842');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f2e8', multiplyNight: '#a4b2c4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f7f2e8', multiplyNight: '#a4b2c4' },
+    { sprite: 'commuter_teal', x: 56, y: 48, facing: 'left' });
 }
 
 /** 商业街 · 潮牌精品百货馆 */
@@ -645,7 +758,32 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
           for (let row = 0; row < 2; row++) {
             const sy = sv - 18 - row * 21;
             rect(su + 8, sy, w - 16, 2, '#edbf68');
-            for (let k = 0; k < 5; k++) rect(su + 18 + k * 34, sy - 13, 16, 13, k % 2 ? '#5c9e8d' : '#d98a4a');
+            for (let k = 0; k < 5; k++) {
+              const px = su + 16 + k * 36;
+              const tint = ['#d38953', '#78b6b3', '#eba0a5', '#92a3c7', '#d5b762'][k];
+              rect(px - 2, sy - 2, 26, 2, '#392739');
+              if (row) {
+                // Unboxed animal figures next to their illustrated cartons.
+                rect(px, sy - 16, 10, 15, tint);
+                rect(px + 2, sy - 14, 6, 6, '#fff2cf');
+                rect(px + 2, sy - 6, 5, 2, '#58364a');
+                rect(px + 14, sy - 9, 9, 8, tint);
+                rect(px + 12, sy - 14, 13, 9, '#fce4b7');
+                for (const dx of [13, 21]) {
+                  rect(px + dx, sy - 16 - k%2*3, 3, 5, tint);
+                  rect(px + dx + 1, sy - 11, 2, 2, '#392837');
+                }
+              } else {
+                rect(px + 5, sy - 17, 11, 7, '#392631');
+                rect(px + 7, sy - 15, 7, 5, '#705056');
+                rect(px, sy - 12, 21, 11, tint);
+                rect(px, sy - 11, 21, 2, '#ffe7bb');
+                rect(px + 8, sy - 9, 5, 4, '#784836');
+              }
+              rect(px + 10, sy, 12, 4, '#fff0c8');
+              rect(px + 12, sy + 1, 6, 1, '#735346');
+            }
+            for (let i = 0; i < 10; i++) rect(su + w - 13 - i, sy - 18 + i*2, 4, 2, '#fffbea55');
           }
           halo(su + w * 0.5, sv - 36, 68, '#ffca7836', 0.5);
         } else if (id === 'cm_gym') {
@@ -670,12 +808,29 @@ export function renderCommercialStreetRoom(f: InteriorRenderInput, tx: number, t
           const [tu, tv] = iso(x, wy);
           drawWoodTopBox(x, wy, w, vd, 29, '#8c3b48', '#f5e8d6', '#54222a', '#edbf68');
           textAt('生椰拿铁', tu + w * 0.5, tv - 12, 9, '#fff0c8');
-          for (let i = 0; i < 4; i++) rect(tu + 16 + i * 28, tv - 40, 10, 11, i % 2 ? '#5ca89a' : '#edbf68');
+          rect(tu + 39, tv - 46, 9, 14, '#fac89a');
+          rect(tu + 38, tv - 47, 11, 3, '#fff4dc');
+          rect(tu + 42, tv - 54, 2, 7, '#482f33');
+          for (let i = 0; i < 3; i++) {
+            const cx = tu + 59 + i*17;
+            rect(cx, tv - 40, 10, 11, i % 2 ? '#5ca89a' : '#edbf68');
+            rect(cx - 1, tv - 41, 12, 2, '#fff1de');
+            rect(cx + 2, tv - 36, 6, 3, '#fff7ca');
+            rect(cx + 3, tv - 46, 2, 5, '#7c393e');
+          }
+          const bag = tu + w - 35;
+          rect(bag + 6, tv - 60, 13, 11, '#7d5435');
+          rect(bag + 8, tv - 58, 9, 8, '#f8e2ba');
+          rect(bag, tv - 52, 25, 22, '#ad6647');
+          rect(bag, tv - 51, 21, 21, '#eabe85');
+          rect(bag + 5, tv - 46, 11, 9, '#88394a');
+          rect(bag + 9, tv - 44, 3, 5, '#ffe7b6');
         }
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fcf6ec', multiplyNight: '#c2b6b8' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fcf6ec', multiplyNight: '#c2b6b8' },
+    { sprite: 'office_lady', x: 80, y: 78, facing: 'left' });
 }
 
 /** 技能培训中心 · 阶梯教室 */
@@ -738,9 +893,22 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
           shade(bu + w * 0.45, bv + 1, w * 0.85, vd * 0.4, 0.42);
           box(x, wy, w, vd, 74, '#734a2e', '#9c6a44', '#472c1a');
           rect(bu + 10, bv - 67, w * 0.56, 52, '#2d5742');
-          rect(bu + 20, bv - 54, 148, 3, '#e8efe2');
-          rect(bu + 20, bv - 42, 118, 3, '#d6e3cc');
-          rect(bu + 20, bv - 30, 178, 3, '#c4d6b8');
+          // Chalk lesson, wiped patches, and a shallow ledge.
+          for (let i = 0; i < 6; i++) rect(bu + 32 + i*13, bv - 51 + (i%3)*4, 45, 5, '#deeacf13');
+          textAt('练习   收入 − 成本 = 利润', bu + 95, bv - 49, 11, '#fff4cb');
+          rect(bu + 24, bv - 45, 144, 1, '#d0e6c8');
+          textAt('① 记录   ② 比较   ③ 复盘', bu + 96, bv - 29, 10, '#dbeed4');
+          rect(bu + 184, bv - 60, 1, 33, '#cee7da');
+          rect(bu + 184, bv - 27, 66, 1, '#cee7da');
+          for (let i = 0; i < 5; i++) {
+            const h = [8,16,11,21,27][i];
+            rect(bu + 190 + 12*i, bv - 27 - h, 7, h, i === 4 ? '#f6d183' : '#98caba');
+          }
+          rect(bu + 9, bv - 16, w*.56, 4, '#bb9460');
+          rect(bu + 23, bv - 22, 24, 6, '#323935');
+          rect(bu + 24, bv - 23, 22, 4, '#c17c48');
+          rect(bu + 57, bv - 18, 11, 2, '#fff5da');
+          rect(bu + 73, bv - 18, 6, 2, '#ffe0a0');
           rect(bu + w * 0.62, bv - 67, w * 0.33, 50, '#f5efe2');
           textAt('11项核心技能', bu + w * 0.785, bv - 38, 12, '#2c4d69');
         } else if (id === 'tr_desks_l' || id === 'tr_desks_r') {
@@ -749,18 +917,41 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
             const ry = y - rowOff;
             const rd = 30;
             const [du, dv] = iso(x, ry);
+            const reading = id === 'tr_desks_r';
+            if (reading && rowOff) {
+              // The desk and open workbook occlude the seated student's legs.
+              drawStationedPerson(g, f, t, du + 101, dv - 7, 'trainee');
+            }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#5e432e', '#3a291c', 22);
             for (let i = 0; i < 3; i++) {
               const dx = du + 20 + i * 68;
               if (id === 'tr_desks_l') {
                 drawDisplayMonitor(dx, dv - 42, 34, 17, '#122638', '#7ac4e8');
+                for (let j = 0; j < 4; j++) {
+                  const h = 3 + (j*2 + i + rowOff)%7;
+                  rect(dx + 19 + j*3, dv - 28 - h, 2, h, '#e1c87d');
+                }
+                rect(dx + 35, dv - 33, 10, 1, '#282c32');
+                rect(dx + 44, dv - 33, 1, 7, '#282c32');
+                rect(dx + 42, dv - 27, 5, 6, '#47525a');
+                rect(dx + 43, dv - 26, 2, 2, '#abbac0');
+                rect(dx + 3, dv - 23, 31, 6, '#272937');
+                for (let j = 0; j < 9; j++) rect(dx + 5 + j*3, dv - 22, 2, 2, '#c8c5b6');
+                rect(dx + 13, dv - 19, 12, 1, '#afbaca');
               } else {
                 rect(dx + 10, dv - 36, 4, 12, '#7a7266');
                 rect(dx + 6, dv - 41, 12, 6, '#edbf68');
-                rect(dx + 22, dv - 28, 18, 5, '#f5e8ca');
+                rect(dx + 21, dv - 34, 24, 13, '#875843');
+                rect(dx + 22, dv - 36, 21, 13, '#fff3d5');
+                rect(dx + 23, dv - 34, 16, 2, i%2 ? '#804339' : '#466579');
+                for (let j = 0; j < 3; j++) rect(dx + 24, dv - 31 + j*3, 14-j*2, 1, '#94816e');
+                rect(dx + 45, dv - 32, 2, 10, '#294764');
                 halo(dx + 12, dv - 32, 26, '#ffe69444', 0.45);
               }
               drawStool(dx + 18, dv + 9, '#365878', '#2c2926');
+              for (const leg of [8,26]) rect(dx + leg, dv - 7, 2, 13, '#43362b');
+              rect(dx + 7, dv - 9, 22, 7, '#3d5267');
+              rect(dx + 9, dv - 8, 18, 2, '#80989d');
             }
           }
         }
@@ -768,6 +959,21 @@ export function renderTrainingCenterRoom(f: InteriorRenderInput, tx: number, ty:
     });
   }
   drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#fff8ec', multiplyNight: '#bcc0c9' });
+}
+
+// Local actor coordinates. The boom mic follows the direction of travel.
+function studioHeadset(g: CanvasRenderingContext2D, facing: string) {
+  if (facing === 'left') g.scale(-1, 1);
+  g.fillStyle = '#222532';
+  g.fillRect(-4, -42, 3, 13);
+  g.fillRect(-5, -34, 6, 7);
+  g.fillRect(-1, -29, 9, 1);
+  g.fillRect(7, -30, 3, 2);
+  g.fillStyle = '#8495a2';
+  g.fillRect(-3, -41, 1, 8);
+  g.fillRect(-4, -33, 4, 5);
+  g.fillStyle = '#e7b451';
+  g.fillRect(-3, -32, 2, 2);
 }
 
 /** 市中心广场 · 城市演播大厅 */
@@ -804,6 +1010,10 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
     },
     drawWall() {
       // Lighting truss & warm studio spotlights
+      rect(-300, -150, 600, 3, '#403942');
+      for (let i = 0; i < 30; i++) {
+        for (let j = 0; j < 5; j++) rect(-300 + i*20 + j*4, -147 + (i%2 ? 4-j : j)*2, 5, 3, '#685e60');
+      }
       rect(-300, -138, 600, 6, '#3d3936');
       for (const sx of [-190, -40, 120, 260]) {
         rect(sx - 7, -132, 14, 11, '#222024');
@@ -834,12 +1044,36 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
           rect(lu + 18, lv - 60, 52, 16, '#a23928');
           textAt('LIVE ●', lu + 44, lv - 48, 10, '#fff7e2');
           textAt('东桥都市频道', lu + (w - 56) * 0.5 + 16, lv - 39, 13, '#ffe4a8');
+          // The operator walks beside the deck. The audio rack stays on stage.
+          for (const edge of [lu - 20, lu + w - 52]) {
+            rect(edge, lv - 70, 11, 51, '#242333');
+            for (let i = 0; i < 6; i++) rect(edge + 3, lv - 67 + i*8, 5, 4, i%2 ? '#cc915e' : '#ffdfa2');
+          }
+          const rack = u + w - 95;
+          rect(rack - 6, v - 37, 52, 21, '#1a1b2c');
+          for (let i = 0; i < 7; i++) {
+            const px = rack - 2 + i*7;
+            rect(px, v - 34, 4, 3, i%3 ? '#79c5aa' : '#f3a355');
+            rect(px + 1, v - 29, 2, 11, '#636079');
+            rect(px, v - 27 + i%3*3, 5, 3, '#d4d0bf');
+          }
           // Anchor desk + laptop + mic stand on stage deck
           drawWoodTopBox(x + w * 0.34, y - 10, w * 0.32, 22, 14, '#30293d', '#ebe2d1', '#1a1521', '#edbf68');
           const [du, dv] = iso(x + w * 0.34, y - 10);
           rect(du + w * 0.11, dv - 23, 24, 9, '#2a303c');
-          rect(u + 26, v - 34, 18, 13, '#3d3936');
-          rect(u + 33, v - 21, 4, 11, '#756f66');
+          rect(du + 9, dv - 25, 26, 12, '#f5e8d1');
+          for (let i = 0; i < 4; i++) rect(du + 11, dv - 23 + i*2, 20-i, 1, '#79574f');
+          rect(du + 88, dv - 33, 2, 17, '#191c29');
+          rect(du + 85, dv - 38, 8, 10, '#343448');
+          rect(du + 86, dv - 36, 6, 2, '#bab6b8');
+          rect(du + 82, dv - 17, 14, 3, '#252838');
+          const prompt = u + 28;
+          rect(prompt + 15, v - 34, 4, 17, '#777682');
+          rect(prompt + 6, v - 19, 22, 3, '#252433');
+          rect(prompt, v - 51, 36, 22, '#151927');
+          rect(prompt + 3, v - 48, 30, 16, '#273750');
+          for (let j = 0; j < 4; j++) rect(prompt + 6, v - 46 + 4*j, 22-j, 2, j===1 ? '#ffcd77' : '#abc9cf');
+          rect(prompt + 15, v - 54, 6, 3, '#ff6348');
           drawMiniPlant(u + w - 26, v - 12, '#6e4e38', 36, 40);
           halo(u + w * 0.5, v - 36, 128, '#ffe29c33', 0.52);
         } else if (id === 'cp_fount') {
@@ -864,7 +1098,8 @@ export function renderCityPlazaRoom(f: InteriorRenderInput, tx: number, ty: numb
       },
     });
   }
-  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f5ede0', multiplyNight: '#bab6c4' });
+  drawRoomFurnitureAndActors(f, g, t, layers, { wet, multiplyDay: '#f5ede0', multiplyNight: '#bab6c4' },
+    { sprite: 'commuter_teal', x: 78, y: 40, facing: 'left', accessory: studioHeadset });
 }
 
 /** Cutaway with a closed door on the original solid footprint. */

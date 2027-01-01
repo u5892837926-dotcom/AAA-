@@ -6,29 +6,6 @@ const iron = '#28313a',
   amber = '#eda343',
   cream = '#fff0bf';
 
-function technician(a: number, b: number, t: number) {
-  rect(a - 10, b - 28, 20, 29, iron);
-  rect(a - 9, b - 26, 18, 22, '#37667b');
-  rect(a - 7, b - 24, 4, 16, amber);
-  rect(a + 4, b - 24, 4, 16, amber);
-  rect(a - 8, b - 41, 16, 16, iron);
-  rect(a - 6, b - 38, 12, 12, '#c07849');
-  rect(a - 5, b - 37, 10, 9, '#f6b77a');
-  rect(a - 6, b - 35, 12, 4, '#394452');
-  rect(a - 4, b - 35, 3, 2, light);
-  rect(a + 2, b - 35, 3, 2, light);
-  rect(a - 9, b - 44, 18, 7, '#dea339');
-  rect(a - 6, b - 46, 12, 4, cream);
-  rect(a - 10, b - 40, 21, 3, '#ffc968');
-  for (const side of [-1, 1]) {
-    const dx = side === 1 ? Math.round(Math.sin(t * 3) * 3) : 0;
-    rect(a + side * 10 - 3, b - 23, 6, 15, '#447584');
-    rect(a + side * 8 - 3, b - 11 + dx, 7, 7, light);
-    rect(a + side * 8 - 2, b - 9 + dx, 5, 2, cream);
-    if (side === 1) rect(a + 4, b - 7 + dx, 3, 10, iron);
-  }
-}
-
 export function assemblyLine(x: number, y: number, w: number, d: number, t: number) {
   const [u, v] = iso(x, y);
   shade(u + w * 0.45, v, w * 0.85, d * 0.36, 0.5);
@@ -36,7 +13,6 @@ export function assemblyLine(x: number, y: number, w: number, d: number, t: numb
   // Receiving bench on the rear half, with components under a task light.
   const [a, b] = iso(x + 120, y - 46);
   box(x + 120, y - 46, 128, 33, 6, '#71513b', '#b98d58', '#443126', 28);
-  technician(a + 56, b - 46, t);
   for (let k = 0; k < 3; k++) {
     rect(a + 85 + k * 10, b - 51, 9, 11, iron);
     rect(a + 87 + k * 10, b - 49, 5, 6, k === 1 ? amber : steel);

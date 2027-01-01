@@ -10,6 +10,7 @@ export interface InteriorRenderInput {
   width: number;
   height: number;
   timeSec: number;
+  ambientSeconds?: number;
   dayPhase: DayPhase;
   clockMinutes?: number;
   interior: InteriorDef;

@@ -2,6 +2,7 @@ import '../styles/paperRoom.css';
 import { getLocationOpenStatus } from '../engine/worldClock';
 import { BarSign } from './BarSign';
 import {hdInput,viewPose,removeShear} from '../engine/viewMotion';
+import { advanceWalk } from '../engine/rooms/ambientWalk';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   GameConfigBundle,
@@ -177,7 +178,10 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
     pendingNpcId: null,
   });
 
+  const pauseWalk = Boolean(isModalOpen || openNpcId || showShopModal || surpriseEvent);
+  const ambient = useRef({ room: interior.id, elapsed: 0 });
   const latestRef = useRef({
+    pauseWalk,
     interior,
     indoorNpcs,
     dayPhase: (state.clockMinutes ?? 540) >= 1170 || (state.clockMinutes ?? 540) < 330 ? 'night' : 'day',
@@ -197,6 +201,7 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
           ? 'dusk'
           : 'night';
   latestRef.current = {
+    pauseWalk,
     interior,
     indoorNpcs,
     dayPhase: derivedPhase,
@@ -384,7 +389,14 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
     let nearKey = '';
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const delta = (now - last) / 1000;
+      const dt = Math.min(0.05, delta);
+      const walk = ambient.current;
+      if (walk.room !== latestRef.current.interior.id) {
+        walk.room = latestRef.current.interior.id;
+        walk.elapsed = 0;
+      }
+      walk.elapsed = advanceWalk(walk.elapsed, delta, latestRef.current.pauseWalk || document.hidden);
       last = now;
       const lr = latestRef.current;
 
@@ -492,6 +504,7 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
               width: W,
               height: H,
               timeSec: now / 1000,
+              ambientSeconds: walk.elapsed,
               dayPhase: lr.dayPhase as 'dawn' | 'day' | 'dusk' | 'night',
               clockMinutes: lr.clockMinutes,
               interior: lr.interior,

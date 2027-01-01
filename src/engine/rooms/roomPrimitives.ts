@@ -1,4 +1,5 @@
 import { brush as b, bindStreet } from '../../street';
+import { clearance, laneFor, laneOffset } from './ambientWalk';
 import { figure } from '../districtRenderer';
 import { mixColor, skyAt, type SkyState } from '../cityClock';
 import {
@@ -707,6 +708,8 @@ export function drawRoomFurnitureAndActors(
     lightPools?: ReadonlyArray<readonly [number, number, number, string?]>;
     extraGlow?: () => void;
   },
+  resident?: { sprite: 'office_lady' | 'student_amber' | 'auntie' | 'commuter_teal'; x: number; y: number; facing: Facing;
+    accessory?: (ctx: CanvasRenderingContext2D, facing: Facing) => void },
 ): void {
   const scale = sandboxRoomScale(f.width, f.height);
   const actorBoost = sandboxRoomActorBoost(f.width, f.height);
@@ -721,19 +724,27 @@ export function drawRoomFurnitureAndActors(
     facing: Facing,
     moving: boolean,
     label?: string,
+    stride?: number,
+    opacity = 1,
   ) => {
     const w = roomPctToWorld(px, py);
     const p = figure(path, index, w.x, w.y, facing, moving, t);
     if (index === 0 && f.hero.stride !== undefined) p.stride = f.hero.stride / scale;
+    if (stride !== undefined) p.stride = stride;
     const [au, av] = iso(p.x, p.y);
     layers.push({
       y: p.y,
       paint: () => {
         g.save();
+        g.globalAlpha *= opacity;
         g.translate(au, av);
         g.scale(actorBoost, actorBoost);
         g.translate(-au, -av);
         b.person(p, index - 1);
+        if (resident?.accessory && index === f.npcs.length + 1 && p.img?.naturalWidth) {
+          g.translate(au, av);
+          resident.accessory(g, facing);
+        }
         g.restore();
       },
     });
@@ -767,6 +778,25 @@ export function drawRoomFurnitureAndActors(
       false,
       n.npc.name.split('（')[0],
     );
+  }
+
+  // Visual-only residents share projection, contact shadow and depth with named actors.
+  // No label, interaction record, or additional entity in game state.
+  if (resident) {
+    const lane = laneFor(f.interior.id);
+    const path = 'walkers/' + resident.sprite;
+    const index = f.npcs.length + 1;
+    if (lane && f.ambientSeconds !== undefined) {
+      const pose = laneOffset(lane, f.ambientSeconds);
+      let alpha = clearance(pose.x - f.hero.x, pose.y - f.hero.y);
+      for (const n of f.npcs) alpha = Math.min(alpha, clearance(pose.x - n.x, pose.y - n.y));
+      if (alpha > 0) {
+        pushActor(path, index, pose.x, pose.y, pose.facing, pose.moving, undefined,
+          pose.distance * SANDBOX_ROOM_UNIT_X, alpha);
+      }
+    } else {
+      pushActor(path, index, resident.x, resident.y, resident.facing, false);
+    }
   }
 
   for (const l of layers.sort((a, d) => a.y - d.y)) l.paint();

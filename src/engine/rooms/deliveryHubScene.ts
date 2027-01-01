@@ -1,4 +1,4 @@
-import { sorter } from './roomExtras';
+import { unloadingStaff } from './roomExtras';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -133,8 +133,6 @@ export function renderDeliveryHubRoom(f: InteriorRenderInput, tx: number, ty: nu
       ground(202, 340, 3, 94, '#edbf68cc');
       ground(345, 340, 3, 94, '#edbf68cc');
       if (m.drinks?.naturalWidth) stamp(m.drinks, 326, 26, 32, 26);
-      // The sorter works behind the incoming parcels, outside the centre aisle.
-      sorter(-302, -52);
       for (const [bx, by, col] of [
         [-348, 36, '#edbf68'],
         [-306, 36, '#3675a6'],
@@ -295,5 +293,5 @@ export function renderDeliveryHubRoom(f: InteriorRenderInput, tx: number, ty: nu
       [140, 62, 132, '#ffd8942a'],
       [280, 160, 102, '#a8e8bc24'],
     ],
-  });
+  }, unloadingStaff);
 }
