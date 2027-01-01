@@ -111,11 +111,7 @@ export function renderCbdOfficeRoom(f: InteriorRenderInput, tx: number, ty: numb
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
           // A clerk behind the first pane, separate from the two floor contacts.
-          const clerk = cu + 57;
-          onDuty(clerk, cv - 86, 'guest');
-          rect(clerk + 7, cv - 59, 19, 14, '#324961');
-          rect(clerk + 14, cv - 59, 7, 10, '#e9eef2');
-          rect(clerk + 17, cv - 56, 2, 8, '#913747');
+          drawStationedPerson(g, f, t, cu + 72, cv - 22, 'teller');
           drawWoodTopBox(x, wy, w, vd, 29, '#3a3028', '#ebe2d1', '#261e18', '#edbf68');
           rect(cu + 4, cv - 13, w - 8, 2, '#c9964a88');
           for (let i = 0; i < 3; i++) {
@@ -429,9 +425,8 @@ export function renderUniversityTownRoom(f: InteriorRenderInput, tx: number, ty:
             const rd = 28;
             const [du, dv] = iso(x, ry);
             if (rowOff) {
-              onDuty(du + 82, dv - 75, 'guest');
-              rect(du + 98, dv - 62, 12, 6, '#332937');
-              rect(du + 100, dv - 61, 7, 4, '#cbd6cb');
+              // The desk and open book occlude the seated student's lap.
+              drawStationedPerson(g, f, t, du + 96, dv - 9, 'scholar');
               rect(du + 116, dv - 45, 2, 13, '#e7b451');
             }
             drawDeskWorkstation(x, ry, w, rd, '#c89b6e', '#6e4a2f', '#422c1b', 22);

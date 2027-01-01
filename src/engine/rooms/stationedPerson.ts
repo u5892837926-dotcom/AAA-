@@ -3,7 +3,8 @@ import { figure } from '../districtRenderer';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import { rect, sandboxRoomActorBoost, shade } from './roomPrimitives';
 
-const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student', bartender: 'commuter' } as const;
+const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student', bartender: 'commuter',
+  teller: 'office_lady', scholar: 'student_amber' } as const;
 
 // These people never leave their furniture. Paint in its sorted layer, behind
 // the glass and above the worktop, or between the bench back and the reader's book.
@@ -51,6 +52,20 @@ export function drawStationedPerson(
     rect(13, -25, 6, 2, '#4b8385');
     rect(5, -23, 5, 1, '#96816e');
     rect(1, -22, 5, 5, '#f3b778');
+  } else if (role === 'teller') {
+    // Navy vest and scarf sit behind the glass and document slot.
+    rect(-12, -33, 24, 17, '#324961');
+    rect(-6, -33, 12, 6, '#e9eef2');
+    rect(-3, -30, 6, 4, '#913747');
+    rect(0, -26, 3, 5, '#913747');
+    rect(6, -26, 5, 3, '#e6c48a');
+  } else if (role === 'scholar') {
+    // Reading glasses with a narrow bridge.
+    for (const dx of [-9, 1]) {
+      rect(dx, -49, 8, 5, '#332937');
+      rect(dx + 1, -48, 6, 3, '#cbd6cb');
+    }
+    rect(-1, -48, 2, 1, '#332937');
   } else if (role === 'bartender') {
     // Burgundy waistcoat, white collar and a steel shaker above the counter.
     rect(-11, -33, 22, 16, '#502336');
