@@ -1,3 +1,4 @@
+import { canToggleDesk } from './interiorDesk';
 import '../styles/paperRoom.css';
 import { getLocationOpenStatus } from '../engine/worldClock';
 import { BarSign } from './BarSign';
@@ -51,6 +52,8 @@ interface InteriorSceneProps {
   state: GameState;
   config: GameConfigBundle;
   isModalOpen?: boolean;
+  terminalOpen: boolean;
+  terminalKeyEnabled: boolean;
   onExit: () => void;
   onOpenTerminalPanel: () => void;
   onOpenBank: () => void;
@@ -91,6 +94,8 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
   state,
   config,
   isModalOpen = false,
+  terminalOpen,
+  terminalKeyEnabled,
   onExit,
   onOpenTerminalPanel,
   onOpenBank,
@@ -177,6 +182,21 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
     pendingHotspot: null,
     pendingNpcId: null,
   });
+
+  // The movement listener pauses while the desk is open. T must still close it.
+  useEffect(() => {
+    if (!terminalKeyEnabled || openNpcId || showShopModal || surpriseEvent) return;
+    const toggle = (e: KeyboardEvent) => {
+      const target = e.target;
+      const editing = target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'));
+      if (!canToggleDesk(e, editing) || document.querySelector('[role="dialog"], [aria-modal="true"], .modal-backdrop')) return;
+      e.preventDefault();
+      onOpenTerminalPanel();
+    };
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, [terminalKeyEnabled, openNpcId, showShopModal, surpriseEvent, onOpenTerminalPanel]);
 
   const pauseWalk = Boolean(isModalOpen || openNpcId || showShopModal || surpriseEvent);
   const ambient = useRef({ room: interior.id, elapsed: 0 });
@@ -820,7 +840,7 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
             </div>
             <div className="paper-note-sub">{location.subtitle}</div>
             <button type="button" className="paper-note-row" onClick={onOpenTerminalPanel}>
-              <span>打开业务总台</span>
+              <span>{terminalOpen ? '收起业务总台' : '打开业务总台'}</span>
               <b>T</b>
             </button>
             <button type="button" className="paper-note-row" onClick={onExit}>
@@ -834,6 +854,8 @@ const OpenInterior: React.FC<InteriorSceneProps> = ({
               type="button"
               className="paper-dock-btn"
               title="业务与产业总台"
+              aria-expanded={terminalOpen}
+              aria-label={terminalOpen ? '收起业务总台' : '打开业务总台'}
               onClick={onOpenTerminalPanel}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">

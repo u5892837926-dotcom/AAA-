@@ -1286,6 +1286,8 @@ export const CityMap: React.FC<CityMapProps> = ({
             state={state}
             config={config}
             isModalOpen={!isMapActive || Boolean(openedLocation)}
+            terminalOpen={openedLocation?.id === enteredLocation.id}
+            terminalKeyEnabled={isMapActive && !isRightOverlayOpen && !openNpcId && (!openedLocation || openedLocation.id === enteredLocation.id)}
             onExit={() => handleExitInterior(enteredLocation)}
             onOpenTerminalPanel={() =>
               setOpenLocId((prev) => (prev === enteredLocation.id ? null : enteredLocation.id))

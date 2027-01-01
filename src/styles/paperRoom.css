@@ -506,3 +506,8 @@ body:has(.paper-room) .location-drawer {
   box-shadow: var(--lift);
   color: var(--ink);
 }
+
+/* Keep the room shortcuts clickable below the scrollable desk. */
+.city-map-frame:has(.paper-room-dock) > .map-right-drawer.location-drawer {
+  bottom: 80px;
+}
