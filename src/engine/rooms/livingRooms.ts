@@ -1,4 +1,4 @@
-import { onDuty } from './shiftFigures';
+import { drawStationedPerson } from './stationedPerson';
 import type { InteriorRenderInput } from '../interiorRenderer';
 import {
   beginRoomCanvas,
@@ -102,7 +102,7 @@ export function renderClubRoom(f: InteriorRenderInput, tx: number, ty: number, w
           const vd = Math.min(d, 38);
           const wy = y - d + vd;
           const [cu, cv] = iso(x, wy);
-          onDuty(cu + 68, cv - 88, 'bar');
+          drawStationedPerson(g, f, t, cu + 84, cv - 31, 'concierge');
           drawWoodTopBox(x, wy, w, vd, 30, '#42203b', '#ebe4d6', '#261222', '#edbf68');
           rect(cu + 4, cv - 15, w - 8, 2, '#c9687c');
           textAt('VIP 迎宾', cu + w * 0.5, cv - 18, 10, '#fff0c8');

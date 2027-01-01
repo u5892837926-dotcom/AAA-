@@ -23,7 +23,7 @@ import {
   loopHalf,
   walkingRoute,
 } from './engine/streetTraffic';
-import { shopGuest, registerTop } from './street/shopDetails';
+import { pages, registerTop } from './street/shopDetails';
 import { floristBench, fruitBench, marketGlow } from './street/marketDetails';
 import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
@@ -2304,6 +2304,29 @@ function drawClerk(name:string) {
   rect(u-35,v-16,70,17,'#19161cdc');
   textAt(name+'  E',u,v-4,12,near?'#ffcf73':'#fff0cb');
 }
+// The lower reading chair owns this seated reader, not a second actor or hit area.
+// Draw after the cached chair so the atlas can finish loading on a later frame.
+const bookReader: StreetPerson = { ...player, x: 0, y: 0, img: sprite('walkers/student_amber') };
+function drawReadingSeat(x: number, y: number) {
+  g.save();
+  g.translate(x + 0.36 * y + 10, 0.62 * y - 2);
+  shade(0, 1, 20, 4, 0.45);
+  g.save();
+  g.beginPath();
+  g.rect(-18, -50, 36, 40);
+  g.clip();
+  g.translate(0, 5);
+  person(bookReader);
+  g.restore();
+  for (const dx of [-8, 2]) {
+    rect(dx, -12, 6, 10, '#323247');
+    rect(dx, -3, 7, 4, '#261f2d');
+    rect(dx, -2, 6, 1, '#9d6b56');
+  }
+  pages(g, 0, -15);
+  for (const dx of [-14, 11]) rect(dx, -13, 4, 5, '#efb77c');
+  g.restore();
+}
 function room() {
   const furniture=rooms[roomIndex].pieces;
   if (PERF_ON) {
@@ -2347,7 +2370,6 @@ function room() {
     } else if(kind==='reading'){
       prop(4,u+8,v,36,42);
       prop(5,u+55,v,76,72);
-      if(x===153) shopGuest(g,u+12,v-2,false);
     } else if(kind==='fern')prop(2,u+w/2,v,w,h);
     else if(kind==='cart')prop(1,u+w/2-9,v,w,h);
     else if (kind === 'case') {
@@ -2426,6 +2448,10 @@ function room() {
     }
   }
   function item(f: Piece) {
+    drawFixture(f);
+    if (f[5] === 'reading' && f[0] === 153) drawReadingSeat(f[0], f[1]);
+  }
+  function drawFixture(f: Piece) {
     const guestReady = f[6] === undefined || walkers[f[6]].img.naturalWidth > 0;
     const ready =
       guestReady &&

@@ -10,7 +10,7 @@ const ink = '#36212a',
   paper = '#ffebbc',
   copper = '#b36a37';
 
-function pages(g: Brush, x: number, y: number) {
+export function pages(g: Brush, x: number, y: number) {
   const r = brush(g);
   r(x - 14, y, 28, 11, '#74332c');
   for (const dx of [-13, 1]) {
