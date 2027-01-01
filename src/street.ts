@@ -1,3 +1,5 @@
+import { advanceWalk, clearance, laneOffset } from './engine/rooms/ambientWalk';
+import { shopLanes } from './street/shopLanes';
 import { checkout } from './street/storeDetails';
 import { paperWipe } from './street/chapters';
 import {
@@ -1771,6 +1773,7 @@ function resetContactFeedback() {
 }
 function placeAtDoor(entering: boolean) {
   inside = entering;
+  shopperSeconds = 0;
   resetContactFeedback();
   umbrellaProgress = 0;
   player.x = inside ? 0 : centers[roomIndex];
@@ -1788,6 +1791,9 @@ let last = performance.now();
 let previewStopped=false;
 function tick(now: number) {
   if(previewStopped)return;
+  if (inside && shopLanes[roomIndex] && !menuViewMode) {
+    shopperSeconds = advanceWalk(shopperSeconds, (now - last) / 1000, inputLocked || clockPaused || document.hidden);
+  }
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   if (menuViewMode) {
@@ -2353,6 +2359,41 @@ function drawBaker(u: number, v: number) {
   rect(-10, -37, 20, 2, '#c69461');
   g.restore();
 }
+let shopperSeconds = 0;
+const shopper: StreetPerson = { ...player };
+function drawShopper(lane: NonNullable<(typeof shopLanes)[number]>) {
+  const pose = laneOffset(lane, shopperSeconds);
+  // Existing clearance expects the district grid, not street floor units.
+  const alpha = clearance((pose.x - player.x) / 8, (pose.y - player.y) / 7);
+  if (!alpha) return;
+  shopper.img = visitorArt[lane.sprite];
+  shopper.x = pose.x;
+  shopper.y = pose.y;
+  shopper.facing = pose.moving ? pose.facing : 'down';
+  shopper.moving = pose.moving;
+  shopper.stride = pose.distance;
+  g.save();
+  g.globalAlpha *= alpha;
+  person(shopper);
+  if (!pose.moving) {
+    g.translate(pose.x + 0.36 * pose.y, 0.62 * pose.y);
+    if (roomIndex === 4) {
+      rect(-8, -20, 12, 13, '#b5493b');
+      rect(-7, -17, 10, 5, '#fff0cf');
+    } else if (roomIndex === 0) {
+      rect(-4, -22, 3, 16, '#447342');
+      rect(-2, -19, 5, 3, '#8da14e');
+      rect(-7, -23, 9, 6, '#d45673');
+      rect(-5, -24, 4, 3, '#ffc7af');
+    } else {
+      rect(-7, -19, 10, 9, '#b4492c');
+      rect(-5, -20, 6, 9, '#f59524');
+      rect(-3, -22, 5, 3, '#619341');
+    }
+    for (const x of [-10, 2]) rect(x, -12, 4, 4, '#ffc98e');
+  }
+  g.restore();
+}
 function room() {
   const furniture=rooms[roomIndex].pieces;
   if (PERF_ON) {
@@ -2501,9 +2542,18 @@ function room() {
     g.drawImage(entry.canvas, entry.ox, entry.oy);
   }
   const tfurn = PERF_ON ? performance.now() : 0;
-  for (const f of furniture) if (f[1] < player.y) item(f);
-  person(player);
-  for (const f of furniture) if (f[1] >= player.y) item(f);
+  // Merge the two actors into the existing furniture depth order.
+  const lane = shopLanes[roomIndex];
+  let i = 0;
+  const playerFirst = !lane || player.y < lane.y;
+  for (let pass = 0; pass < (lane ? 2 : 1); pass++) {
+    const isHero = (pass === 0) === playerFirst;
+    const depth = isHero || !lane ? player.y : lane.y;
+    while (i < furniture.length && furniture[i][1] < depth) item(furniture[i++]);
+    if (isHero) person(player);
+    else if (lane) drawShopper(lane);
+  }
+  while (i < furniture.length) item(furniture[i++]);
   if (sandbox && isShopOpenAt(STREET_SHOP_CENTERS[roomIndex].id, minute)) drawClerk(STREET_SHOP_CENTERS[roomIndex].keeper);
   if (PERF_ON) perfRec('cafeFurn', performance.now() - tfurn);
   const tov = PERF_ON ? performance.now() : 0;
@@ -2617,6 +2667,8 @@ const walkers = [
   };
 });
 // Reuse the original seat assignments and sprite images, never outdoor motion.
+// Sandbox reassigns the street walkers to named shopkeepers at startup.
+const visitorArt = walkers.map(w => w.img);
 const cafeGuests: StreetPerson[] = walkers.map(({ img }) => ({
   ...player, img, x: 0, y: 0, facing: 'right',
 }));

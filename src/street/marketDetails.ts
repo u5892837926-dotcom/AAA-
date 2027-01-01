@@ -11,41 +11,6 @@ const ink = '#35232a',
   leaf = '#547638',
   jade = '#416f66';
 
-function visitor(g: Brush, x: number, y: number, florist: boolean) {
-  g.save();
-  g.translate(x, y);
-  const r = paint(g);
-  const coat = florist ? jade : '#9d5038';
-  r(-8, -21, 17, 21, ink);
-  r(-7, -20, 15, 19, coat);
-  r(-4, -19, 9, 16, florist ? '#e1b479' : '#663746');
-  r(-8, -36, 16, 15, ink);
-  r(-6, -39, 12, 5, ink);
-  r(-5, -37, 8, 2, '#694439');
-  r(-6, -32, 12, 10, '#d88957');
-  r(-5, -31, 10, 8, '#ffcd96');
-  for (const dx of [-4, 2]) {
-    r(dx, -29, 2, 3, ink);
-    r(dx * 2, -17, 5, 8, coat);
-    r(dx * 2, -11, 5, 4, '#ffcc93');
-  }
-  r(-1, -24, 3, 1, '#924333');
-  if (florist) {
-    r(-11, -39, 7, 7, ink);
-    r(-10, -34, 5, 2, '#df8a74');
-    r(-1, -16, 3, 11, leaf);
-    r(-3, -19, 7, 5, '#f78c88');
-    r(-2, -18, 3, 2, cream);
-  } else {
-    r(-9, -36, 15, 5, '#586883');
-    r(-9, -32, 19, 2, '#a2a8af');
-    r(-9, -9, 19, 8, '#955928');
-    for (let k = -8; k < 10; k += 4) r(k, -8, 2, 6, '#efbd71');
-    r(-9, -10, 19, 2, cream);
-  }
-  g.restore();
-}
-
 function bouquet(g: Brush, x: number, y: number) {
   const r = paint(g);
   for (let k = 0; k < 9; k++) {
@@ -72,7 +37,6 @@ export function floristBench(g: Brush, x: number, y: number, w: number) {
   const r = paint(g);
   if (y === 334 && (x === -265 || x === 241)) return;
   if (y === 193) {
-    visitor(g, w - 30, -20, true);
     r(-7, -20, w - 1, 17, '#886246');
     r(-5, -19, w - 5, 14, '#bf936a');
     bouquet(g, 20, -23);
@@ -140,7 +104,6 @@ export function floristBench(g: Brush, x: number, y: number, w: number) {
 
 export function fruitBench(g: Brush, x: number, y: number, w: number) {
   const r = paint(g);
-  if (y === 289) visitor(g, 88, -22, false);
   const cut = x < 0;
   for (let i = 0; i < 3; i++) {
     const a = i * 46 - 9;
