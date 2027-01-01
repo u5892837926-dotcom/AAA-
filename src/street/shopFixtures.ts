@@ -1,3 +1,4 @@
+import { storeShelf } from './storeDetails';
 import { bookLabels, breadTray, pastry } from './shopDetails';
 // Sizes are world units. The renderer and swept collision both use the same footprints.
 export type Fixture = [
@@ -73,6 +74,7 @@ export function drawStock(
   const ink = '#271a1b',
     brass = '#edb566';
   const colors = ['#af5141', '#b7772e', '#4e7758', '#d0af75', '#4e6567', '#873337'];
+  if (shop === 4) return storeShelf(g, width, height, seed, kind === 'island');
   if (kind === 'oven') {
     r(0, -height, width, height, '#50423e');
     for (let x = 3; x < width - 5; x += width / 2) {

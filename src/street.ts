@@ -1,3 +1,4 @@
+import { checkout } from './street/storeDetails';
 import { paperWipe } from './street/chapters';
 import {
   RESIDENTIAL_BOUNDS,
@@ -4742,7 +4743,8 @@ function counter(u: number, v: number, w: number) {
   else if(roomIndex===4)stamp(material.drinks,5,-34,45,30);
   else if(roomIndex===5 && material.props.naturalWidth) g.drawImage(material.props,630,225,265,109,5,-27,62,26);
   else if(roomIndex!==3) for (let i = 0; i < 3; i++) cup(23 + i * 10, -3);
-  if(roomIndex===1 || roomIndex===3) registerTop(g,roomIndex===1);
+  if(roomIndex===4) checkout(g,w);
+  else if(roomIndex===1 || roomIndex===3) registerTop(g,roomIndex===1);
   else for (let i = 0; i < 4; i++) {
     const x = 75 + i * 7;
     rect(x, -17, 5, 12, '#733c25');
