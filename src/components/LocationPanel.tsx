@@ -1,3 +1,4 @@
+import { broadcastNotice } from './grayDiscovery';
 import { routeTerms, starterNotice } from './legalDiscovery';
 import React, { useEffect, useRef, useState } from 'react';
 import type {
@@ -223,6 +224,8 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
 
   const localRoutes = config.routes.filter((r) => location.routeIds.includes(r.id));
   const notice = starterNotice(state, config, location);
+  const broadcast = broadcastNotice(state, config, location);
+  const broadcastCard = useRef<HTMLDivElement>(null);
   const starterCard = useRef<HTMLDivElement>(null);
   const localBusinesses = state.businesses.filter((b) =>
     location.routeIds.includes(b.routeId),
@@ -323,6 +326,22 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
               </div>
               {notice.alternative && <div>{notice.alternative}</div>}
             </div>
+          </aside>
+        )}
+        {broadcast && (
+          <aside className="loc-section" aria-label="夜市招募" style={{ flexShrink: 0, lineHeight: 1.5 }}>
+            <div className="loc-section-title">灰色机会 · {broadcast.route.name}</div>
+            <div style={{ fontSize: 13 }}>
+              夜市有人递来一页台本。“今晚这段，你愿意照着演吗？”
+              <div>启动 {formatMoney(broadcast.route.entryCost)} · {broadcast.cost}</div>
+              <div>每季基础变化：声望 {broadcast.route.reputationPerQuarter} · 热度 {broadcast.route.heatPerQuarter > 0 ? '+' : ''}{broadcast.route.heatPerQuarter}</div>
+              <div style={{ color: broadcast.ready ? 'var(--neon-green)' : 'var(--neon-amber)' }}>
+                {broadcast.ready ? '已满足条件，立项时才扣启动金。' : broadcast.reason}
+              </div>
+            </div>
+            <button className="pixel-btn" type="button" onClick={() => broadcastCard.current?.scrollIntoView({ block: 'center' })}>
+              只看立项卡 ↓
+            </button>
           </aside>
         )}
         {/* 1. 本地职业岗位（解锁 / 激活切换 / 专属玩法） */}
@@ -672,9 +691,11 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
               <div className="loc-route-list">
                 {localRoutes.map((route) => {
                   const check = canStartRoute(state, route, config);
-                  const terms = route.category === 'legal' ? routeTerms(state, config, route, check) : undefined;
+                  const invitation = broadcast?.route.id === route.id ? broadcast : undefined;
+                  const terms = route.category === 'legal' ? routeTerms(state, config, route, check) : invitation;
+                  const cardRef = invitation ? broadcastCard : notice?.route.id === route.id ? starterCard : undefined;
                   return (
-                    <div key={route.id} ref={notice?.route.id === route.id ? starterCard : undefined} className="pixel-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 5 }}>
+                    <div key={route.id} ref={cardRef} className="pixel-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 5 }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4 }}>
                           <strong style={{ fontSize: 12 }}>{route.name}</strong>
@@ -686,7 +707,7 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
                           启动 {formatMoney(route.entryCost)} · {terms ? '季度营收' : '季收'} {formatMoney(route.quarterlyRevenueRange[0])}~{formatMoney(route.quarterlyRevenueRange[1])}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                          {route.description}
+                          {invitation ? '台本写好了，观众却以为都是真的。按季结算，声望会下降，热度会上升。' : route.description}
                           {terms && <div style={{ color: 'var(--text-primary)', fontSize: 12 }}>{terms.cost}</div>}
                           {terms?.reason && <div style={{ color: 'var(--neon-amber)', fontSize: 12 }}>{terms.reason}</div>}
                         </div>
