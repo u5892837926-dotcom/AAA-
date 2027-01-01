@@ -2307,24 +2307,50 @@ function drawClerk(name:string) {
 // The lower reading chair owns this seated reader, not a second actor or hit area.
 // Draw after the cached chair so the atlas can finish loading on a later frame.
 const bookReader: StreetPerson = { ...player, x: 0, y: 0, img: sprite('walkers/student_amber') };
-function drawReadingSeat(x: number, y: number) {
-  g.save();
-  g.translate(x + 0.36 * y + 10, 0.62 * y - 2);
+function drawSeatedGuest(actor: StreetPerson) {
   shade(0, 1, 20, 4, 0.45);
   g.save();
   g.beginPath();
   g.rect(-18, -50, 36, 40);
   g.clip();
   g.translate(0, 5);
-  person(bookReader);
+  person(actor);
   g.restore();
+  if (actor.facing === 'right') {
+    for (const dx of [0, -6]) {
+      rect(dx, -12, 12, 5, '#323247');
+      rect(dx + 7, -11, 5, 10, '#323247');
+      rect(dx + 7, -3, 8, 4, '#261f2d');
+      rect(dx + 9, -2, 5, 1, '#9d6b56');
+    }
+    return;
+  }
   for (const dx of [-8, 2]) {
     rect(dx, -12, 6, 10, '#323247');
     rect(dx, -3, 7, 4, '#261f2d');
     rect(dx, -2, 6, 1, '#9d6b56');
   }
+}
+function drawReadingSeat(x: number, y: number) {
+  g.save();
+  g.translate(x + 0.36 * y + 10, 0.62 * y - 2);
+  drawSeatedGuest(bookReader);
   pages(g, 0, -15);
   for (const dx of [-14, 11]) rect(dx, -13, 4, 5, '#efb77c');
+  g.restore();
+}
+// Behind the right-hand bread island. Paint before the cached tray so its
+// rim occludes the apron, without baking a loading frame into the fixture.
+function drawBaker(u: number, v: number) {
+  g.save();
+  g.translate(u, v);
+  person(baker);
+  rect(-9, -20, 18, 13, '#fff0d0');
+  rect(-8, -19, 16, 2, '#966039');
+  rect(1, -16, 6, 5, '#d9aa73');
+  rect(-10, -43, 20, 7, '#f7e2ba');
+  rect(-7, -46, 14, 5, '#fff7e1');
+  rect(-10, -37, 20, 2, '#c69461');
   g.restore();
 }
 function room() {
@@ -2336,7 +2362,7 @@ function room() {
   } else {
     cafeShell();
   }
-  function paintItem([x, y, w, d, h, kind, guest]: Piece) {
+  function paintItem([x, y, w, d, h, kind]: Piece) {
     const u = x + 0.36 * y,
       v = 0.62 * y;
     shade(u + w / 2 - d * 0.17, v - 3, w * 0.81, d * 0.36, 0.89);
@@ -2425,36 +2451,23 @@ function room() {
     } else {
       prop(4, u + w / 2 - d * 0.18, v, 26, 31);
     }
-    if (guest !== undefined) {
-      const img = walkers[guest].img;
-      const u = x + 0.36 * y + w / 2 - d * 0.18,
-        v = 0.62 * y - h - 2;
-      if (img.naturalWidth)
-        g.drawImage(
-          img,
-          0,
-          0,
-          img.width,
-          img.height * 0.75,
-          u - 12,
-          v - 25,
-          24,
-          27,
-        );
-      for (const d of [-5, 2]) {
-        rect(u + d, v, 5, 8, '#353949');
-        rect(u + d, v + 6, 8, 4, '#31262b');
-      }
-    }
   }
   function item(f: Piece) {
+    const [x, y, w, d, , kind, guest] = f;
+    if (roomIndex === 3 && kind === 'island' && x === 152 && y === 307)
+      drawBaker(x + 0.36 * y + 44, 0.62 * y - 42);
     drawFixture(f);
+    if (guest !== undefined) {
+      g.save();
+      g.translate(x + 0.36 * y + w / 2 - d * 0.18, 0.62 * y - 2);
+      drawSeatedGuest(cafeGuests[guest]);
+      if (kind === 'sofa') cup(5, -12);
+      g.restore();
+    }
     if (f[5] === 'reading' && f[0] === 153) drawReadingSeat(f[0], f[1]);
   }
   function drawFixture(f: Piece) {
-    const guestReady = f[6] === undefined || walkers[f[6]].img.naturalWidth > 0;
     const ready =
-      guestReady &&
       material.cafe.naturalWidth &&
       material.props.naturalWidth &&
       material.wood.naturalWidth;
@@ -2603,6 +2616,12 @@ const walkers = [
     name: ['小叶', '陈先生', '阿芳', '林伯', '周姐', '小许', '沈姨', '阿杰'][i],
   };
 });
+// Reuse the original seat assignments and sprite images, never outdoor motion.
+const cafeGuests: StreetPerson[] = walkers.map(({ img }) => ({
+  ...player, img, x: 0, y: 0, facing: 'right',
+}));
+cafeGuests[1].facing = 'down'; // sofa
+const baker: StreetPerson = { ...player, img: walkers[7].img, x: 0, y: 0 };
 const chatUmbrellas: [StaggeredUmbrellaState, StaggeredUmbrellaState] = [
   createStaggeredUmbrella(false),
   createStaggeredUmbrella(false),
