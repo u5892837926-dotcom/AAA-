@@ -1,3 +1,4 @@
+import { retryPortrait } from '../street/paperPortrait';
 import React, { useState } from 'react';
 import type { GameConfigBundle, GameState } from '../types/game';
 import { pixelAudio } from '../engine/audio';
@@ -108,7 +109,9 @@ export const ConfrontationModal: React.FC<ConfrontationModalProps> = ({
                 src={portraitSrc}
                 alt={npcShortName}
                 className="confront-portrait-img"
-                onError={() => setPortraitBroken(true)}
+                onError={e => {
+                  if (!retryPortrait(e.currentTarget, session.opponentNpc.portraitKey)) setPortraitBroken(true);
+                }}
               />
             ) : (
               <span style={{ fontSize: 36 }}>👮</span>

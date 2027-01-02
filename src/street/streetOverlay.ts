@@ -1,3 +1,4 @@
+import { setPortrait } from './paperPortrait';
 import { routeHint } from './routeHint';
 import { energyGuidance } from '../engine/energyGuidance';
 import { playChapter } from './chapters';
@@ -1198,7 +1199,7 @@ export class StreetOverlay {
     const headCard = el('div', 'dq-card');
     const row = el('div', 'dq-card-row');
     const portrait = el('img');
-    portrait.src = './assets/portraits/npcs/landlord.png';
+    setPortrait(portrait, 'portraits/npcs/landlord');
     portrait.alt = '陈姐';
     portrait.style.width = '52px';
     portrait.style.height = '52px';
@@ -1254,7 +1255,7 @@ export class StreetOverlay {
     const headCard = el('div', 'dq-card');
     const row = el('div', 'dq-card-row');
     const portrait = el('img');
-    portrait.src = './assets/' + profile.portraitKey + '.png';
+    setPortrait(portrait, profile.portraitKey);
     portrait.alt = profile.name;
     portrait.style.width = '52px';
     portrait.style.height = '52px';

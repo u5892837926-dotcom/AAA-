@@ -1,3 +1,4 @@
+import { setPortrait } from './paperPortrait';
 import { pinForm } from './phonePin';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { formatMoney } from '../engine/formatters';
@@ -60,7 +61,7 @@ interface PhoneHost {
 }
 function avatar(name: string, path: string) {
   const img = el('img', 'dq-avatar');
-  img.src = './assets/' + path + '.png';
+  setPortrait(img, path);
   img.alt = name;
   return img;
 }

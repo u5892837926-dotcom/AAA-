@@ -975,3 +975,8 @@
   max-width: min(52em, 94vw / var(--scale));
   padding-block: 5px;
 }
+
+.dq-avatar[src*="/portraits/paper/"] {
+  object-fit: contain;
+  border-radius: 3px;
+}
