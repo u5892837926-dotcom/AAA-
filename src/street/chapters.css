@@ -79,3 +79,49 @@ dialog.dq-chapter.chapter-ending{background:var(--night);animation:chapter-fade 
 @keyframes calendar-in{from{opacity:0;transform:translateY(22px) rotateX(9deg)}}
 @keyframes date-drop{0%{opacity:0;transform:translateY(-58px) scale(1.4)}60%{opacity:1;transform:translateY(3px) scale(.95)}100%{transform:none}}
 @keyframes credit-line{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+
+/* Keep the existing settlement reveal and credit-line delays. */
+#street-ui .dq-report .dq-results {
+  box-sizing: border-box;
+  margin-inline-start: 1em;
+  border-inline-start: 3px double color-mix(in srgb, var(--seal) 54%, transparent);
+  padding-inline-start: 1em;
+  overflow-wrap: anywhere;
+}
+#street-ui .dq-results :is(.dq-cash strong, .dq-cash b, .dq-totals b) {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, Consolas, monospace;
+}
+#street-ui .dq-results .dq-totals {
+  border-block: 1px solid var(--edge);
+  padding-block: .42em;
+}
+.dq-credits {
+  padding-block: 3vh;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse, #925b2b26, transparent 71%);
+}
+.dq-credits h2 {
+  margin-bottom: 2.5vh;
+  text-shadow: 0 2px 28px #fac27245;
+  text-wrap: balance;
+}
+.dq-credits h2::after {
+  content: "";
+  display: block;
+  width: min(45vw, 360px);
+  height: 1px;
+  margin: .45em auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.dq-credits p { max-width: 38em; letter-spacing: .035em; }
+.dq-credits .dq-last-line { margin-top: 2.5vh; text-shadow: 0 0 20px #f5b74c50; }
+.dq-credits .dq-chapter-next { margin-top: 2.5vh; }
+dialog.chapter-ending.still, dialog.chapter-ending.still::backdrop { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-ending:not(.still) .dq-credits h2::after {
+    animation: final-rule .8s var(--ease) both;
+  }
+}
+@keyframes final-rule { from { opacity: 0; transform: scaleX(.15); } }
