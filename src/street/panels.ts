@@ -162,9 +162,10 @@ export function reportPanel(panel: HTMLElement, s: GameState, c: GameConfigBundl
   const grade = el('div', 'quarter-grade');
   grade.append(el('em', '', net > 0 ? '盈' : net < 0 ? '亏' : '平'), el('small', '', '现金收支'));
   balance.append(grade);
-  rollCash(cash, s.cash);
   balance.append(amount, el('b', net > 0 ? 'gain' : net < 0 ? 'loss' : '', '本季净变化　' + signed(net)));
   body.append(balance);
+  // Attach first so rollCash can detect the game’s reduced-motion ancestor.
+  rollCash(cash, s.cash);
   const line = (name: string, value: string, cls = '') => {
     const row = el('div', 'dq-line', name);
     row.append(el('b', cls, value));
