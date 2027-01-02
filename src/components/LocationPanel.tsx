@@ -10,7 +10,7 @@ import type {
   SkillKey,
 } from '../types/game';
 import { getSkillTrainingCost } from '../engine/actionEngine';
-import { canStartRoute } from '../engine/businessEngine';
+import { canStartRoute, upgradeQuote } from '../engine/businessEngine';
 import { getCareerState } from '../engine/careerEngine';
 import { formatMoney } from '../engine/formatters';
 import { getInventoryState, hasInventoryItem } from '../engine/inventoryEngine';
@@ -669,16 +669,35 @@ export const LocationPanel: React.FC<LocationPanelProps> = ({
                         )}
                       </>
                     )}
-                    {upgrades.map((up) => (
-                      <button
-                        key={up.id}
-                        className="pixel-btn primary"
-                        disabled={!isBusinessPhase}
-                        onClick={() => onUpgradeRoute(biz.instanceId, up.id)}
-                      >
-                        升级→{up.name}
-                      </button>
-                    ))}
+                    {upgrades.map((up) => {
+                      const quote = biz.category === 'legal' && up.category === 'legal'
+                        ? upgradeQuote(state, biz, up) : undefined;
+                      const button = (
+                        <button
+                          key={up.id}
+                          className="pixel-btn primary"
+                          disabled={!isBusinessPhase || !!(quote?.missing.length || quote?.shortfall)}
+                          onClick={() => onUpgradeRoute(biz.instanceId, up.id)}
+                        >
+                          升级→{up.name}
+                        </button>
+                      );
+                      if (!quote) return button;
+                      return (
+                        <div key={up.id}>
+                          {button}
+                          <div className="muted">
+                            补差 {formatMoney(quote.cost)}
+                            {quote.shortfall > 0 && ` · 还差 ${formatMoney(quote.shortfall)}`}
+                            {quote.missing.map(({ key, current, level }) => (
+                              <div key={key}>
+                                {config.skills.find(s => s.id === key)?.name ?? key} Lv.{current} → Lv.{level}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                     <button className="pixel-btn danger" disabled={!isBusinessPhase} onClick={() => onLiquidate(biz.instanceId)}>
                       盘出变现
                     </button>
