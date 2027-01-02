@@ -3694,3 +3694,19 @@
   border-color: var(--neon-cyan);
   color: #f8fafc;
 }
+
+/* Keep the square stamp visible above the caption in district portraits. */
+.portrait-frame img[src*="/portraits/paper/"],
+.phone-avatar-box img[src*="/portraits/paper/"],
+.confront-portrait-img[src*="/portraits/paper/"] {
+  object-fit: contain;
+  object-position: center;
+  background: #efdcb4;
+}
+.portrait-frame img[src*="/portraits/paper/"] {
+  box-sizing: border-box;
+  padding-bottom: 24px;
+}
+.portrait-frame img[src*="/portraits/paper/"] ~ .portrait-tag > span:first-child {
+  color: #fff0d0;
+}

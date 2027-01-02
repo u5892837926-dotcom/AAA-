@@ -1,3 +1,4 @@
+import { setPortrait } from './paperPortrait';
 import type { GameState, GameConfigBundle } from '../types/game';
 import { getPhoneContacts } from '../engine/phoneEngine';
 import { dayuReturn, DONGQIAO_SHOP_PROFILES } from '../engine/streetSession';
@@ -18,7 +19,7 @@ export function conversation(
 
   const section = el('section', 'speaker');
   const portrait = el('img');
-  portrait.src = './assets/' + contact.npc.portraitKey + '.png';
+  setPortrait(portrait, contact.npc.portraitKey);
   portrait.alt = name;
   const identity = el('div');
   identity.append(

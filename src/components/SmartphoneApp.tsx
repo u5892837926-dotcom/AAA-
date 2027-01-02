@@ -1,3 +1,4 @@
+import { retryPortrait } from '../street/paperPortrait';
 import React, { useMemo, useRef, useState } from 'react';
 import type { GameConfigBundle, GameState, MapId } from '../types/game';
 import { pixelAudio } from '../engine/audio';
@@ -585,9 +586,10 @@ export const SmartphoneApp: React.FC<SmartphoneAppProps> = ({
                             <img
                               src={portraitSrc}
                               alt={entry.npc.name}
-                              onError={() =>
-                                setBrokenPortraits((prev) => ({ ...prev, [entry.npc.id]: true }))
-                              }
+                              onError={e => {
+                                if (retryPortrait(e.currentTarget, entry.npc.portraitKey)) return;
+                                setBrokenPortraits((prev) => ({ ...prev, [entry.npc.id]: true }));
+                              }}
                             />
                           ) : (
                             <span>👤</span>
