@@ -119,6 +119,16 @@ export function startBusinessRoute(
   return { ok: true, message: `已开启「${route.name}」`, state: next };
 }
 
+// Preview and settlement both use base skill levels, unlike new business entry.
+export function upgradeQuote(state: GameState, biz: BusinessInstance, target: RouteDef) {
+  const cost = Math.max(2000, Math.round(target.entryCost - biz.valuation * 0.35));
+  const missing = Object.entries(target.skillRequirements).flatMap(([key, level]) => {
+    const current = state.skills[key as SkillKey] ?? 0;
+    return current < (level ?? 0) ? [{ key, current, level }] : [];
+  });
+  return { cost, missing, shortfall: Math.max(0, cost - state.cash) };
+}
+
 export function upgradeBusinessRoute(
   state: GameState,
   config: GameConfigBundle,
@@ -140,14 +150,12 @@ export function upgradeBusinessRoute(
     return { ok: false, message: '该产业不支持直达此升级分支', state };
   }
 
-  // Upgrade discounts entry cost by 35% of current business valuation
-  const upgradeCost = Math.max(2000, Math.round(targetRoute.entryCost - currentBiz.valuation * 0.35));
-  for (const [skillKey, minLvl] of Object.entries(targetRoute.skillRequirements)) {
-    if ((state.skills[skillKey as SkillKey] ?? 0) < (minLvl ?? 0)) {
-      return { ok: false, message: `技能不足：需 ${skillKey} Lv.${minLvl}`, state };
-    }
+  const { cost: upgradeCost, missing, shortfall } = upgradeQuote(state, currentBiz, targetRoute);
+  if (missing.length) {
+    const { key, level } = missing[0];
+    return { ok: false, message: `技能不足：需 ${key} Lv.${level}`, state };
   }
-  if (state.cash < upgradeCost) {
+  if (shortfall > 0) {
     return { ok: false, message: `升级资金不足（需 ${formatMoney(upgradeCost)}）`, state };
   }
 

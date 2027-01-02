@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { startBusinessRoute } from '../engine/businessEngine';
+import { startBusinessRoute, upgradeBusinessRoute, upgradeQuote } from '../engine/businessEngine';
 import { createNewGame } from '../engine/gameLoop';
 import type { GameConfigBundle } from '../types/game';
 import { routeTerms, starterNotice } from './legalDiscovery';
@@ -62,5 +62,34 @@ describe('legal route discovery', () => {
     const launch = startBusinessRoute(state, config, offer.route.id);
     expect(launch.state.cash).toBe(state.cash - offer.route.entryCost);
     expect(starterNotice(launch.state, config, village)).toBeUndefined();
+  });
+});
+
+describe('legal promotion quote', () => {
+  const target = config.routes.find(r => r.id === 'corporate_manager')!;
+  const hired = () => startBusinessRoute(fresh(), config, 'part_time_job').state;
+
+  it('shows concurrent gaps without changing the applicant', () => {
+    const state = hired();
+    const before = JSON.stringify(state);
+    const quote = upgradeQuote(state, state.businesses[0], target);
+    expect(quote.missing.map(m => m.key)).toContain('management');
+    expect(quote.shortfall).toBe(2500);
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it.each([2500, 20000])('matches actual discounted payment at valuation %i', valuation => {
+    const state = hired();
+    const biz = state.businesses[0];
+    biz.valuation = valuation;
+    Object.assign(state.skills, target.skillRequirements);
+    const cost = Math.max(2000, Math.round(target.entryCost - valuation * 0.35));
+    state.cash = cost - 1;
+    expect(upgradeQuote(state, biz, target)).toEqual({ cost, missing: [], shortfall: 1 });
+    expect(upgradeBusinessRoute(state, config, biz.instanceId, target.id).ok).toBe(false);
+    state.cash++;
+    const result = upgradeBusinessRoute(state, config, biz.instanceId, target.id);
+    expect(result.ok).toBe(true);
+    expect(result.state.cash).toBe(0);
   });
 });
