@@ -1,3 +1,4 @@
+import { stepLocationWalk } from './locationWalk';
 import { paperWipe } from '../street/chapters';
 import {hdInput,viewPose,vehicleBlocks,removeShear,livingInput} from '../engine/viewMotion';
 import '../styles/district.css';
@@ -27,7 +28,6 @@ import {
   distPct,
   findNearestNode,
   findShortestNodePath,
-  samplePolylineAtDist,
   stepAmbientTraffic,
   type AmbientVehicleState,
   type AmbientWalkerState,
@@ -774,17 +774,11 @@ export const CityMap: React.FC<CityMapProps> = ({
       } else if (heroWalkRef.current.active&&!posing) {
         const hw = heroWalkRef.current;
 
-        hw.elapsedMs += dtSec * 1000;
-        const t = Math.min(1, hw.elapsedMs / Math.max(1, hw.durationMs));
-        const pos = samplePolylineAtDist(hw.points, hw.totalDist * t);
-        if (blocked([pos.x,pos.y])) {
-          // Do not push into a yielding vehicle or leave auto-walk deadlocked.
-          hw.active=false;
-          hw.destPoint=null;
-        } else {
+        const pos = stepLocationWalk(hw, dtSec * 1000, blocked);
+        if (pos) {
           heroPosRef.current.x = pos.x;
           heroPosRef.current.y = pos.y;
-          if (t >= 1) {
+          if (hw.elapsedMs >= hw.durationMs) {
             const arrivedLoc = hw.targetLoc;
             const arrivedNpc = hw.targetNpcId;
             hw.active = false;
