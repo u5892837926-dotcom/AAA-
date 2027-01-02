@@ -25,7 +25,7 @@ export const lanes = {
   bar: { left: 52, right: 60, y: 55, travel: 1.7, dwell: 2.3 },
 } as const;
 
-type Lane = (typeof lanes)[keyof typeof lanes];
+type Lane = { left: number; right: number; y: number; travel: number; dwell: number };
 
 export function laneFor(id: string) {
   return Object.prototype.hasOwnProperty.call(lanes, id) ? lanes[id as keyof typeof lanes] : undefined;

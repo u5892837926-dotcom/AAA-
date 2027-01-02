@@ -1,3 +1,5 @@
+import { advanceWalk, clearance, laneOffset } from './engine/rooms/ambientWalk';
+import { shopLanes } from './street/shopLanes';
 import { checkout } from './street/storeDetails';
 import { paperWipe } from './street/chapters';
 import {
@@ -23,7 +25,7 @@ import {
   loopHalf,
   walkingRoute,
 } from './engine/streetTraffic';
-import { shopGuest, registerTop } from './street/shopDetails';
+import { pages, registerTop } from './street/shopDetails';
 import { floristBench, fruitBench, marketGlow } from './street/marketDetails';
 import { inventoryLayout, drawStock, type Fixture } from './street/shopFixtures';
 import { NPC_SCHEDULE_MAP } from './engine/worldClock';
@@ -1771,6 +1773,7 @@ function resetContactFeedback() {
 }
 function placeAtDoor(entering: boolean) {
   inside = entering;
+  shopperSeconds = 0;
   resetContactFeedback();
   umbrellaProgress = 0;
   player.x = inside ? 0 : centers[roomIndex];
@@ -1788,6 +1791,9 @@ let last = performance.now();
 let previewStopped=false;
 function tick(now: number) {
   if(previewStopped)return;
+  if (inside && shopLanes[roomIndex] && !menuViewMode) {
+    shopperSeconds = advanceWalk(shopperSeconds, (now - last) / 1000, inputLocked || clockPaused || document.hidden);
+  }
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   if (menuViewMode) {
@@ -2304,6 +2310,90 @@ function drawClerk(name:string) {
   rect(u-35,v-16,70,17,'#19161cdc');
   textAt(name+'  E',u,v-4,12,near?'#ffcf73':'#fff0cb');
 }
+// The lower reading chair owns this seated reader, not a second actor or hit area.
+// Draw after the cached chair so the atlas can finish loading on a later frame.
+const bookReader: StreetPerson = { ...player, x: 0, y: 0, img: sprite('walkers/student_amber') };
+function drawSeatedGuest(actor: StreetPerson) {
+  shade(0, 1, 20, 4, 0.45);
+  g.save();
+  g.beginPath();
+  g.rect(-18, -50, 36, 40);
+  g.clip();
+  g.translate(0, 5);
+  person(actor);
+  g.restore();
+  if (actor.facing === 'right') {
+    for (const dx of [0, -6]) {
+      rect(dx, -12, 12, 5, '#323247');
+      rect(dx + 7, -11, 5, 10, '#323247');
+      rect(dx + 7, -3, 8, 4, '#261f2d');
+      rect(dx + 9, -2, 5, 1, '#9d6b56');
+    }
+    return;
+  }
+  for (const dx of [-8, 2]) {
+    rect(dx, -12, 6, 10, '#323247');
+    rect(dx, -3, 7, 4, '#261f2d');
+    rect(dx, -2, 6, 1, '#9d6b56');
+  }
+}
+function drawReadingSeat(x: number, y: number) {
+  g.save();
+  g.translate(x + 0.36 * y + 10, 0.62 * y - 2);
+  drawSeatedGuest(bookReader);
+  pages(g, 0, -15);
+  for (const dx of [-14, 11]) rect(dx, -13, 4, 5, '#efb77c');
+  g.restore();
+}
+// Behind the right-hand bread island. Paint before the cached tray so its
+// rim occludes the apron, without baking a loading frame into the fixture.
+function drawBaker(u: number, v: number) {
+  g.save();
+  g.translate(u, v);
+  person(baker);
+  rect(-9, -20, 18, 13, '#fff0d0');
+  rect(-8, -19, 16, 2, '#966039');
+  rect(1, -16, 6, 5, '#d9aa73');
+  rect(-10, -43, 20, 7, '#f7e2ba');
+  rect(-7, -46, 14, 5, '#fff7e1');
+  rect(-10, -37, 20, 2, '#c69461');
+  g.restore();
+}
+let shopperSeconds = 0;
+const shopper: StreetPerson = { ...player };
+function drawShopper(lane: NonNullable<(typeof shopLanes)[number]>) {
+  const pose = laneOffset(lane, shopperSeconds);
+  // Existing clearance expects the district grid, not street floor units.
+  const alpha = clearance((pose.x - player.x) / 8, (pose.y - player.y) / 7);
+  if (!alpha) return;
+  shopper.img = visitorArt[lane.sprite];
+  shopper.x = pose.x;
+  shopper.y = pose.y;
+  shopper.facing = pose.moving ? pose.facing : 'down';
+  shopper.moving = pose.moving;
+  shopper.stride = pose.distance;
+  g.save();
+  g.globalAlpha *= alpha;
+  person(shopper);
+  if (!pose.moving) {
+    g.translate(pose.x + 0.36 * pose.y, 0.62 * pose.y);
+    if (roomIndex === 4) {
+      rect(-8, -20, 12, 13, '#b5493b');
+      rect(-7, -17, 10, 5, '#fff0cf');
+    } else if (roomIndex === 0) {
+      rect(-4, -22, 3, 16, '#447342');
+      rect(-2, -19, 5, 3, '#8da14e');
+      rect(-7, -23, 9, 6, '#d45673');
+      rect(-5, -24, 4, 3, '#ffc7af');
+    } else {
+      rect(-7, -19, 10, 9, '#b4492c');
+      rect(-5, -20, 6, 9, '#f59524');
+      rect(-3, -22, 5, 3, '#619341');
+    }
+    for (const x of [-10, 2]) rect(x, -12, 4, 4, '#ffc98e');
+  }
+  g.restore();
+}
 function room() {
   const furniture=rooms[roomIndex].pieces;
   if (PERF_ON) {
@@ -2313,7 +2403,7 @@ function room() {
   } else {
     cafeShell();
   }
-  function paintItem([x, y, w, d, h, kind, guest]: Piece) {
+  function paintItem([x, y, w, d, h, kind]: Piece) {
     const u = x + 0.36 * y,
       v = 0.62 * y;
     shade(u + w / 2 - d * 0.17, v - 3, w * 0.81, d * 0.36, 0.89);
@@ -2347,7 +2437,6 @@ function room() {
     } else if(kind==='reading'){
       prop(4,u+8,v,36,42);
       prop(5,u+55,v,76,72);
-      if(x===153) shopGuest(g,u+12,v-2,false);
     } else if(kind==='fern')prop(2,u+w/2,v,w,h);
     else if(kind==='cart')prop(1,u+w/2-9,v,w,h);
     else if (kind === 'case') {
@@ -2403,32 +2492,23 @@ function room() {
     } else {
       prop(4, u + w / 2 - d * 0.18, v, 26, 31);
     }
-    if (guest !== undefined) {
-      const img = walkers[guest].img;
-      const u = x + 0.36 * y + w / 2 - d * 0.18,
-        v = 0.62 * y - h - 2;
-      if (img.naturalWidth)
-        g.drawImage(
-          img,
-          0,
-          0,
-          img.width,
-          img.height * 0.75,
-          u - 12,
-          v - 25,
-          24,
-          27,
-        );
-      for (const d of [-5, 2]) {
-        rect(u + d, v, 5, 8, '#353949');
-        rect(u + d, v + 6, 8, 4, '#31262b');
-      }
-    }
   }
   function item(f: Piece) {
-    const guestReady = f[6] === undefined || walkers[f[6]].img.naturalWidth > 0;
+    const [x, y, w, d, , kind, guest] = f;
+    if (roomIndex === 3 && kind === 'island' && x === 152 && y === 307)
+      drawBaker(x + 0.36 * y + 44, 0.62 * y - 42);
+    drawFixture(f);
+    if (guest !== undefined) {
+      g.save();
+      g.translate(x + 0.36 * y + w / 2 - d * 0.18, 0.62 * y - 2);
+      drawSeatedGuest(cafeGuests[guest]);
+      if (kind === 'sofa') cup(5, -12);
+      g.restore();
+    }
+    if (f[5] === 'reading' && f[0] === 153) drawReadingSeat(f[0], f[1]);
+  }
+  function drawFixture(f: Piece) {
     const ready =
-      guestReady &&
       material.cafe.naturalWidth &&
       material.props.naturalWidth &&
       material.wood.naturalWidth;
@@ -2462,9 +2542,18 @@ function room() {
     g.drawImage(entry.canvas, entry.ox, entry.oy);
   }
   const tfurn = PERF_ON ? performance.now() : 0;
-  for (const f of furniture) if (f[1] < player.y) item(f);
-  person(player);
-  for (const f of furniture) if (f[1] >= player.y) item(f);
+  // Merge the two actors into the existing furniture depth order.
+  const lane = shopLanes[roomIndex];
+  let i = 0;
+  const playerFirst = !lane || player.y < lane.y;
+  for (let pass = 0; pass < (lane ? 2 : 1); pass++) {
+    const isHero = (pass === 0) === playerFirst;
+    const depth = isHero || !lane ? player.y : lane.y;
+    while (i < furniture.length && furniture[i][1] < depth) item(furniture[i++]);
+    if (isHero) person(player);
+    else if (lane) drawShopper(lane);
+  }
+  while (i < furniture.length) item(furniture[i++]);
   if (sandbox && isShopOpenAt(STREET_SHOP_CENTERS[roomIndex].id, minute)) drawClerk(STREET_SHOP_CENTERS[roomIndex].keeper);
   if (PERF_ON) perfRec('cafeFurn', performance.now() - tfurn);
   const tov = PERF_ON ? performance.now() : 0;
@@ -2577,6 +2666,14 @@ const walkers = [
     name: ['小叶', '陈先生', '阿芳', '林伯', '周姐', '小许', '沈姨', '阿杰'][i],
   };
 });
+// Reuse the original seat assignments and sprite images, never outdoor motion.
+// Sandbox reassigns the street walkers to named shopkeepers at startup.
+const visitorArt = walkers.map(w => w.img);
+const cafeGuests: StreetPerson[] = walkers.map(({ img }) => ({
+  ...player, img, x: 0, y: 0, facing: 'right',
+}));
+cafeGuests[1].facing = 'down'; // sofa
+const baker: StreetPerson = { ...player, img: walkers[7].img, x: 0, y: 0 };
 const chatUmbrellas: [StaggeredUmbrellaState, StaggeredUmbrellaState] = [
   createStaggeredUmbrella(false),
   createStaggeredUmbrella(false),

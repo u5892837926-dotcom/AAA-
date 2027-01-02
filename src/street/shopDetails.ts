@@ -10,7 +10,7 @@ const ink = '#36212a',
   paper = '#ffebbc',
   copper = '#b36a37';
 
-function pages(g: Brush, x: number, y: number) {
+export function pages(g: Brush, x: number, y: number) {
   const r = brush(g);
   r(x - 14, y, 28, 11, '#74332c');
   for (const dx of [-13, 1]) {
@@ -19,37 +19,6 @@ function pages(g: Brush, x: number, y: number) {
     for (let k = 0; k < 3; k++) r(x + dx + 2, y + k * 2, k === 2 ? 5 : 8, 1, '#aa805e');
   }
   r(x + 8, y - 2, 2, 14, '#cc4534');
-}
-
-export function shopGuest(g: Brush, x: number, y: number, baker: boolean) {
-  g.save();
-  g.translate(x, y);
-  const r = brush(g),
-    shirt = baker ? '#738989' : '#964633';
-  r(-8, -22, 16, 20, ink);
-  r(-7, -21, 14, 18, shirt);
-  r(-5, -19, 10, 15, baker ? paper : '#b86143');
-  r(-8, -36, 16, 14, ink);
-  r(-6, -38, 12, 4, ink);
-  r(-6, -31, 12, 9, '#df9164');
-  r(-5, -30, 10, 7, '#ffce94');
-  for (const i of [-4, 2]) {
-    r(i, -29, 3, 3, ink);
-    r(i, -21, 2, 8, shirt);
-    r(i * 2, -16, 4, 5, '#ffc68d');
-  }
-  r(-1, -24, 3, 1, '#a85b44');
-  if (baker) {
-    r(-9, -38, 18, 6, paper);
-    r(-6, -41, 12, 5, '#fff6de');
-    r(-9, -34, 18, 2, '#dcb581');
-    r(-3, -13, 6, 5, copper);
-  } else {
-    r(-6, -29, 12, 1, ink);
-    r(-10, -36, 5, 6, ink);
-    pages(g, 0, -15);
-  }
-  g.restore();
 }
 
 export function registerTop(g: Brush, books: boolean) {
@@ -127,8 +96,6 @@ export function pastry(g: Brush, x: number, y: number, n: number) {
 export function breadTray(g: Brush, w: number, h: number, seed: number) {
   const r = brush(g),
     y = -h;
-  // Right-hand rear island at (152,307), behind the tray.
-  if (seed === 152 + 307) shopGuest(g, 44, y - 13, true);
   r(-9, y - 20, w - 1, 17, '#58342a');
   r(-8, y - 19, w - 3, 14, '#b0a490');
   r(-6, y - 18, w - 7, 1, '#ffecbe');

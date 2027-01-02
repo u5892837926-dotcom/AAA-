@@ -32,32 +32,12 @@ export function checkout(g: Ctx, w: number) {
   for (let i = 0; i < 6; i++) r(w - 31 + i * 4, -6, 2, 2, paper);
 }
 
-function shopper(g: Ctx, x: number, y: number) {
-  const r = brush(g);
-  r(x - 9, y - 21, 18, 24, dark);
-  r(x - 8, y - 20, 16, 19, '#547281');
-  r(x - 5, y - 21, 11, 17, '#dfb474');
-  r(x - 9, y - 36, 17, 16, dark);
-  r(x - 6, y - 38, 11, 6, dark);
-  r(x + 5, y - 36, 7, 7, '#583732');
-  r(x - 7, y - 31, 12, 10, '#efaf76');
-  r(x - 6, y - 30, 9, 7, '#ffcb8f');
-  for (const dx of [-6, 0]) r(x + dx, y - 29, 2, 3, dark);
-  r(x - 4, y - 24, 3, 1, '#a35736');
-  r(x - 10, y - 15, 18, 7, '#43606d');
-  r(x - 9, y - 19, 10, 14, '#b5493b');
-  r(x - 8, y - 16, 8, 6, paper);
-  r(x - 11, y - 11, 4, 5, '#ffc98e');
-  r(x - 2, y - 11, 5, 5, '#ffc98e');
-}
-
 export function storeShelf(g: Ctx, w: number, h: number, seed: number, island: boolean) {
   const r = brush(g);
   const cool = h === 74;
   const rows = island ? 1 : h > 60 ? 3 : 2;
   const columns = w < 90 ? 1 : 3;
   const span = Math.floor(w / columns);
-  if (island && w === 121) shopper(g, 62, -h - 19);
   r(0, -h, w, h, cool ? '#243f49' : dark);
   for (let j = 0; j < rows; j++) {
     const y = -Math.floor((j * h) / rows) - 5;

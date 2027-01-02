@@ -4,7 +4,7 @@ import type { InteriorRenderInput } from '../interiorRenderer';
 import { rect, sandboxRoomActorBoost, shade } from './roomPrimitives';
 
 const outfits = { triage: 'office_lady', duty: 'commuter_teal', reader: 'elder', trainee: 'student', bartender: 'commuter',
-  teller: 'office_lady', scholar: 'student_amber' } as const;
+  teller: 'office_lady', scholar: 'student_amber', concierge: 'commuter_teal' } as const;
 
 // These people never leave their furniture. Paint in its sorted layer, behind
 // the glass and above the worktop, or between the bench back and the reader's book.
@@ -52,6 +52,14 @@ export function drawStationedPerson(
     rect(13, -25, 6, 2, '#4b8385');
     rect(5, -23, 5, 1, '#96816e');
     rect(1, -22, 5, 5, '#f3b778');
+  } else if (role === 'concierge') {
+    // Plum lapels, silk tie and a brass badge just above the reception desk.
+    rect(-12, -34, 24, 18, '#38203b');
+    rect(-6, -34, 12, 7, '#fdeacb');
+    rect(-3, -33, 6, 4, '#9e304c');
+    rect(-2, -29, 4, 8, '#b13b56');
+    rect(5, -28, 7, 4, '#996444');
+    rect(5, -28, 6, 2, '#ffdc8f');
   } else if (role === 'teller') {
     // Navy vest and scarf sit behind the glass and document slot.
     rect(-12, -33, 24, 17, '#324961');
